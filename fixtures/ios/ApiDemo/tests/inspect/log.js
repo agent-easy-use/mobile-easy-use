@@ -38,6 +38,23 @@ describe('inspect.log', () => {
     expect(remaining.data.length).toBe(both.data.length + 1);
     expect(both.data.length).toBe(2);
   });
+  test('C NSLog, NSLogv and Swift NSLog capture once and preserve variadic arguments', async () => {
+    const watcher = await inspect.log.watch(['MEU.ApiDemo']);
+    watchers.push(watcher);
+    const state = ObjC.classes.APISDKFixtureState.sharedState();
+    state.emitPrimaryLog();
+    state.emitLogv();
+    ObjC.classes.APILogSwiftFixture.emitLogs();
+    const result = await watcher.stop();
+    expect(result.ok, result.error).toBe(true);
+    expect(result.data.map(record => record.message)).toEqual([
+      '[MEU.ApiDemo] chain-primary value=42',
+      '[MEU.ApiDemo] direct-v object=value integer=42 float=1.25',
+      '[MEU.ApiDemo]dynamic-v value=7',
+      '[MEU.ApiDemo] swift object=value integer=42 float=1.25',
+      '[MEU.ApiDemo]swift-dynamic value=7',
+    ]);
+  });
   test('capacity does not unregister peer subscriptions', async () => {
     const full = await inspect.log.watch(['MEU.ApiDemo']); watchers.push(full);
     const state = ObjC.classes.APISDKFixtureState.sharedState();

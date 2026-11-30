@@ -7,7 +7,7 @@ const MAX_TEXT_UNITS = 2 * 1024 * 1024; // About 4 MiB of UTF-16 text.
 /**
  * Subscribe to exact TAG matches and collect records for this watcher.
  * watch() registers a subscription; stop() removes it and releases its resources.
- * The first watch installs an NSLog replacement, shared until script unload.
+ * The first watch routes NSLog through an NSLogv listener, shared until script unload.
  * Each log is matched against subscriptions in native code; matching callbacks
  * append records to their watcher buffers. current() returns a cumulative snapshot.
  * Native matching and callbacks hold a read lock; registration and removal hold

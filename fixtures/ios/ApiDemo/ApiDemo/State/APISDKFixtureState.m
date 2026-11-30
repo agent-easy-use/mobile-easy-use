@@ -1,6 +1,13 @@
 #import "APISDKFixtureState.h"
 #import <UIKit/UIKit.h>
 
+static void APIEmitLogv(NSString *format, ...) {
+    va_list arguments;
+    va_start(arguments, format);
+    NSLogv(format, arguments);
+    va_end(arguments);
+}
+
 @interface APISDKFixtureState ()
 @property(nonatomic) UIBackgroundTaskIdentifier backgroundTask;
 @property(nonatomic) NSInteger generation;
@@ -114,6 +121,11 @@
 
 - (void)emitPrimaryLog {
     NSLog(@"[MEU.ApiDemo] chain-primary value=%d", 42);
+}
+
+- (void)emitLogv {
+    APIEmitLogv(@"[MEU.ApiDemo] direct-v object=%@ integer=%d float=%.2f", @"value", 42, 1.25);
+    APIEmitLogv(@"[%@]dynamic-v value=%d", @"MEU.ApiDemo", 7);
 }
 
 - (void)emitSecondaryLog {
