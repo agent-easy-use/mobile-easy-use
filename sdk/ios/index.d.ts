@@ -162,7 +162,9 @@ declare global {
   }
   interface IOSInspectApi {
     ui: IOSInspectUiApi;
-    /** Independent exact TAG subscriptions; no regex. Installation rejects invalid tags.
+    /** Independent exact TAG subscriptions for NSLog/NSLogv (including Swift NSLog); no regex.
+     * Matches a literal "[TAG] " format prefix or a leading "[%@]" TAG argument.
+     * Installation rejects invalid tags.
      * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
      * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
      */

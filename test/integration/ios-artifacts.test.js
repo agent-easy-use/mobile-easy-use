@@ -98,7 +98,7 @@ test('iOS bridge dylibs contain native APIs without linking the Frida runtime', 
     assert.match(symbols.stdout, /_OBJC_CLASS_\$_MEUScreenshot/);
     assert.match(symbols.stdout, /_OBJC_CLASS_\$_MEUUIQuery/);
     assert.match(symbols.stdout, /_mobile_easy_use_replace_nslog/);
-    for (const symbol of ['register_nslog_watch', 'unregister_nslog_watch']) {
+    for (const symbol of ['register_nslog_watch', 'unregister_nslog_watch', 'capture_nslogv']) {
       assert.ok(symbols.stdout.includes(`_mobile_easy_use_${symbol}`), symbol);
     }
     assert.match(symbols.stdout, /_mobile_easy_use_version/);
