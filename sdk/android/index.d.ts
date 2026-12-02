@@ -11,6 +11,9 @@
  * Probe modules should export functions and perform actions when called, not at module load.
  * Await asynchronous SDK calls and check result.ok before relying on an action or wait.
  * Return values are serialized by the transport for Host/Agent; ordinary objects need no manual stringify.
+ * MEU CLI exec loads a fresh ES Module per invocation, calls main (or --method) with --args as one JSON argument,
+ * and Frida RPC serializes the awaited result before the server returns it through WebSocket.
+ * CLI exec does not support imports or re-exports from other modules. Session globals and hooks remain shared.
  * Prefer extracting JSON-compatible business values from native objects before returning them:
  * default serialization may provide only an object description, not business state.
  *

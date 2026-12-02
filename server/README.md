@@ -2,13 +2,14 @@
 
 本目录实现入口无关的会话管理内核。CLI 和后续 MCP 通过 WebSocket 共享后台进程中的 `sessions/manager.js` 会话模块，而不是分别维护 App 连接。
 
-**当前范围：**多会话、目标去重、建连复用、会话选择、执行互斥、失联通知与资源清理，以及可前台启动的 WebSocket 服务。包含真正的 Frida 连接适配，不依赖 `src/` 的 MCP 状态机。`cli/` 已接入 connect/close；尚未实现进程发现/自动启动、MCP 适配、SDK 操作路由或 exec 模块分析。
+**当前范围：**多会话、目标去重、建连复用、会话选择、执行互斥、失联通知与资源清理，以及可前台启动的 WebSocket 服务。包含真正的 Frida 连接适配，不依赖 `src/` 的 MCP 状态机。`cli/` 已接入 connect/close/exec；尚未实现进程发现/自动启动、MCP 适配或 drive/override/inspect 操作路由。
 
 ## Review 路线
 
 ```text
 server/
 ├── main.js                       前台进程入口、命令表组装与统一退出清理
+├── exec/index.js                 读取脚本、生成模块名、调用 SDK callFunction RPC
 ├── transport/
 │   ├── dispatch.js               通用请求校验、命令表查找、结果封装
 │   └── websocket.js              WebSocket 监听、JSON 收发、消息大小限制
@@ -38,7 +39,7 @@ manager 在一个后台进程中持有唯一的会话索引，只通过 `new Ses
 ```text
 WebSocket 收到消息 → JSON.parse → handleRequest(request, commands)
   → 校验请求 → commands.get(method) → await handler(params)
-  → 具体命令调用 sessions.connect/close/listSessions
+  → 具体命令调用 sessions.connect/close/listSessions，exec 通过 sessions.run 执行
   → 返回 {id, ok, result, error} → WebSocket 发送 JSON
 ```
 
@@ -104,6 +105,7 @@ SIGKILL、进程崩溃或机器断电无法保证清理和日志输出。日志�
 | `session.connect` | `platform/deviceId/appId/endpoint` | 会话信息和 `reused` |
 | `session.list` | `{}` | 当前会话信息数组 |
 | `session.close` | `{ "sessionId": "..." }` 或 `{}` | 省略 ID 时只关闭唯一会话，否则报 SESSION_REQUIRED；成功返回 `true`，指定 ID 不存在返回 `false` |
+| `exec` | `{ filePath 或 source, method?, args?, sessionId? }` | callFunction 经 Frida RPC 传回的结果，由 WebSocket 输出 JSON |
 
 例如连接预先准备好的 Android endpoint：
 
@@ -141,7 +143,13 @@ try {
 }
 ```
 
-`run(sessionId, operation)` 是后台内部接口，operation 接收 Session 本身，可通过 `session.sdkScript` 调用 SDK。operation 是宿主函数，不是网络上传来的函数；后续 SDK 路由和 exec 处理器通过它取得互斥执行权。网络客户端只会提交结构化请求，不能直接访问 Session 对象。
+`run(sessionId, operation)` 是后台内部接口，operation 接收 Session 本身，可通过 `session.sdkScript` 调用 SDK。operation 是宿主函数，不是网络上传来的函数；exec 处理器通过它取得互斥执行权，后续 SDK 路由也可复用。网络客户端只会提交结构化请求，不能直接访问 Session 对象。
+
+### exec 执行链路
+
+CLI 将文件路径转为绝对路径，后台读取源码；内联源码直接通过 `source` 传递。`exec/index.js` 调用当前 Session 的 `callFunction` RPC，`rejectImports` 暂为空实现，语法和模块解析交给 Frida。每次生成唯一模块名，`callFunction` 找不到已有模块时通过 `Script.load()` 加载，再调用指定导出函数（默认 `main`）。返回值由 Frida RPC 序列化传输，后台直接交给通信层包装响应，不额外 stringify/parse。
+
+每次执行生成新模块名，同一文件可以修改后再次执行。模块与 hook 随会话保留，执行结束不卸载 SDK。详细参数及序列化规则见 [CLI 说明](../cli/README.md)。
 
 ### 身份与选择
 
@@ -204,6 +212,8 @@ node --experimental-vm-modules --test test/mcp/server-websocket.test.js test/mcp
 ```bash
 npm run build
 node test/e2e/server-session-smoke.mjs --platform android --device emulator-5556 \
+  --app com.agenteasyuse.mobileeasyuse.apidemo --port 28484
+node test/e2e/server-exec-smoke.mjs --platform android --device emulator-5556 \
   --app com.agenteasyuse.mobileeasyuse.apidemo --port 28484
 ```
 

@@ -6,6 +6,7 @@
 npm run start:server
 node cli/main.js connect --platform android --device emulator-5556 --app com.example.app --endpoint 127.0.0.1:28484
 node cli/main.js close --session <sessionId>
+node cli/main.js exec ./probe.js --args '{"id":"123"}'
 ```
 
 安装 npm 包后使用 `meu` 代替 `node cli/main.js`。`--help` 查看用法。
@@ -22,15 +23,16 @@ cli/
 ├── main.js           命令入口、参数解析、help、输出和退出码
 ├── client.js         WebSocket 单次请求与连接清理
 ├── connect/index.js  connect 参数定义与请求参数映射
-└── close/index.js    close 参数定义与请求参数映射
+├── close/index.js    close 参数定义与请求参数映射
+└── exec/index.js     绝对路径转换、字符串源码和 JSON 参数
 ```
 
-`main.js` 使用 Map 选择命令。命令模块提供 `options`、`help` 和 `params(values)`；公共的后台端口参数与输出逻辑由入口处理。当前入口将命令名映射为 `session.connect` 或 `session.close`，不引入命令注册框架或连接池。
+`main.js` 使用 Map 选择命令。命令模块提供 `options`、`help` 和 `params(values, positionals)`；公共的后台端口参数与输出逻辑由入口处理。connect/close 映射到 session 命令；exec 声明自己的网络方法名及位置参数支持，不引入命令注册框架或连接池。
 
 ### 通信机制
 
 ```text
-CLI → WebSocket → server/transport → server/dispatch → SessionManager → Frida/App
+CLI → server/transport（WebSocket、请求分发）→ 命令处理 → sessions 模块 → Frida/App
 CLI ← WebSocket ← {id, ok, result, error}
 ```
 
@@ -51,3 +53,30 @@ CLI 的 WebSocket 是短连接，后台持有的 App 会话独立于客户端连
 
 stdout 输出一条 JSON；help 除外。成功退出码 0，失败为 1。后台响应原样输出，本地错误也采用相同结构，发送请求前的参数错误 id 为 null。
 请求等待上限 30 秒，不重试、不自动启动后台。超时或连接中断不代表后台取消操作；可重复 connect 查询/复用目标会话。
+
+## exec
+
+先连接目标会话，再执行合法 ES Module，默认调用其导出的 main：
+
+```js
+export async function main(args) {
+  return { id: args.id, runtime: runtimeStatus() };
+}
+```
+
+```bash
+node cli/main.js exec ./probe.js --args '{"id":"123"}'
+node cli/main.js exec ./probe.js --method inspect --session <sessionId>
+node cli/main.js exec --code 'export function main() { return runtimeStatus(); }'
+```
+
+- 文件与 `--code` 二选一。CLI 按当前工作目录将文件转换为绝对路径；后台读取文件，以实际读取时的内容为准，要求两者共享文件系统。
+- `--method` 指定导出函数，默认 main；`--args` 为一个 JSON 参数，不是位置参数数组。传入 `[1,2]` 时函数收到一个数组；省略时不传参数。
+- 省略 `--session` 时选择唯一 ready 会话；没有或有多个可用会话时报错。
+- 每次执行都用唯一模块名通过 Frida Script.load 加载，同一文件可重复执行，模块局部变量不复用；SDK 全局对象、globalThis 和 hook 仍共享。
+- MVP 不提供依赖加载、打包或 load 命令。`rejectImports` 暂为空实现，不主动拦截 import；语法和模块解析错误由 Frida 返回。
+- 复用 SDK 的 callFunction，等待导出函数并由 Frida RPC 传输返回值，后台直接放入 result，不额外 stringify/parse。循环引用、BigInt 等不可序列化值仍报错。不额外转换 Java/ObjC 对象，不把 console 日志附加到返回值。
+- 加载、调用、序列化异常返回 ok=false。超时不等于取消，不自动重试；相同会话正在执行时返回 SESSION_BUSY。
+- 加载后的模块保留到会话释放；不提供单模块卸载。Host 操作仍以当前后台已接入的能力为限。
+
+修改 SDK 后需重新构建并重建会话，旧会话不会自动获得新的 RPC 入口。

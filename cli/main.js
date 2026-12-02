@@ -3,10 +3,12 @@ import { parseArgs } from 'node:util';
 import { request } from './client.js';
 import * as connect from './connect/index.js';
 import * as close from './close/index.js';
+import * as exec from './exec/index.js';
 
 const commands = new Map([
   ['connect', connect],
   ['close', close],
+  ['exec', exec],
 ]);
 
 async function main() {
@@ -17,7 +19,7 @@ async function main() {
   }
   const command = commands.get(name);
   if (!command) throw new Error(`Unknown command: ${name}`);
-  const { values } = parseArgs({ args, options: {
+  const { values, positionals } = parseArgs({ args, allowPositionals: command.allowPositionals ?? false, options: {
     ...command.options,
     port: { type: 'string', default: '48484' },
     help: { type: 'boolean', short: 'h' },
@@ -30,7 +32,7 @@ async function main() {
   if (!/^\d+$/.test(values.port) || !Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('--port must be an integer between 1 and 65535');
   }
-  const response = await request(port, `session.${name}`, command.params(values));
+  const response = await request(port, command.method ?? `session.${name}`, command.params(values, positionals));
   console.log(JSON.stringify(response));
   process.exitCode = response.ok ? 0 : 1;
 }

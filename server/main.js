@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import * as sessions from './sessions/manager.js';
 import { DEFAULT_PORT, listenWebSocket } from './transport/websocket.js';
 import { log } from './log.js';
+import { exec } from './exec/index.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
@@ -47,6 +48,7 @@ export async function startServer({ port = DEFAULT_PORT } = {}) {
     ['session.connect', sessions.connect],
     ['session.list', sessions.listSessions],
     ['session.close', sessions.close],
+    ['exec', exec],
   ]);
   let transport;
   let stopping;
