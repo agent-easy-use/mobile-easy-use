@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { getDeviceManager } from 'frida';
 import { sessionError } from './target.js';
 import { log } from '../log.js';
-import { IOSRunner } from '../controller/ios/runner/index.js';
+import { IOSRunner } from '../ios/runner/index.js';
+import { loadIOSRuntime } from '../ios/loader/index.js';
 import { handleControllerRequest } from '../controller/index.js';
 
 let deviceManager;
@@ -55,7 +56,7 @@ export class Session {
   }
 
   /**
-   * 连接目标 Gadget、加载平台 SDK，并验证 runtime 的平台和 App 身份。
+   * iOS 先加载 App runtime 并释放 LLDB，再连接 Gadget、加载 SDK、校验身份和启动 Runner。
    * 由 manager 的初始化 Promise 调用一次；成功后 manager 才将本 Session 对外发布。
    * 失败时抛出错误，已获取的资源保存在实例上，由 manager 统一触发 close 清理。
    * @param {(session: Session) => void} onDisconnect 失联后通知 manager 安排清理，不等待回调完成。
@@ -73,6 +74,7 @@ export class Session {
     const { platform, address } = this.target;
     // address 是调用方已准备好的 Frida 地址；这里不创建 ADB/iproxy 转发。
     const source = await readFile(new URL(`../../sdk/dist/${platform}.js`, import.meta.url), 'utf8');
+    if (platform === 'ios') await loadIOSRuntime(this.target);
     this.device = await deviceManager.addRemoteDevice(address);
     this.fridaSession = await this.device.attach('Gadget');
     this.fridaSession.detached.connect(disconnected);

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { getDeviceManager } from 'frida';
 import { prepare, meuHome } from './environment.js';
-import { log } from '../../../log.js';
+import { log } from '../../log.js';
 
 const activeDevices = new Set();
 
@@ -38,7 +38,7 @@ export class IOSRunner {
       if (!this.releaseVersion) throw new Error('App runtime did not report a release version for Runner discovery');
       const root = join(meuHome(), 'ios', this.releaseVersion, 'runner');
       await access(root);
-      const source = await readFile(new URL('../../../../sdk/dist/ios-xctest-driver.js', import.meta.url), 'utf8');
+      const source = await readFile(new URL('../../../sdk/dist/ios-xctest-driver.js', import.meta.url), 'utf8');
       const { address, args } = await prepare(this.target);
       this.address = address;
       const launcher = fileURLToPath(new URL('./serve-runner.sh', import.meta.url));

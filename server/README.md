@@ -14,8 +14,10 @@ server/
 │   ├── index.js                  Host action 映射与分发
 │   ├── files.js                  二进制产物落盘
 │   ├── annotate-screenshot.js    截图标注并保存图片
-│   ├── compare-screenshot.js     基准路径解析、PNG/JPEG 像素对比
-│   └── ios/runner/
+│   └── compare-screenshot.js     基准路径解析、PNG/JPEG 像素对比
+├── ios/                         iOS 连接准备与 Session 持有的资源
+│   ├── loader/                  App runtime 加载入口、Shell 启动脚本与 LLDB Python 实现
+│   └── runner/
 │       ├── index.js              Runner 进程、Frida driver、输入调用与资源释放
 │       ├── environment.js        模拟器端口、真机目标与签名配置
 │       └── serve-runner.sh       构建/缓存并启动 XCTest Runner
@@ -193,9 +195,11 @@ CLI 将文件路径转为绝对路径，后台读取源码；内联源码直接�
 
 ## 平台资源边界
 
-已接入 XCTest Runner 与 ios.input.perform，以及 file.write、screenshot.annotate、screenshot.compare。Session.open 校验 App runtime 后，先登记 Runner 资源，再启动和绑定目标 App；失败由会话原有清理流程释放。Runner 失联使所属 Session 失效并清理。LLDB 和 iOS runtime loader 尚未接入。
+已接入 iOS runtime loader、XCTest Runner 与 ios.input.perform，以及 file.write、screenshot.annotate、screenshot.compare。Session.open 先调用 ios/loader 加载 App runtime，确认 LLDB detach 后连接 Frida、校验 App runtime，再登记和启动 Runner；失败由会话原有清理流程释放。Runner 失联使所属 Session 失效并清理。用于断点调试的 LLDB action 尚未接入。
 
-Runner 作为 iOS 专属宿主能力位于 controller/ios/runner/，不依赖 src/。serve-runner.sh 沿用已有构建和签名缓存逻辑；Runner 从 App endpoint 推导地址，host 相同、端口 + 1。模拟器使用该端口启动，真机由调用方将该端口转发到设备 8485，不创建 iproxy。Runner 按 App runtime releaseVersion 从 MEU_HOME 加载，真机使用既有 ios/signing/devices 配置。每台设备只允许一个绑定 App 的 Runner；重复 connect 复用 Session，不重复创建 Runner。
+loader 的 Shell/Python 实现沿用原 MCP 加载流程，独立放在 server 下，不依赖 src。加载任务结束即释放 LLDB，App 原生库保留到 App 进程退出；Session.close 不执行 dlclose。已加载的 runtime 可复用。加载失败直接使 connect 失败，不继续连接 Frida。
+
+Runner 作为 iOS 专属宿主能力位于 ios/runner/，不依赖 src/。serve-runner.sh 沿用已有构建和签名缓存逻辑；Runner 从 App endpoint 推导地址，host 相同、端口 + 1。模拟器使用该端口启动，真机由调用方将该端口转发到设备 8485，不创建 iproxy。Runner 按 App runtime releaseVersion 从 MEU_HOME 加载，真机使用既有 ios/signing/devices 配置。每台设备只允许一个绑定 App 的 Runner；重复 connect 复用 Session，不重复创建 Runner。
 
 当前不保留未使用的 prepareHost、handleMessage、onError 构造注入接口。后续平台能力直接接入 Session 的初始化和消息处理流程，不引入资源插件注册系统。
 
@@ -238,9 +242,9 @@ node test/e2e/server-exec-smoke.mjs --platform android --device emulator-5556 \
   --app com.agenteasyuse.mobileeasyuse.apidemo --port 28484
 ```
 
-该会话冒烟测试验证 SDK Script 状态复用、同目标去重、目标不匹配后的清理、关闭后环境重建、SDK 卸载后的失联处理。不会安装/启动 App，不创建或删除外部转发；iOS connect 会启动 Runner，不启动 LLDB。
+该会话冒烟测试验证 SDK Script 状态复用、同目标去重、目标不匹配后的清理、关闭后环境重建、SDK 卸载后的失联处理。不安装 App，不创建或删除外部转发；iOS connect 会通过 loader 启动或复用 App、加载 runtime 并释放 LLDB，随后启动 Runner。
 
-准备好 iOS ApiDemo 和 runtime 后，验证真实 Runner 点击、页面变化、会话复用、关闭和重连：
+启动 iOS 模拟器并安装含 MEU 原生库的 ApiDemo 后，验证自动加载 runtime、真实 Runner 点击、页面变化、会话复用、关闭和重连：
 
 ```bash
 node test/e2e/server-ios-runner-smoke.mjs --device <simulator-udid>

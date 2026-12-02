@@ -1,0 +1,34 @@
+import { execFile as execFileCallback } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { log } from '../../log.js';
+
+const execFile = promisify(execFileCallback);
+const script = fileURLToPath(new URL('./load-mobile-easy-use.sh', import.meta.url));
+
+/**
+ * 在连接 Frida 前加载 App runtime。脚本负责启动 App、通过 LLDB 加载并 detach。
+ * 已加载时复用；不持有长期资源，Session 关闭时不卸载 App 内的原生库。
+ */
+export async function loadIOSRuntime({ deviceId, appId }) {
+  const simulator = await execFile('xcrun', ['simctl', 'getenv', deviceId, 'SIMULATOR_UDID'])
+    .then(() => true, () => false);
+  log('loader', `loading device=${deviceId} app=${appId}`);
+  let stdout;
+  try {
+    ({ stdout } = await execFile('bash', [script, simulator ? '--simulator' : '--device', deviceId, '--bundle-id', appId], {
+      encoding: 'utf8', maxBuffer: 1024 * 1024,
+    }));
+  } catch (error) {
+    const detail = [error.stderr, error.stdout].filter(value => value?.trim()).join('\n') || error.message;
+    throw new Error(`iOS runtime load failed: ${detail}`, { cause: error });
+  }
+  const line = stdout.trim().split(/\r?\n/).findLast(line => line.startsWith('{'));
+  if (!line) throw new Error('iOS runtime loader returned no result');
+  const result = JSON.parse(line);
+  if (result.ok !== true || !['loaded', 'already-loaded'].includes(result.loadState)
+    || result.detachState !== 'detached') {
+    throw new Error(`iOS runtime load failed: ${line}`);
+  }
+  log('loader', `${result.loadState} device=${deviceId} app=${appId} pid=${result.pid}; LLDB detached`);
+}
