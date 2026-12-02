@@ -58,7 +58,7 @@ CLI 的 WebSocket 是短连接，后台持有的 App 会话独立于客户端连
 收到响应或发生错误后，客户端清除定时器、断开 WebSocket。入口输出结果并设置 `process.exitCode`，待剩余 I/O 处理完成后 Node 自然退出，不调用 `process.exit()` 强制结束。
 
 stdout 输出一条 JSON；help 除外。成功退出码 0，失败为 1。业务命令原样输出后台响应，server 命令在 result 中返回 running、port，运行时附带后台信息。本地错误也采用相同结构，发送请求前的参数错误 id 为 null。
-请求等待上限 30 秒。connect/close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台（使用当前 --port），最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
+普通请求等待上限 30 秒；connect 为 210 秒，以覆盖 iOS Runner 首次构建和启动。connect/close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台（使用当前 --port），最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
 
 后台使用当前 Node 可执行文件启动 server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-<port>.log，启动提示及日志路径写 stderr，不影响 stdout JSON。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
 
@@ -79,6 +79,14 @@ server.stop 直接进入与进程信号相同的 shutdown → stop 流程，不�
 CLI 确认的是后台停止监听，不能据此确认所有资源释放成功：清理失败或强制退出也会释放端口。清理结果记录在后台日志中，失败时后台以非零状态退出。
 
 ## exec
+
+iOS connect 会启动并绑定 XCTest Runner，exec 中的 drive 输入操作通过 Runner 执行。App runtime 仍需提前加载；Runner 从 `$MEU_HOME/ios/<App runtime releaseVersion>/runner`（默认 `~/.meu`）读取。一台设备同时只支持一个 Runner 会话；先 close 后切换 App。
+
+Runner 直接从 App endpoint 推导连接地址：host 相同，端口为 App 端口 + 1，不自动选择其他端口。模拟器的 Runner 在该端口启动；真机需调用方提前将该端口转发到设备 8485。后台读取已有的设备签名配置，管理 Runner 构建和进程，但不启动或关闭 iproxy。
+
+```bash
+meu connect --platform ios --device <udid> --app <bundle-id> --endpoint 127.0.0.1:28484
+```
 
 先连接目标会话，再执行合法 ES Module，默认调用其导出的 main：
 
@@ -104,3 +112,24 @@ node cli/main.js exec --code 'export function main() { return runtimeStatus(); }
 - 加载后的模块保留到会话释放；不提供单模块卸载。Host 操作仍以当前后台已接入的能力为限。
 
 修改 SDK 后需重新构建并重建会话，旧会话不会自动获得新的 RPC 入口。
+
+## 截图与产物
+
+```bash
+meu exec --code 'export async function main() { return await inspect.ui.screenshotWindow(); }'
+meu exec --code 'export async function main() { return await inspect.ui.screenshotElementInWindow("api.menu.input"); }'
+```
+
+第二条为 iOS 示例。截图返回绝对 filePath，文件位于系统临时目录 meu/<sessionId>/screenshots；close 或后台退出后仍保留。file.write 接收 Frida 二进制数据，只写入该 Session 的产物目录。
+
+文件脚本和 `--code` 都可以通过 Test.create() 的截图断言使用相对基准图路径：
+
+```js
+export async function main() {
+  const { expect } = Test.create();
+  await expect('api.menu.input').toMatchElementScreenshot('./baseline/input.png');
+  return { matches: true };
+}
+```
+
+相对基准路径统一基于执行 CLI 时的当前工作目录，由 CLI 通过 `cwd` 参数传给后台，与脚本文件位置无关。绝对路径直接使用。截图差异超出 maxDiffPixelRatio 或尺寸不一致会导致断言失败。

@@ -16,7 +16,7 @@ export function params(values, positionals) {
   if (values.session !== undefined && !values.session.trim()) throw new Error('--session must not be empty');
   const input = positionals.length ? { filePath: resolve(positionals[0]) } : { source: values.code };
   return {
-    ...input, method: values.method,
+    ...input, cwd: process.cwd(), method: values.method,
     ...(values.session === undefined ? {} : { sessionId: values.session }),
     ...(values.args === undefined ? {} : { args: JSON.parse(values.args) }),
   };

@@ -6,11 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { request } from '../client.js';
 
-export async function requestWithServer(port, method, params) {
-  const response = await request(port, method, params);
+export async function requestWithServer(port, method, params, timeoutMs) {
+  const response = await request(port, method, params, timeoutMs);
   if (response.error?.code !== 'BACKEND_UNAVAILABLE') return response;
   const started = await start(port);
-  return started.ok ? request(port, method, params) : started;
+  return started.ok ? request(port, method, params, timeoutMs) : started;
 }
 
 export async function status(port, timeoutMs = 30000) {

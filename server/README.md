@@ -10,6 +10,15 @@
 server/
 ├── main.js                       前台进程入口、命令表组装与统一退出清理
 ├── exec/index.js                 读取脚本、生成模块名、调用 SDK callFunction RPC
+├── controller/                   宿主能力：处理 SDK controller.request
+│   ├── index.js                  Host action 映射与分发
+│   ├── files.js                  二进制产物落盘
+│   ├── annotate-screenshot.js    截图标注并保存图片
+│   ├── compare-screenshot.js     基准路径解析、PNG/JPEG 像素对比
+│   └── ios/runner/
+│       ├── index.js              Runner 进程、Frida driver、输入调用与资源释放
+│       ├── environment.js        模拟器端口、真机目标与签名配置
+│       └── serve-runner.sh       构建/缓存并启动 XCTest Runner
 ├── transport/
 │   ├── dispatch.js               通用请求校验、命令表查找、结果封装
 │   └── websocket.js              WebSocket 监听、JSON 收发、消息大小限制
@@ -184,19 +193,29 @@ CLI 将文件路径转为绝对路径，后台读取源码；内联源码直接�
 
 ## 平台资源边界
 
-本轮没有复制或迁移 XCTest Runner、LLDB、iOS runtime loader 和 Controller 实现。这些平台能力需后续接入，不能把本轮会话测试理解成它们已完整支持。
+已接入 XCTest Runner 与 ios.input.perform，以及 file.write、screenshot.annotate、screenshot.compare。Session.open 校验 App runtime 后，先登记 Runner 资源，再启动和绑定目标 App；失败由会话原有清理流程释放。Runner 失联使所属 Session 失效并清理。LLDB 和 iOS runtime loader 尚未接入。
+
+Runner 作为 iOS 专属宿主能力位于 controller/ios/runner/，不依赖 src/。serve-runner.sh 沿用已有构建和签名缓存逻辑；Runner 从 App endpoint 推导地址，host 相同、端口 + 1。模拟器使用该端口启动，真机由调用方将该端口转发到设备 8485，不创建 iproxy。Runner 按 App runtime releaseVersion 从 MEU_HOME 加载，真机使用既有 ios/signing/devices 配置。每台设备只允许一个绑定 App 的 Runner；重复 connect 复用 Session，不重复创建 Runner。
 
 当前不保留未使用的 prepareHost、handleMessage、onError 构造注入接口。后续平台能力直接接入 Session 的初始化和消息处理流程，不引入资源插件注册系统。
 
 - `session.own(resource)`：登记需要随会话关闭的宿主资源，resource 提供异步 `close()`。先登记资源再异步启动，确保部分初始化失败也能清理。
-- `session.handleMessage(message)`：处理 SDK 消息，不获取会话操作锁。尚未支持的 Controller 请求立即收到“不支持该宿主能力”的错误，不静默超时。
+- `session.handleMessage(message, data)`：异步处理 SDK 消息，将独立的二进制 data 一并传给 controller/index.js 的 action Map，不获取会话操作锁；结果或错误按 requestId 回复 SDK。
 - 消息处理和被动断连清理错误写 stderr；清理错误同时保留在会话列表中。
 
 Session 只保留一套 state；closePromise 仅用于合并并发关闭，不是另一份关闭状态。`close()` 管理互斥、状态和失败重试，`releaseResources()` 逐项释放资源。初始化的 runtime 校验直接放在 open 内，不再保留独立 check 方法及状态缓存。
 
 资源按登记的逆序关闭，然后卸载 SDK、detach、移除本进程的 remote device。LLDB 等应晚于 Runner 登记，以便优先恢复/分离调试进程。每步都尝试清理；只保留未成功释放的资源供后续重试。单个会话不关闭 DeviceManager；会话模块统一在 shutdown 时关闭，main 不再管理它。
 
-App/Gadget 必须已经可达。iOS 的启动/加载准备由调用方完成；当前默认连接不启动 Runner，也不承诺宿主依赖的 SDK 操作可用。后续平台接入仍不得在基座里创建 ADB/iproxy 转发。
+App/Gadget 必须已经可达。iOS 的 App 启动/runtime 加载准备由调用方完成；connect 会准备 XCTest Runner（首次可能需要构建）。Runner 在 App SDK 卸载之前释放，包括 driver Script、Frida Session、remote device 和自身进程组。平台接入不在基座里创建 ADB/iproxy 转发。
+
+### 文件与截图
+
+每个 Session 的产物目录为系统临时目录下的 meu/<sessionId>，首次写入时创建。file.write 的相对路径基于该目录，绝对路径也必须在目录内；保留二进制原始内容。截图保存在 screenshots 子目录，返回绝对 filePath 及图片元信息。close/shutdown 不删除产物。
+
+标注和对比算法沿用原 MCP 实现，源码独立放在 controller/，不依赖 src/。支持 PNG/JPEG：有标注的图片输出 PNG；无标注保留原始图片。对比支持 maxDiffPixelRatio，尺寸不同返回 matches:false。
+
+CLI 对文件脚本和 --code 都传递当前工作目录 cwd。exec 在 RPC 执行期间保存 activeCwd，并在 finally 中清空。相对 baselinePath 统一基于该目录解析，与脚本文件位置及后台启动目录无关；绝对路径直接使用。Host 操作异常通过 Controller 响应返回，不影响后续 exec。
 
 ## 验证
 
@@ -219,7 +238,13 @@ node test/e2e/server-exec-smoke.mjs --platform android --device emulator-5556 \
   --app com.agenteasyuse.mobileeasyuse.apidemo --port 28484
 ```
 
-该冒烟测试验证 SDK Script 状态复用、同目标去重、目标不匹配后的清理、关闭后环境重建、SDK 卸载后的失联处理。不会安装/启动 App，不创建或删除外部转发，不启动 Runner/LLDB。
+该会话冒烟测试验证 SDK Script 状态复用、同目标去重、目标不匹配后的清理、关闭后环境重建、SDK 卸载后的失联处理。不会安装/启动 App，不创建或删除外部转发；iOS connect 会启动 Runner，不启动 LLDB。
+
+准备好 iOS ApiDemo 和 runtime 后，验证真实 Runner 点击、页面变化、会话复用、关闭和重连：
+
+```bash
+node test/e2e/server-ios-runner-smoke.mjs --device <simulator-udid>
+```
 
 ### 本轮验证记录（2026-11-26）
 

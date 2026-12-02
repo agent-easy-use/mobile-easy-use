@@ -1,8 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { getDeviceManager } from 'frida';
 import { sessionError } from './target.js';
 import { log } from '../log.js';
+import { IOSRunner } from '../controller/ios/runner/index.js';
+import { handleControllerRequest } from '../controller/index.js';
 
 let deviceManager;
 
@@ -23,12 +27,15 @@ export async function closeDeviceManager() {
 export class Session {
   constructor(target) {
     this.id = randomUUID();
+    this.evidenceDirectory = join(tmpdir(), 'meu', this.id);
+    this.activeCwd = null;
     this.target = target;
     deviceManager ??= getDeviceManager();
     this.device = null;
     this.fridaSession = null;
     this.sdkScript = null;
     this.resources = [];
+    this.iosRunner = null;
     this.state = 'ready';
     this.busy = false;
     this.failure = null;
@@ -73,14 +80,18 @@ export class Session {
     // 忽略 SDK console 日志；宿主请求走 message，且在 load 前注册监听。
     this.sdkScript.logHandler = () => {};
     this.sdkScript.destroyed.connect(() => disconnected('SDK Script destroyed'));
-    this.sdkScript.message.connect(message => {
-      try { this.handleMessage(message); } catch (error) { console.error(error); }
+    this.sdkScript.message.connect((message, data) => {
+      void this.handleMessage(message, data).catch(error => log(`session:${this.id}`, `Host reply failed: ${error.message}`));
     });
     await this.sdkScript.load();
     // 端口可连接不代表连到了正确的 App，必须校验目标身份。
     const status = await this.sdkScript.exports.runtimeStatus();
     if (status?.available !== true || status.platform !== platform || status.appId !== this.target.appId) {
       throw sessionError('RUNTIME_MISMATCH', `Unexpected runtime: ${JSON.stringify(status)}`);
+    }
+    if (platform === 'ios') {
+      this.iosRunner = this.own(new IOSRunner(this.target, status.releaseVersion, disconnected));
+      await this.iosRunner.open();
     }
     // 初始化跨越多个 await，结束前确认期间没有失联或销毁执行环境。
     if (this.failure) throw this.failure;
@@ -170,20 +181,25 @@ export class Session {
 
   /**
    * 接收 SDK 通过 Frida send 发来的 Host 请求，其他类型或通道的消息直接忽略。
-   * 当前仅为占位实现：尚未接入文件、截图、Runner、LLDB 等 Host 操作，统一回复失败。
+   * 分发文件、截图和 Runner 操作；LLDB 等未接入操作返回失败。
    * 响应类型携带 requestId，供 SDK 匹配请求，避免有效请求因无人响应而一直等待。
-   * 后续接入二进制文件数据时，需同时传递 Frida message 回调的 data 参数。
+   * data 是 Frida 单独传递的二进制数据，用于文件和截图，不放入 JSON 消息。
    * Host 回调不能重新获取 run 的操作锁，否则可能与等待此响应的 SDK 操作相互等待。
    */
-  handleMessage(message) {
+  async handleMessage(message, data) {
     const event = message?.payload;
     if (message?.type !== 'send' || event?.source !== 'mobile-easy-use' || event.channel !== 'controller.request') return;
     const request = event.payload;
+    let response;
+    try {
+      const responsePayload = await handleControllerRequest(this, request, data);
+      response = { ok: true, responsePayload };
+    } catch (error) {
+      response = { ok: false, responsePayload: { error: { message: error.message } } };
+    }
     this.sdkScript.post({
       type: `mobile-easy-use.controller.response.${request.requestId}`,
-      payload: { ok: false, responsePayload: { error: {
-        message: `Host action is not configured: ${request.action}`,
-      } } },
+      payload: response,
     });
   }
 

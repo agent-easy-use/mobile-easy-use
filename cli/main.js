@@ -41,7 +41,7 @@ async function main() {
   const send = command.autoStart === false ? request : requestWithServer;
   const response = command.run
     ? await command.run(port, params)
-    : await send(port, command.method ?? `session.${name}`, params);
+    : await send(port, command.method ?? `session.${name}`, params, command.timeoutMs);
   console.log(JSON.stringify(response));
   process.exitCode = response.ok ? 0 : 1;
 }
