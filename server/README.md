@@ -55,7 +55,7 @@ npm run start:server
 npm run start:server -- --port 48485
 ```
 
-启动后日志写 stderr。监听地址固定为 `127.0.0.1`，只能配置端口（1～65535），端口占用直接失败，不自动换端口。手动启动时前台运行；CLI 自动启动时由 cli/server.js 创建独立后台进程并将日志写入临时文件。服务不自动退出空闲进程；SIGINT/SIGTERM/SIGHUP 触发统一关闭。
+启动后日志写 stderr。监听地址固定为 `127.0.0.1`，只能配置端口（1～65535），端口占用直接失败，不自动换端口。手动启动时前台运行；CLI 自动启动或 meu server start 时由 cli/server/lifecycle.js 创建独立后台进程并将日志写入临时文件。服务不自动退出空闲进程；SIGINT/SIGTERM/SIGHUP 触发统一关闭。meu server stop/restart 通过 server.stop 管理后台，meu server status 和 meu list 只查询，不自动启动。
 
 ### 清理日志
 
@@ -71,7 +71,7 @@ tail -f /tmp/meu-server.log
 
 ```text
 [server] shutdown started reason=SIGINT
-[server] stopped accepting connections and requests
+[server] stopped accepting requests; listener retained until cleanup finishes
 [server] session cleanup started count=1
 [session:...] closing force=true
 [session:...] SDK Script: released
@@ -102,6 +102,7 @@ SIGKILL、进程崩溃或机器断电无法保证清理和日志输出。日志�
 | method | params | result |
 | --- | --- | --- |
 | `server.info` | `{}` | `name`、包版本 `version`、`protocolVersion: 1` |
+| `server.stop` | `{}` | 直接执行 shutdown，关闭请求连接，不保证返回普通响应；CLI 另行确认端口停止监听 |
 | `session.connect` | `platform/deviceId/appId/endpoint` | 会话信息和 `reused` |
 | `session.list` | `{}` | 当前会话信息数组 |
 | `session.close` | `{ "sessionId": "..." }` 或 `{}` | 省略 ID 时只关闭唯一会话，否则报 SESSION_REQUIRED；成功返回 `true`，指定 ID 不存在返回 `false` |
@@ -120,7 +121,8 @@ SIGKILL、进程崩溃或机器断电无法保证清理和日志输出。日志�
 - 请求独立执行，响应可以乱序，通过 id 匹配；会话互斥由会话层管理。没有通信层队列、执行超时或自动重试。
 - 客户端断开不关闭会话、不取消已接受的请求。连接关闭后不再发送或缓存结果；重连后可以查询会话，但不能假定上一次请求没有执行。
 - 收发消息上限 16 MiB。过大响应返回 `RESPONSE_TOO_LARGE`；收到二进制消息关闭该连接（1003），收到超限消息由 WebSocket 库关闭连接（1009）。
-- 退出先停止接受新连接和请求，然后 shutdown 会话（包括释放共享 DeviceManager），最后终止客户端连接。清理失败仍尝试其他步骤，进程非零退出；总清理期限 15 秒。主动停止服务可能使未返回的请求失去响应，不保证取消操作或回滚效果。
+- server.stop 和进程信号共用 shutdown → stop，包括 15 秒期限、错误日志与退出码。命令直接调用 shutdown；通信层保持普通的请求分发，不提供关闭回调机制。CLI 的 stop 方法负责处理预期断连并检查端口。
+- 退出先拒绝新请求（返回 SERVER_STOPPING），保留监听端口，然后 shutdown 会话（包括释放共享 DeviceManager），最后关闭监听并终止客户端连接。清理失败仍尝试其他步骤，进程非零退出；错误记录在日志中，不依赖原请求返回。主动停止服务可能使其他未返回的请求失去响应，不保证取消操作或回滚效果。
 
 ## 内部接口
 

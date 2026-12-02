@@ -25,7 +25,6 @@ export async function listenWebSocket({ commands, port = DEFAULT_PORT, onError =
   server.on('connection', socket => {
     socket.on('error', onError);
     socket.on('message', async (data, binary) => {
-      if (!accepting) return;
       if (binary) {
         socket.close(1003, 'Only text JSON messages are supported');
         return;
@@ -40,6 +39,12 @@ export async function listenWebSocket({ commands, port = DEFAULT_PORT, onError =
         return;
       }
       try {
+        if (!accepting) {
+          send(socket, { id: request?.id ?? null, ok: false, result: null, error: {
+            code: 'SERVER_STOPPING', message: 'Backend is shutting down',
+          } });
+          return;
+        }
         const response = await handleRequest(request, commands);
         send(socket, response);
       } catch (error) {
@@ -62,7 +67,6 @@ export async function listenWebSocket({ commands, port = DEFAULT_PORT, onError =
 
   function stopAccepting() {
     accepting = false;
-    closed ??= new Promise(resolve => server.close(resolve));
   }
 
   return {
@@ -70,6 +74,7 @@ export async function listenWebSocket({ commands, port = DEFAULT_PORT, onError =
     stopAccepting,
     async close() {
       stopAccepting();
+      closed ??= new Promise(resolve => server.close(resolve));
       for (const socket of server.clients) socket.terminate();
       await closed;
     },

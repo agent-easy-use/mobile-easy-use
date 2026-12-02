@@ -22,29 +22,16 @@ async function main() {
     throw new Error('--port must be an integer between 1 and 65535');
   }
   const server = await startServer({ port });
-  let shuttingDown = false;
-  function shutdown(signal) {
-    if (shuttingDown) return;
-    shuttingDown = true;
-    const deadline = setTimeout(() => {
-      log('server', 'shutdown timed out after 15s; cleanup may be incomplete');
-      process.exit(1);
-    }, 15000);
-    deadline.unref();
-    void server.stop(signal).catch(error => {
-      console.error(error);
-      process.exitCode = 1;
-    }).finally(() => clearTimeout(deadline));
-  }
-  process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
-  process.on('SIGHUP', () => shutdown('SIGHUP'));
+  process.on('SIGINT', () => server.shutdown('SIGINT'));
+  process.on('SIGTERM', () => server.shutdown('SIGTERM'));
+  process.on('SIGHUP', () => server.shutdown('SIGHUP'));
   log('server', `MEU server listening on ws://${server.address.address}:${server.address.port}`);
 }
 
 export async function startServer({ port = DEFAULT_PORT } = {}) {
   const commands = new Map([
     ['server.info', () => ({ name: 'meu', version, protocolVersion: 1 })],
+    ['server.stop', () => shutdown('server.stop')],
     ['session.connect', sessions.connect],
     ['session.list', sessions.listSessions],
     ['session.close', sessions.close],
@@ -52,14 +39,30 @@ export async function startServer({ port = DEFAULT_PORT } = {}) {
   ]);
   let transport;
   let stopping;
+  let shuttingDown;
 
   try {
     transport = await listenWebSocket({ port, commands });
-    return { address: transport.address, stop };
+    return { address: transport.address, stop, shutdown };
   } catch (error) {
     try { await stop('startup-failed'); }
     catch (cleanupError) { throw new AggregateError([error, cleanupError], 'MEU server startup and cleanup failed'); }
     throw error;
+  }
+
+  // Signals and the stop command share the same deadline and error handling.
+  function shutdown(reason) {
+    if (shuttingDown) return shuttingDown;
+    const deadline = setTimeout(() => {
+      log('server', 'shutdown timed out after 15s; cleanup may be incomplete');
+      process.exit(1);
+    }, 15000);
+    deadline.unref();
+    shuttingDown = stop(reason).catch(error => {
+      console.error(error);
+      process.exitCode = 1;
+    }).finally(() => clearTimeout(deadline));
+    return shuttingDown;
   }
 
   function stop(reason = 'requested') {
@@ -67,7 +70,7 @@ export async function startServer({ port = DEFAULT_PORT } = {}) {
       log('server', `shutdown started reason=${reason}`);
       const errors = [];
       transport?.stopAccepting();
-      if (transport) log('server', 'stopped accepting connections and requests');
+      if (transport) log('server', 'stopped accepting requests; listener retained until cleanup finishes');
       try { await sessions.shutdown(); } catch (error) {
         errors.push(error);
         log('server', `session cleanup failed: ${error.message}`);

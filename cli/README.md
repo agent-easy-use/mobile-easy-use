@@ -1,16 +1,17 @@
 # MEU CLI
 
-先启动后台，再调用 CLI。开发时无需安装命令：
+业务命令会自动启动后台。开发时无需安装命令：
 
 ```bash
-npm run start:server
+node cli/main.js server status
 node cli/main.js connect --platform android --device emulator-5556 --app com.example.app --endpoint 127.0.0.1:28484
 node cli/main.js close --session <sessionId>
 node cli/main.js close
 node cli/main.js exec ./probe.js --args '{"id":"123"}'
+node cli/main.js list
 ```
 
-安装 npm 包后使用 `meu` 代替 `node cli/main.js`。`--help` 查看用法。
+通过 package.json 的 bin 暴露 meu，入口保留 Node shebang 和可执行权限。安装 npm 包后使用 `meu` 代替 `node cli/main.js`；本地可先 npm run build，再 npm link。`--help` 查看用法。
 `--port` 指定后台端口（默认 48484），`--endpoint` 指向事先准备好的 App Frida 地址；CLI 不管理转发。
 
 ## 设计与架构
@@ -23,7 +24,10 @@ CLI 是后台服务的薄客户端，只负责命令行参数转换、请求发�
 cli/
 ├── main.js           命令入口、参数解析、help、输出和退出码
 ├── client.js         WebSocket 单次请求与连接清理
-├── server.js         后台未启动时拉起进程、等待就绪
+├── server/
+│   ├── index.js      start/stop/restart/status 参数与分发
+│   └── lifecycle.js  后台查询、启动、关闭及等待，复用于自动启动
+├── list/index.js     查询会话，不自动启动后台
 ├── connect/index.js  connect 参数定义与请求参数映射
 ├── close/index.js    close 参数定义与请求参数映射
 └── exec/index.js     绝对路径转换、字符串源码和 JSON 参数
@@ -53,10 +57,26 @@ CLI 的 WebSocket 是短连接，后台持有的 App 会话独立于客户端连
 
 收到响应或发生错误后，客户端清除定时器、断开 WebSocket。入口输出结果并设置 `process.exitCode`，待剩余 I/O 处理完成后 Node 自然退出，不调用 `process.exit()` 强制结束。
 
-stdout 输出一条 JSON；help 除外。成功退出码 0，失败为 1。后台响应原样输出，本地错误也采用相同结构，发送请求前的参数错误 id 为 null。
-请求等待上限 30 秒。仅在连接被拒绝、命令尚未发送时，CLI 自动启动后台（使用当前 --port），最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
+stdout 输出一条 JSON；help 除外。成功退出码 0，失败为 1。业务命令原样输出后台响应，server 命令在 result 中返回 running、port，运行时附带后台信息。本地错误也采用相同结构，发送请求前的参数错误 id 为 null。
+请求等待上限 30 秒。connect/close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台（使用当前 --port），最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
 
 后台使用当前 Node 可执行文件启动 server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-<port>.log，启动提示及日志路径写 stderr，不影响 stdout JSON。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
+
+## 后台和会话查询
+
+```bash
+meu server start
+meu server status
+meu list
+meu server restart
+meu server stop
+```
+
+所有命令支持 --port。start 已运行时直接成功；stop 未运行时直接成功；status 未运行时成功返回 running:false。list 不启动后台：未运行返回 BACKEND_UNAVAILABLE，已运行但无会话返回 []。
+
+server.stop 直接进入与进程信号相同的 shutdown → stop 流程，不保证返回普通请求响应。清理期间保留监听端口，新请求返回 SERVER_STOPPING；清理结束再关闭端口和连接。CLI 将该命令的断连视为关闭过程的一部分，再检查端口，只有确认停止监听才输出 running:false；总等待约 20 秒，后台自身有 15 秒关闭期限。其他请求错误或等待超时时不继续重启。restart 不恢复会话，需重新 connect。
+
+CLI 确认的是后台停止监听，不能据此确认所有资源释放成功：清理失败或强制退出也会释放端口。清理结果记录在后台日志中，失败时后台以非零状态退出。
 
 ## exec
 

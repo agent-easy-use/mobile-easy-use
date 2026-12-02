@@ -1,14 +1,19 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { requestWithServer } from './server.js';
+import { request } from './client.js';
+import { requestWithServer } from './server/lifecycle.js';
 import * as connect from './connect/index.js';
 import * as close from './close/index.js';
 import * as exec from './exec/index.js';
+import * as list from './list/index.js';
+import * as server from './server/index.js';
 
 const commands = new Map([
   ['connect', connect],
   ['close', close],
   ['exec', exec],
+  ['list', list],
+  ['server', server],
 ]);
 
 async function main() {
@@ -32,7 +37,11 @@ async function main() {
   if (!/^\d+$/.test(values.port) || !Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('--port must be an integer between 1 and 65535');
   }
-  const response = await requestWithServer(port, command.method ?? `session.${name}`, command.params(values, positionals));
+  const params = command.params(values, positionals);
+  const send = command.autoStart === false ? request : requestWithServer;
+  const response = command.run
+    ? await command.run(port, params)
+    : await send(port, command.method ?? `session.${name}`, params);
   console.log(JSON.stringify(response));
   process.exitCode = response.ok ? 0 : 1;
 }
