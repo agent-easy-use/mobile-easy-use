@@ -32,9 +32,7 @@ export function request(port, method, params, timeoutMs = 30000) {
         fail('INVALID_RESPONSE', error.message);
       }
     });
-    socket.on('error', error => fail('CONNECTION_ERROR', error.code === 'ECONNREFUSED'
-      ? `Cannot connect to MEU backend on port ${port}; start it with npm run start:server.`
-      : error.message));
+    socket.on('error', error => fail(error.code === 'ECONNREFUSED' ? 'BACKEND_UNAVAILABLE' : 'CONNECTION_ERROR', error.message));
     socket.on('close', () => fail('CONNECTION_CLOSED', 'Backend disconnected before responding; operation outcome is unknown.'));
   });
 }

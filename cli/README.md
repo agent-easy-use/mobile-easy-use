@@ -22,6 +22,7 @@ CLI 是后台服务的薄客户端，只负责命令行参数转换、请求发�
 cli/
 ├── main.js           命令入口、参数解析、help、输出和退出码
 ├── client.js         WebSocket 单次请求与连接清理
+├── server.js         后台未启动时拉起进程、等待就绪
 ├── connect/index.js  connect 参数定义与请求参数映射
 ├── close/index.js    close 参数定义与请求参数映射
 └── exec/index.js     绝对路径转换、字符串源码和 JSON 参数
@@ -52,7 +53,9 @@ CLI 的 WebSocket 是短连接，后台持有的 App 会话独立于客户端连
 收到响应或发生错误后，客户端清除定时器、断开 WebSocket。入口输出结果并设置 `process.exitCode`，待剩余 I/O 处理完成后 Node 自然退出，不调用 `process.exit()` 强制结束。
 
 stdout 输出一条 JSON；help 除外。成功退出码 0，失败为 1。后台响应原样输出，本地错误也采用相同结构，发送请求前的参数错误 id 为 null。
-请求等待上限 30 秒，不重试、不自动启动后台。超时或连接中断不代表后台取消操作；可重复 connect 查询/复用目标会话。
+请求等待上限 30 秒。仅在连接被拒绝、命令尚未发送时，CLI 自动启动后台（使用当前 --port），最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
+
+后台使用当前 Node 可执行文件启动 server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-<port>.log，启动提示及日志路径写 stderr，不影响 stdout JSON。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
 
 ## exec
 
