@@ -1,5 +1,6 @@
 import { Session, closeDeviceManager } from './session.js';
 import { normalizeTarget, sessionError } from './target.js';
+import { log } from '../log.js';
 
 const sessions = new Map();
 let stopping = false;
@@ -101,19 +102,29 @@ export async function run(sessionId, operation) {
  * 关闭指定会话，资源释放成功后移除记录；不等待其他目标的初始化。
  * 会话不存在（包括已关闭）时返回 false；同一会话并发关闭共享清理任务。
  * 清理失败时保留记录，可再次调用 close 重试。
- * @param {{sessionId: string}} input sessionId 必须是非空字符串。
+ * @param {{sessionId?: string}} input 省略 sessionId 时仅在恰好一条记录且初始化完成时关闭。
  * @returns {Promise<boolean>} 关闭成功为 true，会话不存在为 false。
- * @throws {Error} 参数无效时 code 为 INVALID_REQUEST，正在执行操作时为 SESSION_BUSY；
+ * @throws {Error} 参数无效时 code 为 INVALID_REQUEST；未指定 ID 且记录数不为一时为 SESSION_REQUIRED；
+ *   唯一记录尚在初始化时为 SESSION_CONNECTING，正在执行操作时为 SESSION_BUSY；
  *   底层清理失败也会抛出错误，不转换为 false。
  * @example
  * await close({ sessionId: 'd7eca38b-c2d3-42f9-a626-429d4492afba' }); // true
  * await close({ sessionId: 'd7eca38b-c2d3-42f9-a626-429d4492afba' }); // false（已关闭）
  */
 export async function close({ sessionId } = {}) {
-  if (typeof sessionId !== 'string' || !sessionId.trim()) {
+  if (sessionId !== undefined && (typeof sessionId !== 'string' || !sessionId.trim())) {
     throw sessionError('INVALID_REQUEST', 'session.close requires a non-empty sessionId');
   }
-  const record = findRecord(sessionId);
+  let record;
+  if (sessionId === undefined) {
+    if (sessions.size !== 1) {
+      throw sessionError('SESSION_REQUIRED', 'Specify a sessionId unless exactly one session exists');
+    }
+    record = sessions.values().next().value;
+    if (!record.session) throw sessionError('SESSION_CONNECTING', 'Wait for connect before closing the session');
+  } else {
+    record = findRecord(sessionId);
+  }
   if (!record) return false;
   await closeAndRemoveSession(record);
   return true;
@@ -136,6 +147,7 @@ async function openSession(record, session) {
     record.session = session;
     return session;
   } catch (error) {
+    log(`session:${session.id}`, `initialization failed: ${error.message}`);
     session.invalidate(error.message);
     record.session = session;
     try {
@@ -167,6 +179,7 @@ async function closeAndRemoveSession(record, options) {
 }
 
 async function shutdownResources() {
+  log('server', `session cleanup started count=${sessions.size}`);
   const results = await Promise.allSettled([...sessions.values()].map(async record => {
     await record.promise.catch(() => undefined);
     await closeAndRemoveSession(record, { force: true });

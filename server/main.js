@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import * as sessions from './sessions/manager.js';
 import { DEFAULT_PORT, listenWebSocket } from './transport/websocket.js';
+import { log } from './log.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
@@ -21,22 +22,23 @@ async function main() {
   }
   const server = await startServer({ port });
   let shuttingDown = false;
-  function shutdown() {
+  function shutdown(signal) {
     if (shuttingDown) return;
     shuttingDown = true;
     const deadline = setTimeout(() => {
-      console.error('MEU server cleanup timed out');
+      log('server', 'shutdown timed out after 15s; cleanup may be incomplete');
       process.exit(1);
     }, 15000);
     deadline.unref();
-    void server.stop().catch(error => {
+    void server.stop(signal).catch(error => {
       console.error(error);
       process.exitCode = 1;
     }).finally(() => clearTimeout(deadline));
   }
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
-  process.stderr.write(`MEU server listening on ws://${server.address.address}:${server.address.port}\n`);
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGHUP', () => shutdown('SIGHUP'));
+  log('server', `MEU server listening on ws://${server.address.address}:${server.address.port}`);
 }
 
 export async function startServer({ port = DEFAULT_PORT } = {}) {
@@ -53,18 +55,33 @@ export async function startServer({ port = DEFAULT_PORT } = {}) {
     transport = await listenWebSocket({ port, commands });
     return { address: transport.address, stop };
   } catch (error) {
-    try { await stop(); }
+    try { await stop('startup-failed'); }
     catch (cleanupError) { throw new AggregateError([error, cleanupError], 'MEU server startup and cleanup failed'); }
     throw error;
   }
 
-  function stop() {
+  function stop(reason = 'requested') {
     stopping ??= (async () => {
+      log('server', `shutdown started reason=${reason}`);
       const errors = [];
       transport?.stopAccepting();
-      try { await sessions.shutdown(); } catch (error) { errors.push(error); }
-      try { await transport?.close(); } catch (error) { errors.push(error); }
-      if (errors.length) throw new AggregateError(errors, 'MEU server cleanup failed');
+      if (transport) log('server', 'stopped accepting connections and requests');
+      try { await sessions.shutdown(); } catch (error) {
+        errors.push(error);
+        log('server', `session cleanup failed: ${error.message}`);
+      }
+      try {
+        await transport?.close();
+        log('server', transport ? 'WebSocket closed' : 'WebSocket close skipped: listener not started');
+      } catch (error) {
+        errors.push(error);
+        log('server', `WebSocket close failed: ${error.message}`);
+      }
+      if (errors.length) {
+        log('server', 'shutdown failed; cleanup may be incomplete');
+        throw new AggregateError(errors, 'MEU server cleanup failed');
+      }
+      log('server', 'shutdown completed');
     })();
     return stopping;
   }
