@@ -6,6 +6,7 @@
 npm run start:server
 node cli/main.js connect --platform android --device emulator-5556 --app com.example.app --endpoint 127.0.0.1:28484
 node cli/main.js close --session <sessionId>
+node cli/main.js close
 node cli/main.js exec ./probe.js --args '{"id":"123"}'
 ```
 
@@ -44,7 +45,7 @@ CLI ← WebSocket ← {id, ok, result, error}
 { id, method: 'session.close', params: { sessionId } }
 ```
 
-`id` 由客户端生成，用于匹配响应。`connect` 连接目标或复用已有会话；`close` 必须指定 sessionId。后台响应格式为 `{id, ok, result, error}`。
+`id` 由客户端生成，用于匹配响应。`connect` 连接目标或复用已有会话；`close` 省略 sessionId 时，由后台关闭唯一会话。没有会话或有多个记录时要求指定 ID；唯一记录尚在初始化时提示等待 connect 完成，不阻塞等待。后台响应格式为 `{id, ok, result, error}`。
 
 ### 生命周期与错误处理
 
