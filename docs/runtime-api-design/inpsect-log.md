@@ -45,7 +45,7 @@ const watcher = await inspect.log.watch(['Search', 'Network']);
 
 - tags 是非空字符串数组；不接受空字符串或包含 NUL 的字符串，重复项去重。保持原字符串匹配，不隐式 trim、忽略大小写或解释通配符。
 - Promise 成功完成时，观测已经安装，可以开始驱动 App。
-- 首次 watch 懒加载共享 runtime：Android 编译 CModule 并安装一个 listener；iOS 解析 bridge 接口并安装一次 NSLog replacement。初始化过程同步完成，首次并发 watch 也复用同一个 runtime。
+- 首次 watch 懒加载共享 runtime：Android 编译 CModule 并安装一个 listener；iOS 解析 bridge 接口并安装一次 NSLog replacement 与原生 NSLogv listener。初始化过程同步完成，首次并发 watch 也复用同一个 runtime。
 - 每次 watch 注册独立的「watcher → TAG 集合 → 回调」关系。允许多个 watcher 同时活动，TAG 集合可以重叠；一条日志分别交付给所有匹配的 watcher，对每个 watcher 最多交付一次。
 - 每个 watcher 独立保存记录、错误及缓冲预算，current／stop 只作用于自身。
 - 初始化或注册失败拒绝 Promise，使用 Error.message 描述原因，不返回不可用 watcher。注册失败不影响已有订阅；已经成功初始化的共享 runtime 保留，后续可再次注册。
@@ -94,11 +94,11 @@ const result = await watcher.stop();
 
 | 项目 | Android | iOS |
 | --- | --- | --- |
-| 入口 | liblog 的日志入口；优先 __android_log_write_log_message，旧环境回退 __android_log_buf_write | NSLog，依赖 App 集成的原生日志 bridge |
+| 入口 | liblog 的日志入口；优先 __android_log_write_log_message，旧环境回退 __android_log_buf_write | NSLog / NSLogv（含 Swift NSLog），依赖 App 集成的原生日志 bridge |
 | TAG | 精确匹配 TAG | 沿用 bridge 的前缀约定：固定格式 `[TAG] `；另支持格式串以 `[%@]` 开头、首个对象参数为匹配 TAG 字符串的形式 |
 | level | 使用 v／d／i／w／e／f；未知 priority 为 `priority-N` | null，NSLog 不提供对应级别 |
 | message | 入口提供的日志文本 | 格式化后的 NSLog 完整文本，保留 `[TAG]` 前缀 |
-| 范围 | 当前进程命中入口的日志，不是全设备 logcat | 不承诺捕获直接调用 NSLogv、os_log、stdout 等其他渠道 |
+| 范围 | 当前进程命中入口的日志，不是全设备 logcat | 不承诺捕获 os_log、stdout 等其他渠道 |
 
 threadName 获取不到时为 null，不把线程未命名视为采集失败。采集应保留 App 原日志行为，不能因为过滤或采集失败而吞掉原日志。
 
@@ -191,6 +191,6 @@ stop 先禁止自身追加记录，再调用 unregister；原生调用保持 coo
 ## 9. 双端实现边界
 
 - **Android**：一个 CModule listener 处理全部订阅。原生侧精确匹配 TAG，命中后才跨入 JS 获取文本、时间与线程信息。保留现代 liblog 入口及旧入口回退。CModule 绑定 libc 的 pthread_rwlock 接口，按 Android bionic ABI 分配锁内存（64 位 56 字节，32 位 40 字节）。
-- **iOS**：一个 NSLog replacement 处理全部订阅，固定前缀或动态 TAG 在原生侧匹配。同一条日志只为采集格式化一次，分发给所有匹配订阅；原始 NSLogv 输出独立执行一次。订阅列表为空时快速返回原输出流程。新 bridge 提供 `mobile_easy_use_register_nslog_watch`、`mobile_easy_use_unregister_nslog_watch`，替换旧单 capture 接口，须重新编译并集成 bridge。
+- **iOS**：NSLog replacement 转发至 NSLogv，由一个原生 NSLogv listener 处理全部订阅，覆盖直接 NSLogv 和 Swift NSLog；固定前缀或动态 TAG 在原生侧匹配。同一条日志只为采集格式化一次，分发给所有匹配订阅；原始 NSLogv 输出独立执行一次。订阅列表为空时快速返回原输出流程。bridge 提供 `mobile_easy_use_register_nslog_watch`、`mobile_easy_use_unregister_nslog_watch` 和 `mobile_easy_use_capture_nslogv`，须重新编译并集成 bridge；仅升级 JS SDK 不能补齐旧原生库的入口能力。
 - **超限**：保留订阅，命中后回调拒绝追加；其他订阅继续采集。调用方须 stop 释放资源。没有匹配订阅时，iOS 不为采集格式化消息。
 - **性能**：日志匹配及 JS 回调均在读锁内，未命中时不进入 JS；同一 Frida JS runtime 的执行仍由 Frida 串行协调。写锁等待所有现有读者退出，公平性由平台实现决定，实际吞吐与锁竞争需真机测量。

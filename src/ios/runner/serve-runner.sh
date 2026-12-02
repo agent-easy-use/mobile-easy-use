@@ -162,6 +162,11 @@ if [[ "${kind}" == "device" ]]; then
 fi
 if [[ "${runner_is_reusable}" != true ]]; then
   echo "Building and signing Runner for ${kind} ${destination_id}" >&2
+  # Xcode embeds the SDK version in this filename. A toolchain upgrade leaves
+  # the old specification behind even when build-for-testing succeeds.
+  if [[ ${#run_specs[@]} -gt 0 ]]; then
+    rm -f "${run_specs[@]}"
+  fi
   xcodebuild "${build_arguments[@]}"
   run_specs=("${products}"/MEUStandaloneRunner_*.xctestrun)
   verify_runner

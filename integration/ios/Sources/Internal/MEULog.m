@@ -91,7 +91,8 @@ void mobile_easy_use_unregister_nslog_watch(MEULogSubscription *watch) {
     pthread_rwlock_unlock(&MEULogLock);
 }
 
-static void MEUCaptureLog(NSString *format, va_list arguments) {
+__attribute__((noinline, visibility("default"), used))
+void mobile_easy_use_capture_nslogv(NSString *format, va_list arguments) {
     if (atomic_load(&MEUSubscriptionCount) == 0) return;
     const char *rawFormat = [format isKindOfClass:NSString.class] ? format.UTF8String : NULL;
     const char *dynamicTag = MEUDynamicTag(format, arguments);
@@ -120,7 +121,6 @@ __attribute__((noinline, visibility("default"), used))
 void mobile_easy_use_replace_nslog(NSString *format, ...) {
     va_list arguments;
     va_start(arguments, format);
-    MEUCaptureLog(format, arguments);
     // Preserve original output exactly once, even with overlapping watchers.
     NSLogv(format, arguments);
     va_end(arguments);

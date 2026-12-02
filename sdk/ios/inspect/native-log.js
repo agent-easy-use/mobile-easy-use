@@ -10,6 +10,19 @@ function getRuntime() {
       'pointer', ['pointer', 'uint', 'pointer']),
     unregister: new NativeFunction(bridge.getExportByName('mobile_easy_use_unregister_nslog_watch'), 'void', ['pointer']),
   };
+  // Keep filtering in native code: unrelated logs must not enter JavaScript.
+  native.listener = new CModule(`
+    #include <gum/guminterceptor.h>
+    extern void capture(void *format, void *arguments);
+    void onEnter(GumInvocationContext *context) {
+      capture(gum_invocation_context_get_nth_argument(context, 0),
+              gum_invocation_context_get_nth_argument(context, 1));
+    }
+  `, { capture: bridge.getExportByName('mobile_easy_use_capture_nslogv') });
+  native.hook = Interceptor.attach(Module.getGlobalExportByName('NSLogv'), {
+    onEnter: native.listener.onEnter,
+  });
+  // Route C varargs through NSLogv too; only its listener collects evidence.
   Interceptor.replace(Module.getGlobalExportByName('NSLog'), bridge.getExportByName('mobile_easy_use_replace_nslog'));
   Script.bindWeak(native, () => {
     // The iOS bridge outlives the script; no subscription may retain a dead JS

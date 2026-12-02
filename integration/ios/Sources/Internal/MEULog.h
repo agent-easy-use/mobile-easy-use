@@ -22,3 +22,7 @@ void mobile_easy_use_unregister_nslog_watch(MEULogSubscription *watch);
 
 __attribute__((visibility("default")))
 void mobile_easy_use_replace_nslog(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
+
+// Observes a borrowed va_list without consuming it; original output runs unchanged.
+__attribute__((visibility("default")))
+void mobile_easy_use_capture_nslogv(NSString *format, va_list arguments);

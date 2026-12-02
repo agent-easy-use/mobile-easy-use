@@ -23,6 +23,7 @@
 - (BOOL)beginBackgroundWork;
 - (void)endBackgroundWork;
 - (void)emitPrimaryLog;
+- (void)emitLogv;
 - (void)emitSecondaryLog;
 - (void)emitDynamicTagLog;
 
