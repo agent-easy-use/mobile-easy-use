@@ -42,12 +42,17 @@ async function main() {
   const response = command.run
     ? await command.run(port, params)
     : await send(port, command.method ?? `session.${name}`, params, command.timeoutMs);
-  console.log(JSON.stringify(response));
+  const { id, ...output } = response;
+  if (name === 'connect' && output.ok) {
+    const { state, busy, ...connection } = output.result;
+    output.result = connection;
+  }
+  console.log(JSON.stringify(output));
   process.exitCode = response.ok ? 0 : 1;
 }
 
 main().catch(error => {
-  console.log(JSON.stringify({ id: null, ok: false, result: null, error: {
+  console.log(JSON.stringify({ ok: false, result: null, error: {
     code: 'INVALID_ARGUMENT', message: error.message,
   } }));
   process.exitCode = 1;

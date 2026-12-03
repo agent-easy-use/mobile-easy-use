@@ -38,7 +38,6 @@ export async function start(port) {
     } finally {
       closeSync(log);
     }
-    console.error(`Starting MEU backend on port ${port}; log: ${logPath}`);
     const deadline = Date.now() + 5000;
     while (Date.now() < deadline) {
       if (startupError) throw startupError;
