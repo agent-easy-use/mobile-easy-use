@@ -67,7 +67,7 @@ fi
 
 if [[ -z "${runner_dir}" || ! -d "${runner_dir}" ]]; then
   echo "MobileEasyUse iOS Runner is unavailable at '${runner_dir}'." >&2
-  echo "Pass --runner-root from the Host, resolved from the App Release version." >&2
+  echo "Pass --runner-root from the Host, resolved from the Runner version file." >&2
   exit 1
 fi
 

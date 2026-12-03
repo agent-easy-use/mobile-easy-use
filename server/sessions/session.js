@@ -56,7 +56,7 @@ export class Session {
   }
 
   /**
-   * iOS 先加载 App runtime 并释放 LLDB，再连接 Gadget、加载 SDK、校验身份和启动 Runner。
+   * iOS 并行加载 App runtime/SDK 和启动 Runner；两边完成后绑定 App，再对外发布。
    * 由 manager 的初始化 Promise 调用一次；成功后 manager 才将本 Session 对外发布。
    * 失败时抛出错误，已获取的资源保存在实例上，由 manager 统一触发 close 清理。
    * @param {(session: Session) => void} onDisconnect 失联后通知 manager 安排清理，不等待回调完成。
@@ -71,6 +71,28 @@ export class Session {
       this.invalidate(reason);
       onDisconnect(this);
     };
+    if (this.target.platform === 'ios') {
+      this.iosRunner = this.own(new IOSRunner(this.target, disconnected));
+      // 等两条启动链都结束再交给 manager 清理，避免失败后另一条链继续创建资源。
+      const results = await Promise.allSettled([this.openApp(disconnected), this.iosRunner.open()]);
+      const errors = results.filter(result => result.status === 'rejected').map(result => result.reason);
+      if (errors.length === 1) throw errors[0];
+      if (errors.length > 1) throw new AggregateError(errors, errors.map(error => error.message).join('; '));
+      if (this.failure) throw this.failure;
+      await this.iosRunner.bind();
+    } else {
+      await this.openApp(disconnected);
+    }
+    // 初始化跨越多个 await，结束前确认期间没有失联或销毁执行环境。
+    if (this.failure) throw this.failure;
+    if (this.fridaSession.isDetached() || this.sdkScript.isDestroyed) {
+      throw sessionError('SESSION_DISCONNECTED', 'Frida disconnected during initialization');
+    }
+    log(`session:${this.id}`, 'ready');
+  }
+
+  // App 分支：加载原生 runtime、连接 Frida、加载 SDK 并校验目标身份。
+  async openApp(disconnected) {
     const { platform, address } = this.target;
     // address 是调用方已准备好的 Frida 地址；这里不创建 ADB/iproxy 转发。
     const source = await readFile(new URL(`../../sdk/dist/${platform}.js`, import.meta.url), 'utf8');
@@ -91,16 +113,6 @@ export class Session {
     if (status?.available !== true || status.platform !== platform || status.appId !== this.target.appId) {
       throw sessionError('RUNTIME_MISMATCH', `Unexpected runtime: ${JSON.stringify(status)}`);
     }
-    if (platform === 'ios') {
-      this.iosRunner = this.own(new IOSRunner(this.target, status.releaseVersion, disconnected));
-      await this.iosRunner.open();
-    }
-    // 初始化跨越多个 await，结束前确认期间没有失联或销毁执行环境。
-    if (this.failure) throw this.failure;
-    if (this.fridaSession.isDetached() || this.sdkScript.isDestroyed) {
-      throw sessionError('SESSION_DISCONNECTED', 'Frida disconnected during initialization');
-    }
-    log(`session:${this.id}`, 'ready');
   }
 
   invalidate(reason) {

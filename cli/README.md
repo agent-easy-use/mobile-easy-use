@@ -80,7 +80,7 @@ CLI 确认的是后台停止监听，不能据此确认所有资源释放成功�
 
 ## exec
 
-iOS connect 会自动通过 LLDB 加载 App runtime，detach 后连接 Frida，再启动并绑定 XCTest Runner；exec 中的 drive 输入操作通过 Runner 执行。需提前启动设备并安装含 MEU 原生库的 App，无需手动运行加载脚本。Runner 从 `$MEU_HOME/ios/<App runtime releaseVersion>/runner`（默认 `~/.meu`）读取。一台设备同时只支持一个 Runner 会话；先 close 后切换 App。
+iOS connect 并行加载 App runtime/SDK 和启动 XCTest Runner，两边就绪后绑定 App；App runtime 通过 LLDB 加载并 detach；exec 中的 drive 输入操作通过 Runner 执行。需提前启动设备并安装含 MEU 原生库的 App，无需手动运行加载脚本。Runner 从 `$MEU_HOME/ios/<runner version>/runner`（默认 `~/.meu`）读取，版本由 `server/ios/runner/version` 文件独立维护，不取 npm 包版本。一台设备同时只支持一个 Runner 会话；先 close 后切换 App。
 
 Runner 直接从 App endpoint 推导连接地址：host 相同，端口为 App 端口 + 1，不自动选择其他端口。模拟器的 Runner 在该端口启动；真机需调用方提前将该端口转发到设备 8485。后台读取已有的设备签名配置，管理 Runner 构建和进程，但不启动或关闭 iproxy。
 

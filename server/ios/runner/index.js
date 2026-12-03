@@ -8,14 +8,14 @@ import { getDeviceManager } from 'frida';
 import { prepare, meuHome } from './environment.js';
 import { log } from '../../log.js';
 
+const version = (await readFile(new URL('./version', import.meta.url), 'utf8')).trim();
 const activeDevices = new Set();
 
 // One Runner binds one App. A second Session on the same device must not rebind it.
 export class IOSRunner {
-  constructor(target, releaseVersion, onDisconnect) {
+  constructor(target, onDisconnect) {
     this.name = 'iOS XCTest Runner';
     this.target = target;
-    this.releaseVersion = releaseVersion;
     this.onDisconnect = onDisconnect;
     this.manager = getDeviceManager();
     this.child = null;
@@ -35,8 +35,8 @@ export class IOSRunner {
     activeDevices.add(this.target.deviceId);
     this.reserved = true;
     try {
-      if (!this.releaseVersion) throw new Error('App runtime did not report a release version for Runner discovery');
-      const root = join(meuHome(), 'ios', this.releaseVersion, 'runner');
+      // Runner assets use the independently maintained version in this directory.
+      const root = join(meuHome(), 'ios', version, 'runner');
       await access(root);
       const source = await readFile(new URL('../../../sdk/dist/ios-xctest-driver.js', import.meta.url), 'utf8');
       const { address, args } = await prepare(this.target);
@@ -50,7 +50,7 @@ export class IOSRunner {
       this.child.stderr.on('data', collect);
       this.child.on('exit', () => this.disconnected('Runner process exited'));
       await once(this.child, 'spawn');
-      log('runner', `starting device=${this.target.deviceId} endpoint=${address}`);
+      log('runner', `starting version=${version} device=${this.target.deviceId} endpoint=${address}`);
       this.device = await this.manager.addRemoteDevice(address);
       const deadline = Date.now() + 180000;
       let lastError;
@@ -58,7 +58,7 @@ export class IOSRunner {
         if (this.child.exitCode !== null || this.child.signalCode !== null) throw new Error('Runner process exited during startup');
         // Only retry transport readiness; driver loading/binding errors must surface directly.
         try { this.session = await this.device.attach('Gadget'); break; }
-        catch (error) { lastError = error; await delay(500); }
+        catch (error) { lastError = error; await delay(100); }
       }
       if (!this.session) throw new Error(`Timed out waiting for Runner: ${lastError?.message}`);
       this.session.detached.connect(() => this.disconnected('Runner Frida session detached'));
@@ -69,20 +69,24 @@ export class IOSRunner {
       });
       this.script.destroyed.connect(() => this.disconnected('Runner driver destroyed'));
       await this.script.load();
-      await this.script.exports.bind(this.target.appId);
-      const status = await this.script.exports.status();
-      if (!status?.available || status.driver !== 'xctest' || status.appId !== this.target.appId) {
-        throw new Error(`Unexpected Runner status: ${JSON.stringify(status)}`);
-      }
-      if (this.session.isDetached() || this.script.isDestroyed
-        || this.child.exitCode !== null || this.child.signalCode !== null) {
-        throw new Error('Runner disconnected during startup');
-      }
-      this.ready = true;
-      log('runner', `ready device=${this.target.deviceId} app=${this.target.appId}`);
     } catch (error) {
       throw new Error(`Failed to start iOS Runner: ${error.message}\n${this.output}`, { cause: error });
     }
+  }
+
+  // Session calls bind only after both the App SDK and Runner driver are loaded.
+  async bind() {
+    await this.script.exports.bind(this.target.appId);
+    const status = await this.script.exports.status();
+    if (!status?.available || status.driver !== 'xctest' || status.appId !== this.target.appId) {
+      throw new Error(`Unexpected Runner status: ${JSON.stringify(status)}`);
+    }
+    if (this.session.isDetached() || this.script.isDestroyed
+      || this.child.exitCode !== null || this.child.signalCode !== null) {
+      throw new Error('Runner disconnected during startup');
+    }
+    this.ready = true;
+    log('runner', `ready device=${this.target.deviceId} app=${this.target.appId}`);
   }
 
   perform(command) {

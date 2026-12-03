@@ -195,11 +195,11 @@ CLI 将文件路径转为绝对路径，后台读取源码；内联源码直接�
 
 ## 平台资源边界
 
-已接入 iOS runtime loader、XCTest Runner 与 ios.input.perform，以及 file.write、screenshot.annotate、screenshot.compare。Session.open 先调用 ios/loader 加载 App runtime，确认 LLDB detach 后连接 Frida、校验 App runtime，再登记和启动 Runner；失败由会话原有清理流程释放。Runner 失联使所属 Session 失效并清理。用于断点调试的 LLDB action 尚未接入。
+已接入 iOS runtime loader、XCTest Runner 与 ios.input.perform，以及 file.write、screenshot.annotate、screenshot.compare。Session.open 并行启动 App 和 Runner：App 分支通过 LLDB 加载 runtime 并 detach，再连接 Frida、加载 SDK 并校验身份；Runner 分支启动 XCTest 并加载 Driver。两边完成后才绑定 App、返回 connect 成功。任一分支失败时，等待两条启动链都结束，再由会话原有清理流程释放资源。Runner 失联使所属 Session 失效并清理。用于断点调试的 LLDB action 尚未接入。
 
 loader 的 Shell/Python 实现沿用原 MCP 加载流程，独立放在 server 下，不依赖 src。加载任务结束即释放 LLDB，App 原生库保留到 App 进程退出；Session.close 不执行 dlclose。已加载的 runtime 可复用。加载失败直接使 connect 失败，不继续连接 Frida。
 
-Runner 作为 iOS 专属宿主能力位于 ios/runner/，不依赖 src/。serve-runner.sh 沿用已有构建和签名缓存逻辑；Runner 从 App endpoint 推导地址，host 相同、端口 + 1。模拟器使用该端口启动，真机由调用方将该端口转发到设备 8485，不创建 iproxy。Runner 按 App runtime releaseVersion 从 MEU_HOME 加载，真机使用既有 ios/signing/devices 配置。每台设备只允许一个绑定 App 的 Runner；重复 connect 复用 Session，不重复创建 Runner。
+Runner 作为 iOS 专属宿主能力位于 ios/runner/，不依赖 src/。serve-runner.sh 沿用已有构建和签名缓存逻辑；Runner 从 App endpoint 推导地址，host 相同、端口 + 1。模拟器使用该端口启动，真机由调用方将该端口转发到设备 8485，不创建 iproxy。Runner 按 server/ios/runner/version 文件记录的独立版本从 MEU_HOME/ios/<version>/runner 加载，该版本与 npm 包版本、App runtime releaseVersion 独立维护，不扫描最新版本，真机使用既有 ios/signing/devices 配置。每台设备只允许一个绑定 App 的 Runner；重复 connect 复用 Session，不重复创建 Runner。
 
 当前不保留未使用的 prepareHost、handleMessage、onError 构造注入接口。后续平台能力直接接入 Session 的初始化和消息处理流程，不引入资源插件注册系统。
 
@@ -207,11 +207,11 @@ Runner 作为 iOS 专属宿主能力位于 ios/runner/，不依赖 src/。serve-
 - `session.handleMessage(message, data)`：异步处理 SDK 消息，将独立的二进制 data 一并传给 controller/index.js 的 action Map，不获取会话操作锁；结果或错误按 requestId 回复 SDK。
 - 消息处理和被动断连清理错误写 stderr；清理错误同时保留在会话列表中。
 
-Session 只保留一套 state；closePromise 仅用于合并并发关闭，不是另一份关闭状态。`close()` 管理互斥、状态和失败重试，`releaseResources()` 逐项释放资源。初始化的 runtime 校验直接放在 open 内，不再保留独立 check 方法及状态缓存。
+Session 只保留一套 state；closePromise 仅用于合并并发关闭，不是另一份关闭状态。`close()` 管理互斥、状态和失败重试，`releaseResources()` 逐项释放资源。初始化的 runtime 校验直接放在 openApp 内，不再保留独立 check 方法及状态缓存。
 
 资源按登记的逆序关闭，然后卸载 SDK、detach、移除本进程的 remote device。LLDB 等应晚于 Runner 登记，以便优先恢复/分离调试进程。每步都尝试清理；只保留未成功释放的资源供后续重试。单个会话不关闭 DeviceManager；会话模块统一在 shutdown 时关闭，main 不再管理它。
 
-App/Gadget 必须已经可达。iOS 的 App 启动/runtime 加载准备由调用方完成；connect 会准备 XCTest Runner（首次可能需要构建）。Runner 在 App SDK 卸载之前释放，包括 driver Script、Frida Session、remote device 和自身进程组。平台接入不在基座里创建 ADB/iproxy 转发。
+Android 的 App/Gadget 必须已经可达。iOS connect 自动加载 App runtime 并准备 XCTest Runner（首次可能需要构建）。Runner 在 App SDK 卸载之前释放，包括 driver Script、Frida Session、remote device 和自身进程组。平台接入不在基座里创建 ADB/iproxy 转发。
 
 ### 文件与截图
 
