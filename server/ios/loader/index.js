@@ -21,7 +21,10 @@ export async function loadIOSRuntime({ deviceId, appId }) {
     }));
   } catch (error) {
     const detail = [error.stderr, error.stdout].filter(value => value?.trim()).join('\n') || error.message;
-    throw new Error(`iOS runtime load failed: ${detail}`, { cause: error });
+    log('loader', `failed device=${deviceId} app=${appId}\n${detail}`);
+    const reason = detail.trim().split(/\r?\n/, 1)[0];
+    const summary = reason.length > 500 ? `${reason.slice(0, 500)}…` : reason;
+    throw new Error(`iOS runtime load failed: ${summary}\nSee server logs for full loader output.`, { cause: error });
   }
   const line = stdout.trim().split(/\r?\n/).findLast(line => line.startsWith('{'));
   if (!line) throw new Error('iOS runtime loader returned no result');
