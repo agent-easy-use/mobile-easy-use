@@ -761,8 +761,16 @@ def load_runtime(debugger):
         target, process = wait_for_process(debugger, expected_pid, timeout_seconds)
         debugger.SetAsync(False)
         if wait_for_main:
-            if mode != "device":
-                raise LoaderError("LC_MAIN cold loading currently supports devices only")
+            # 真机 attach 命令可能在进程停止前返回，必须等上面的 wait_for_process。
+            # 保留 attach 时建立的 dyld 模块跟踪，跳过后续模块的符号文件处理。
+            # 仅作用于本次冷启动 LLDB；dlopen 地址可由现有 Mach-O 导出表解析。
+            for plugin in ("symbol-file.dwarf-debugmap", "symbol-file.symtab"):
+                result = lldb.SBCommandReturnObject()
+                debugger.GetCommandInterpreter().HandleCommand(
+                    f"plugin disable {plugin}", result
+                )
+                if not result.Succeeded():
+                    raise LoaderError(f"could not disable {plugin}: {result.GetError()}")
             entry = wait_for_main_entry(debugger, target, process, timeout_seconds)
         image_path, image_token, images, load_state, load_method = (
             load_images_synchronously(
@@ -770,7 +778,7 @@ def load_runtime(debugger):
                 target,
                 process,
                 timeout_seconds,
-                wait_for_dyld=mode == "simulator",
+                wait_for_dyld=mode == "simulator" and not wait_for_main,
                 all_threads=wait_for_main,
             )
         )

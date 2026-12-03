@@ -14,8 +14,9 @@ Session.open()
       → LLDB detach，输出加载结果
   → 连接 App 的 Frida Gadget
   → 加载 SDK，校验 runtime 平台与 App 身份
-  → 启动 XCTest Runner
 ```
+
+App 加载与 XCTest Runner 启动并行；两边就绪后 Session 才绑定 Runner。
 
 | 文件 | 职责 |
 | --- | --- |
@@ -39,11 +40,13 @@ App.app/Frameworks/MobileEasyUseRuntime.dylib
 
 ## 模拟器与真机的加载过程
 
-**模拟器：**通过 simctl 获取 App 路径，检查两个库是否存在。App 未运行时先启动，再按 PID 附加 LLDB。加载前等待 dyld 进入程序运行阶段；加载完成并 detach 后，Shell 还会等待该 App 进程监听本机 8484 端口。
+**模拟器：**通过 simctl 获取 App 路径，检查两个库是否存在。App 未运行时使用 `simctl launch --wait-for-debugger` 暂停启动，再按 PID 附加 LLDB，等待 `LC_MAIN` 入口后加载。已运行的 App 保持原流程，需要加载时等待 dyld 进入程序运行阶段。加载完成并 detach 后，Shell 还会等待该 App 进程监听本机 8484 端口。
 
 **真机：**通过 devicectl 获取设备身份、App 和进程信息，并检查 Developer Disk Image 服务。App 已运行时复用原进程，不重新启动。App 未运行时，以暂停且不激活的方式启动，LLDB 附加后等待主可执行文件的 `LC_MAIN` 入口，再加载原生库。加载并 detach 后激活同一进程，并检查 PID 与可执行文件身份没有改变。
 
 `LC_MAIN` 是 Mach-O 中记录的程序入口。loader 根据内存中的 Mach-O 信息计算入口地址，设置临时绝对地址断点，不依赖 `main` 符号或 dSYM。未命中预期入口、映像身份变化或等待超时都会失败；临时断点与计时器会被清理。
+
+**冷启动的 LLDB 配置：**两端均在 `wait_for_process` 确认 attach 后进程已停止时，关闭 `symbol-file.dwarf-debugmap` 和 `symbol-file.symtab` 插件，再运行到 `LC_MAIN`。先保留 attach 阶段的符号能力以建立 dyld 模块跟踪，随后避免对新加载模块进行昂贵的符号文件处理。不能仅以 attach 命令返回作为关闭时机，真机此时可能尚未停止。加载沿用现有的 Mach-O 导出表地址解析；该配置只影响本次临时 LLDB 进程，不修改全局设置，也不用于已运行 App 的加载分支。
 
 ## 加载与重复调用
 

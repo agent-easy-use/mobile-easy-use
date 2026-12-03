@@ -150,7 +150,7 @@ if [[ -n "${simulator_name}" ]]; then
   simulator_was_launched=false
   if [[ ! "${simulator_pid}" =~ ^[1-9][0-9]*$ ]]; then
     if ! launch_output="$(
-      xcrun simctl launch "${simulator_udid}" "${bundle_id}" 2>&1
+      xcrun simctl launch --wait-for-debugger "${simulator_udid}" "${bundle_id}" 2>&1
     )"; then
       echo "Failed to launch '${bundle_id}' on simulator '${simulator_name}'." >&2
       echo "${launch_output}" >&2
@@ -164,14 +164,9 @@ if [[ -n "${simulator_name}" ]]; then
     simulator_pid="${BASH_REMATCH[1]}"
     simulator_was_launched=true
   fi
-  if [[ "${simulator_was_launched}" == true ]]; then
-    # Let the launch transaction advance before LLDB stops the process. The
-    # in-LLDB dyld state check remains the authority for readiness.
-    sleep 0.5
-  fi
 
   if loader_output="$(
-    run_lldb_loader simulator "${simulator_name}" "${simulator_pid}"
+    run_lldb_loader simulator "${simulator_name}" "${simulator_pid}" "" "${simulator_was_launched}"
   )"; then
     :
   else
