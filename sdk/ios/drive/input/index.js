@@ -1,5 +1,4 @@
 import { requestController } from '../../../common/controller.js';
-import { runInputAction } from './input-action.js';
 import { prepareInputCommand } from './input-target.js';
 import { runOnMainThread } from '../../common/main-thread.js';
 
@@ -40,19 +39,19 @@ async function dispatch(action, target, parameters = {}) {
 }
 
 async function click(target) {
-  return runInputAction(() => dispatch('click', target));
+  return dispatch('click', target);
 }
 
 async function input(target, text) {
-  return runInputAction(() => dispatch('input', target, { text }));
+  return dispatch('input', target, { text });
 }
 
 async function scroll(target, direction) {
-  return runInputAction(() => dispatch('scroll', target, { direction, distance: 300 }));
+  return dispatch('scroll', target, { direction, distance: 300 });
 }
 
 async function longPress(target) {
-  return runInputAction(() => dispatch('longPress', target, { duration: 600 }));
+  return dispatch('longPress', target, { duration: 600 });
 }
 
 export { click, input, longPress, scroll };

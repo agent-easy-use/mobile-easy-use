@@ -34,12 +34,11 @@ declare global {
    * Presses use the View center. Coordinates bypass lookup. All events target display 0.
    * drive schedules target resolution on the main thread; callers need no additional dispatch.
    * Failures resolve with ok:false, possibly after partial injection; success means injection accepted,
-   * not business completion. The 2000 ms settle delay applies only on success; use wait for readiness.
+   * not business completion. Use drive.wait for UI readiness.
    */
   interface AndroidDriveApi {
     /**
      * Resolve the target and inject one touchscreen DOWN/UP sequence with a fixed 16 ms press.
-     * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.click(R.id.submit_button);
      */
     click(resourceId: AndroidResourceId): Promise<AndroidClickResult>;
@@ -49,7 +48,6 @@ declare global {
 
     /**
      * Resolve the target and inject a fixed 600 ms touchscreen press; no duration parameter.
-     * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.longPress({ x: 120, y: 360 });
      */
     longPress(resourceId: AndroidResourceId): Promise<AndroidLongPressResult>;
@@ -61,7 +59,6 @@ declare global {
      * Click the target (16 ms), wait 50 ms, then inject KeyCharacterMap text events through InputManager.
      * text must be non-empty and representable by KeyCharacterMap (arbitrary Unicode may fail).
      * Types into the focused field without clearing its current contents.
-     * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.input(R.id.form_input, "hello");
      */
     input(resourceId: AndroidResourceId, text: string): Promise<AndroidTargetInputResult>;
@@ -73,7 +70,6 @@ declare global {
      * Inject a fixed 300 ms finger gesture spanning 60% of the target's visible axis, clamped to display 0.
      * Coordinate targets use the whole display as bounds, centered on the supplied point.
      * direction describes finger movement, not the direction of newly revealed content.
-     * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.scroll(R.id.list, "up");
      */
     scroll(

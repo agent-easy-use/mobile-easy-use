@@ -29,8 +29,7 @@ declare global {
   const common: Readonly<IOSCommonApi>;
 
   /** Input operations require a connected Host and independent XCTest Driver with the target App in foreground.
-   * Resolved responses (including ok:false) wait an additional 1000 ms; thrown transport/setup
-   * errors reject without that delay. Success reports action completion, not business readiness.
+   * Successful responses report action completion. Transport/setup errors may reject.
    * The 30000 ms operation budget includes App target resolution and Host/Runner requests;
    * the internal event deadline reserves 1000 ms for the response. Await a UI/business condition
    * when needed. Resolved coordinates are not tracked if the view moves before dispatch.

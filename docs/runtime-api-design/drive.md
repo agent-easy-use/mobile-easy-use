@@ -141,6 +141,6 @@ if (!pressed.ok) throw new Error(pressed.error.message);
 
 双端根入口已注册 drive，类型由各平台 index.d.ts 声明。输入和等待位于 sdk/{android,ios}/drive；元素查询与状态读取由同平台 element 提供，iOS 输入使用 XCTest Runner。
 
-输入 API 自行调度原生 UI 工作，调用方不需要额外包 runOnMainThread。waitUntil 不替 predicate 调度线程；读取原生 UI 属性时使用 common.runOnMainThread。输入后的内部 settle 延时不保证业务完成，仍需显式等待业务条件。
+输入 API 自行调度原生 UI 工作，调用方不需要额外包 runOnMainThread。waitUntil 不替 predicate 调度线程；读取原生 UI 属性时使用 common.runOnMainThread。输入动作返回后，可用显式等待确认页面或业务状态。
 
 操作直接返回结果，不自动截图或建立证据事件管道。Android 的坐标使用物理像素，iOS 输入使用 point；详见 [target](target.md)。

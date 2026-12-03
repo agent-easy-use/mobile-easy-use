@@ -170,7 +170,6 @@ function uptimeMillis() {
 async function runInputAction(action, operation) {
   try {
     const result = await operation();
-    await delay(2000);
     return { ok: true, action, ...result };
   } catch (error) {
     return {
