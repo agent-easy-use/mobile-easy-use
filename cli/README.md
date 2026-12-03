@@ -172,3 +172,14 @@ meu override remove <overrideId>
 
 iOS 用 `--selector '- methodName:'` 或 `--selector '+ methodName:'` 指定方法；
 回调遵循 SDK 的原生 ABI。多会话时各命令使用相同的 `--session <id>`。
+
+## override field
+
+Android 静态字段接受 JSON 值（`--value`）或在 App 内执行一次的同步无参函数（`--value-js`）。
+函数可返回与字段类型兼容的 Java 对象。安装成功后返回 overrideId，使用
+`override remove` 或正常关闭会话可写回安装时保存的旧值。
+
+```bash
+meu override field --class com.agenteasyuse.mobileeasyuse.apidemo.state.OverrideFieldsFixture \
+  --field staticRegion --value-js '() => Java.use("java.lang.String").$new("JP")'
+```
