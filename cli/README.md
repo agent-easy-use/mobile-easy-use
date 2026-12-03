@@ -154,3 +154,21 @@ CLI 将动作和参数编码为结构化命令，例如
 `{name:"drive", action:"click", target:"search.submit"}`。
 后台按 session 选择 App，将整条命令交给 SDK 的 `execCommand(command)` RPC。
 SDK 在 App 内分发动作、解析 Android 资源名并返回执行结果。
+
+## override method
+
+在当前会话的 SDK 中安装方法覆盖，返回 `result.overrideId`。
+`--return` 接受 JSON 固定值；`--return-js` 接受同步函数，两者选一个。
+可选的 `--filter-js` 接收相同的原方法实参，只有返回布尔值 true 才执行替换。
+函数源码在 App 内加载一次，后续命中直接在该运行时调用。
+
+```bash
+meu override method --class com.agenteasyuse.mobileeasyuse.apidemo.state.SdkFixtureState \
+  --method single --argument-types '["java.lang.String"]' \
+  --filter-js 'v => String(v) === "keep"' --return-js 'v => "changed:" + String(v)'
+meu override list
+meu override remove <overrideId>
+```
+
+iOS 用 `--selector '- methodName:'` 或 `--selector '+ methodName:'` 指定方法；
+回调遵循 SDK 的原生 ABI。多会话时各命令使用相同的 `--session <id>`。

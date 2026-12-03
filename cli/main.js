@@ -6,6 +6,7 @@ import * as connect from './connect/index.js';
 import * as close from './close/index.js';
 import * as drive from './drive/index.js';
 import * as exec from './exec/index.js';
+import * as override from './override/index.js';
 import * as list from './list/index.js';
 import * as server from './server/index.js';
 
@@ -15,6 +16,7 @@ const commands = new Map([
   ['drive', drive],
   ['exec', exec],
   ['list', list],
+  ['override', override],
   ['server', server],
 ]);
 
