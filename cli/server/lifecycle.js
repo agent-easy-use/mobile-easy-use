@@ -13,7 +13,7 @@ export async function requestWithServer(port, method, params, timeoutMs) {
   return started.ok ? request(port, method, params, timeoutMs) : started;
 }
 
-export async function status(port, timeoutMs = 30000) {
+export async function status(port, timeoutMs) {
   const response = await request(port, 'server.info', {}, timeoutMs);
   if (response.error?.code === 'BACKEND_UNAVAILABLE') {
     return { ...response, ok: true, result: { running: false, port }, error: null };

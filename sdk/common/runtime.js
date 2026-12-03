@@ -1,4 +1,8 @@
+import { execCommand } from './cli/index.js';
+
 const sdkExports = Object.freeze({
+  execCommand,
+
   async loadPresetBundle(modulePath, source) {
     await Script.load(modulePath, source);
   },

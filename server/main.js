@@ -36,6 +36,7 @@ export async function startServer({ port = DEFAULT_PORT } = {}) {
     ['session.list', sessions.listSessions],
     ['session.close', sessions.close],
     ['exec', exec],
+    ['execCommand', ({ sessionId, command }) => sessions.run(sessionId, session => session.sdkScript.exports.execCommand(command))],
   ]);
   let transport;
   let stopping;
