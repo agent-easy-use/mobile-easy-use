@@ -42,7 +42,7 @@ declare global {
      * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.click(R.id.submit_button);
      */
-    click(resourceId: number): Promise<AndroidClickResult>;
+    click(resourceId: AndroidResourceId): Promise<AndroidClickResult>;
     click(path: AndroidUiPath): Promise<AndroidClickResult>;
     click(view: Java.Wrapper): Promise<AndroidClickResult>;
     click(location: AndroidScreenLocation): Promise<AndroidClickResult>;
@@ -52,7 +52,7 @@ declare global {
      * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.longPress({ x: 120, y: 360 });
      */
-    longPress(resourceId: number): Promise<AndroidLongPressResult>;
+    longPress(resourceId: AndroidResourceId): Promise<AndroidLongPressResult>;
     longPress(path: AndroidUiPath): Promise<AndroidLongPressResult>;
     longPress(view: Java.Wrapper): Promise<AndroidLongPressResult>;
     longPress(location: AndroidScreenLocation): Promise<AndroidLongPressResult>;
@@ -64,7 +64,7 @@ declare global {
      * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.input(R.id.form_input, "hello");
      */
-    input(resourceId: number, text: string): Promise<AndroidTargetInputResult>;
+    input(resourceId: AndroidResourceId, text: string): Promise<AndroidTargetInputResult>;
     input(path: AndroidUiPath, text: string): Promise<AndroidTargetInputResult>;
     input(view: Java.Wrapper, text: string): Promise<AndroidTargetInputResult>;
     input(location: AndroidScreenLocation, text: string): Promise<AndroidTargetInputResult>;
@@ -77,7 +77,7 @@ declare global {
      * @example const result = await drive.scroll(R.id.list, "up");
      */
     scroll(
-      resourceId: number,
+      resourceId: AndroidResourceId,
       direction: AndroidScrollDirection,
     ): Promise<AndroidScrollResult>;
     scroll(
@@ -100,7 +100,7 @@ declare global {
      * A valid native View satisfies exists even when detached. Coordinates are not accepted.
      */
     wait(
-      target: number | AndroidUiPath | Java.Wrapper,
+      target: AndroidResourceId | AndroidUiPath | Java.Wrapper,
       state: AndroidUiWaitState,
       options?: AndroidWaitOptions,
     ): Promise<AndroidWaitResult>;
@@ -117,9 +117,9 @@ declare global {
      * Missing focus/match returns null; invalid targets throw. Matching does not require visibility.
      * Returns the actual runtime-class Frida wrapper; raw operations retain native thread requirements.
      * @example const view = await element.findUiView(R.id.submit_button);
-     * @example const view = await element.findUiView([`id::${R.id.form}`, 'text::Submit']);
+     * @example const view = await element.findUiView(['id::R.id.form', 'text::Submit']);
      */
-    findUiView(target: number | AndroidUiPath): Promise<Java.Wrapper | null>;
+    findUiView(target: AndroidResourceId | AndroidUiPath): Promise<Java.Wrapper | null>;
   }
   interface AndroidCommonApi {
     /** Schedule work on main; only execution before the first await is guaranteed on main.
@@ -238,7 +238,7 @@ declare global {
     /** highlight defaults to true; false returns the target owning window original. */
     screenshotElementInWindow(target: AndroidInspectUiTarget, highlight?: boolean): Promise<AndroidUIScreenshot>;
   }
-  type AndroidInspectUiTarget = number | AndroidUiPath | Java.Wrapper;
+  type AndroidInspectUiTarget = AndroidResourceId | AndroidUiPath | Java.Wrapper;
   interface AndroidUITreeNode {
     className: string;
     target: Java.Wrapper;
@@ -322,13 +322,15 @@ declare global {
     readonly [resourceType: string]: AndroidResourceClass;
   }
 
-  /** id:: requires a positive integer ID; text::, tag:: and class:: require non-empty values.
+  type AndroidResourceId = number | `R.id.${string}`;
+
+  /** id:: accepts a positive integer ID or R.id.name; text::, tag:: and class:: require non-empty values.
    * text:: uses Android's text search (may match substrings); tag:: matches a String tag.
    * class:: matches a full runtime class name case-sensitively, including subclasses.
    * Getters must synchronously return a View or null/undefined; Promises are unsupported.
    */
   type AndroidUiPathStep =
-    | `id::${number}`
+    | `id::${AndroidResourceId}`
     | `text::${string}`
     | `tag::${string}`
     | `class::${string}`

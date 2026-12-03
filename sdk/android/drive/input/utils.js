@@ -70,6 +70,7 @@ function resolveInputTarget(target) {
   if (view === null) throw new Error('VIEW_NOT_FOUND: UI target was not found');
   const result = resolveViewTarget(view);
   if (typeof target === 'number') return { ...result, targetType: 'id', resourceId: target };
+  if (typeof target === 'string') return { ...result, targetType: 'id', resourceId: view.getId() };
   if (Array.isArray(target)) return { ...result, targetType: 'path' };
   return result;
 }
