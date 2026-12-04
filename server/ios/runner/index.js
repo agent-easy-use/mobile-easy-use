@@ -39,7 +39,8 @@ export class IOSRunner {
       const root = join(meuHome(), 'ios', this.releaseVersion, 'runner');
       await access(root);
       const source = await readFile(new URL('../../../sdk/dist/ios-xctest-driver.js', import.meta.url), 'utf8');
-      const { address, args } = await prepare(this.target);
+      const { address, args, destination } = await prepare(this.target);
+      this.destination = destination;
       this.address = address;
       const launcher = fileURLToPath(new URL('./serve-runner.sh', import.meta.url));
       this.child = spawn('bash', [launcher, ...args, '--runner-root', root], {

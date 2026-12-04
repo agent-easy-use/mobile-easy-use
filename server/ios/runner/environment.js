@@ -17,7 +17,7 @@ export async function prepare(target) {
   const { stdout } = await execFile('xcrun', ['simctl', 'list', 'devices', 'booted', '-j']);
   const simulator = Object.values(JSON.parse(stdout).devices).flat().find(device => device.udid === target.deviceId);
   if (simulator) {
-    return { address, args: ['--simulator', simulator.udid, '--port', String(port)] };
+    return { address, destination: { physical: false, destinationId: simulator.udid }, args: ['--simulator', simulator.udid, '--port', String(port)] };
   }
   const directory = await mkdtemp(join(tmpdir(), 'meu-runner-device-'));
   let udid;
@@ -36,6 +36,7 @@ export async function prepare(target) {
   }));
   return {
     address,
+    destination: { physical: true, destinationId: udid },
     args: ['--device', udid, '--team', signing.teamId, '--bundle-id', signing.bundleId, '--port', '8485'],
   };
 }

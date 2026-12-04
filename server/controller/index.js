@@ -2,7 +2,10 @@ import { writeFileAction } from './files.js';
 import { annotateScreenshotAction } from './annotate-screenshot.js';
 import { compareScreenshotAction } from './compare-screenshot.js';
 
+import { debuggerActions } from '../ios/debugger/index.js';
+
 const actions = new Map([
+  ...debuggerActions,
   ['file.write', writeFileAction],
   ['screenshot.annotate', annotateScreenshotAction],
   ['screenshot.compare', compareScreenshotAction],
