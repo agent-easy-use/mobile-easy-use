@@ -40,13 +40,15 @@ App.app/Frameworks/MobileEasyUseRuntime.dylib
 
 ## 模拟器与真机的加载过程
 
-**模拟器：**通过 simctl 获取 App 路径，检查两个库是否存在。App 未运行时使用 `simctl launch --wait-for-debugger` 暂停启动，再按 PID 附加 LLDB，等待 `LC_MAIN` 入口后加载。已运行的 App 保持原流程，需要加载时等待 dyld 进入程序运行阶段。加载完成并 detach 后，Shell 还会等待该 App 进程监听本机 8484 端口。
+**模拟器：**通过 simctl 获取 App 路径，检查两个库是否存在。App 未运行时使用 `simctl launch --wait-for-debugger` 暂停启动，再按 PID 附加 LLDB，等待 `LC_MAIN` 入口后加载。已运行的 App 按已通过主入口处理，检查 MEU 模块后直接加载缺失的库，不再查询 dyld 状态。加载完成并 detach 后，Shell 还会等待该 App 进程监听本机 8484 端口。
 
 **真机：**通过 devicectl 获取设备身份、App 和进程信息，并检查 Developer Disk Image 服务。App 已运行时复用原进程，不重新启动。App 未运行时，以暂停且不激活的方式启动，LLDB 附加后等待主可执行文件的 `LC_MAIN` 入口，再加载原生库。加载并 detach 后激活同一进程，并检查 PID 与可执行文件身份没有改变。
 
 `LC_MAIN` 是 Mach-O 中记录的程序入口。loader 根据内存中的 Mach-O 信息计算入口地址，设置临时绝对地址断点，不依赖 `main` 符号或 dSYM。未命中预期入口、映像身份变化或等待超时都会失败；临时断点与计时器会被清理。
 
-**冷启动的 LLDB 配置：**两端均在 `wait_for_process` 确认 attach 后进程已停止时，关闭 `symbol-file.dwarf-debugmap` 和 `symbol-file.symtab` 插件，再运行到 `LC_MAIN`。先保留 attach 阶段的符号能力以建立 dyld 模块跟踪，随后避免对新加载模块进行昂贵的符号文件处理。不能仅以 attach 命令返回作为关闭时机，真机此时可能尚未停止。加载沿用现有的 Mach-O 导出表地址解析；该配置只影响本次临时 LLDB 进程，不修改全局设置，也不用于已运行 App 的加载分支。
+**共用的 LLDB 配置：**模拟器和真机均在 attach 前关闭 `symbol-file.dwarf-debugmap`，在 `wait_for_process` 确认进程停止后关闭 `symbol-file.symtab`。attach 阶段保留 symtab，以建立 dyld 模块跟踪；不能将两个插件都提前关闭，也不能仅以真机 attach 命令返回作为关闭时机。配置只影响本次临时 LLDB 进程，不修改全局设置。
+
+冷热启动共用基于函数地址的 dlopen 调用，并允许其他 App 线程运行，以完成 runtime 初始化。冷启动先等待 `LC_MAIN`，热启动不等待；函数地址沿用现有 Mach-O 导出表解析路径。热启动约定目标已通过主入口，不支持把仍停在启动早期的外部进程当作已就绪 App。
 
 ## 加载与重复调用
 
@@ -59,7 +61,7 @@ Python 首先检查进程中两个库的加载状态：
 
 显式调用 Runtime 的 dlopen，也用于等待其初始化完成，即使 Bridge 已通过依赖关系带入 Runtime。loader 要求 dlopen 成功返回非零句柄，再检查最终映像状态；仅看到库出现在内存中不足以证明初始化成功。
 
-没有可用系统符号时，loader 可从目标进程内的 arm64 Mach-O 导出表解析 dlopen 地址，不使用固定的系统版本偏移。
+dlopen 地址统一从目标进程内存解析：先通过 debugserver 的 `jGetLoadedDynamicLibrariesInfos` 查询模块路径和加载地址，使用 `report_load_commands: false` 避免传输完整模块元数据；再读取 `libdyld.dylib` 的 arm64 Mach-O 导出表，定位 `_dlopen` 并校验地址位于可执行段。同一次加载只解析一次，Bridge 和 Runtime 共用该地址。不查询 LLDB 符号表，不依赖本地 dyld 副本，也不使用固定的系统版本偏移。若进程尚未报告 libdyld 或模块匹配不唯一，明确报错。
 
 部分 arm64 Runtime 在初始化期间会触发 `brk #1337` PAGE_PLAN 请求。loader 校验请求并通过调试器写入计划要求的边界字节、确认请求，然后继续同一次 dlopen。它不会重新执行一个结果不明确的 dlopen，也不会在加载完成后保留常驻调试服务。
 

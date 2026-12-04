@@ -105,6 +105,7 @@ run_lldb_loader() {
       -o "settings set symbols.load-on-demand true" \
       -o "settings set target.memory-module-load-level minimal" \
       -o "settings set target.experimental.swift-tasks-plugin-enabled false" \
+      -o "plugin disable symbol-file.dwarf-debugmap" \
       "${attach_commands[@]}" \
       -o "command script import \"${lldb_loader_escaped}\"" \
       -o "mobile-easy-use-load"

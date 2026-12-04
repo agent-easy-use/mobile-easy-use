@@ -1,7 +1,6 @@
 import json
 import os
 import posixpath
-import re
 import struct
 import sys
 import threading
@@ -30,11 +29,6 @@ TERMINAL_FAILURE_STATES = {
 
 BRIDGE_IMAGE_NAME = "MobileEasyUse.dylib"
 RUNTIME_IMAGE_NAME = "MobileEasyUseRuntime.dylib"
-DYLD_STATE_TERMINATED_BEFORE_INITIALIZERS = 0x20
-DYLD_STATE_PROGRAM_RUNNING = 0x50
-DYLD_STATE_TERMINATED = 0x60
-DYLD_STATE_RETRYABLE = {0x00, 0x10, 0x30, 0x40}
-DYLD_STATE_POLL_INTERVAL_SECONDS = 0.5
 
 
 class LoaderError(RuntimeError):
@@ -134,172 +128,17 @@ def remote_bridge_path(target):
     return app_bridge
 
 
-def expression_options(timeout_seconds, all_threads=False):
+def expression_options(timeout_seconds):
     options = lldb.SBExpressionOptions()
     options.SetLanguage(lldb.eLanguageTypeC)
     options.SetIgnoreBreakpoints(True)
     options.SetUnwindOnError(True)
     options.SetTrapExceptions(False)
-    options.SetStopOthers(not all_threads)
+    options.SetStopOthers(False)  # Allow runtime initializers to use other App threads.
     options.SetTryAllThreads(False)
     options.SetSuppressPersistentResult(True)
     options.SetTimeoutInMicroSeconds(timeout_seconds * 1_000_000)
     return options
-
-
-def evaluate_cli_expression(debugger, expression, subject):
-    result = lldb.SBCommandReturnObject()
-    debugger.GetCommandInterpreter().HandleCommand(
-        f"expression -l c -- {expression}",
-        result,
-    )
-    if not result.Succeeded():
-        detail = (result.GetError() or result.GetOutput() or "unknown error").strip()
-        raise LoaderError(f"{subject} failed: {detail}")
-    return result.GetOutput() or ""
-
-
-def integer_expression_result(output, subject):
-    matches = re.findall(r"=\s*(0x[0-9a-fA-F]+|[0-9]+)\s*$", output, re.MULTILINE)
-    if not matches:
-        raise LoaderError(f"{subject} returned no integer result: {output.strip()}")
-    return int(matches[-1], 0)
-
-
-def query_dyld_state(debugger):
-    expression = r"""(unsigned int)({
-        typedef const void *meu_dyld_process_info_t;
-        struct meu_dyld_state_t {
-            unsigned long long timestamp;
-            unsigned int imageCount;
-            unsigned int initialImageCount;
-            unsigned char dyldState;
-        };
-        extern meu_dyld_process_info_t _dyld_process_info_create(
-            unsigned int, unsigned long long, int *);
-        extern void _dyld_process_info_get_state(
-            meu_dyld_process_info_t, struct meu_dyld_state_t *);
-        extern void _dyld_process_info_release(meu_dyld_process_info_t);
-        int meu_dyld_query_error = 0;
-        unsigned int meu_dyld_query_result = 0xFF;
-        meu_dyld_process_info_t meu_dyld_query_info = _dyld_process_info_create(
-            (unsigned int)(unsigned long)mach_task_self_, 0, &meu_dyld_query_error);
-        if (meu_dyld_query_info != 0) {
-            struct meu_dyld_state_t meu_dyld_query_state = {0};
-            _dyld_process_info_get_state(
-                meu_dyld_query_info, &meu_dyld_query_state);
-            meu_dyld_query_result = meu_dyld_query_state.dyldState;
-            _dyld_process_info_release(meu_dyld_query_info);
-        }
-        meu_dyld_query_result;
-    })"""
-    output = evaluate_cli_expression(debugger, expression, "dyld state query")
-    return integer_expression_result(output, "dyld state query")
-
-
-def wait_until_stopped(process, timeout_seconds, subject):
-    deadline = time.monotonic() + timeout_seconds
-    while time.monotonic() < deadline:
-        state = process.GetState()
-        if state == lldb.eStateStopped:
-            return
-        if state in TERMINAL_FAILURE_STATES:
-            raise LoaderError(f"process ended during {subject}: state={state_name(state)}")
-        time.sleep(0.01)
-    raise LoaderError(f"process did not stop during {subject} within {timeout_seconds} seconds")
-
-
-def run_process_for(process, duration_seconds, deadline):
-    run_until = min(time.monotonic() + duration_seconds, deadline)
-    while time.monotonic() < run_until:
-        state = process.GetState()
-        if state in TERMINAL_FAILURE_STATES:
-            raise LoaderError(
-                f"process ended while waiting for dyld startup: state={state_name(state)}"
-            )
-        if state == lldb.eStateStopped:
-            continue_process(process)
-        time.sleep(min(0.02, max(0.0, run_until - time.monotonic())))
-
-    if process.GetState() != lldb.eStateStopped:
-        error = process.Stop()
-        if error.Fail():
-            raise LoaderError(f"could not stop process for dyld state query: {error.GetCString()}")
-    wait_until_stopped(
-        process,
-        max(0.1, deadline - time.monotonic()),
-        "dyld state polling",
-    )
-
-
-def active_dyld_frame(process):
-    for thread_index in range(process.GetNumThreads()):
-        thread = process.GetThreadAtIndex(thread_index)
-        if thread.GetNumFrames() == 0:
-            continue
-        frame = thread.GetFrameAtIndex(0)
-        module_name = frame.GetModule().GetFileSpec().GetFilename() or ""
-        if module_name in {"dyld", "dyld_sim"}:
-            function_name = frame.GetFunctionName() or frame.GetDisplayFunctionName() or "unknown"
-            return f"thread={thread.GetThreadID()} {module_name}`{function_name}"
-    return None
-
-
-def wait_for_program_running(debugger, process, timeout_seconds):
-    deadline = time.monotonic() + timeout_seconds
-    last_state = None
-    last_dyld_frame = None
-    last_query_error = None
-
-    while time.monotonic() < deadline:
-        debugger.SetAsync(False)
-        try:
-            last_state = query_dyld_state(debugger)
-            last_query_error = None
-        except LoaderError as error:
-            # Early launch stops may not be able to run even this small dyld
-            # introspection expression. Treat that as "not ready" and let the
-            # App advance before trying again.
-            last_state = None
-            last_query_error = str(error)
-
-        if last_state == 0xFF:
-            last_state = None
-            last_query_error = "dyld process info was unavailable"
-
-        if last_state == DYLD_STATE_PROGRAM_RUNNING:
-            last_dyld_frame = active_dyld_frame(process)
-            if last_dyld_frame is None:
-                return last_state
-        if last_state in {
-            DYLD_STATE_TERMINATED_BEFORE_INITIALIZERS,
-            DYLD_STATE_TERMINATED,
-        }:
-            raise LoaderError(f"dyld terminated before App startup completed: state={last_state:#x}")
-        if (
-            last_state is not None
-            and last_state != DYLD_STATE_PROGRAM_RUNNING
-            and last_state not in DYLD_STATE_RETRYABLE
-        ):
-            raise LoaderError(f"unexpected dyld process state: {last_state:#x}")
-
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            break
-        debugger.SetAsync(True)
-        run_process_for(
-            process,
-            min(DYLD_STATE_POLL_INTERVAL_SECONDS, remaining),
-            deadline,
-        )
-
-    last_state_text = f"{last_state:#x}" if last_state is not None else "unavailable"
-    raise LoaderError(
-        f"dyld did not become quiescent after program_running within "
-        f"{timeout_seconds} seconds (last state: {last_state_text}, "
-        f"active frame: {last_dyld_frame or 'none'}, "
-        f"query error: {last_query_error or 'none'})"
-    )
 
 
 def wait_for_inferior_call_stop(
@@ -326,39 +165,34 @@ def wait_for_inferior_call_stop(
     )
 
 
-def loaded_function_address(target, module_name, function_name):
-    matches = []
-    contexts = target.FindFunctions(function_name, lldb.eFunctionNameTypeAuto)
-    for context in contexts:
-        module = context.GetModule()
-        symbol = context.GetSymbol()
-        if (
-            module.GetFileSpec().GetFilename() == module_name
-            and symbol.IsValid()
-            and symbol.GetName() == function_name
-        ):
-            address = symbol.GetStartAddress().GetLoadAddress(target)
-            if address != lldb.LLDB_INVALID_ADDRESS:
-                matches.append(address)
-    if not matches:
-        return exported_function_address(target, module_name, function_name)
-    if len(matches) != 1:
-        raise LoaderError(
-            f"cannot resolve {module_name}`{function_name}: found {len(matches)} matches"
-        )
-    return matches[0]
+def query_loaded_images(target):
+    """Ask debugserver for live image paths and addresses, without symbol lookup."""
+    result = lldb.SBCommandReturnObject()
+    packet = 'jGetLoadedDynamicLibrariesInfos:{"fetch_all_solibs":true,"report_load_commands":false}'
+    target.GetDebugger().GetCommandInterpreter().HandleCommand(
+        "process plugin packet send '" + packet + "'", result
+    )
+    if not result.Succeeded():
+        raise LoaderError(f'cannot query loaded images: {result.GetError()}')
+    _, separator, response = (result.GetOutput() or '').partition('response: ')
+    try:
+        images = json.loads(response)['images'] if separator else None
+        if not isinstance(images, list):
+            raise ValueError('missing images list')
+    except (ValueError, KeyError, TypeError) as error:
+        raise LoaderError(f'invalid loaded-images response: {response.strip()}') from error
+    return images
 
 
-def exported_function_address(target, module_name, function_name):
-    """Memory-backed modules have no LLDB symbols in minimal mode."""
-    modules = [target.GetModuleAtIndex(i) for i in range(target.GetNumModules())
-               if target.GetModuleAtIndex(i).GetFileSpec().GetFilename() == module_name]
-    if len(modules) != 1:
-        raise LoaderError(f'cannot resolve unique loaded module {module_name}')
-    module = modules[0]
-    base = module.GetObjectFileHeaderAddress().GetLoadAddress(target)
-    if base == lldb.LLDB_INVALID_ADDRESS:
-        raise LoaderError(f'{module_name} has no loaded Mach-O header')
+def resolve_dlopen_address(target):
+    """Resolve _dlopen from the running libdyld export trie; no local dyld required."""
+    images = [image for image in query_loaded_images(target)
+              if posixpath.basename(image['pathname']) == 'libdyld.dylib']
+    if not images:
+        raise LoaderError('target has not reported libdyld.dylib; cannot resolve dlopen')
+    if len(images) != 1:
+        raise LoaderError('multiple libdyld.dylib images; cannot resolve dlopen unambiguously')
+    base = images[0]['load_address']
     process = target.GetProcess()
     header = read_memory(process, base, 32)
     size = struct.unpack_from('<I', header, 20)[0]
@@ -366,15 +200,11 @@ def exported_function_address(target, module_name, function_name):
         raise LoaderError('invalid export load-command size')
     try:
         trie, size, ranges = export_layout(header, read_memory(process, base + 32, size), base)
-        address = base + regular_export_offset(read_memory(process, trie, size), ('_' + function_name).encode())
+        address = base + regular_export_offset(read_memory(process, trie, size), b'_dlopen')
     except ValueError as error:
-        raise LoaderError(f'cannot resolve {module_name}`{function_name} from exports: {error}') from error
+        raise LoaderError(f'cannot resolve libdyld.dylib`dlopen from exports: {error}') from error
     if not any(start <= address < end for start, end in ranges):
         raise LoaderError('resolved export is outside executable segments')
-    print('MEU_EXPORT_RESOLVED ' + json.dumps({
-        'module': module_name, 'uuid': module.GetUUIDString(),
-        'symbol': function_name, 'address': address,
-    }), flush=True)
     return address
 
 
@@ -503,15 +333,10 @@ def evaluate_dlopen(target, expression, options, timeout_seconds, enable_page_pl
         # allocated rather than freeing storage from underneath that call.
 
 
-def load_image_with_sbtarget(target, path, timeout_seconds, all_threads=False):
-    dlopen_address = loaded_function_address(
-        target,
-        "libdyld.dylib",
-        "dlopen",
-    )
+def load_image_with_sbtarget(target, path, timeout_seconds, dlopen_address):
     timeout_limit = 60 if posixpath.basename(path) == RUNTIME_IMAGE_NAME else 10
     call_timeout = min(timeout_seconds, timeout_limit)
-    options = expression_options(call_timeout, all_threads)
+    options = expression_options(call_timeout)
     process = target.GetProcess()
     previous_stop_id = process.GetStopID(True)
     started = time.monotonic()
@@ -527,7 +352,7 @@ def load_image_with_sbtarget(target, path, timeout_seconds, all_threads=False):
     print("MEU_DLOPEN " + json.dumps({
         "path": path, "seconds": time.monotonic() - started,
         "error": error.GetCString(), "handle": value.GetValue(),
-        "allThreads": all_threads,
+        "allThreads": True,
     }), flush=True)
     if error.Fail():
         # Mapping an image does not prove that its initializers returned.
@@ -678,14 +503,7 @@ def wait_for_main_entry(debugger, target, process, timeout_seconds):
         target.BreakpointDelete(breakpoint.GetID())
 
 
-def load_images_synchronously(
-    debugger,
-    target,
-    process,
-    timeout_seconds,
-    wait_for_dyld,
-    all_threads=False,
-):
+def load_images_synchronously(target, timeout_seconds):
     bridge_path = remote_bridge_path(target)
     runtime_path = posixpath.join(
         posixpath.dirname(bridge_path),
@@ -695,10 +513,9 @@ def load_images_synchronously(
     if initial_state == "already-loaded":
         return bridge_path, None, images, "already-loaded", "existing-images"
 
-    if wait_for_dyld:
-        wait_for_program_running(debugger, process, timeout_seconds)
+    dlopen_address = resolve_dlopen_address(target)
     if initial_state == "absent":
-        load_image_with_sbtarget(target, bridge_path, timeout_seconds, all_threads)
+        load_image_with_sbtarget(target, bridge_path, timeout_seconds, dlopen_address)
         bridge_state, _ = loaded_image_state(target)
         if bridge_state not in {"bridge-loaded", "already-loaded"}:
             raise LoaderError(
@@ -707,7 +524,7 @@ def load_images_synchronously(
 
     # An explicit second dlopen also waits for initialization when the Bridge
     # already brought Runtime in as a dependency.
-    load_image_with_sbtarget(target, runtime_path, timeout_seconds, all_threads)
+    load_image_with_sbtarget(target, runtime_path, timeout_seconds, dlopen_address)
     final_state, images = loaded_image_state(target)
     if final_state != "already-loaded":
         raise LoaderError(
@@ -718,11 +535,7 @@ def load_images_synchronously(
         None,
         images,
         "loaded",
-        (
-            "dyld-program-running+sbtarget-dlopen"
-            if wait_for_dyld
-            else "sbtarget-dlopen"
-        ),
+        "all-threads-dlopen",
     )
 
 
@@ -760,27 +573,19 @@ def load_runtime(debugger):
     try:
         target, process = wait_for_process(debugger, expected_pid, timeout_seconds)
         debugger.SetAsync(False)
+        # Keep symtab during attach so LLDB can establish dyld module tracking.
+        # Device attach may return before stopping; wait_for_process above is required.
+        result = lldb.SBCommandReturnObject()
+        debugger.GetCommandInterpreter().HandleCommand(
+            "plugin disable symbol-file.symtab", result
+        )
+        if not result.Succeeded():
+            raise LoaderError(f"could not disable symtab: {result.GetError()}")
+        # Existing processes are assumed to have passed the main entry.
         if wait_for_main:
-            # 真机 attach 命令可能在进程停止前返回，必须等上面的 wait_for_process。
-            # 保留 attach 时建立的 dyld 模块跟踪，跳过后续模块的符号文件处理。
-            # 仅作用于本次冷启动 LLDB；dlopen 地址可由现有 Mach-O 导出表解析。
-            for plugin in ("symbol-file.dwarf-debugmap", "symbol-file.symtab"):
-                result = lldb.SBCommandReturnObject()
-                debugger.GetCommandInterpreter().HandleCommand(
-                    f"plugin disable {plugin}", result
-                )
-                if not result.Succeeded():
-                    raise LoaderError(f"could not disable {plugin}: {result.GetError()}")
             entry = wait_for_main_entry(debugger, target, process, timeout_seconds)
         image_path, image_token, images, load_state, load_method = (
-            load_images_synchronously(
-                debugger,
-                target,
-                process,
-                timeout_seconds,
-                wait_for_dyld=mode == "simulator" and not wait_for_main,
-                all_threads=wait_for_main,
-            )
+            load_images_synchronously(target, timeout_seconds)
         )
         detach_process(process)
         return {
