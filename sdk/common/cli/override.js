@@ -31,6 +31,8 @@ async function removeEntry(entry) {
  * @param {*} [command.value] 字段的固定值，与 valueJs 二选一。
  * @param {string} [command.valueJs] 安装时调用一次，产生字段值或 Android code 变量映射的同步无参函数。
  * @param {string} [command.condition] Android 传接收 { get } 的同步 JS 谓词源码，iOS 传 LLDB 条件表达式。
+ * @param {*} [command.earlyReturn] Android 固定返回值或 iOS 原生返回表达式。
+ * @param {string} [command.earlyReturnJs] Android 写入变量后计算提前返回值的同步函数。
  * @param {*} [command.returnValue] 固定返回值，与 returnJs 二选一。
  * @param {string} [command.returnJs] 根据原方法实参计算返回值的同步函数源码。
  * @param {string} [command.filterJs] 仅在同步函数返回 true 时替换。
@@ -50,18 +52,20 @@ export async function execOverride(command) {
       return { overrideId: entry.overrideId };
     }
     case 'code': {
-      const { definition, valueJs } = command;
+      const { definition, valueJs, earlyReturnJs } = command;
       let values = command.values;
       const android = !!globalThis.Java;
       if (android ? !definition?.className : definition?.kind !== 'source') {
         throw new Error('Code location does not match the session platform');
       }
-      if (!android && valueJs !== undefined) throw new Error('JavaScript code callbacks require Android');
-      if ((values === undefined) === (valueJs === undefined)) throw new Error('Provide exactly one of --values and --value-js');
+      if (!android && (valueJs !== undefined || earlyReturnJs !== undefined)) throw new Error('JavaScript code callbacks require Android');
+      if (values !== undefined && valueJs !== undefined) throw new Error('Choose --values or --value-js');
+      if (command.earlyReturn !== undefined && earlyReturnJs !== undefined) throw new Error('Choose --early-return or --early-return-js');
       const id = prefix + '-' + ++sequence;
       const condition = android && command.condition !== undefined
         ? await loadCallback(command.condition, id, 'condition')
         : command.condition;
+      const earlyReturn = earlyReturnJs === undefined ? command.earlyReturn : await loadCallback(earlyReturnJs, id, 'early-return-js');
       if (valueJs !== undefined) {
         const factory = await loadCallback(valueJs, id, 'value-js');
         Java.performNow(() => { values = factory(); });
@@ -69,15 +73,15 @@ export async function execOverride(command) {
           throw new Error('--value-js must synchronously return a variable mapping');
         }
       }
-      if (!values || typeof values !== 'object' || Array.isArray(values) || !Object.keys(values).length) {
-        throw new Error('Expected a non-empty variable mapping');
+      if (values !== undefined && (!values || typeof values !== 'object' || Array.isArray(values))) {
+        throw new Error('Expected a variable mapping');
       }
-      if (!android) {
+      if (!android && values !== undefined) {
         values = Object.fromEntries(Object.entries(values).map(([name, value]) => [
           name, typeof value === 'number' || typeof value === 'boolean' ? String(value) : value,
         ]));
       }
-      const remove = await globalThis.override.code({ ...definition, condition }, values);
+      const remove = await globalThis.override.code({ ...definition, condition }, values, earlyReturn);
       entries.set(id, { overrideId: id, definition, remove });
       return { overrideId: id };
     }

@@ -4,13 +4,13 @@ export const method = 'execCommand';
 export const allowPositionals = true;
 const methodFlags = ['method', 'selector', 'argument-types', 'return', 'return-js', 'filter-js'];
 const fieldFlags = ['field', 'value', 'value-js'];
-const codeFlags = ['file', 'line', 'values', 'condition'];
+const codeFlags = ['file', 'line', 'values', 'condition', 'early-return', 'early-return-js'];
 export const options = Object.fromEntries(['session', 'class', ...methodFlags, ...fieldFlags, ...codeFlags].map(key => [key, { type: 'string' }]));
 export const help = `Usage: meu override method --class <name> (--method <name> [--argument-types <JSON-array>] | --selector <selector>)
            (--return <JSON> | --return-js <sync-function>) [--filter-js <sync-function>] [--session <id>]
        meu override field --class <Android-class> --field <name> (--value <JSON> | --value-js <sync-function>) [--session <id>]
-       meu override code --class <Android-class> --method <name> [--argument-types <JSON-array>] --line <n> (--values <JSON-object> | --value-js <sync-map-factory>) [--condition <sync-JS-function>] [--session <id>]
-       meu override code --file <iOS-source-file> --line <n> --values <JSON-object> [--condition <LLDB-expression>] [--session <id>]
+       meu override code --class <Android-class> --method <name> [--argument-types <JSON-array>] --line <n> [--values <JSON-object> | --value-js <sync-map-factory>] [--early-return <JSON> | --early-return-js <sync-function>] [--condition <sync-JS-function>] [--session <id>]
+       meu override code --file <iOS-source-file> --line <n> [--values <JSON-object>] [--early-return <LLDB-expression>] [--condition <LLDB-expression>] [--session <id>]
        meu override list [--session <id>]
        meu override remove <overrideId> [--session <id>]
 
@@ -18,7 +18,12 @@ override code --condition
   Android  Pass a synchronous JS function that receives { get } and returns a boolean.
            --condition '({ get }) => get("input") === 2'
   iOS      Pass a native expression that LLDB evaluates in the current stack frame.
-           --condition 'input == 2'`;
+           --condition 'input == 2'
+
+override code requires a variable override, an early return, or both.
+  Android  --early-return '40' returns a number; --early-return '"40"' returns a string.
+           --early-return-js '({ get }) => get("local")' reads the local after any writes.
+  iOS      --early-return 'price + 1' returns the result of the native expression.`;
 
 function argumentTypes(source) {
   const types = JSON.parse(source);
@@ -33,19 +38,30 @@ function codeParams(values) {
   if (values.file !== undefined) {
     if (!values.file.trim() || ['class', 'method', 'argument-types'].some(k => values[k] !== undefined)) throw new Error('Use --file alone with --line for an iOS location');
     if (values['value-js'] !== undefined) throw new Error('--value-js requires an Android code location');
+    if (values['early-return-js'] !== undefined) throw new Error('--early-return-js requires an Android code location');
     definition = { kind: 'source', file: resolve(values.file), line };
   } else {
     if (!values.class?.trim() || !values.method?.trim()) throw new Error('Provide --class and --method for an Android location');
     definition = { className: values.class, method: values.method, fileLine: line };
     if (values['argument-types'] !== undefined) definition.argumentTypes = argumentTypes(values['argument-types']);
   }
-  if ((values.values === undefined) === (values['value-js'] === undefined)) throw new Error('Provide exactly one of --values and --value-js');
-  const command = values.values === undefined ? { valueJs: values['value-js'] } : { values: JSON.parse(values.values) };
+  const command = { definition };
+  if (values.values !== undefined && values['value-js'] !== undefined) throw new Error('Choose --values or --value-js');
+  if (values['early-return'] !== undefined && values['early-return-js'] !== undefined) throw new Error('Choose --early-return or --early-return-js');
+  if (values.values !== undefined) command.values = JSON.parse(values.values);
+  if (values['value-js'] !== undefined) command.valueJs = values['value-js'];
+  if (values['early-return'] !== undefined) {
+    command.earlyReturn = values.file === undefined ? JSON.parse(values['early-return']) : values['early-return'];
+  }
+  if (values['early-return-js'] !== undefined) command.earlyReturnJs = values['early-return-js'];
+  if (command.values === undefined && command.valueJs === undefined && command.earlyReturn === undefined && command.earlyReturnJs === undefined) {
+    throw new Error('Provide a variable override or an early return');
+  }
   if (values.condition !== undefined) {
     if (!values.condition.trim()) throw new Error('--condition must not be empty');
     command.condition = values.condition;
   }
-  return { definition, ...command };
+  return command;
 }
 
 export function params(values, positionals) {
