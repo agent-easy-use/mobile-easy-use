@@ -25,6 +25,7 @@ async function watch(definition, { capture, stack = 0 } = {}) {
   const copy = value => JSON.parse(JSON.stringify(value));
   const failed = error => ({ ok: false, data: copy(cached.data), error: String(error?.message ?? error) });
   return {
+    get status() { return finalResult ? 'removed' : 'registered'; },
     async current() {
       if (closed) return { ok: false, data: [], error: 'Code watcher has stopped' };
       try {

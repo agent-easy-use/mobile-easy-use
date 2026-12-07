@@ -121,6 +121,8 @@ declare global {
    */
   type IOSInspectResult<T> = { ok: true; data: T[]; error: null } | { ok: false; data: T[]; error: string };
   interface IOSWatcher<T> {
+    /** Native registration state. If stop fails to remove it, retry stop on the same watcher. */
+    readonly status: 'registered' | 'removed';
     /** Cumulative records without draining. After stop, returns ok:false with empty data. */
     current(): Promise<IOSInspectResult<T>>;
     /** Remove observation and return final cumulative records; repeated calls are supported.
@@ -129,10 +131,7 @@ declare global {
      */
     stop(): Promise<IOSInspectResult<T>>;
   }
-  interface IOSLogMethodWatcher<T> extends IOSWatcher<T> {
-    /** Native registration state. If stop fails to remove it, retry stop on the same watcher. */
-    readonly status: 'registered' | 'removed';
-  }
+  type IOSLogMethodWatcher<T> = IOSWatcher<T>;
   interface IOSLogRecord { timestamp: string; threadId: number; threadName: string | null; tag: string; level: string | null; message: string }
   interface IOSMethodEnter { receiver: ObjCBridge.Object; args: NativeCallbackArgumentValue[] }
   interface IOSMethodLeave extends IOSMethodEnter { result: NativeCallbackReturnValue; exception: undefined }

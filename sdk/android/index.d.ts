@@ -144,6 +144,8 @@ declare global {
    */
   type AndroidInspectResult<T> = { ok: true; data: T[]; error: null } | { ok: false; data: T[]; error: string };
   interface AndroidWatcher<T> {
+    /** Native registration state. If stop fails to remove it, retry stop on the same watcher. */
+    readonly status: 'registered' | 'removed';
     /** Cumulative records without draining. After stop, returns ok:false with empty data. */
     current(): Promise<AndroidInspectResult<T>>;
     /** Remove observation and return final cumulative records; repeated calls are supported.
@@ -152,10 +154,7 @@ declare global {
      */
     stop(): Promise<AndroidInspectResult<T>>;
   }
-  interface AndroidLogMethodWatcher<T> extends AndroidWatcher<T> {
-    /** Native registration state. If stop fails to remove it, retry stop on the same watcher. */
-    readonly status: 'registered' | 'removed';
-  }
+  type AndroidLogMethodWatcher<T> = AndroidWatcher<T>;
   interface AndroidLogRecord { timestamp: string; threadId: number; threadName: string | null; tag: string; level: string; message: string }
   interface AndroidMethodEnter { receiver: Java.Wrapper; args: any[] }
   interface AndroidMethodLeave extends AndroidMethodEnter { result: any; exception: any }

@@ -1,5 +1,5 @@
-import { resolve } from 'node:path';
-import { argumentTypes, methodDefinition } from '../method-definition.js';
+import { codeLocation } from '../code-location.js';
+import { methodDefinition } from '../method-definition.js';
 
 export const method = 'execCommand';
 export const allowPositionals = true;
@@ -27,18 +27,10 @@ override code requires a variable override, an early return, or both.
   iOS      --early-return 'price + 1' returns the result of the native expression.`;
 
 function codeParams(values) {
-  const line = Number(values.line);
-  if (!/^\d+$/.test(values.line) || !Number.isSafeInteger(line) || line < 1) throw new Error('--line requires a positive integer');
-  let definition;
-  if (values.file !== undefined) {
-    if (!values.file.trim() || ['class', 'method', 'argument-types'].some(k => values[k] !== undefined)) throw new Error('Use --file alone with --line for an iOS location');
+  const definition = codeLocation(values);
+  if (definition.kind === 'source') {
     if (values['value-js'] !== undefined) throw new Error('--value-js requires an Android code location');
     if (values['early-return-js'] !== undefined) throw new Error('--early-return-js requires an Android code location');
-    definition = { kind: 'source', file: resolve(values.file), line };
-  } else {
-    if (!values.class?.trim() || !values.method?.trim()) throw new Error('Provide --class and --method for an Android location');
-    definition = { className: values.class, method: values.method, fileLine: line };
-    if (values['argument-types'] !== undefined) definition.argumentTypes = argumentTypes(values['argument-types']);
   }
   const command = { definition };
   if (values.values !== undefined && values['value-js'] !== undefined) throw new Error('Choose --values or --value-js');

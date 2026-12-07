@@ -16,6 +16,7 @@ async function watch(definition, options = {}) {
   if (!Number.isInteger(stack) || stack < 0 || stack > 0x7fffffff) throw new TypeError('stack must be a non-negative 32-bit integer');
   const entries = Object.entries(capture ?? {});
   let api, factory, remove, closed = false, sequence = 0, failure = null;
+  let removed = false;
   const records = [];
   const message = error => String(error?.message ?? error);
   const fail = (record, stage, error, field) => {
@@ -87,12 +88,17 @@ async function watch(definition, options = {}) {
     remove = registerBreakpoint(method, fileLine, { onHit, onFinish });
   });
   return {
+    get status() { return removed ? 'removed' : 'registered'; },
     async current() {
       return closed ? { ok: false, data: [], error: 'Code watcher has stopped' } : snapshot();
     },
     async stop() {
       closed = true;
-      try { await remove(); return snapshot(); }
+      try {
+        await remove();
+        removed = true;
+        return snapshot();
+      }
       catch (error) { return snapshot(message(error)); }
     },
   };
