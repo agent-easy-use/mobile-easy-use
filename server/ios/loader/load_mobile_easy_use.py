@@ -45,6 +45,11 @@ def wait_for_process(debugger, expected_pid, timeout_seconds):
     last_interrupt = 0.0
 
     while time.monotonic() < deadline:
+        # device attach is asynchronous. Without LLDB's background handler,
+        # consume its events here so the initial stopped state is published.
+        event = lldb.SBEvent()
+        while debugger.GetListener().GetNextEvent(event):
+            pass
         target = debugger.GetSelectedTarget()
         if target.IsValid():
             process = target.GetProcess()

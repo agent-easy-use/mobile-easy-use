@@ -22,10 +22,11 @@ App 加载与 XCTest Runner 启动并行；两边就绪后 Session 才绑定 Run
 | --- | --- |
 | [index.js](./index.js) | 识别模拟器或真机、执行 Shell、检查结果、记录加载及 detach 日志 |
 | [load-mobile-easy-use.sh](./load-mobile-easy-use.sh) | 通过 simctl/devicectl 定位和启动 App，配置并执行 LLDB |
+| [run_lldb.py](./run_lldb.py) | 创建临时 LLDB 实例，在单一命令线程中执行加载命令，返回退出状态并销毁实例 |
 | [load_mobile_easy_use.py](./load_mobile_easy_use.py) | 在 LLDB 中解析目标进程、调用 dlopen、处理初始化期间的调试协议、detach |
 | [darwin_loader_protocol.py](./darwin_loader_protocol.py) | 解析 Mach-O 导出表及 Frida PAGE_PLAN 数据 |
 
-Shell/Python 沿用原 MCP 的实现，独立保存在本目录，不运行或导入 `src/` 中的代码。Node 入口简化了调用和结果处理。
+本目录独立实现加载流程，不运行或导入 `src/` 中的代码。Node 入口负责调用和结果处理。
 
 ## 为什么需要 LLDB
 
@@ -48,6 +49,8 @@ App.app/Frameworks/MobileEasyUseRuntime.dylib
 
 **共用的 LLDB 配置：**模拟器和真机均在 attach 前关闭 `symbol-file.dwarf-debugmap`，在 `wait_for_process` 确认进程停止后关闭 `symbol-file.symtab`。attach 阶段保留 symtab，以建立 dyld 模块跟踪；不能将两个插件都提前关闭，也不能仅以真机 attach 命令返回作为关闭时机。配置只影响本次临时 LLDB 进程，不修改全局设置。
 
+Shell 通过 `xcrun lldb -P` 获取当前 Xcode 的 Python 绑定路径，再用 `xcrun python3` 执行 `run_lldb.py`，不硬编码 Xcode 安装位置。命令解释器不启动后台事件处理线程：attach 期间由 `wait_for_process` 消费事件，后续由同步 `Continue()` 处理停止事件。命令失败返回非零退出码，LLDB 实例在 `finally` 中销毁。
+
 冷热启动共用基于函数地址的 dlopen 调用，并允许其他 App 线程运行，以完成 runtime 初始化。冷启动先等待 `LC_MAIN`，热启动不等待；函数地址沿用现有 Mach-O 导出表解析路径。热启动约定目标已通过主入口，不支持把仍停在启动早期的外部进程当作已就绪 App。
 
 ## 加载与重复调用
@@ -64,6 +67,8 @@ Python 首先检查进程中两个库的加载状态：
 dlopen 地址统一从目标进程内存解析：先通过 debugserver 的 `jGetLoadedDynamicLibrariesInfos` 查询模块路径和加载地址，使用 `report_load_commands: false` 避免传输完整模块元数据；再读取 `libdyld.dylib` 的 arm64 Mach-O 导出表，定位 `_dlopen` 并校验地址位于可执行段。同一次加载只解析一次，Bridge 和 Runtime 共用该地址。不查询 LLDB 符号表，不依赖本地 dyld 副本，也不使用固定的系统版本偏移。若进程尚未报告 libdyld 或模块匹配不唯一，明确报错。
 
 部分 arm64 Runtime 在初始化期间会触发 `brk #1337` PAGE_PLAN 请求。loader 校验请求并通过调试器写入计划要求的边界字节、确认请求，然后继续同一次 dlopen。它不会重新执行一个结果不明确的 dlopen，也不会在加载完成后保留常驻调试服务。
+
+当前 loader 只处理 Runtime 提交的页面范围，不扫描匿名可执行页或在异常后猜测并补写页面。Runtime 保持 Frida 官方版本，不维护源码补丁。
 
 ## 成功、失败与资源释放
 

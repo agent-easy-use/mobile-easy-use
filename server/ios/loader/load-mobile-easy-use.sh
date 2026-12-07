@@ -93,13 +93,17 @@ run_lldb_loader() {
     )
   fi
 
+  local lldb_python_path
+  lldb_python_path="$(xcrun lldb -P)"
+
   echo "Starting LLDB for ${mode} '${target_name}' and process ${attach_pid}..."
   MOBILE_EASY_USE_LLDB_MODE="${mode}" \
   MOBILE_EASY_USE_LLDB_TARGET="${target_name}" \
   MOBILE_EASY_USE_LLDB_PID="${attach_pid}" \
   MOBILE_EASY_USE_LLDB_TIMEOUT="${timeout_seconds}" \
   MOBILE_EASY_USE_LLDB_WAIT_FOR_MAIN="${wait_for_main}" \
-    xcrun lldb --batch \
+  PYTHONPATH="${lldb_python_path}${PYTHONPATH:+:${PYTHONPATH}}" \
+    xcrun python3 "${script_dir}/run_lldb.py" \
       -o "settings set target.preload-symbols false" \
       -o "settings set symbols.enable-external-lookup false" \
       -o "settings set symbols.load-on-demand true" \
