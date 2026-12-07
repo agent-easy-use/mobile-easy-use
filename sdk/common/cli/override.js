@@ -5,17 +5,6 @@ const entries = new Map();
 const prefix = 'ov-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 let sequence = 0;
 
-async function removeEntry(entry) {
-  if (entry.error) throw new Error(entry.error);
-  try {
-    await entry.remove();
-  } catch (error) {
-    entry.error = String(error);
-    throw error;
-  }
-  entries.delete(entry.overrideId);
-}
-
 /**
  * @param {object} command
  * @param {'method'|'field'|'code'|'list'|'remove'} command.action
@@ -41,7 +30,13 @@ export async function execOverride(command) {
     case 'remove': {
       const entry = entries.get(command.overrideId);
       if (!entry) throw new Error('Unknown override ID: ' + command.overrideId);
-      await removeEntry(entry);
+      try {
+        await entry.remove();
+      } catch (error) {
+        entry.error = String(error);
+        throw error;
+      }
+      entries.delete(entry.overrideId);
       return { overrideId: entry.overrideId };
     }
     case 'code': {
