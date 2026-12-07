@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@types/frida-gum": "18.7.2",
-    "frida": "17.16.4",
+    "frida": "17.20.0",
     "frida-java-bridge": "^7.0.12",
     "frida-objc-bridge": "8.0.6",
     "jpeg-js": "0.4.4",
