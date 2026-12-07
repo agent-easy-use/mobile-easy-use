@@ -129,6 +129,10 @@ declare global {
      */
     stop(): Promise<IOSInspectResult<T>>;
   }
+  interface IOSLogMethodWatcher<T> extends IOSWatcher<T> {
+    /** Native registration state. If stop fails to remove it, retry stop on the same watcher. */
+    readonly status: 'registered' | 'removed';
+  }
   interface IOSLogRecord { timestamp: string; threadId: number; threadName: string | null; tag: string; level: string | null; message: string }
   interface IOSMethodEnter { receiver: ObjCBridge.Object; args: NativeCallbackArgumentValue[] }
   interface IOSMethodLeave extends IOSMethodEnter { result: NativeCallbackReturnValue; exception: undefined }
@@ -170,11 +174,11 @@ declare global {
      * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
      * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
      */
-    log: { watch(tags: string[]): Promise<IOSWatcher<IOSLogRecord>> };
+    log: { watch(tags: string[]): Promise<IOSLogMethodWatcher<IOSLogRecord>> };
     /** Fixed signatures only; arguments/results use NativeCallback ABI. Variadic methods and native exception unwinding are unsupported.
      * At most 10000 calls; excess calls report a capture error. Remove overlapping method watches/overrides in reverse order.
      */
-    method: { watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSWatcher<IOSMethodRecord>> };
+    method: { watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSLogMethodWatcher<IOSMethodRecord>> };
     code: { watch(definition: IOSCodeDefinition, options?: IOSCodeOptions): Promise<IOSWatcher<IOSCodeRecord>> };
   }
 

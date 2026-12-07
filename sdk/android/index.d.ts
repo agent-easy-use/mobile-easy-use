@@ -152,6 +152,10 @@ declare global {
      */
     stop(): Promise<AndroidInspectResult<T>>;
   }
+  interface AndroidLogMethodWatcher<T> extends AndroidWatcher<T> {
+    /** Native registration state. If stop fails to remove it, retry stop on the same watcher. */
+    readonly status: 'registered' | 'removed';
+  }
   interface AndroidLogRecord { timestamp: string; threadId: number; threadName: string | null; tag: string; level: string; message: string }
   interface AndroidMethodEnter { receiver: Java.Wrapper; args: any[] }
   interface AndroidMethodLeave extends AndroidMethodEnter { result: any; exception: any }
@@ -191,11 +195,11 @@ declare global {
      * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
      * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
      */
-    log: { watch(tags: string[]): Promise<AndroidWatcher<AndroidLogRecord>> };
+    log: { watch(tags: string[]): Promise<AndroidLogMethodWatcher<AndroidLogRecord>> };
     /** Java bridge values; original exceptions are preserved. Rejects an existing implementation,
      * including an active method watch/override. At most 10000 calls; excess calls report a capture error.
      */
-    method: { watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidWatcher<AndroidMethodRecord>> };
+    method: { watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidLogMethodWatcher<AndroidMethodRecord>> };
     code: { watch(definition: AndroidCodeDefinition, options?: AndroidCodeOptions): Promise<AndroidWatcher<AndroidCodeRecord>> };
   }
 

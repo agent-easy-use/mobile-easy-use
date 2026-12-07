@@ -45,8 +45,9 @@ export async function execInspect(command) {
     case 'current':
       return getWatcher(command.watchId).current();
     case 'stop': {
-      const snapshot = await getWatcher(command.watchId).stop();
-      watchers.delete(command.watchId);
+      const watcher = getWatcher(command.watchId);
+      const snapshot = await watcher.stop();
+      if (watcher.status === 'removed') watchers.delete(command.watchId);
       return snapshot;
     }
     default:
