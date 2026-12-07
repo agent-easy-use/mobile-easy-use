@@ -15,28 +15,41 @@ async function watchMethod(command, watchId) {
   return globalThis.inspect.method.watch(definition, options);
 }
 
+function getWatcher(watchId) {
+  const watcher = watchers.get(watchId);
+  if (!watcher) throw new Error('Unknown watch ID: ' + watchId);
+  return watcher;
+}
+
 /**
  * @param {{action: 'ui'|'log'|'method'|'current'|'stop', tags?: string[], watchId?: string, definition?: object,
  *   stack?: number, filterJs?: string, enterJs?: string, leaveJs?: string}} command
  * @returns {Promise<boolean|object>} ui 返回即时结果， log 和 method 返回 { watchId }，current 和 stop 返回 SDK 快照 { ok, data, error }。
  */
 export async function execInspect(command) {
-  if (command.action === 'ui') return execInspectUi(command);
-  if (command.action === 'log' || command.action === 'method') {
-    const watchId = prefix + '-' + ++sequence;
-    const watcher = command.action === 'log'
-      ? await globalThis.inspect.log.watch(command.tags)
-      : await watchMethod(command, watchId);
-    watchers.set(watchId, watcher);
-    return { watchId };
+  switch (command.action) {
+    case 'ui':
+      return execInspectUi(command);
+    case 'log': {
+      const watchId = prefix + '-' + ++sequence;
+      const watcher = await globalThis.inspect.log.watch(command.tags);
+      watchers.set(watchId, watcher);
+      return { watchId };
+    }
+    case 'method': {
+      const watchId = prefix + '-' + ++sequence;
+      const watcher = await watchMethod(command, watchId);
+      watchers.set(watchId, watcher);
+      return { watchId };
+    }
+    case 'current':
+      return getWatcher(command.watchId).current();
+    case 'stop': {
+      const snapshot = await getWatcher(command.watchId).stop();
+      watchers.delete(command.watchId);
+      return snapshot;
+    }
+    default:
+      throw new Error('Unknown inspect action: ' + command.action);
   }
-  if (command.action !== 'current' && command.action !== 'stop') {
-    throw new Error('Unknown inspect action: ' + command.action);
-  }
-  const watcher = watchers.get(command.watchId);
-  if (!watcher) throw new Error('Unknown watch ID: ' + command.watchId);
-  if (command.action === 'current') return watcher.current();
-  const snapshot = await watcher.stop();
-  watchers.delete(command.watchId);
-  return snapshot;
 }
