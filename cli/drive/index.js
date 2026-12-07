@@ -1,3 +1,4 @@
+import { parseTarget } from '../target.js';
 import { requestWithServer } from '../server/lifecycle.js';
 
 const actionFlags = new Map([
@@ -18,17 +19,6 @@ export const help = `Usage: meu drive <action> --target <identifier|JSON-path|JS
   wait    --state <exists|visible|hidden|focused|enabled> [--timeout-ms <ms>] [--interval-ms <ms>]
 Android identifiers use R.id.name. wait requires an identifier or path.`;
 
-function parseTarget(raw, action) {
-  if (raw?.length !== 1) throw new Error('Provide exactly one --target');
-  const value = raw[0];
-  const target = ['[', '{', '"'].includes(value.trimStart()[0]) ? JSON.parse(value) : value;
-  if (typeof target === 'string' && target.length) return target;
-  if (Array.isArray(target) && target.length && target.every(step => typeof step === 'string' && step.length)) return target;
-  if (action !== 'wait' && target && Object.keys(target).length === 2 &&
-      [target.x, target.y].every(n => Number.isFinite(n) && n >= 0)) return target;
-  throw new Error('Invalid --target for ' + action);
-}
-
 export function params(values, positionals) {
   const [action] = positionals;
   const allowed = actionFlags.get(action);
@@ -37,7 +27,7 @@ export function params(values, positionals) {
     if (!['target', 'port', 'session', ...allowed].includes(key)) throw new Error('Unexpected --' + key + ' for ' + action);
   }
   if (values.session !== undefined && !values.session.trim()) throw new Error('--session must not be empty');
-  const target = parseTarget(values.target, action);
+  const target = parseTarget(values.target, action, action !== 'wait');
   const command = { name: 'drive', action, target };
   if (action === 'input') {
     if (values.text === undefined) throw new Error('--text is required');

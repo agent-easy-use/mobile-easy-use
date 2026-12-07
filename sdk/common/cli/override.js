@@ -1,16 +1,9 @@
+import { loadCallback } from './callback.js';
+
 // One registry per loaded SDK. The closure and callback stay in the target App.
 const entries = new Map();
 const prefix = 'ov-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 let sequence = 0;
-
-async function loadCallback(source, id, flag) {
-  if (typeof source !== 'string' || !source.trim()) throw new Error('--' + flag + ' requires a function expression');
-  const module = await Script.load('/meu/' + id + '-' + flag + '.js', 'export default (\n' + source + '\n);');
-  if (Object.prototype.toString.call(module.default) !== '[object Function]' || typeof module.default !== 'function') {
-    throw new Error('--' + flag + ' must be a synchronous function');
-  }
-  return module.default;
-}
 
 async function removeEntry(entry) {
   if (entry.error) throw new Error(entry.error);

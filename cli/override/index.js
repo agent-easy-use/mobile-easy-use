@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { argumentTypes, methodDefinition } from '../method-definition.js';
 
 export const method = 'execCommand';
 export const allowPositionals = true;
@@ -24,12 +25,6 @@ override code requires a variable override, an early return, or both.
   Android  --early-return '40' returns a number; --early-return '"40"' returns a string.
            --early-return-js '({ get }) => get("local")' reads the local after any writes.
   iOS      --early-return 'price + 1' returns the result of the native expression.`;
-
-function argumentTypes(source) {
-  const types = JSON.parse(source);
-  if (!Array.isArray(types) || !types.every(t => typeof t === 'string' && t.trim())) throw new Error('Expected an array of argument type names');
-  return types;
-}
 
 function codeParams(values) {
   const line = Number(values.line);
@@ -74,16 +69,7 @@ export function params(values, positionals) {
     Object.assign(command, codeParams(values));
   } else if (action === 'method' && positionals.length === 1) {
     if (fieldFlags.some(key => values[key] !== undefined)) throw new Error('Field options require override field');
-    if (!values.class?.trim()) throw new Error('--class is required');
-    if ((values.method === undefined) === (values.selector === undefined) || !(values.method ?? values.selector)?.trim()) throw new Error('Provide --method or --selector');
-    const definition = { className: values.class };
-    if (values.method) definition.method = values.method;
-    else definition.selector = values.selector;
-    if (values['argument-types'] !== undefined) {
-      if (!definition.method) throw new Error('--argument-types requires --method');
-      definition.argumentTypes = argumentTypes(values['argument-types']);
-    }
-    command.definition = definition;
+    command.definition = methodDefinition(values);
     if ((values.return === undefined) === (values['return-js'] === undefined)) throw new Error('Provide exactly one of --return and --return-js');
     if (values.return !== undefined) command.returnValue = JSON.parse(values.return);
     else command.returnJs = values['return-js'];
