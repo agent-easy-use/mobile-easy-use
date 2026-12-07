@@ -1,19 +1,62 @@
+import { resolve } from 'node:path';
+
 export const method = 'execCommand';
 export const allowPositionals = true;
 const methodFlags = ['method', 'selector', 'argument-types', 'return', 'return-js', 'filter-js'];
 const fieldFlags = ['field', 'value', 'value-js'];
-export const options = Object.fromEntries(['session', 'class', ...methodFlags, ...fieldFlags].map(key => [key, { type: 'string' }]));
+const codeFlags = ['file', 'line', 'values', 'condition'];
+export const options = Object.fromEntries(['session', 'class', ...methodFlags, ...fieldFlags, ...codeFlags].map(key => [key, { type: 'string' }]));
 export const help = `Usage: meu override method --class <name> (--method <name> [--argument-types <JSON-array>] | --selector <selector>)
            (--return <JSON> | --return-js <sync-function>) [--filter-js <sync-function>] [--session <id>]
        meu override field --class <Android-class> --field <name> (--value <JSON> | --value-js <sync-function>) [--session <id>]
+       meu override code --class <Android-class> --method <name> [--argument-types <JSON-array>] --line <n> (--values <JSON-object> | --value-js <sync-map-factory>) [--condition <sync-JS-function>] [--session <id>]
+       meu override code --file <iOS-source-file> --line <n> --values <JSON-object> [--condition <LLDB-expression>] [--session <id>]
        meu override list [--session <id>]
-       meu override remove <overrideId> [--session <id>]`;
+       meu override remove <overrideId> [--session <id>]
+
+override code --condition
+  Android  Pass a synchronous JS function that receives { get } and returns a boolean.
+           --condition '({ get }) => get("input") === 2'
+  iOS      Pass a native expression that LLDB evaluates in the current stack frame.
+           --condition 'input == 2'`;
+
+function argumentTypes(source) {
+  const types = JSON.parse(source);
+  if (!Array.isArray(types) || !types.every(t => typeof t === 'string' && t.trim())) throw new Error('Expected an array of argument type names');
+  return types;
+}
+
+function codeParams(values) {
+  const line = Number(values.line);
+  if (!/^\d+$/.test(values.line) || !Number.isSafeInteger(line) || line < 1) throw new Error('--line requires a positive integer');
+  let definition;
+  if (values.file !== undefined) {
+    if (!values.file.trim() || ['class', 'method', 'argument-types'].some(k => values[k] !== undefined)) throw new Error('Use --file alone with --line for an iOS location');
+    if (values['value-js'] !== undefined) throw new Error('--value-js requires an Android code location');
+    definition = { kind: 'source', file: resolve(values.file), line };
+  } else {
+    if (!values.class?.trim() || !values.method?.trim()) throw new Error('Provide --class and --method for an Android location');
+    definition = { className: values.class, method: values.method, fileLine: line };
+    if (values['argument-types'] !== undefined) definition.argumentTypes = argumentTypes(values['argument-types']);
+  }
+  if ((values.values === undefined) === (values['value-js'] === undefined)) throw new Error('Provide exactly one of --values and --value-js');
+  const command = values.values === undefined ? { valueJs: values['value-js'] } : { values: JSON.parse(values.values) };
+  if (values.condition !== undefined) {
+    if (!values.condition.trim()) throw new Error('--condition must not be empty');
+    command.condition = values.condition;
+  }
+  return { definition, ...command };
+}
 
 export function params(values, positionals) {
   const [action, overrideId] = positionals;
   const command = { name: 'override', action };
   if (values.session !== undefined && !values.session.trim()) throw new Error('--session must not be empty');
-  if (action === 'method' && positionals.length === 1) {
+  if (action !== 'code' && codeFlags.some(k => values[k] !== undefined)) throw new Error('Code options require override code');
+  if (action === 'code' && positionals.length === 1) {
+    if (['selector', 'return', 'return-js', 'filter-js', 'field', 'value'].some(k => values[k] !== undefined)) throw new Error(help);
+    Object.assign(command, codeParams(values));
+  } else if (action === 'method' && positionals.length === 1) {
     if (fieldFlags.some(key => values[key] !== undefined)) throw new Error('Field options require override field');
     if (!values.class?.trim()) throw new Error('--class is required');
     if ((values.method === undefined) === (values.selector === undefined) || !(values.method ?? values.selector)?.trim()) throw new Error('Provide --method or --selector');
@@ -22,9 +65,7 @@ export function params(values, positionals) {
     else definition.selector = values.selector;
     if (values['argument-types'] !== undefined) {
       if (!definition.method) throw new Error('--argument-types requires --method');
-      const types = JSON.parse(values['argument-types']);
-      if (!Array.isArray(types) || !types.every(t => typeof t === 'string' && t.trim())) throw new Error('Expected an array of argument type names');
-      definition.argumentTypes = types;
+      definition.argumentTypes = argumentTypes(values['argument-types']);
     }
     command.definition = definition;
     if ((values.return === undefined) === (values['return-js'] === undefined)) throw new Error('Provide exactly one of --return and --return-js');

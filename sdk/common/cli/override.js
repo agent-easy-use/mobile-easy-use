@@ -25,10 +25,12 @@ async function removeEntry(entry) {
 
 /**
  * @param {object} command
- * @param {'method'|'field'|'list'|'remove'} command.action
- * @param {object} [command.definition] 方法或字段定义。
+ * @param {'method'|'field'|'code'|'list'|'remove'} command.action
+ * @param {object} [command.definition] 方法、字段或源码位置。
+ * @param {object} [command.values] 源码行命中时写入的局部变量常量映射。
  * @param {*} [command.value] 字段的固定值，与 valueJs 二选一。
- * @param {string} [command.valueJs] 安装时调用一次，产生字段值的同步无参函数。
+ * @param {string} [command.valueJs] 安装时调用一次，产生字段值或 Android code 变量映射的同步无参函数。
+ * @param {string} [command.condition] Android 传接收 { get } 的同步 JS 谓词源码，iOS 传 LLDB 条件表达式。
  * @param {*} [command.returnValue] 固定返回值，与 returnJs 二选一。
  * @param {string} [command.returnJs] 根据原方法实参计算返回值的同步函数源码。
  * @param {string} [command.filterJs] 仅在同步函数返回 true 时替换。
@@ -46,6 +48,38 @@ export async function execOverride(command) {
       if (!entry) throw new Error('Unknown override ID: ' + command.overrideId);
       await removeEntry(entry);
       return { overrideId: entry.overrideId };
+    }
+    case 'code': {
+      const { definition, valueJs } = command;
+      let values = command.values;
+      const android = !!globalThis.Java;
+      if (android ? !definition?.className : definition?.kind !== 'source') {
+        throw new Error('Code location does not match the session platform');
+      }
+      if (!android && valueJs !== undefined) throw new Error('JavaScript code callbacks require Android');
+      if ((values === undefined) === (valueJs === undefined)) throw new Error('Provide exactly one of --values and --value-js');
+      const id = prefix + '-' + ++sequence;
+      const condition = android && command.condition !== undefined
+        ? await loadCallback(command.condition, id, 'condition')
+        : command.condition;
+      if (valueJs !== undefined) {
+        const factory = await loadCallback(valueJs, id, 'value-js');
+        Java.performNow(() => { values = factory(); });
+        if (Object.prototype.toString.call(values) !== '[object Object]' || typeof values.then === 'function') {
+          throw new Error('--value-js must synchronously return a variable mapping');
+        }
+      }
+      if (!values || typeof values !== 'object' || Array.isArray(values) || !Object.keys(values).length) {
+        throw new Error('Expected a non-empty variable mapping');
+      }
+      if (!android) {
+        values = Object.fromEntries(Object.entries(values).map(([name, value]) => [
+          name, typeof value === 'number' || typeof value === 'boolean' ? String(value) : value,
+        ]));
+      }
+      const remove = await globalThis.override.code({ ...definition, condition }, values);
+      entries.set(id, { overrideId: id, definition, remove });
+      return { overrideId: id };
     }
     case 'field': {
       if (!globalThis.Java) throw new Error('override field requires an Android static field');
