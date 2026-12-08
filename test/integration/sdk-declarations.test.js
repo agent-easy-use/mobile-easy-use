@@ -112,10 +112,21 @@ for (const platform of ['android', 'ios']) {
       // @ts-expect-error watcher results must be awaited
       const synchronous: ${prefix}InspectResult<${prefix}LogRecord> = logs.current();
       ${android ? `
+      await override.code({ file: './Flags.java', line: 12 }, { local: 1 });
+      // @ts-expect-error override.code requires a source location
+      override.code({ className: 'Flags', method: 'enabled', fileLine: 12 }, { local: 1 });
+      const codeWatch = await inspect.code.watch({ file: './Flags.java', line: 12 });
+      const boundMethod: string | null | undefined = (await codeWatch.current()).location?.method;
+      // @ts-expect-error Android inspect.code accepts source locations only
+      inspect.code.watch({ className: 'Flags', method: 'enabled', fileLine: 12 });
+      await drive.click('R.id.submit');
+      await drive.wait(['id::R.id.panel', 'text::Submit'], 'visible');
       await override.field({ className: 'Flags', field: 'enabled' }, true);
       // @ts-expect-error className and instance are mutually exclusive
       override.field({ className: 'Flags', instance, field: 'enabled' }, true);
       ` : `
+      await override.code({ file: '/src/Flags.m', line: 12 }, { local: '1' });
+      await inspect.code.watch({ file: '/src/Flags.m', line: 12 });
       common.findClass('Flags', ['- enabled']);
       const unknownLevel: IOSLogRecord['level'] = null;
       // @ts-expect-error iOS gesture duration is fixed
