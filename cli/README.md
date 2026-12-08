@@ -4,11 +4,11 @@
 
 ```bash
 node cli/main.js server status
-node cli/main.js connect --platform android --device emulator-5556 --app com.example.app --endpoint 127.0.0.1:28484
-node cli/main.js close --session <sessionId>
-node cli/main.js close
+node cli/main.js session connect --platform android --device emulator-5556 --app com.example.app --endpoint 127.0.0.1:28484
+node cli/main.js session close --session <sessionId>
+node cli/main.js session close
 node cli/main.js exec ./probe.js --args '{"id":"123"}'
-node cli/main.js list
+node cli/main.js session list
 ```
 
 通过 package.json 的 bin 暴露 meu，入口保留 Node shebang 和可执行权限。安装 npm 包后使用 `meu` 代替 `node cli/main.js`；本地可先 npm run build，再 npm link。`--help` 查看用法。
@@ -27,11 +27,12 @@ cli/
 ├── server/
 │   ├── index.js      start/stop/restart/status 参数与分发
 │   └── lifecycle.js  后台查询、启动、关闭及等待，复用于自动启动
-├── list/index.js     查询会话，不自动启动后台
-├── connect/
-│   ├── index.js      connect 参数定义与请求发送
+├── session/
+│   ├── index.js      会话子命令路由
+│   ├── connect.js    建立或复用会话
+│   ├── list.js       查询会话，不自动启动后台
+│   ├── close.js      关闭会话
 │   └── progress.js   stderr 阶段提示及等待计时
-├── close/index.js    close 参数定义与请求参数映射
 └── exec/index.js     绝对路径转换、字符串源码和 JSON 参数
 ```
 
@@ -69,7 +70,7 @@ stdout 输出一条 JSON；help 除外。成功退出码 0，失败为 1。CLI �
 iOS connect 默认将阶段提示写入 stderr，可用 `--no-progress` 关闭。Android 默认关闭，可用 `--progress` 开启。stdout 只输出最终 JSON。App 与 Runner 并行显示，等待期间每约 5 秒检查并提示尚未完成的阶段，不估算百分比。
 
 ```bash
-meu connect --platform ios --device <udid> --app <bundle-id> --endpoint 127.0.0.1:8484 > result.json
+meu session connect --platform ios --device <udid> --app <bundle-id> --endpoint 127.0.0.1:8484 > result.json
 ```
 
 阶段来自后台实时通知，等待时间由 CLI 计算，不代表后台健康检查。复用正在初始化的会话时只提示等待已有任务，不重放其阶段。最终成功、失败或断连后停止提示；断连不取消后台连接任务。
@@ -79,7 +80,7 @@ meu connect --platform ios --device <udid> --app <bundle-id> --endpoint 127.0.0.
 ```bash
 meu server start
 meu server status
-meu list
+meu session list
 meu server restart
 meu server stop
 ```
@@ -97,7 +98,7 @@ iOS connect 并行加载 App runtime/SDK 和启动 XCTest Runner，两边就绪�
 Runner 直接从 App endpoint 推导连接地址：host 相同，端口为 App 端口 + 1，不自动选择其他端口。模拟器的 Runner 在该端口启动；真机需调用方提前将该端口转发到设备 8485。后台读取已有的设备签名配置，管理 Runner 构建和进程，但不启动或关闭 iproxy。
 
 ```bash
-meu connect --platform ios --device <udid> --app <bundle-id> --endpoint 127.0.0.1:28484
+meu session connect --platform ios --device <udid> --app <bundle-id> --endpoint 127.0.0.1:28484
 ```
 
 先连接目标会话，再执行合法 ES Module，默认调用其导出的 main：

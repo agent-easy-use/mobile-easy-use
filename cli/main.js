@@ -2,24 +2,20 @@
 import { parseArgs } from 'node:util';
 import { request } from './client.js';
 import { requestWithServer } from './server/lifecycle.js';
-import * as connect from './connect/index.js';
-import * as close from './close/index.js';
 import * as drive from './drive/index.js';
 import * as exec from './exec/index.js';
 import * as inspect from './inspect/index.js';
 import * as override from './override/index.js';
-import * as list from './list/index.js';
 import * as server from './server/index.js';
+import * as session from './session/index.js';
 
 const commands = new Map([
-  ['connect', connect],
-  ['close', close],
   ['drive', drive],
   ['exec', exec],
   ['inspect', inspect],
-  ['list', list],
   ['override', override],
   ['server', server],
+  ['session', session],
 ]);
 
 async function main() {
@@ -28,8 +24,18 @@ async function main() {
     console.log(`Usage: meu <${[...commands.keys()].join('|')}> [options]\nUse meu <command> --help for details.`);
     return;
   }
-  const command = commands.get(name);
+  let command = commands.get(name);
   if (!command) throw new Error(`Unknown command: ${name}`);
+  if (command.subcommands) {
+    const action = args.shift();
+    if (action === '--help' || action === '-h') {
+      console.log(command.help);
+      return;
+    }
+    const subcommand = command.subcommands.get(action);
+    if (!subcommand) throw new Error(command.help);
+    command = subcommand;
+  }
   const { values, positionals } = parseArgs({ args, allowPositionals: command.allowPositionals ?? false, options: {
     ...command.options,
     port: { type: 'string', default: '48484' },
@@ -47,12 +53,8 @@ async function main() {
   const send = command.autoStart === false ? request : requestWithServer;
   const response = command.run
     ? await command.run(port, params)
-    : await send(port, command.method ?? `session.${name}`, params, command.timeoutMs);
+    : await send(port, command.method, params, command.timeoutMs);
   const { id, ...output } = response;
-  if (name === 'connect' && output.ok) {
-    const { state, busy, ...connection } = output.result;
-    output.result = connection;
-  }
   console.log(JSON.stringify(output));
   process.exitCode = response.ok ? 0 : 1;
 }

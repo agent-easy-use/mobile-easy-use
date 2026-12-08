@@ -8,7 +8,7 @@ export const options = {
   progress: { type: 'boolean' }, 'no-progress': { type: 'boolean' },
 };
 
-export const help = 'Usage: meu connect --platform <android|ios> --device <id> --app <id> --endpoint <IP:port> [--progress | --no-progress]\n  Connection progress goes to stderr (default: on for iOS, off for Android).';
+export const help = 'Usage: meu session connect --platform <android|ios> --device <id> --app <id> --endpoint <IP:port> [--progress | --no-progress]\n  Connection progress goes to stderr (default: on for iOS, off for Android).';
 export const timeoutMs = 360000; // Allow App runtime loading and the first Runner build/start.
 
 export function params(values) {
@@ -32,7 +32,10 @@ export function params(values) {
 export async function run(port, { progress, ...target }) {
   const display = progress ? startProgress() : null;
   try {
-    return await requestWithServer(port, 'session.connect', target, timeoutMs, display?.update);
+    const response = await requestWithServer(port, 'session.connect', target, timeoutMs, display?.update);
+    if (!response.ok) return response;
+    const { state, busy, ...connection } = response.result;
+    return { ...response, result: connection };
   } finally {
     display?.stop();
   }

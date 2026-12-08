@@ -1,6 +1,6 @@
 # iOS App runtime loader
 
-loader 在 `meu connect` 建立 Frida 连接之前，将 App 包内的 MEU 原生库加载到 App 进程。它临时使用 LLDB 完成加载，然后 detach；后续 SDK 执行由 Frida 接管。
+loader 在 `meu session connect` 建立 Frida 连接之前，将 App 包内的 MEU 原生库加载到 App 进程。它临时使用 LLDB 完成加载，然后 detach；后续 SDK 执行由 Frida 接管。
 
 ## 调用链与目录职责
 
