@@ -1,7 +1,8 @@
+import { resolveSource } from '../common/debugger/source.js';
 import Java from 'frida-java-bridge';
 import { registerBreakpoint } from '../common/debugger/index.js';
 import { errorMessage, safeEmit } from '../common/reporting.js';
-import { backend, check, takeString, readVariable, trackWrappers, writeVariable, encode } from '../common/debugger/native.js';
+import { backend, check, hitFactory, takeString, readVariable, trackWrappers, writeVariable, encode } from '../common/debugger/native.js';
 
 const addError = (record, stage, error, name) => {
   (record.errors ??= []).push({ stage, ...(name === undefined ? {} : { name }), message: errorMessage(error) });
@@ -11,24 +12,17 @@ const addError = (record, stage, error, name) => {
 // onFinish records the native completion result after ForceEarlyReturn has run.
 export async function code(definition, overrides, earlyReturn) {
   const values = codeOverrides(overrides, earlyReturn);
-  if (typeof definition?.className !== 'string' || !definition.className.trim() || 'target' in definition) {
-    throw new TypeError('code requires className, not an instance target');
-  }
-  if (!Number.isSafeInteger(definition.fileLine) || definition.fileLine < 1) {
-    throw new Error('breakpoint requires a positive fileLine');
-  }
   if (definition.condition !== undefined && typeof definition.condition !== 'function') {
     throw new Error('condition must be a function');
   }
   for (const fn of [definition.condition, ...Object.values(values), earlyReturn]) {
     if (typeof fn === 'function') requireSynchronous(fn);
   }
+  const source = await resolveSource(definition);
   let removeOverride;
   Java.performNow(() => {
-    const { method, factory } = resolveMethod(definition);
     const api = backend();
-    // Frida already provides the return descriptor; prepare it before the first hit without querying C++.
-    const returnType = method.returnType.name;
+    let factory, returnType;
     let hitSequence = 0;
 
     // pendingHits: native Hit* address → JS hit state, connecting onHit to the later onFinish.
@@ -54,6 +48,7 @@ export async function code(definition, overrides, earlyReturn) {
         return value;
       };
       try {
+        factory ??= hitFactory(api, hit);
         record.thread.name = takeString(api, api.thread(hit));
         const condition = definition.condition;
         if (condition !== undefined) {
@@ -73,6 +68,7 @@ export async function code(definition, overrides, earlyReturn) {
           try {
             const source = earlyReturn;
             const value = typeof source === 'function' ? source({ get }) : source;
+            returnType ??= api.hitReturnType(hit).readUtf8String();
             const buffer = encode(value, returnType, factory);
             check(api.return(hit, buffer), 'Prepare earlyReturn');
             state.returning = true;
@@ -101,15 +97,14 @@ export async function code(definition, overrides, earlyReturn) {
       if (state.shouldRecord) completedHits.push(state);
     };
 
-    const remove = registerBreakpoint(method, definition.fileLine, { onHit, onFinish });
+    const breakpoint = registerBreakpoint(source, definition.line, { onHit, onFinish });
     let removing;
     removeOverride = () => {
-      if (!removing) removing = remove().then(() => {
+      if (!removing) removing = breakpoint.remove().then(() => {
+        const { location, error } = breakpoint.getLocationResult();
         safeEmit('override.code', {
-          location: {
-            className: definition.className, method: definition.method,
-            argumentTypes: definition.argumentTypes, fileLine: definition.fileLine,
-          },
+          location: { file: definition.file, line: definition.line, ...location },
+          ...(error && { error }),
           records: completedHits.sort((a, b) => a.order - b.order).map(hitState => hitState.record),
         });
       }).catch(error => { removing = undefined; throw error; });
@@ -125,24 +120,6 @@ function requireSynchronous(fn) {
   if (['[object AsyncFunction]', '[object GeneratorFunction]', '[object AsyncGeneratorFunction]'].includes(kind)) {
     throw new Error('Debugger callbacks must be synchronous, not async or generators');
   }
-}
-
-// Resolve one exact overload and its ClassLoader factory for Java object type conversions.
-function resolveMethod(definition) {
-  const target = Java.use(definition.className);
-  const name = definition.method;
-  const wrapper = typeof name === 'string' ? target?.[name] : null;
-  if (!target?.$className || !Array.isArray(wrapper?.overloads)) {
-    throw new Error('Java method not found');
-  }
-  if (['$new', '$init', '<init>', '<clinit>'].includes(name)) {
-    throw new Error('Constructors and class initializers are unsupported');
-  }
-  if (definition.argumentTypes === undefined && wrapper.overloads.length !== 1) {
-    throw new Error('Specify argumentTypes for an overloaded method');
-  }
-  const method = definition.argumentTypes === undefined ? wrapper.overloads[0] : wrapper.overload(...definition.argumentTypes);
-  return { method, factory: Java.ClassFactory.get(target.class.getClassLoader()) };
 }
 
 function codeOverrides(values, earlyReturn) {

@@ -176,7 +176,14 @@ declare global {
     enter?: Record<string, any>; leave?: Record<string, any>; stack?: AndroidMethodFrame[];
   }
   interface AndroidCodeContext { get(name: string): any }
-  interface AndroidCodeDefinition { className: string; method: string; argumentTypes?: readonly string[]; fileLine: number; condition?: (context: AndroidCodeContext) => boolean }
+  interface AndroidCodeDefinition { file: string; line: number; condition?: (context: AndroidCodeContext) => boolean }
+  type AndroidSourceResult = AndroidInspectResult<AndroidCodeRecord> & {
+    location?: { status: 'waiting' | 'bound'; method: string | null };
+  };
+  interface AndroidSourceWatcher extends AndroidWatcher<AndroidCodeRecord> {
+    current(): Promise<AndroidSourceResult>;
+    stop(): Promise<AndroidSourceResult>;
+  }
   type AndroidCodeCapture = Record<string, string | ((context: AndroidCodeContext) => any)>;
   interface AndroidCodeFrame { className: string; methodName: string; sourceFile: string | null; line: number | null }
   interface AndroidCodeOptions {
@@ -199,7 +206,10 @@ declare global {
      * including an active method watch/override. At most 10000 calls; excess calls report a capture error.
      */
     method: { watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidLogMethodWatcher<AndroidMethodRecord>> };
-    code: { watch(definition: AndroidCodeDefinition, options?: AndroidCodeOptions): Promise<AndroidWatcher<AndroidCodeRecord>> };
+    code: {
+      /** Read a Host source file and match its declared package, basename and executable line, including classes prepared later. */
+      watch(definition: AndroidCodeDefinition, options?: AndroidCodeOptions): Promise<AndroidSourceWatcher>;
+    };
   }
 
   /** UI inspection. All UI methods schedule native access on the main thread.
