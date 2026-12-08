@@ -1,5 +1,4 @@
-#include <jni.h>
-#include <jvmti.h>
+#include "debugger.h"
 #include <atomic>
 #include <algorithm>
 #include <cstdlib>
@@ -32,11 +31,6 @@ namespace {
 // Negative codes are bridge errors; positive codes are JVMTI errors; zero means success. native.js creates Errors.
 constexpr int kMissingLine = -1, kMissingBinding = -2, kAmbiguousBinding = -3;
 constexpr int kWrongFrame = -4, kReturnConflict = -5, kBusy = -6;
-struct Hit;
-// These function pointers come from new NativeCallback(...) in index.js.
-// C++ invokes them normally; Frida synchronously enters the corresponding JS function.
-using OnHit = void (*)(Hit*);
-using OnFinish = void (*)(Hit*, int);
 // Lifecycle: meu_debug_open creates → close stops accepting hits → dispose releases.
 // Concurrent hits share registration state but each has its own Hit.
 struct Context {
@@ -174,11 +168,9 @@ void JNICALL onBreakpoint(jvmtiEnv* ti, JNIEnv* jni, jthread thread, jmethodID m
 // Keep stable C symbol names for native.js getExportByName lookups.
 // meu_debug_* exports are called directly by Frida, not through Java native method name binding.
 extern "C" {
-// Android calls this entry after loading the agent. Acknowledge loading without creating breakpoints or tool environments.
-JNIEXPORT jint JNICALL Agent_OnAttach(JavaVM*, char*, void*) { return JNI_OK; }
 
 /**
- * index.js: api.open(vm, method, returnType, line, onHit, onFinish, output)
+ * Install the resolved source breakpoint with the method return descriptor.
  *
  * onHit/onFinish are Frida callback pointers; output points to pointer-sized storage allocated by JS.
  * On success, write jvmtiEnv* to *output; JS obtains the handle with output.readPointer().
@@ -521,4 +513,6 @@ JNIEXPORT int meu_debug_stack(Hit* hit, int depth, char** output) {
     out << ']'; *output = strdup(out.str().c_str());
     return *output ? 0 : JVMTI_ERROR_OUT_OF_MEMORY;
 }
+JNIEXPORT const char* meu_debug_hit_return_type(Hit* hit) { return hit->context->result.c_str(); }
+JNIEXPORT jclass meu_debug_hit_owner(Hit* hit) { return hit->context->owner; }
 } // extern "C"
