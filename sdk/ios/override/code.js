@@ -1,4 +1,4 @@
-import { installDebugger } from '../common/debugger.js';
+import { codeBreakpoint, installDebugger } from '../common/debugger.js';
 import { safeEmit } from '../common/reporting.js';
 
 const locations = new Set();
@@ -9,11 +9,8 @@ export async function code(definition, overrides, earlyReturn) {
     throw new TypeError('earlyReturn must be a non-empty native expression; use (id)nil instead of null');
   }
   if (!definition || 'target' in definition) throw new TypeError('code requires a source location or address');
-  const breakpoint = definition.kind === 'source'
-    ? { kind: 'source', file: definition.file, line: definition.line }
-    : { kind: definition.kind, address: definition.address };
-  if (definition.condition !== undefined) breakpoint.condition = definition.condition;
-  const key = definition.kind === 'source' ? `${definition.file}:${definition.line}` : String(definition.address).toLowerCase();
+  const breakpoint = codeBreakpoint(definition);
+  const key = breakpoint.kind === 'source' ? `${definition.file}:${definition.line}` : String(definition.address).toLowerCase();
   if (locations.has(key)) throw new Error('Code location already has an override');
   locations.add(key);
   try {

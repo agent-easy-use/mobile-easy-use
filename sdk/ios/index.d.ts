@@ -153,7 +153,7 @@ declare global {
     status: "running" | "returned"; durationMs: number | null;
     enter?: Record<string, any>; leave?: Record<string, any>; stack?: IOSMethodFrame[];
   }
-  type IOSCodeDefinition = ({ kind: 'source'; file: string; line: number } | { kind: 'address'; address: string }) & { condition?: string };
+  type IOSCodeDefinition = ({ kind?: 'source'; file: string; line: number } | { kind: 'address'; address: string }) & { condition?: string };
   type IOSCodeCapture = Record<string, string>;
   interface IOSCodeFrame { function: string | null; module: string | null; sourceFile: string | null; line: number | null }
   interface IOSCodeOptions {

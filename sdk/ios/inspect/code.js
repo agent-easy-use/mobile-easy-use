@@ -1,4 +1,4 @@
-import { ensureDebugger, requestDebugger } from '../common/debugger.js';
+import { codeBreakpoint, ensureDebugger, requestDebugger } from '../common/debugger.js';
 
 let sequence = 0;
 
@@ -8,10 +8,7 @@ let sequence = 0;
  */
 async function watch(definition, { capture, stack = 0 } = {}) {
   if (!Number.isInteger(stack) || stack < 0 || stack > 256) throw new TypeError('stack must be an integer from 0 to 256');
-  const breakpoint = definition.kind === 'source'
-    ? { kind: 'source', file: definition.file, line: definition.line }
-    : { kind: definition.kind, address: definition.address };
-  if (definition.condition !== undefined) breakpoint.condition = definition.condition;
+  const breakpoint = codeBreakpoint(definition);
   await ensureDebugger();
   const id = `inspect-code-${++sequence}`;
   await requestDebugger('add', { id, definition: {

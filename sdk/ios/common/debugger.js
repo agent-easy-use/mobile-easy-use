@@ -10,9 +10,15 @@ function expression(value) {
   return value;
 }
 
+export function codeBreakpoint({ kind = 'source', file, line, address, condition }) {
+  const breakpoint = kind === 'source' ? { kind, file, line } : { kind, address };
+  if (condition !== undefined) breakpoint.condition = condition;
+  return breakpoint;
+}
+
 // Copy only the public configuration. Code strings reach LLDB unchanged.
 function configuration(definition) {
-  const breakpoint = { ...definition.breakpoint };
+  const breakpoint = codeBreakpoint(definition.breakpoint);
   if (breakpoint.kind === 'source') {
     if (typeof breakpoint.file !== 'string' || !breakpoint.file.startsWith('/')
         || !Number.isSafeInteger(breakpoint.line) || breakpoint.line < 1) {
