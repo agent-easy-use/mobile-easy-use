@@ -1,6 +1,6 @@
 # override CLI — 基础命令与高级 apply
 
-状态：设计讨论稿，尚未实现。已确定保留快捷命令作为基础能力；apply 作为高级能力，支持 JS 文件和 JS 源码字符串。具体选项名、脚本加载协议及资源状态结构为本稿提案。
+method、field、code、list 和 remove 已实现。第 3 节的 apply 是设计提案。
 
 API 依据：[override](../runtime-api-design/override.md)、[Android](../runtime-api-design/override-android.md)、[iOS](../runtime-api-design/override-ios.md)。
 
@@ -11,16 +11,13 @@ override method ...
 override field ...
 override code ...
 
-override apply --file <path> [--params <json-object>]
-override apply --source <javascript> [--params <json-object>]
-
 override list
 override remove <overrideId>
 ```
 
-method / field / code 提供常用覆盖的结构化快捷入口，不要求用户先写脚本。apply 承载函数、原生对象定位、动态值计算等完整 SDK 能力，不受快捷参数表达范围限制。
+method、field 和 code 用于注册覆盖。
 
-两种入口使用同一套安装与移除管理，均返回 overrideId。命令退出后覆盖继续生效。下文省略可执行文件名与连接选项；目标连接的选择沿用 CLI 公共约定。
+注册成功后返回 overrideId，命令退出后覆盖继续生效。下文命令省略 meu 前缀。
 
 ## 2. 基础能力：快捷命令
 
@@ -38,7 +35,7 @@ override method --class FeatureConfig \
 
 --return 使用 JSON 值编码，字符串需写 JSON 引号。值必须符合平台原方法类型，不能把任意 JSON 自动转换成 Java / Objective-C 对象。Android 重载选择沿用 argumentTypes 契约；iOS selector 包含 + / -。
 
-filter、动态返回函数、需要构造的原生对象等通过 apply 表达。快捷命令是基础能力，不因提供 apply 而移除。
+使用 `--filter-js` 过滤调用，使用 `--return-js` 动态计算返回值。
 
 ### field
 
@@ -47,25 +44,24 @@ filter、动态返回函数、需要构造的原生对象等通过 apply 表达�
 override field --class com.example.FeatureConfig --field enabled --value 'true'
 ```
 
---value 使用 JSON 值编码。Android 静态字段可以通过类名定位；Android 实例字段和 iOS property 需要原生实例，先通过 apply 定位并调用 API。不将 UI target 擅自扩展成任意业务对象定位语言。实例字段是否增加专门的快捷定位选项留待讨论。
+Android 静态字段可用 `--value` 传 JSON 值，或用 `--value-js` 提供同步函数。需要定位原生实例时，可在 `meu exec` 脚本中调用 SDK。
 
 ### code
 
 ```bash
 # Android：固定值覆盖
-override code --class com.example.PriceCalculator --method calculate \
-  --argument-types '["int"]' --line 42 --values '{"discount":0}'
+override code --file ./PriceCalculator.java --line 42 --values '{"discount":0}'
 
 # iOS：覆盖值与提前返回值是原生表达式
 override code --file /project/PriceCalculator.m --line 42 \
   --values '{"discount":"0"}' --early-return 'price - discount'
 ```
 
-Android --values 是变量名到固定值的 JSON 映射，--early-return 按 JSON 值解析；动态条件与值通过 apply 表达。iOS --values 是赋值目标到原生表达式字符串的 JSON 映射，--early-return 与可选 --condition 直接作为原生表达式；地址定位可使用 --address，与 file / line 定位互斥。
+Android --values 是变量名到固定值的 JSON 映射，--early-return 按 JSON 值解析；动态条件与值可使用 --condition 和 --value-js。iOS --values 是赋值目标到原生表达式字符串的 JSON 映射，--early-return 与可选 --condition 直接作为原生表达式；JS SDK 支持以 kind 为 address 的地址定位。
 
-两端至少提供一个覆盖项或提前返回值。Android void 提前返回等无法直接用 JSON 表达的值通过 apply 使用。iOS code 仍要求先显式 attach debugger；CLI 自动管理 debugger 的方案另行定义。
+两端至少提供一个覆盖项或提前返回值。Android 的 void 方法可用 `--early-return-js '() => undefined'` 提前返回。iOS SDK 按需连接 LLDB。
 
-## 3. 高级能力：apply
+## 3. 提案：override apply
 
 ### 两种源码入口
 
@@ -126,7 +122,7 @@ export default function install(params) {
 安装成功后返回示意：
 
 ```json
-{ "ok": true, "overrideId": "ov-1" }
+{ "id": "<requestId>", "ok": true, "result": { "overrideId": "ov-1" }, "error": null }
 ```
 
 最终 envelope 遵循 CLI 公共协议。只有安装函数完成、清理闭包已保存并完成资源登记后，才能返回安装成功。
@@ -138,11 +134,11 @@ override list
 override remove ov-1
 ```
 
-list 返回当前连接登记的覆盖及其状态，包括快捷命令与 apply 创建的资源。apply 的内部方法或字段定位不一定可自动提取，不伪造详细定位信息。
+list 返回当前会话中已登记的 overrideId、definition，以及最近一次移除失败时记录的 error。
 
 - remove 调用保存的闭包，等待同步或异步清理完成。并发请求应共用首次清理操作。
-- 已成功移除的资源可以返回已移除结果；清理失败则保留失败状态与错误。当前 SDK 闭包不会重试失败步骤，不能通过再次调用空操作把失败改报成功。
-- iOS 同方法的重复覆盖要求逆序移除。快捷命令可依据已知定位信息检查顺序；任意 apply 脚本无法自动推断冲突，调用方仍须遵守顺序。
+- remove 成功后删除对应记录。清理失败时记录错误并保留条目，可用同一 ID 再次请求移除。
+- iOS CLI 会阻止在同一会话重复注册同一个类和 selector 的方法覆盖。
 - field 移除恢复保存的旧值，可能覆盖 App 后续写入；code 移除只停止未来干预，不撤销已经发生的修改。
 - 连接或运行时丢失时，旧 ID 不得映射到新进程或重建的运行时。若无法确认清理结果，报告状态未知或资源失效，不能宣称已恢复。
 - 安装响应丢失不能自动重放安装请求，需通过资源记录核对，避免重复覆盖。请求去重与异常关闭策略留给公共运行时管理设计。

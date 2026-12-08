@@ -16,10 +16,8 @@ interface CodeContext {
 type CodeCapture = Record<string, string | ((context: CodeContext) => any)>;
 
 interface AndroidCodeDefinition {
-  className: string;
-  method: string;
-  argumentTypes?: readonly string[];
-  fileLine: number;
+  file: string;
+  line: number;
   condition?: (context: CodeContext) => boolean;
 }
 
@@ -44,11 +42,14 @@ interface CodeRecord {
   stack?: CodeFrame[];
 }
 
+type SourceLocation = { status: 'waiting' | 'bound'; method: string | null };
+
 type CodeResult =
-  | { ok: true; data: CodeRecord[]; error: null }
-  | { ok: false; data: CodeRecord[]; error: string };
+  | { ok: true; data: CodeRecord[]; error: null; location: SourceLocation }
+  | { ok: false; data: CodeRecord[]; error: string; location?: SourceLocation };
 
 interface CodeWatcher {
+  readonly status: 'registered' | 'removed';
   current(): Promise<CodeResult>;
   stop(): Promise<CodeResult>;
 }
@@ -60,9 +61,9 @@ inspect.code.watch(
 ): Promise<CodeWatcher>;
 ```
 
-- watch／current／stop 全部异步；watch 成功返回时已经安装观测。
-- watcher 只包含 current、stop，不暴露 id 或 registry。
-- current／stop 的外层结果只有 ok、data、error；error 成功为 null，失败为字符串，不增加 error.code。
+- watch／current／stop 全部异步；watch 成功返回时已登记请求，等待类加载期间 location.status 为 waiting。
+- watcher.status 表示监听是否已移除（registered / removed）；结果中的 location.status 表示源码断点是否已绑定（waiting / bound）。
+- current／stop 返回 ok、data、error，以及成功查询到的 location（status 和实际绑定的方法签名）；error 成功为 null，失败为字符串，不增加 error.code。
 - 配置和记录中的采集字段都叫 capture，不再使用 observations。
 - capture 配置是具名采集项映射，不是一个返回 Record 的整体回调。配置决定字段名，各项计算后的值组成记录中的 Record。
 - 记录中的 capture 仅约束外层是 Record，字段值可以是任意 JS／Frida 值，不要求 JsonValue。
@@ -71,20 +72,17 @@ inspect.code.watch(
 
 ```javascript
 {
-  className: 'com.example.SearchService',
-  method: 'search',
-  argumentTypes: ['java.lang.String'],
-  fileLine: 42,
+  file: './SearchService.java',
+  line: 42,
   condition: ({ get }) => get('useCache') === true,
 }
 ```
 
-- className 是类名字符串，不使用 target 或实例 wrapper。实例方法、静态方法均按类和方法定位。
-- method 使用 Java／Kotlin 的方法名称，按实际运行时方法定位；argumentTypes 可在唯一重载时省略，多重载必须指定，[] 表示无参数。
-- fileLine 是正整数源码行号。当前后端在已定位方法的行号表中，选择该行最小的字节码位置；不搜索其他方法、不自动选择附近行，也不覆盖该行的所有字节码位置。
+- file 是 server 可读取的源码路径，支持绝对路径或相对启动 meu 时工作目录的路径。SDK 读取声明的包名，再用包名和文件名匹配运行时类。
+- line 是从 1 开始的源码行号。初扫和 ClassPrepare 回调都可安装断点。首个匹配的类中，若只有一个方法命中，绑定该方法在这一行最小的字节码位置；若多个方法命中，记录歧义。后续匹配不会改变结果。
 - 行号表示停下时的执行位置，不表示整行已经执行完毕。若要读取赋值后的结果，需要选择赋值完成后可执行的位置，并确认变量此时在作用域内。
 - 不提供 Frida 特殊方法名的额外映射，不承诺构造／类初始化方法的定位能力，不支持原生指令地址定位。Kotlin 需按实际生成的 JVM 方法和调试信息定位，不自动还原协程或内联源码语义。
-- 依赖项目现有 JVMTI bridge、运行环境能力及方法行号信息。缺少能力、行号或方法时安装失败，不静默回退到 method hook。
+- 依赖项目现有 JVMTI bridge、运行环境能力及方法行号信息。当前已准备的类没有匹配行时继续等待后续 ClassPrepare，定位或安装失败时，current() 和 stop() 在结果中返回 ok: false 和 error。
 
 condition 在命中现场同步执行，接收 { get }：
 
@@ -186,7 +184,7 @@ capture 允许任意 JS／Frida 值，也意味着结果不保证能直接 JSON.
 
 返回已完成采集的累计记录，不清空、不重新执行 capture、不等待未来命中。尚在采集中的记录不返回；记录按采集完成的顺序排列，并发时 hitId 不保证在数组中递增，时间和顺序不表示跨线程因果关系。
 
-零命中是成功：`{ ok: true, data: [], error: null }`。current 得到的是记录外层快照，不保证原生对象状态被冻结。
+等待类加载时，零命中的结果是 `{ ok: true, data: [], error: null, location: { status: 'waiting', method: null } }`。已绑定但尚未命中时，data 同样为空，location 给出 bound 和方法签名。current 得到的是记录外层快照，不保证原生对象状态被冻结。
 
 ### stop
 
@@ -200,7 +198,7 @@ capture 允许任意 JS／Frida 值，也意味着结果不保证能直接 JSON.
 
 ### 错误与部分结果
 
-安装配置非法、方法／位置不可用或后端安装失败时，watch 拒绝 Promise，不返回不可用 watcher。
+配置非法、Host 源码读取失败或请求登记失败时，watch 拒绝 Promise。登记后尚未匹配源码行时继续等待；行号匹配有歧义或断点安装失败时，current 和 stop 返回 ok: false 及定位错误。已绑定后若采集失败，结果同时包含 error 和 location。
 
 运行时某项 capture 失败，省略该字段，保留其他成功字段，通过外层 error 标明命中 ID、字段名和错误字符串；不能用 null 代替失败。stack 失败不阻止 capture。外层 ok: false、error 给出错误说明，data 保留部分记录。
 
@@ -215,6 +213,7 @@ capture 允许任意 JS／Frida 值，也意味着结果不保证能直接 JSON.
     capture: { count: 3 },
   }],
   error: 'capture missing, hit h1: Variable is unavailable',
+  location: { status: 'bound', method: 'Lcom/example/SearchService;.search(I)V' },
 }
 ```
 
@@ -227,10 +226,8 @@ capture 允许任意 JS／Frida 值，也意味着结果不保证能直接 JSON.
 ```javascript
 const watcher = await inspect.code.watch(
   {
-    className: 'com.example.SearchService',
-    method: 'search',
-    argumentTypes: ['java.lang.String'],
-    fileLine: 42,
+    file: './SearchService.java',
+    line: 42,
     condition: ({ get }) => get('useCache') === true,
   },
   {
@@ -268,10 +265,8 @@ if (!result.data.some(record => record.capture.cacheHit === true)) {
 
 ```javascript
 const watcher = await inspect.code.watch({
-  className: 'com.example.SearchService',
-  method: 'search',
-  argumentTypes: ['java.lang.String'],
-  fileLine: 42,
+  file: './SearchService.java',
+  line: 42,
 });
 // 驱动 App 后：
 const result = await watcher.stop();
@@ -283,7 +278,7 @@ const result = await watcher.stop();
 
 本轮已落实的改动：
 
-- 新增 inspect.code 模块，使用 className 与 capture；watch 返回只有 current／stop 的 watcher。
+- 新增 inspect.code 模块，使用 file、line 与 capture。
 - 新增累计快照 current，并统一 ok／data／error、ISO 时间及拍平的 threadId／threadName。
 - 移除新采集路径的 snapshot 序列化及临时 wrapper 主动 $dispose，直接保存 capture 值。底层只提供 registerBreakpoint；inspect.code 自行实现 onHit/onFinish，不经过旧 debuggerProbe 采集路径。
 - 不请求 override 或 earlyReturn；观测 API 不暴露写变量和提前返回操作。

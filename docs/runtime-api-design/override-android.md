@@ -99,10 +99,8 @@ interface CodeContext {
   get(name: string): any;
 }
 interface CodeDefinition {
-  className: string;
-  method: string;
-  argumentTypes?: readonly string[];
-  fileLine: number;
+  file: string;
+  line: number;
   condition?: (context: CodeContext) => boolean;
 }
 override.code(
@@ -116,9 +114,9 @@ override.code(
 
 ### 定位与条件
 
-className、method、argumentTypes 解析具体方法，fileLine 定位该方法内的源码行。静态与实例方法采用相同定义，不接受实例参数，也不因指定类名而只匹配静态方法。
+file 支持 Host 绝对路径，也支持相对启动 meu 时工作目录的路径。SDK 读取源码声明的包名，结合文件名和行号定位方法。目标类稍后加载时也可绑定。
 
-沿用当前 debugger 边界：需要 debuggable Android API 28+ App 和 SDK AAR；精确行号映射到该方法对应行的最小 jlocation，无最近行回退。不支持构造器、类初始化器以及 Kotlin inline/协程逻辑帧重建。
+沿用当前 debugger 边界：需要 debuggable Android API 28+ App 和 SDK AAR；精确行号映射到该方法对应行的最小 jlocation，无最近行回退。Kotlin inline/协程逻辑帧重建仍有限制。
 
 condition 接收 `{ get }`，必须同步返回 boolean，不接受 Promise 或其他 truthy 值。省略条件每次均干预；false 跳过，抛错或返回非 boolean 记录 condition 错误并跳过。
 
@@ -134,10 +132,7 @@ get 读取当前帧参数／局部变量，随后按当前解析规则尝试实�
 
 ```javascript
 const definition = {
-  className: 'com.example.PriceCalculator',
-  method: 'calculate',
-  argumentTypes: ['int'],
-  fileLine: 42,
+  file: './PriceCalculator.java', line: 42,
   condition: ({ get }) => get('price') > 100,
 };
 

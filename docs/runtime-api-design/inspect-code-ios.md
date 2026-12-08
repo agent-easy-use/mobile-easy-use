@@ -13,7 +13,7 @@ type JsonValue = null | boolean | number | string
   | JsonValue[] | { [key: string]: JsonValue };
 
 type IOSCodeDefinition =
-  | { kind: 'source'; file: string; line: number; condition?: string }
+  | { kind?: 'source'; file: string; line: number; condition?: string }
   | { kind: 'address'; address: string; condition?: string };
 
 interface IOSCodeOptions {
@@ -42,6 +42,7 @@ type CodeResult =
   | { ok: false; data: IOSCodeRecord[]; error: string };
 
 interface CodeWatcher {
+  readonly status: 'registered' | 'removed';
   current(): Promise<CodeResult>;
   stop(): Promise<CodeResult>;
 }
@@ -54,11 +55,11 @@ inspect.code.watch(
 ```
 
 - watch／current／stop 全部异步。watch 成功返回时观测已安装。
-- watcher 只有 current、stop，不暴露 id 或 registry。Host 协议可使用内部注册标识。
+- watcher.status 为 registered 或 removed，分别表示监听已注册或已移除。
 - definition 决定在哪里、什么条件下观测；options 决定命中后采集什么。
 - 配置和记录中都使用 capture；不使用 observations。
 - 外层结果始终包含 ok、data、error；error 成功为 null，失败为字符串，不含 error.code。
-- 不依赖 action，不自动写证据文件；未来 CLI 的 watcher 管理由控制端负责。
+- 不依赖 action，不自动写证据文件；CLI 通过 watchId 管理 watcher。
 
 ## 2. definition：位置与条件
 
@@ -66,7 +67,6 @@ inspect.code.watch(
 
 ```javascript
 {
-  kind: 'source',
   file: '/Users/me/project/SearchService.m',
   line: 42,
   condition: 'useCache && cached != nil',
@@ -75,7 +75,7 @@ inspect.code.watch(
 
 沿用当前 LLDB 后端定位规则：
 
-- file 是 Host 上存在的源码文件绝对路径，line 为正整数。
+- file 是 Host 上的源码路径，支持绝对路径或相对启动 meu 时工作目录的路径，line 为正整数。
 - 通过调试信息解析可执行位置；找不到已解析位置时安装失败。
 - 一个源码位置可能解析为多个机器码位置，不承诺一个 watcher 只对应一个地址。
 - 停在某行不表示整行已经执行完。读取赋值结果时，应选择赋值完成且变量仍可访问的位置。
@@ -302,7 +302,6 @@ Android 的 CodeFrame 保留 className、methodName、sourceFile、line；两端
 ```javascript
 const watcher = await inspect.code.watch(
   {
-    kind: 'source',
     file: '/Users/me/project/SearchService.m',
     line: 42,
     condition: 'useCache',
@@ -336,7 +335,7 @@ if (!result.data.some(record => record.capture.cacheHit === true)) {
 
 ```javascript
 const watcher = await inspect.code.watch(
-  { kind: 'source', file: '/Users/me/project/SearchService.swift', line: 58 },
+  { file: '/Users/me/project/SearchService.swift', line: 58 },
   {
     capture: {
       query: 'query',
