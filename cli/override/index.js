@@ -1,4 +1,4 @@
-import { codeLocation } from '../code-location.js';
+import { sourceLocation } from '../code-location.js';
 import { methodDefinition } from '../method-definition.js';
 
 export const method = 'execCommand';
@@ -10,8 +10,8 @@ export const options = Object.fromEntries(['session', 'class', ...methodFlags, .
 export const help = `Usage: meu override method --class <name> (--method <name> [--argument-types <JSON-array>] | --selector <selector>)
            (--return <JSON> | --return-js <sync-function>) [--filter-js <sync-function>] [--session <id>]
        meu override field --class <Android-class> --field <name> (--value <JSON> | --value-js <sync-function>) [--session <id>]
-       meu override code --class <Android-class> --method <name> [--argument-types <JSON-array>] --line <n> [--values <JSON-object> | --value-js <sync-map-factory>] [--early-return <JSON> | --early-return-js <sync-function>] [--condition <sync-JS-function>] [--session <id>]
-       meu override code --file <iOS-source-file> --line <n> [--values <JSON-object>] [--early-return <LLDB-expression>] [--condition <LLDB-expression>] [--session <id>]
+       meu override code --file <source-file> --line <n> [--values <JSON-object> | --value-js <Android-sync-factory>]
+           [--early-return <Android-JSON-or-iOS-expression> | --early-return-js <Android-sync-function>] [--condition <predicate>] [--session <id>]
        meu override list [--session <id>]
        meu override remove <overrideId> [--session <id>]
 
@@ -27,18 +27,13 @@ override code requires a variable override, an early return, or both.
   iOS      --early-return 'price + 1' returns the result of the native expression.`;
 
 function codeParams(values) {
-  const definition = codeLocation(values);
-  if (definition.kind === 'source') {
-    if (values['value-js'] !== undefined) throw new Error('--value-js requires an Android code location');
-    if (values['early-return-js'] !== undefined) throw new Error('--early-return-js requires an Android code location');
-  }
-  const command = { definition };
+  const command = { definition: sourceLocation(values) };
   if (values.values !== undefined && values['value-js'] !== undefined) throw new Error('Choose --values or --value-js');
   if (values['early-return'] !== undefined && values['early-return-js'] !== undefined) throw new Error('Choose --early-return or --early-return-js');
   if (values.values !== undefined) command.values = JSON.parse(values.values);
   if (values['value-js'] !== undefined) command.valueJs = values['value-js'];
   if (values['early-return'] !== undefined) {
-    command.earlyReturn = values.file === undefined ? JSON.parse(values['early-return']) : values['early-return'];
+    command.earlyReturn = values['early-return'];
   }
   if (values['early-return-js'] !== undefined) command.earlyReturnJs = values['early-return-js'];
   if (command.values === undefined && command.valueJs === undefined && command.earlyReturn === undefined && command.earlyReturnJs === undefined) {
@@ -57,7 +52,10 @@ export function params(values, positionals) {
   if (values.session !== undefined && !values.session.trim()) throw new Error('--session must not be empty');
   if (action !== 'code' && codeFlags.some(k => values[k] !== undefined)) throw new Error('Code options require override code');
   if (action === 'code' && positionals.length === 1) {
-    if (['selector', 'return', 'return-js', 'filter-js', 'field', 'value'].some(k => values[k] !== undefined)) throw new Error(help);
+    const allowed = [...codeFlags, 'value-js', 'session', 'port'];
+    for (const key of Object.keys(values)) {
+      if (!allowed.includes(key)) throw new Error('Unexpected --' + key + ' for override code');
+    }
     Object.assign(command, codeParams(values));
   } else if (action === 'method' && positionals.length === 1) {
     if (fieldFlags.some(key => values[key] !== undefined)) throw new Error('Field options require override field');

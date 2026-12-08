@@ -1,11 +1,11 @@
-import { codeLocation } from '../code-location.js';
+import { sourceLocation } from '../code-location.js';
 import { uiOptions, uiHelp, uiParams } from './ui.js';
 import { methodDefinition } from '../method-definition.js';
 
 export const method = 'execCommand';
 export const allowPositionals = true;
 const methodFlags = ['class', 'method', 'argument-types', 'selector', 'stack', 'filter-js', 'enter-js', 'leave-js'];
-const codeFlags = ['class', 'method', 'argument-types', 'file', 'line', 'condition', 'capture', 'capture-js', 'stack'];
+const codeFlags = ['file', 'line', 'condition', 'capture', 'capture-js', 'stack'];
 const actionFlags = new Map([
   ['log', ['tag']],
   ['method', methodFlags],
@@ -23,7 +23,7 @@ export const options = {
 export const help = `Usage: meu inspect log --tag <tag> [--tag <tag> ...] [--session <id>]
        meu inspect method --class <name> (--method <name> [--argument-types <JSON-array>] | --selector=<selector>)
            [--stack <depth>] [--filter-js <fn>] [--enter-js <fn>] [--leave-js <fn>] [--session <id>]
-       meu inspect code (--class <Android-class> --method <name> [--argument-types <JSON-array>] | --file <iOS-source-file>)
+       meu inspect code --file <source-file>
            --line <n> [--capture <JSON-object> | --capture-js <Android-sync-factory>] [--condition <predicate>] [--stack <depth>] [--session <id>]
        ${uiHelp}
        meu inspect current <watchId> [--session <id>]
@@ -64,9 +64,8 @@ export function params(values, positionals) {
     if (values['enter-js'] !== undefined) command.enterJs = values['enter-js'];
     if (values['leave-js'] !== undefined) command.leaveJs = values['leave-js'];
   } else if (action === 'code' && positionals.length === 1) {
-    command.definition = codeLocation(values);
-    const ios = command.definition.kind === 'source';
-    if (command.stack > (ios ? 256 : 0x7fffffff)) throw new Error('--stack exceeds the platform limit');
+    command.definition = sourceLocation(values);
+    if (command.stack > 0x7fffffff) throw new Error('--stack exceeds the platform limit');
     if (values.condition !== undefined) {
       if (!values.condition.trim()) throw new Error('--condition must not be empty');
       command.condition = values.condition;
@@ -81,7 +80,6 @@ export function params(values, positionals) {
       command.capture = capture;
     }
     if (values['capture-js'] !== undefined) {
-      if (ios) throw new Error('--capture-js requires an Android code location');
       command.captureJs = values['capture-js'];
     }
   } else if (action === 'log' && positionals.length === 1) {
