@@ -14,10 +14,13 @@
     "sdk/dist",
     "sdk/android/index.d.ts",
     "sdk/ios/index.d.ts",
-    "README.md"
+    "README.md",
+    "cli",
+    "server"
   ],
   "bin": {
-    "mobile-easy-use": "src/index.js"
+    "mobile-easy-use": "src/index.js",
+    "meu": "cli/main.js"
   },
   "scripts": {
     "build": "npm run build:android && npm run build:ios && npm run build:ios-runner",
@@ -40,7 +43,8 @@
     "frida-objc-bridge": "8.0.6",
     "jpeg-js": "0.4.4",
     "pixelmatch": "7.2.0",
-    "pngjs": "7.0.0"
+    "pngjs": "7.0.0",
+    "ws": "8.23.0"
   },
   "engines": {
     "node": ">=20"
