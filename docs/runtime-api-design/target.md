@@ -35,8 +35,9 @@ inspect.ui 已接入原生对象解析并同步平台类型声明。Android driv
 以下类型仅属于 Android 声明环境：
 
 ```typescript
+type AndroidResourceId = number | `R.id.${string}`;
 type AndroidUiPathStep =
-  | `id::${number}`
+  | `id::${AndroidResourceId}`
   | `text::${string}`
   | `tag::${string}`
   | `class::${string}`
@@ -44,18 +45,18 @@ type AndroidUiPathStep =
 type AndroidUiPath = readonly [AndroidUiPathStep, ...AndroidUiPathStep[]];
 interface AndroidScreenLocation { x: number; y: number }
 
-type AndroidInputTarget = number | AndroidUiPath | Java.Wrapper | AndroidScreenLocation;
-type AndroidUiTarget = number | AndroidUiPath | Java.Wrapper;
-type AndroidScreenshotTarget = number | AndroidUiPath | Java.Wrapper;
+type AndroidInputTarget = AndroidResourceId | AndroidUiPath | Java.Wrapper | AndroidScreenLocation;
+type AndroidUiTarget = AndroidResourceId | AndroidUiPath | Java.Wrapper;
+type AndroidScreenshotTarget = AndroidResourceId | AndroidUiPath | Java.Wrapper;
 ```
 
-`Java.Wrapper` 在这里必须表示有效 View，不能传任意 Java 对象。resource id 为正整数，例如 `R.id.search_button`，不是字符串 `"R.id.search_button"`。
+`Java.Wrapper` 在这里必须表示有效 View，不能传任意 Java 对象。资源 ID 可以传正整数或资源名字符串，例如 `"R.id.search_button"`。
 
 ### 定位规则
 
 - id/path 在具有输入焦点的 Window 根节点内解析，不跨所有窗口搜索。
 - path 为非空数组，每一步在上一步选中的 View 自身及其子树中查找；不回溯尝试其他分支。
-- `id::` 后面是实际数值 id；`text::` 使用平台文本搜索，可能匹配子串；`tag::` 匹配字符串 tag；`class::` 匹配完整运行时类名并包含子类。
+- `id::` 后面支持数值 ID 和 `R.id.<资源名>`；`text::` 使用平台文本搜索，可能匹配子串；`tag::` 匹配字符串 tag；`class::` 匹配完整运行时类名并包含子类。
 - getter 接收显式转换为实际类型的原生 Java wrapper，不使用 Proxy，也不自动提升其方法返回对象的类型；需要时调用方显式 `Java.cast`。
 - getter 步骤同步返回 View 或 null/undefined，不接受 Promise；首次 getter 接收聚焦窗口根节点。回调的原生 UI 读取必须遵守平台线程要求。
 - 找到元素不意味着可见或可交互。输入对 attached、shown、非空区域等继续校验；目标高亮截图使用 View 所属窗口。
