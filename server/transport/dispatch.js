@@ -2,7 +2,7 @@ function invalid(message) {
   return Object.assign(new Error(message), { code: 'INVALID_REQUEST' });
 }
 
-export async function handleRequest(request, commands) {
+export async function handleRequest(request, commands, onProgress) {
   let id = null;
   try {
     if (request === null || typeof request !== 'object' || Array.isArray(request)) {
@@ -25,7 +25,7 @@ export async function handleRequest(request, commands) {
         code: 'METHOD_NOT_FOUND', message: `Unknown method: ${request.method}`,
       } };
     }
-    const result = await handler(params);
+    const result = await handler(params, onProgress);
     return { id, ok: true, result, error: null };
   } catch (error) {
     return { id, ok: false, result: null, error: {

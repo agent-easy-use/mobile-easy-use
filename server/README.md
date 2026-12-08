@@ -110,6 +110,14 @@ SIGKILL、进程崩溃或机器断电无法保证清理和日志输出。日志�
 {"id":"1","ok":true,"result":[],"error":null}
 ```
 
+connect 请求可在顶层指定 `progress: true`。后台通过同一 WebSocket 发送中间消息，最终响应格式保持不变：
+
+```json
+{"id":"2","type":"progress","progress":{"stage":"app","message":"SDK 已就绪","done":true}}
+```
+
+`stage` 区分 app、runner、connect，`done` 表示该阶段结束，不表示整个请求成功。通信层将发送函数作为命令的第二个参数传入；未启用时不发送进度。没有历史缓存、订阅或心跳。
+
 | method | params | result |
 | --- | --- | --- |
 | `server.info` | `{}` | `name`、包版本 `version`、`protocolVersion: 1` |

@@ -30,7 +30,7 @@ let shutdownPromise;
  * // }
  * // 重复连接同一目标：sessionId 不变，reused 为 true；busy 反映已有会话当前是否正在执行操作。
  */
-export async function connect(input) {
+export async function connect(input, onProgress = () => {}) {
   requireRunning();
   const target = normalizeTarget(input);
   let record = sessions.get(target.key);
@@ -39,6 +39,7 @@ export async function connect(input) {
     if (record.target.address !== target.address) {
       throw sessionError('TARGET_CONFLICT', 'Target already has a session using a different endpoint');
     }
+    if (!record.session) onProgress({ stage: 'connect', message: '等待已有的连接任务完成' });
   } else {
     for (const existing of sessions.values()) {
       if (existing.target.address === target.address) {
@@ -47,7 +48,7 @@ export async function connect(input) {
     }
     const session = new Session(target);
     record = { target, promise: null, session: null };
-    record.promise = Promise.resolve().then(() => openSession(record, session));
+    record.promise = Promise.resolve().then(() => openSession(record, session, onProgress));
     sessions.set(target.key, record);
   }
   const session = record.session ?? await record.promise;
@@ -55,6 +56,7 @@ export async function connect(input) {
   if (session.state !== 'ready') {
     throw sessionError('SESSION_CLOSING', `Session ${session.id} is closing; finish close before reconnecting`);
   }
+  onProgress({ stage: 'connect', message: reused ? '已复用会话' : '连接完成', done: true });
   return { ...session.describe(), reused };
 }
 
@@ -136,17 +138,18 @@ export function shutdown() {
   return shutdownPromise;
 }
 
-async function openSession(record, session) {
+async function openSession(record, session, onProgress) {
   try {
     await session.open(() => {
       void record.promise.then(
         () => closeAndRemoveSession(record),
         () => undefined,
       ).catch(error => console.error(error));
-    });
+    }, onProgress);
     record.session = session;
     return session;
   } catch (error) {
+    onProgress({ stage: 'connect', message: '连接失败，正在释放资源' });
     log(`session:${session.id}`, `initialization failed: ${error.message}`);
     session.invalidate(error.message);
     record.session = session;

@@ -28,7 +28,9 @@ cli/
 │   ├── index.js      start/stop/restart/status 参数与分发
 │   └── lifecycle.js  后台查询、启动、关闭及等待，复用于自动启动
 ├── list/index.js     查询会话，不自动启动后台
-├── connect/index.js  connect 参数定义与请求参数映射
+├── connect/
+│   ├── index.js      connect 参数定义与请求发送
+│   └── progress.js   stderr 阶段提示及等待计时
 ├── close/index.js    close 参数定义与请求参数映射
 └── exec/index.js     绝对路径转换、字符串源码和 JSON 参数
 ```
@@ -61,6 +63,16 @@ stdout 输出一条 JSON；help 除外。成功退出码 0，失败为 1。CLI �
 普通请求等待上限 30 秒；connect 为 360 秒，以覆盖 iOS App runtime 加载及 Runner 首次构建和启动。connect/close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台（使用当前 --port），最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
 
 后台使用当前 Node 可执行文件启动 server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-<port>.log，正常启动不额外打印提示，启动失败时日志路径包含在 JSON 错误中。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
+
+## connect 进度
+
+iOS connect 默认将阶段提示写入 stderr，可用 `--no-progress` 关闭。Android 默认关闭，可用 `--progress` 开启。stdout 只输出最终 JSON。App 与 Runner 并行显示，等待期间每约 5 秒检查并提示尚未完成的阶段，不估算百分比。
+
+```bash
+meu connect --platform ios --device <udid> --app <bundle-id> --endpoint 127.0.0.1:8484 > result.json
+```
+
+阶段来自后台实时通知，等待时间由 CLI 计算，不代表后台健康检查。复用正在初始化的会话时只提示等待已有任务，不重放其阶段。最终成功、失败或断连后停止提示；断连不取消后台连接任务。
 
 ## 后台和会话查询
 

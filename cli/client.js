@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { WebSocket } from 'ws';
 
-export function request(port, method, params, timeoutMs = 30000) {
+export function request(port, method, params, timeoutMs = 30000, onProgress) {
   const id = randomUUID();
   return new Promise(resolve => {
     const socket = new WebSocket(`ws://127.0.0.1:${port}`, { maxPayload: 16 * 1024 * 1024 });
@@ -20,10 +20,14 @@ export function request(port, method, params, timeoutMs = 30000) {
       finish({ id, ok: false, result: null, error: { code, message } });
     }
 
-    socket.on('open', () => socket.send(JSON.stringify({ id, method, params })));
+    socket.on('open', () => socket.send(JSON.stringify({ id, method, params, ...(onProgress ? { progress: true } : {}) })));
     socket.on('message', data => {
       try {
         const response = JSON.parse(data.toString());
+        if (response?.id === id && response.type === 'progress') {
+          onProgress?.(response.progress);
+          return;
+        }
         if (response?.id !== id || typeof response.ok !== 'boolean') {
           throw new Error('Unexpected backend response');
         }

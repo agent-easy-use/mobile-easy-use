@@ -60,9 +60,10 @@ export class Session {
    * 由 manager 的初始化 Promise 调用一次；成功后 manager 才将本 Session 对外发布。
    * 失败时抛出错误，已获取的资源保存在实例上，由 manager 统一触发 close 清理。
    * @param {(session: Session) => void} onDisconnect 失联后通知 manager 安排清理，不等待回调完成。
+   * @param {Function} onProgress 当前连接请求的阶段通知；App 与 Runner 并行上报。
    * @returns {Promise<void>} 初始化及目标校验成功后完成，不返回业务结果。
    */
-  async open(onDisconnect) {
+  async open(onDisconnect, onProgress = () => {}) {
     log(`session:${this.id}`, `opening ${this.target.platform} ${this.target.deviceId} ${this.target.appId} endpoint=${this.target.address}`);
     const disconnected = reason => {
       // 主动关闭也会触发底层事件；忽略它们及重复失联通知，避免重复调度清理。
@@ -74,14 +75,27 @@ export class Session {
     if (this.target.platform === 'ios') {
       this.iosRunner = this.own(new IOSRunner(this.target, disconnected));
       // 等两条启动链都结束再交给 manager 清理，避免失败后另一条链继续创建资源。
-      const results = await Promise.allSettled([this.openApp(disconnected), this.iosRunner.open()]);
+      onProgress({ stage: 'runner', message: '正在准备 XCTest Runner' });
+      const results = await Promise.allSettled([
+        this.openApp(disconnected, onProgress).catch(error => {
+          onProgress({ stage: 'app', message: '初始化失败', done: true });
+          throw error;
+        }),
+        this.iosRunner.open().then(() => {
+          onProgress({ stage: 'runner', message: 'Driver 已就绪', done: true });
+        }, error => {
+          onProgress({ stage: 'runner', message: '准备失败', done: true });
+          throw error;
+        }),
+      ]);
       const errors = results.filter(result => result.status === 'rejected').map(result => result.reason);
       if (errors.length === 1) throw errors[0];
       if (errors.length > 1) throw new AggregateError(errors, errors.map(error => error.message).join('; '));
       if (this.failure) throw this.failure;
+      onProgress({ stage: 'connect', message: '正在绑定 Runner 与 App' });
       await this.iosRunner.bind();
     } else {
-      await this.openApp(disconnected);
+      await this.openApp(disconnected, onProgress);
     }
     // 初始化跨越多个 await，结束前确认期间没有失联或销毁执行环境。
     if (this.failure) throw this.failure;
@@ -92,14 +106,19 @@ export class Session {
   }
 
   // App 分支：加载原生 runtime、连接 Frida、加载 SDK 并校验目标身份。
-  async openApp(disconnected) {
+  async openApp(disconnected, onProgress = () => {}) {
     const { platform, address } = this.target;
     // address 是调用方已准备好的 Frida 地址；这里不创建 ADB/iproxy 转发。
+    onProgress({ stage: 'app', message: platform === 'ios' ? '正在加载 runtime' : '正在连接 Frida' });
     const source = await readFile(new URL(`../../sdk/dist/${platform}.js`, import.meta.url), 'utf8');
-    if (platform === 'ios') await loadIOSRuntime(this.target);
+    if (platform === 'ios') {
+      await loadIOSRuntime(this.target);
+      onProgress({ stage: 'app', message: 'runtime 已加载，正在连接 Frida' });
+    }
     this.device = await deviceManager.addRemoteDevice(address);
     this.fridaSession = await this.device.attach('Gadget');
     this.fridaSession.detached.connect(disconnected);
+    onProgress({ stage: 'app', message: '正在加载 SDK 并校验身份' });
     this.sdkScript = await this.fridaSession.createScript(source, { name: `meu-${platform}-sdk` });
     // 忽略 SDK console 日志；宿主请求走 message，且在 load 前注册监听。
     this.sdkScript.logHandler = () => {};
@@ -113,6 +132,7 @@ export class Session {
     if (status?.available !== true || status.platform !== platform || status.appId !== this.target.appId) {
       throw sessionError('RUNTIME_MISMATCH', `Unexpected runtime: ${JSON.stringify(status)}`);
     }
+    onProgress({ stage: 'app', message: 'SDK 已就绪', done: true });
   }
 
   invalidate(reason) {

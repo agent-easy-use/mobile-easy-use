@@ -45,7 +45,10 @@ export async function listenWebSocket({ commands, port = DEFAULT_PORT, onError =
           } });
           return;
         }
-        const response = await handleRequest(request, commands);
+        const onProgress = request?.progress === true
+          ? progress => send(socket, { id: request.id, type: 'progress', progress })
+          : undefined;
+        const response = await handleRequest(request, commands, onProgress);
         send(socket, response);
       } catch (error) {
         onError(error);
