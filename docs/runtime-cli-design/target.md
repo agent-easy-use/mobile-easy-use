@@ -2,7 +2,7 @@
 
 [drive CLI](drive.md) · [运行时 UI target](../runtime-api-design/target.md)
 
-状态：CLI 设计，尚未实现。已确定统一使用 `--target`，双端均支持字符串、path 数组、location 对象三种形式。下文规定 CLI 表示与运行时转换，不表示现有 SDK 已直接支持所有 CLI 字符串。
+`meu drive --target` 已支持字符串、path 数组和坐标对象。具体可用形式由 action 和目标平台决定。
 
 ## 1. 三种形式
 
@@ -59,11 +59,11 @@
 --target 'R.id.search_button'
 ```
 
-仅接受 `R.id.<资源名>` 形式，资源名不能为空。运行时适配层使用当前 App 的资源查询能力将名称解析为正整数 ID，再调用 drive；不要求用户查找或硬编码数值 ID。
+字符串形式使用 `R.id.<资源名>`，资源名不能为空。Android SDK 在当前 App 中查询对应的数值 ID。
 
 资源不存在（查询结果为 0）应报告资源解析失败，不继续输入，也不退回文本查询。首版不定义跨 package 的资源名称语法。
 
-当前 SDK 的 `drive.click(R.id.search_button)` 接收的是 JS 表达式求值后的数值；直接传入 `'R.id.search_button'` 字符串尚不支持。CLI 的名称解析是新增适配，不使用通用 eval。
+SDK 同时接受数值 ID 和 `'R.id.search_button'` 字符串；CLI 将目标直接传给 SDK。
 
 ### path：逐层查找
 
@@ -72,7 +72,7 @@
 --target '["class::android.widget.LinearLayout","tag::search_button"]'
 ```
 
-CLI 中 `id::` 使用 `R.id.<资源名>`，由适配层转换成当前 API 接受的 `id::<数值>`。首版不额外提供数值 ID path 写法。
+SDK 路径解析器接受 `id::R.id.<资源名>` 和 `id::<数值>`，CLI 与 JS 共用相同的路径。
 
 其他步骤沿用运行时语义：text 使用平台文本搜索，可能匹配子串；tag 匹配字符串 tag；class 使用完整运行时类名并包含子类。字符串值按步骤内容传递，不求值。
 

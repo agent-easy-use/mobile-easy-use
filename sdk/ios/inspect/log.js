@@ -53,6 +53,7 @@ async function watch(tags) {
   collecting = true;
   let stopping, finished = false;
   return {
+    get status() { return finished ? 'removed' : 'registered'; },
     async current() {
       if (closed) return { ok: false, data: [], error: 'Log watcher has stopped' };
       return snapshot();

@@ -1,3 +1,4 @@
+import { fixtureSources } from '../common/debugger/helpers/fixture.js';
 import Java from 'frida-java-bridge';
 import source from '../../app/src/main/java/com/agenteasyuse/mobileeasyuse/apidemo/state/DebuggerReadTypesFixture.java';
 const { describe, test, afterEach, expect, run } = Test.create();
@@ -40,7 +41,7 @@ describe('inspect.code native read types', () => {
             arrays: Object.fromEntries(Object.keys(expectedArrays).map(name => [name, contents(get(variable(name)))])),
           };
         };
-        watcher = await inspect.code.watch({ className, method: instance ? 'readInstance' : 'readStatic', fileLine: lines[0] }, { capture });
+        watcher = await inspect.code.watch({ file: `${fixtureSources}/DebuggerReadTypesFixture.java`, line: lines[0] }, { capture });
         const fixture = Java.use(className);
         fixture.result.value = '';
         // Native worker execution lets breakpoint callbacks run without blocking the Frida JS thread.

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { getDeviceManager } from 'frida';
 import { sessionError } from './target.js';
 import { log } from '../log.js';
+import { IOSDebuggerHost } from '../ios/debugger/index.js';
 import { IOSRunner } from '../ios/runner/index.js';
 import { loadIOSRuntime } from '../ios/loader/index.js';
 import { handleControllerRequest } from '../controller/index.js';
@@ -94,6 +95,8 @@ export class Session {
       if (this.failure) throw this.failure;
       onProgress({ stage: 'connect', message: '正在绑定 Runner 与 App' });
       await this.iosRunner.bind();
+      const iosPid = results[0].value;
+      this.iosDebugger = this.own(new IOSDebuggerHost(iosPid, this.iosRunner.destination));
     } else {
       await this.openApp(disconnected, onProgress);
     }
@@ -111,8 +114,8 @@ export class Session {
     // address 是调用方已准备好的 Frida 地址；这里不创建 ADB/iproxy 转发。
     onProgress({ stage: 'app', message: platform === 'ios' ? '正在加载 runtime' : '正在连接 Frida' });
     const source = await readFile(new URL(`../../sdk/dist/${platform}.js`, import.meta.url), 'utf8');
+    const iosPid = platform === 'ios' ? await loadIOSRuntime(this.target) : null;
     if (platform === 'ios') {
-      await loadIOSRuntime(this.target);
       onProgress({ stage: 'app', message: 'runtime 已加载，正在连接 Frida' });
     }
     this.device = await deviceManager.addRemoteDevice(address);
@@ -133,6 +136,7 @@ export class Session {
       throw sessionError('RUNTIME_MISMATCH', `Unexpected runtime: ${JSON.stringify(status)}`);
     }
     onProgress({ stage: 'app', message: 'SDK 已就绪', done: true });
+    return iosPid;
   }
 
   invalidate(reason) {
@@ -215,7 +219,7 @@ export class Session {
 
   /**
    * 接收 SDK 通过 Frida send 发来的 Host 请求，其他类型或通道的消息直接忽略。
-   * 分发文件、截图和 Runner 操作；LLDB 等未接入操作返回失败。
+   * 分发文件、截图、Runner 和当前 iOS 会话的 debugger 请求。
    * 响应类型携带 requestId，供 SDK 匹配请求，避免有效请求因无人响应而一直等待。
    * data 是 Frida 单独传递的二进制数据，用于文件和截图，不放入 JSON 消息。
    * Host 回调不能重新获取 run 的操作锁，否则可能与等待此响应的 SDK 操作相互等待。

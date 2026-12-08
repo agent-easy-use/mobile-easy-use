@@ -1,5 +1,4 @@
-#include <jni.h>
-#include <jvmti.h>
+#include "debugger.h"
 #include <atomic>
 #include <algorithm>
 #include <cstdlib>
@@ -12,31 +11,19 @@
 #include <vector>
 
 /**
- * Native execution layer for Probe.debugger. Interaction with JS:
+ * Android JVMTI 断点的安装、命中处理和资源释放。按源码行注册断点时，从 source_watch.cpp 开始读：
  *
- * index.js --api.xxx(...)--> native.js --NativeFunction--> meu_debug_xxx in this file
- * index.js <--onHit/onFinish JS bodies <--NativeCallback function pointers <--this file
- *
- * Everything runs inside the App process, without Host RPC. This layer neither parses JS nor stores observations.
- * native.js converts arguments/results; index.js handles conditions, user callbacks, records, and asynchronous stop.
- *
- * Reading order: Context/Hit → onBreakpoint → open → resolve/read/write/return
- *           → close/active/dispose。
- *
- * Three distinct pointer types:
- * - JavaVM*: the App virtual machine, used to obtain interface environments.
- * - jvmtiEnv*: the tool environment owned by one registration, exposed as handle in index.js.
- * - Hit*: temporary context for one hit, available to JS only during its onHit/onFinish callbacks.
+ * 1. meu_debug_source_open 登记源码请求。初次扫描或 ClassPrepare 回调通过 inspectClass 找到匹配的方法。
+ * 2. source_watch.cpp 的 install 调用本文件的 meu_debug_open，在该方法内定位字节码位置并设置断点。
+ * 3. 断点命中时，onBreakpoint 创建本次回调的 Hit。SDK 通过 onHit/onFinish 读取或修改现场；
+ *    Hit 仅在回调期间有效。
+ * 4. 停止时，meu_debug_source_stop 协调等待或安装中的请求，对已安装的断点调用 meu_debug_close。
+ *    SDK 等活动回调退出后调用 meu_debug_dispose，释放该断点的 JVMTI 环境。
  */
 namespace {
 // Negative codes are bridge errors; positive codes are JVMTI errors; zero means success. native.js creates Errors.
 constexpr int kMissingLine = -1, kMissingBinding = -2, kAmbiguousBinding = -3;
 constexpr int kWrongFrame = -4, kReturnConflict = -5, kBusy = -6;
-struct Hit;
-// These function pointers come from new NativeCallback(...) in index.js.
-// C++ invokes them normally; Frida synchronously enters the corresponding JS function.
-using OnHit = void (*)(Hit*);
-using OnFinish = void (*)(Hit*, int);
 // Lifecycle: meu_debug_open creates → close stops accepting hits → dispose releases.
 // Concurrent hits share registration state but each has its own Hit.
 struct Context {
@@ -174,11 +161,9 @@ void JNICALL onBreakpoint(jvmtiEnv* ti, JNIEnv* jni, jthread thread, jmethodID m
 // Keep stable C symbol names for native.js getExportByName lookups.
 // meu_debug_* exports are called directly by Frida, not through Java native method name binding.
 extern "C" {
-// Android calls this entry after loading the agent. Acknowledge loading without creating breakpoints or tool environments.
-JNIEXPORT jint JNICALL Agent_OnAttach(JavaVM*, char*, void*) { return JNI_OK; }
 
 /**
- * index.js: api.open(vm, method, returnType, line, onHit, onFinish, output)
+ * Install the resolved source breakpoint with the method return descriptor.
  *
  * onHit/onFinish are Frida callback pointers; output points to pointer-sized storage allocated by JS.
  * On success, write jvmtiEnv* to *output; JS obtains the handle with output.readPointer().
@@ -521,4 +506,6 @@ JNIEXPORT int meu_debug_stack(Hit* hit, int depth, char** output) {
     out << ']'; *output = strdup(out.str().c_str());
     return *output ? 0 : JVMTI_ERROR_OUT_OF_MEMORY;
 }
+JNIEXPORT const char* meu_debug_hit_return_type(Hit* hit) { return hit->context->result.c_str(); }
+JNIEXPORT jclass meu_debug_hit_owner(Hit* hit) { return hit->context->owner; }
 } // extern "C"

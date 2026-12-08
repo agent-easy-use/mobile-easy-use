@@ -1,0 +1,80 @@
+import { sourceLocation } from '../code-location.js';
+import { methodDefinition } from '../method-definition.js';
+
+export const method = 'execCommand';
+export const allowPositionals = true;
+const methodFlags = ['method', 'selector', 'argument-types', 'return', 'return-js', 'filter-js'];
+const fieldFlags = ['field', 'value', 'value-js'];
+const codeFlags = ['file', 'line', 'values', 'condition', 'early-return', 'early-return-js'];
+export const options = Object.fromEntries(['session', 'class', ...methodFlags, ...fieldFlags, ...codeFlags].map(key => [key, { type: 'string' }]));
+export const help = `Usage: meu override method --class <name> (--method <name> [--argument-types <JSON-array>] | --selector <selector>)
+           (--return <JSON> | --return-js <sync-function>) [--filter-js <sync-function>] [--session <id>]
+       meu override field --class <Android-class> --field <name> (--value <JSON> | --value-js <sync-function>) [--session <id>]
+       meu override code --file <source-file> --line <n> [--values <JSON-object> | --value-js <Android-sync-factory>]
+           [--early-return <Android-JSON-or-iOS-expression> | --early-return-js <Android-sync-function>] [--condition <predicate>] [--session <id>]
+       meu override list [--session <id>]
+       meu override remove <overrideId> [--session <id>]
+
+override code --condition
+  Android  Pass a synchronous JS function that receives { get } and returns a boolean.
+           --condition '({ get }) => get("input") === 2'
+  iOS      Pass a native expression that LLDB evaluates in the current stack frame.
+           --condition 'input == 2'
+
+override code requires a variable override, an early return, or both.
+  Android  --early-return '40' returns a number; --early-return '"40"' returns a string.
+           --early-return-js '({ get }) => get("local")' reads the local after any writes.
+  iOS      --early-return 'price + 1' returns the result of the native expression.`;
+
+function codeParams(values) {
+  const command = { definition: sourceLocation(values) };
+  if (values.values !== undefined && values['value-js'] !== undefined) throw new Error('Choose --values or --value-js');
+  if (values['early-return'] !== undefined && values['early-return-js'] !== undefined) throw new Error('Choose --early-return or --early-return-js');
+  if (values.values !== undefined) command.values = JSON.parse(values.values);
+  if (values['value-js'] !== undefined) command.valueJs = values['value-js'];
+  if (values['early-return'] !== undefined) {
+    command.earlyReturn = values['early-return'];
+  }
+  if (values['early-return-js'] !== undefined) command.earlyReturnJs = values['early-return-js'];
+  if (command.values === undefined && command.valueJs === undefined && command.earlyReturn === undefined && command.earlyReturnJs === undefined) {
+    throw new Error('Provide a variable override or an early return');
+  }
+  if (values.condition !== undefined) {
+    if (!values.condition.trim()) throw new Error('--condition must not be empty');
+    command.condition = values.condition;
+  }
+  return command;
+}
+
+export function params(values, positionals) {
+  const [action, overrideId] = positionals;
+  const command = { name: 'override', action };
+  if (values.session !== undefined && !values.session.trim()) throw new Error('--session must not be empty');
+  if (action !== 'code' && codeFlags.some(k => values[k] !== undefined)) throw new Error('Code options require override code');
+  if (action === 'code' && positionals.length === 1) {
+    const allowed = [...codeFlags, 'value-js', 'session', 'port'];
+    for (const key of Object.keys(values)) {
+      if (!allowed.includes(key)) throw new Error('Unexpected --' + key + ' for override code');
+    }
+    Object.assign(command, codeParams(values));
+  } else if (action === 'method' && positionals.length === 1) {
+    if (fieldFlags.some(key => values[key] !== undefined)) throw new Error('Field options require override field');
+    command.definition = methodDefinition(values);
+    if ((values.return === undefined) === (values['return-js'] === undefined)) throw new Error('Provide exactly one of --return and --return-js');
+    if (values.return !== undefined) command.returnValue = JSON.parse(values.return);
+    else command.returnJs = values['return-js'];
+    if (values['filter-js'] !== undefined) command.filterJs = values['filter-js'];
+  } else if (action === 'field' && positionals.length === 1) {
+    if (methodFlags.some(key => values[key] !== undefined)) throw new Error('Method options require override method');
+    if (!values.class?.trim() || !values.field?.trim()) throw new Error('--class and --field are required');
+    if ((values.value === undefined) === (values['value-js'] === undefined)) throw new Error('Provide exactly one of --value and --value-js');
+    command.definition = { className: values.class, field: values.field };
+    if (values.value !== undefined) command.value = JSON.parse(values.value);
+    else command.valueJs = values['value-js'];
+  } else {
+    if (['class', ...methodFlags, ...fieldFlags].some(key => values[key] !== undefined)) throw new Error(help);
+    if (action === 'remove' && positionals.length === 2 && overrideId.trim()) command.overrideId = overrideId;
+    else if (action !== 'list' || positionals.length !== 1) throw new Error(help);
+  }
+  return { sessionId: values.session, command };
+}

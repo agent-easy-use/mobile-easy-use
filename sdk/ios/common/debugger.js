@@ -10,13 +10,19 @@ function expression(value) {
   return value;
 }
 
+export function codeBreakpoint({ kind = 'source', file, line, address, condition }) {
+  const breakpoint = kind === 'source' ? { kind, file, line } : { kind, address };
+  if (condition !== undefined) breakpoint.condition = condition;
+  return breakpoint;
+}
+
 // Copy only the public configuration. Code strings reach LLDB unchanged.
 function configuration(definition) {
-  const breakpoint = { ...definition.breakpoint };
+  const breakpoint = codeBreakpoint(definition.breakpoint);
   if (breakpoint.kind === 'source') {
-    if (typeof breakpoint.file !== 'string' || !breakpoint.file.startsWith('/')
+    if (typeof breakpoint.file !== 'string' || !breakpoint.file
         || !Number.isSafeInteger(breakpoint.line) || breakpoint.line < 1) {
-      throw new TypeError('Source breakpoints require an absolute Host file and a positive line');
+      throw new TypeError('Source breakpoints require a Host file and a positive line');
     }
   } else if (breakpoint.kind !== 'address' || !/^0x[0-9a-f]+$/i.test(breakpoint.address)) {
     throw new TypeError('breakpoint must be source or address');

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { WebSocket } from 'ws';
 
-export function request(port, method, params, timeoutMs = 30000, onProgress) {
+export function request(port, method, params, timeoutMs = 5000, onProgress) {
   const id = randomUUID();
   return new Promise(resolve => {
     const socket = new WebSocket(`ws://127.0.0.1:${port}`, { maxPayload: 16 * 1024 * 1024 });

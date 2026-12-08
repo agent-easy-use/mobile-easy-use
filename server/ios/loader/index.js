@@ -33,5 +33,7 @@ export async function loadIOSRuntime({ deviceId, appId }) {
     || result.detachState !== 'detached') {
     throw new Error(`iOS runtime load failed: ${line}`);
   }
+  if (!Number.isSafeInteger(result.pid) || result.pid <= 0) throw new Error('iOS runtime loader returned an invalid PID');
   log('loader', `${result.loadState} device=${deviceId} app=${appId} pid=${result.pid}; LLDB detached`);
+  return result.pid;
 }

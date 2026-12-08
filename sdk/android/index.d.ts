@@ -34,25 +34,23 @@ declare global {
    * Presses use the View center. Coordinates bypass lookup. All events target display 0.
    * drive schedules target resolution on the main thread; callers need no additional dispatch.
    * Failures resolve with ok:false, possibly after partial injection; success means injection accepted,
-   * not business completion. The 2000 ms settle delay applies only on success; use wait for readiness.
+   * not business completion. Use drive.wait for UI readiness.
    */
   interface AndroidDriveApi {
     /**
      * Resolve the target and inject one touchscreen DOWN/UP sequence with a fixed 16 ms press.
-     * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.click(R.id.submit_button);
      */
-    click(resourceId: number): Promise<AndroidClickResult>;
+    click(resourceId: AndroidResourceId): Promise<AndroidClickResult>;
     click(path: AndroidUiPath): Promise<AndroidClickResult>;
     click(view: Java.Wrapper): Promise<AndroidClickResult>;
     click(location: AndroidScreenLocation): Promise<AndroidClickResult>;
 
     /**
      * Resolve the target and inject a fixed 600 ms touchscreen press; no duration parameter.
-     * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.longPress({ x: 120, y: 360 });
      */
-    longPress(resourceId: number): Promise<AndroidLongPressResult>;
+    longPress(resourceId: AndroidResourceId): Promise<AndroidLongPressResult>;
     longPress(path: AndroidUiPath): Promise<AndroidLongPressResult>;
     longPress(view: Java.Wrapper): Promise<AndroidLongPressResult>;
     longPress(location: AndroidScreenLocation): Promise<AndroidLongPressResult>;
@@ -61,10 +59,9 @@ declare global {
      * Click the target (16 ms), wait 50 ms, then inject KeyCharacterMap text events through InputManager.
      * text must be non-empty and representable by KeyCharacterMap (arbitrary Unicode may fail).
      * Types into the focused field without clearing its current contents.
-     * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.input(R.id.form_input, "hello");
      */
-    input(resourceId: number, text: string): Promise<AndroidTargetInputResult>;
+    input(resourceId: AndroidResourceId, text: string): Promise<AndroidTargetInputResult>;
     input(path: AndroidUiPath, text: string): Promise<AndroidTargetInputResult>;
     input(view: Java.Wrapper, text: string): Promise<AndroidTargetInputResult>;
     input(location: AndroidScreenLocation, text: string): Promise<AndroidTargetInputResult>;
@@ -73,11 +70,10 @@ declare global {
      * Inject a fixed 300 ms finger gesture spanning 60% of the target's visible axis, clamped to display 0.
      * Coordinate targets use the whole display as bounds, centered on the supplied point.
      * direction describes finger movement, not the direction of newly revealed content.
-     * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.scroll(R.id.list, "up");
      */
     scroll(
-      resourceId: number,
+      resourceId: AndroidResourceId,
       direction: AndroidScrollDirection,
     ): Promise<AndroidScrollResult>;
     scroll(
@@ -100,7 +96,7 @@ declare global {
      * A valid native View satisfies exists even when detached. Coordinates are not accepted.
      */
     wait(
-      target: number | AndroidUiPath | Java.Wrapper,
+      target: AndroidResourceId | AndroidUiPath | Java.Wrapper,
       state: AndroidUiWaitState,
       options?: AndroidWaitOptions,
     ): Promise<AndroidWaitResult>;
@@ -117,9 +113,9 @@ declare global {
      * Missing focus/match returns null; invalid targets throw. Matching does not require visibility.
      * Returns the actual runtime-class Frida wrapper; raw operations retain native thread requirements.
      * @example const view = await element.findUiView(R.id.submit_button);
-     * @example const view = await element.findUiView([`id::${R.id.form}`, 'text::Submit']);
+     * @example const view = await element.findUiView(['id::R.id.form', 'text::Submit']);
      */
-    findUiView(target: number | AndroidUiPath): Promise<Java.Wrapper | null>;
+    findUiView(target: AndroidResourceId | AndroidUiPath): Promise<Java.Wrapper | null>;
   }
   interface AndroidCommonApi {
     /** Schedule work on main; only execution before the first await is guaranteed on main.
@@ -148,6 +144,8 @@ declare global {
    */
   type AndroidInspectResult<T> = { ok: true; data: T[]; error: null } | { ok: false; data: T[]; error: string };
   interface AndroidWatcher<T> {
+    /** Native registration state. If stop fails to remove it, retry stop on the same watcher. */
+    readonly status: 'registered' | 'removed';
     /** Cumulative records without draining. After stop, returns ok:false with empty data. */
     current(): Promise<AndroidInspectResult<T>>;
     /** Remove observation and return final cumulative records; repeated calls are supported.
@@ -156,6 +154,7 @@ declare global {
      */
     stop(): Promise<AndroidInspectResult<T>>;
   }
+  type AndroidLogMethodWatcher<T> = AndroidWatcher<T>;
   interface AndroidLogRecord { timestamp: string; threadId: number; threadName: string | null; tag: string; level: string; message: string }
   interface AndroidMethodEnter { receiver: Java.Wrapper; args: any[] }
   interface AndroidMethodLeave extends AndroidMethodEnter { result: any; exception: any }
@@ -177,7 +176,14 @@ declare global {
     enter?: Record<string, any>; leave?: Record<string, any>; stack?: AndroidMethodFrame[];
   }
   interface AndroidCodeContext { get(name: string): any }
-  interface AndroidCodeDefinition { className: string; method: string; argumentTypes?: readonly string[]; fileLine: number; condition?: (context: AndroidCodeContext) => boolean }
+  interface AndroidCodeDefinition { file: string; line: number; condition?: (context: AndroidCodeContext) => boolean }
+  type AndroidSourceResult = AndroidInspectResult<AndroidCodeRecord> & {
+    location?: { status: 'waiting' | 'bound'; method: string | null };
+  };
+  interface AndroidSourceWatcher extends AndroidWatcher<AndroidCodeRecord> {
+    current(): Promise<AndroidSourceResult>;
+    stop(): Promise<AndroidSourceResult>;
+  }
   type AndroidCodeCapture = Record<string, string | ((context: AndroidCodeContext) => any)>;
   interface AndroidCodeFrame { className: string; methodName: string; sourceFile: string | null; line: number | null }
   interface AndroidCodeOptions {
@@ -195,12 +201,15 @@ declare global {
      * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
      * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
      */
-    log: { watch(tags: string[]): Promise<AndroidWatcher<AndroidLogRecord>> };
+    log: { watch(tags: string[]): Promise<AndroidLogMethodWatcher<AndroidLogRecord>> };
     /** Java bridge values; original exceptions are preserved. Rejects an existing implementation,
      * including an active method watch/override. At most 10000 calls; excess calls report a capture error.
      */
-    method: { watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidWatcher<AndroidMethodRecord>> };
-    code: { watch(definition: AndroidCodeDefinition, options?: AndroidCodeOptions): Promise<AndroidWatcher<AndroidCodeRecord>> };
+    method: { watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidLogMethodWatcher<AndroidMethodRecord>> };
+    code: {
+      /** Read a Host source file and match its declared package, basename and executable line, including classes prepared later. */
+      watch(definition: AndroidCodeDefinition, options?: AndroidCodeOptions): Promise<AndroidSourceWatcher>;
+    };
   }
 
   /** UI inspection. All UI methods schedule native access on the main thread.
@@ -238,7 +247,7 @@ declare global {
     /** highlight defaults to true; false returns the target owning window original. */
     screenshotElementInWindow(target: AndroidInspectUiTarget, highlight?: boolean): Promise<AndroidUIScreenshot>;
   }
-  type AndroidInspectUiTarget = number | AndroidUiPath | Java.Wrapper;
+  type AndroidInspectUiTarget = AndroidResourceId | AndroidUiPath | Java.Wrapper;
   interface AndroidUITreeNode {
     className: string;
     target: Java.Wrapper;
@@ -322,13 +331,15 @@ declare global {
     readonly [resourceType: string]: AndroidResourceClass;
   }
 
-  /** id:: requires a positive integer ID; text::, tag:: and class:: require non-empty values.
+  type AndroidResourceId = number | `R.id.${string}`;
+
+  /** id:: accepts a positive integer ID or R.id.name; text::, tag:: and class:: require non-empty values.
    * text:: uses Android's text search (may match substrings); tag:: matches a String tag.
    * class:: matches a full runtime class name case-sensitively, including subclasses.
    * Getters must synchronously return a View or null/undefined; Promises are unsupported.
    */
   type AndroidUiPathStep =
-    | `id::${number}`
+    | `id::${AndroidResourceId}`
     | `text::${string}`
     | `tag::${string}`
     | `class::${string}`

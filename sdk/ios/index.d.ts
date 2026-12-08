@@ -29,8 +29,7 @@ declare global {
   const common: Readonly<IOSCommonApi>;
 
   /** Input operations require a connected Host and independent XCTest Driver with the target App in foreground.
-   * Resolved responses (including ok:false) wait an additional 1000 ms; thrown transport/setup
-   * errors reject without that delay. Success reports action completion, not business readiness.
+   * Successful responses report action completion. Transport/setup errors may reject.
    * The 30000 ms operation budget includes App target resolution and Host/Runner requests;
    * the internal event deadline reserves 1000 ms for the response. Await a UI/business condition
    * when needed. Resolved coordinates are not tracked if the view moves before dispatch.
@@ -122,6 +121,8 @@ declare global {
    */
   type IOSInspectResult<T> = { ok: true; data: T[]; error: null } | { ok: false; data: T[]; error: string };
   interface IOSWatcher<T> {
+    /** Native registration state. If stop fails to remove it, retry stop on the same watcher. */
+    readonly status: 'registered' | 'removed';
     /** Cumulative records without draining. After stop, returns ok:false with empty data. */
     current(): Promise<IOSInspectResult<T>>;
     /** Remove observation and return final cumulative records; repeated calls are supported.
@@ -130,6 +131,7 @@ declare global {
      */
     stop(): Promise<IOSInspectResult<T>>;
   }
+  type IOSLogMethodWatcher<T> = IOSWatcher<T>;
   interface IOSLogRecord { timestamp: string; threadId: number; threadName: string | null; tag: string; level: string | null; message: string }
   interface IOSMethodEnter { receiver: ObjCBridge.Object; args: NativeCallbackArgumentValue[] }
   interface IOSMethodLeave extends IOSMethodEnter { result: NativeCallbackReturnValue; exception: undefined }
@@ -151,7 +153,7 @@ declare global {
     status: "running" | "returned"; durationMs: number | null;
     enter?: Record<string, any>; leave?: Record<string, any>; stack?: IOSMethodFrame[];
   }
-  type IOSCodeDefinition = ({ kind: 'source'; file: string; line: number } | { kind: 'address'; address: string }) & { condition?: string };
+  type IOSCodeDefinition = ({ kind?: 'source'; file: string; line: number } | { kind: 'address'; address: string }) & { condition?: string };
   type IOSCodeCapture = Record<string, string>;
   interface IOSCodeFrame { function: string | null; module: string | null; sourceFile: string | null; line: number | null }
   interface IOSCodeOptions {
@@ -171,11 +173,11 @@ declare global {
      * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
      * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
      */
-    log: { watch(tags: string[]): Promise<IOSWatcher<IOSLogRecord>> };
+    log: { watch(tags: string[]): Promise<IOSLogMethodWatcher<IOSLogRecord>> };
     /** Fixed signatures only; arguments/results use NativeCallback ABI. Variadic methods and native exception unwinding are unsupported.
      * At most 10000 calls; excess calls report a capture error. Remove overlapping method watches/overrides in reverse order.
      */
-    method: { watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSWatcher<IOSMethodRecord>> };
+    method: { watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSLogMethodWatcher<IOSMethodRecord>> };
     code: { watch(definition: IOSCodeDefinition, options?: IOSCodeOptions): Promise<IOSWatcher<IOSCodeRecord>> };
   }
 

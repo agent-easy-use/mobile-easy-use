@@ -62,10 +62,11 @@ Java arguments/results use bridge conversion. Original Java exceptions are prese
 
 ## Local variables and expressions
 
+For `--file`, `meu exec <script.js>`, and `meu exec --code`, use an absolute Host source path or a path relative to the directory where you run `meu`.
+
 ```js
 const definition = {
-  className: 'com.example.Checkout', method: 'calculate',
-  argumentTypes: ['int'], fileLine: 42,
+  file: './Checkout.java', line: 42,
   condition: context => context.get('quantity') > 0,
 };
 const watcher = await inspect.code.watch(definition, {
@@ -75,7 +76,7 @@ const watcher = await inspect.code.watch(definition, {
 // Trigger and wait, then use current/stop with the lifecycle above.
 ```
 
-Definitions identify className/method/argumentTypes/fileLine; conditions are synchronous JS functions receiving context.get(name). Capture maps labels to local names or synchronous context functions. Captures can contain Frida values; project them before Host transport.
+Source watches use the server controller to read the Host file. current().location reports waiting or bound and the resolved method signature; conditions are synchronous JS functions receiving context.get(name). Capture maps labels to local names or synchronous context functions. Captures can contain Frida values; project them before Host transport.
 
 Conditions are evaluated before recording. Resolve executable lines and available locals from actual debug information. Without options, records contain hitId, timestamp, threadId/threadName; capture and stack are optional. Code frames use sourceFile/line plus platform-specific method/function information. Stacks describe synchronous ancestry, not complete causal chains.
 

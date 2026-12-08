@@ -13,6 +13,13 @@ function resolveResource(type, name) {
   return resourceId;
 }
 
+export function resolveResourceName(name) {
+  if (!/^R\.id\.\w+$/.test(name)) throw new Error('Expected Android resource name R.id.<name>');
+  const id = resolveResource('id', name.slice(5));
+  if (!id) throw new Error('Android resource not found: ' + name);
+  return id;
+}
+
 function createResourceClass() {
   return new Proxy(Object.create(null), {
     get(_target, type) {

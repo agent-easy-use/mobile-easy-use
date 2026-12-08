@@ -1,21 +1,15 @@
 import Java from 'frida-java-bridge';
 const { code } = override;
-import { breakpoint, className, reset, runNative } from '../common/debugger/helpers/fixture.js';
+import { sourceLocation, className, reset, runNative } from '../common/debugger/helpers/fixture.js';
 const { describe, test, beforeEach, afterEach, expect, run } = Test.create();
 export { run };
 let remove;
-function definition(method, marker, owner) {
-  const { target, ...location } = breakpoint(method, marker, owner);
-  return { className: target, ...location };
-}
-
 describe('override.code', () => {
   beforeEach(reset);
   afterEach(async () => { if (remove) await remove(); remove = undefined; });
   test('writes and early return affect the native caller only until remove', async () => {
     reset();
-    const { target, ...location } = breakpoint();
-    remove = await code({ className: target, ...location }, { local: 42 }, ({ get }) => get('local'));
+    remove = await code(sourceLocation(), { local: 42 }, ({ get }) => get('local'));
     const changed = await runNative();
     expect(changed.values).toEqual(['42']);
     expect(changed.tail).toBe(0);
@@ -26,12 +20,12 @@ describe('override.code', () => {
   });
 
   test('condition rejects writes and returns for nonmatching inputs', async () => {
-    remove = await code({ ...definition(), condition: ({ get }) => get('input') === 2 }, { local: 20 });
+    remove = await code({ ...sourceLocation(), condition: ({ get }) => get('input') === 2 }, { local: 20 });
     expect((await runNative('sequence', 3)).values).toEqual(['12', '22', '16']);
   });
 
   test('condition errors preserve original execution', async () => {
-    remove = await code({ ...definition(), condition: () => { throw new Error('condition failure'); } }, undefined, 99);
+    remove = await code({ ...sourceLocation(), condition: () => { throw new Error('condition failure'); } }, undefined, 99);
     const state = await runNative();
     expect(state.values).toEqual(['12']);
     expect(state.tail).toBe(1);
@@ -39,7 +33,7 @@ describe('override.code', () => {
 
   test('writes share get and early return observes completed writes', async () => {
     let savedGet, before, sharedGet;
-    remove = await code(definition(), { local: ({ get }) => {
+    remove = await code(sourceLocation(), { local: ({ get }) => {
       savedGet = get;
       before = get('local');
       return 30;
@@ -59,12 +53,12 @@ describe('override.code', () => {
   });
 
   test('a failed write preserves successful writes and still attempts early return', async () => {
-    remove = await code(definition(), { local: 25, missingVariable: 7 }, ({ get }) => get('local'));
+    remove = await code(sourceLocation(), { local: 25, missingVariable: 7 }, ({ get }) => get('local'));
     expect((await runNative()).values).toEqual(['25']);
   });
 
   test('incompatible writes and returns preserve native values', async () => {
-    remove = await code(definition(), { local: 'not an int' }, 'not an int');
+    remove = await code(sourceLocation(), { local: 'not an int' }, 'not an int');
     const state = await runNative();
     expect(state.values).toEqual(['12']);
     expect(state.tail).toBe(1);
@@ -72,7 +66,7 @@ describe('override.code', () => {
 
   test('instance fields and local names resolve in their declared scopes', async () => {
     let before;
-    remove = await code(definition('update', 'BP_NAMES', `${className}$Counter`), {
+    remove = await code(sourceLocation('BP_NAMES'), {
       local: ({ get }) => {
         before = { argument: get('count'), local: get('local'), amount: get('amount'), receiver: get('this').$className };
         return 9;
@@ -85,7 +79,7 @@ describe('override.code', () => {
 
   test('nested arrays preserve contents across variable reads and writes', async () => {
     let before;
-    remove = await code(definition('typeMatrix', 'BP_TYPE_Matrix'), { local: ({ get }) => {
+    remove = await code(sourceLocation('BP_TYPE_Matrix'), { local: ({ get }) => {
       before = Array.from(get('local'), row => Array.from(row));
       return Java.array('[I', [Java.array('int', [1, 2]), Java.array('int', [3])]);
     } });
@@ -95,7 +89,7 @@ describe('override.code', () => {
   });
 
   test('void early return bypasses the body and finally block', async () => {
-    remove = await code(definition('typeVoid', 'BP_TYPE_Void'), undefined, () => undefined);
+    remove = await code(sourceLocation('BP_TYPE_Void'), undefined, () => undefined);
     const state = await runNative('typeVoid');
     expect(state.values).toEqual(['void']);
     expect(state.tail).toBe(0);
@@ -104,7 +98,7 @@ describe('override.code', () => {
 
   test('Java object early return delivers the object read from the local', async () => {
     let name, label;
-    remove = await code(definition('typeObject', 'BP_TYPE_Object'), undefined, ({ get }) => {
+    remove = await code(sourceLocation('BP_TYPE_Object'), undefined, ({ get }) => {
       const object = get('local');
       name = object.$className;
       label = String(object.label.value);
@@ -116,12 +110,8 @@ describe('override.code', () => {
     expect(state.tail).toBe(0);
   });
 
-  test('overloaded methods require an explicit signature', async () => {
-    let message;
-    try { await code(definition('overloaded', 'BP_OVERLOAD_INT'), undefined, 99); }
-    catch (error) { message = error.message; }
-    expect(message).toMatch(/argumentTypes/);
-    remove = await code({ ...definition('overloaded', 'BP_OVERLOAD_INT'), argumentTypes: ['int'] }, undefined, 99);
+  test('source line selects the overload', async () => {
+    remove = await code(sourceLocation('BP_OVERLOAD_INT'), undefined, 99);
     expect((await runNative('overloaded')).values).toEqual(['99']);
   });
   for (const [type, replacement, expected] of [
@@ -131,7 +121,7 @@ describe('override.code', () => {
     ['String', '中文🙂', '中文🙂'], ['String', null, 'null'],
   ]) {
     test(`${type} locals and early returns preserve ${expected}`, async () => {
-      remove = await code(definition(`type${type}`, `BP_TYPE_${type}`),
+      remove = await code(sourceLocation(`BP_TYPE_${type}`),
         { local: replacement }, ({ get }) => get('local'));
       const state = await runNative(`type${type}`);
       expect(state.values).toEqual([expected]);
@@ -147,7 +137,7 @@ describe('override.code', () => {
     ['Strings', 'java.lang.String', '中文🙂', '中文🙂'],
   ]) {
     test(`${javaType} array early return preserves its contents`, async () => {
-      remove = await code(definition(`type${suffix}`, `BP_TYPE_${suffix}`),
+      remove = await code(sourceLocation(`BP_TYPE_${suffix}`),
         undefined, () => Java.array(javaType, [typeof value === 'function' ? value() : value]));
       const state = await runNative(`type${suffix}`);
       expect(state.values).toEqual([JSON.stringify([expected])]);

@@ -270,6 +270,17 @@ public final class DebuggerMvpFixture {
             tail.incrementAndGet(); // BP_TYPE_Void
         } finally { finalized.incrementAndGet(); }
     }
+    // Loaded explicitly by the ClassPrepare test after its source breakpoint is registered.
+    public static final class LateWorker extends Thread {
+        public volatile int result;
+        @Override public void run() {
+            result = 42; // BP_LATE_WORKER
+        }
+    }
+
+    // Keep both executable methods on one line to exercise ambiguous source resolution.
+    private static int ambiguousA() { return 1; } private static int ambiguousB() { return 2; } // BP_AMBIGUOUS
+
     public static int sequence(int input) {
         int local = input + 10;
         try {

@@ -137,7 +137,7 @@ await restoreTitle();
 
 ```typescript
 type CodeDefinition =
-  | { kind: 'source'; file: string; line: number; condition?: string }
+  | { kind?: 'source'; file: string; line: number; condition?: string }
   | { kind: 'address'; address: string; condition?: string };
 
 override.code(
@@ -151,7 +151,7 @@ override.code(
 
 override.code 与 inspect.code 共用按需建立的 LLDB 会话，无需显式 attach。首次 attach 暂停时配置共享 callback，后续注册通过 LLDB breakpoint name 复用，不额外以 Stop/Continue 包装注册／remove；remove 只删除自身断点，不 detach；Host 在脚本销毁或连接关闭时清理共享会话。底层记录直接采用 capture、精简 CodeFrame 和 `{ ok, data, error }`，不保留旧 debugger 格式。
 
-source 使用 Host 上的绝对源码路径与正整数行号；address 使用十六进制执行地址，必须能解析到已加载映像。注册必须有已解析的可执行位置。不使用 className／instance 定位，也不要求先取得对象。
+source 使用 Host 上的源码路径（绝对路径或相对启动 meu 时工作目录的路径）与正整数行号；address 使用十六进制执行地址，必须能解析到已加载映像。注册必须有已解析的可执行位置。不使用 className／instance 定位，也不要求先取得对象。
 
 condition 为非空原生表达式字符串，直接交给 LLDB SetCondition，在命中现场求值。它不是 JS 回调，变量、self／this 的可用性取决于当前语言和执行帧。条件错误记录为 condition 阶段错误，跳过本次干预；不能重复求值条件，以免重复副作用。
 
@@ -165,7 +165,6 @@ overrides 的键为 LLDB 可解析的赋值目标，值为非空原生表达式�
 // Objective-C 示例，price/discount 在该位置可见
 const remove = await override.code(
   {
-    kind: 'source',
     file: '/project/PriceCalculator.m',
     line: 42,
     condition: 'price > 100 && discount > 0',

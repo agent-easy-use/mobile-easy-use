@@ -2,6 +2,16 @@ import Java from 'frida-java-bridge';
 
 const fields = new Set();
 
+Script.bindWeak(fields, () => {
+  Script.pin();
+  Promise.allSettled([...fields.values()].map(entry => entry.restoreOnUnload()))
+    .then(results => {
+      for (const result of results) {
+        if (result.status === 'rejected') console.error('Field restore failed:', result.reason);
+      }
+    }).finally(() => Script.unpin());
+});
+
 export async function field(definition, value) {
   if (arguments.length < 2 || typeof value === 'function') throw new TypeError('field requires a direct value');
   const { className, instance, field: name } = definition ?? {};
@@ -15,6 +25,8 @@ export async function field(definition, value) {
       throw new TypeError('instance must be a Java instance wrapper');
     }
     const source = isStatic ? Java.use(className) : instance;
+    // A bridge field read can precede <clinit>; save the initialized value for removal.
+    if (isStatic) Java.use('java.lang.Class').forName(source.class.getName(), true, source.class.getClassLoader());
     const selected = source[name];
     if (!selected || !('value' in selected)) throw new Error(`Java field not found: ${name}`);
     if ((selected.fieldType === 1) !== isStatic) throw new Error('Static fields require a class name; instance fields require an instance');
@@ -40,19 +52,22 @@ export async function field(definition, value) {
       owner.$dispose();
       throw error;
     }
-    fields.add(entry);
     let removed = false;
     remove = async () => {
       if (removed) return;
       removed = true;
       Java.performNow(() => {
-        owner[name].value = original;
-        replacement?.$dispose();
-        original?.$dispose?.();
-        owner.$dispose();
-        fields.delete(entry);
+        try { owner[name].value = original; }
+        finally {
+          replacement?.$dispose();
+          original?.$dispose?.();
+          owner.$dispose();
+          fields.delete(entry);
+        }
       });
     };
+    entry.restoreOnUnload = remove;
+    fields.add(entry);
   });
   return remove;
 }

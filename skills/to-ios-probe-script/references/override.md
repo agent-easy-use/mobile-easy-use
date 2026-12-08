@@ -72,9 +72,11 @@ Avoid overlapping edits and fields the App actively updates during the scenario;
 
 ## Code: change locals or return early
 
+For `--file`, `meu exec <script.js>`, and `meu exec --code`, use an absolute Host source path or a path relative to the directory where you run `meu`.
+
 ```js
 const definition = {
-  kind: 'source', file: 'Checkout.m', line: 42,
+  file: '/project/Checkout.m', line: 42,
   condition: 'quantity > 0',
 };
 const remove = await override.code(definition, {quantity: '2'});

@@ -1,6 +1,6 @@
 import Java from 'frida-java-bridge';
 import { safeEmit } from '../reporting.js';
-import { backend, check } from './native.js';
+import { backend, check, formatDebuggerError, takeString } from './native.js';
 
 // Own native resources and keep callbacks alive until removal or script unload.
 // Callers implement all hit/finish behavior.
@@ -23,8 +23,8 @@ const callbackThreads = new Set();
 const isInBreakpointCallback = () => callbackThreads.has(Process.getCurrentThreadId());
 
 // Internal resource entry point; callers supply their own capture/write and record logic.
-// Called inside Java.performNow with an already resolved Frida method wrapper.
-export function registerBreakpoint(method, fileLine, { onHit, onFinish }) {
+// Called inside Java.performNow with a source file and package.
+export function registerBreakpoint(target, fileLine, { onHit, onFinish }) {
   if (scriptUnloading) throw new Error('Debugger runtime is shutting down');
   if (isInBreakpointCallback()) throw new Error('Do not register a debugger from a breakpoint callback');
   const api = backend();
@@ -40,16 +40,35 @@ export function registerBreakpoint(method, fileLine, { onHit, onFinish }) {
     remove,
   };
   const output = Memory.alloc(Process.pointerSize);
-  check(api.open(Java.vm.handle, method.handle, Memory.allocUtf8String(method.returnType.name),
-    fileLine, registration.onHit, registration.onFinish, output), 'Register debugger');
-  const handle = output.readPointer();
+  let handle, finalResult;
+  check(api.sourceOpen(Memory.allocUtf8String(target.file), Memory.allocUtf8String(target.packageName),
+    fileLine, registration.onHit, registration.onFinish, output), 'Watch source file');
+  let fileWatch = output.readPointer();
+  function decodeLocationResult(error, bound, names) {
+    const method = takeString(api, names.readPointer());
+    if (error) return { error: formatDebuggerError(error, method ?? 'Resolve source line') };
+    return { location: { status: bound ? 'bound' : 'waiting', method } };
+  }
+  function getLocationResult() {
+    if (finalResult) return finalResult;
+    const bound = Memory.alloc(4), names = Memory.alloc(Process.pointerSize);
+    const error = api.sourceInfo(fileWatch, bound, names);
+    return decodeLocationResult(error, bound.readInt(), names);
+  }
   registrations.add(registration);
   let removing;
   function remove() {
     if (isInBreakpointCallback()) throw new Error('Do not stop a debugger from a breakpoint callback');
     if (!removing) removing = Promise.resolve().then(async () => {
       // Clearing the breakpoint prevents new hits, but existing callbacks still own native resources.
-      check(api.close(handle), 'Clear breakpoint');
+      if (fileWatch) {
+        const locationError = Memory.alloc(4), names = Memory.alloc(Process.pointerSize);
+        Java.performNow(() => check(api.sourceStop(fileWatch, output, locationError, names), 'Stop source breakpoint'));
+        handle = output.readPointer();
+        fileWatch = null;
+        finalResult = decodeLocationResult(locationError.readInt(), !handle.isNull(), names);
+        if (handle.isNull()) { registrations.delete(registration); return; }
+      }
       while (api.active(handle) !== 0) await new Promise(resolve => setTimeout(resolve, 50));
       const skipped = api.reentrant(handle);
       if (skipped) safeEmit('probe.debugger.reentrant', { count: skipped });
@@ -61,5 +80,5 @@ export function registerBreakpoint(method, fileLine, { onHit, onFinish }) {
     });
     return removing;
   }
-  return remove;
+  return { getLocationResult, remove };
 }

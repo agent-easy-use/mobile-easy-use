@@ -60,7 +60,7 @@ CLI 的 WebSocket 是短连接，后台持有的 App 会话独立于客户端连
 收到响应或发生错误后，客户端清除定时器、断开 WebSocket。入口输出结果并设置 `process.exitCode`，待剩余 I/O 处理完成后 Node 自然退出，不调用 `process.exit()` 强制结束。
 
 stdout 输出一条 JSON；help 除外。成功退出码 0，失败为 1。CLI 输出移除通信层的 id，本地错误也不包含 id。connect 结果保留 sessionId、platform、deviceId、appId、endpoint 和 reused，不输出 state/busy；会话状态通过 list 查询。其他业务结果保持原样，server 命令在 result 中返回 running、port，运行时附带后台信息。
-普通请求等待上限 30 秒；connect 为 360 秒，以覆盖 iOS App runtime 加载及 Runner 首次构建和启动。connect/close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台（使用当前 --port），最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
+普通请求默认等待 5 秒；connect 为 360 秒，以覆盖 iOS App runtime 加载及 Runner 首次构建和启动。connect/close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台（使用当前 --port），最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
 
 后台使用当前 Node 可执行文件启动 server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-<port>.log，正常启动不额外打印提示，启动失败时日志路径包含在 JSON 错误中。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
 
@@ -145,3 +145,53 @@ export async function main() {
 ```
 
 相对基准路径统一基于执行 CLI 时的当前工作目录，由 CLI 通过 `cwd` 参数传给后台，与脚本文件位置无关。绝对路径直接使用。截图差异超出 maxDiffPixelRatio 或尺寸不一致会导致断言失败。
+
+## drive
+
+连接 App 后，使用 `meu drive <动作> --target <目标>`。单会话可省略
+`--session`，多会话使用 `--session <id>`。例如在 iOS 上：
+
+```bash
+meu drive input --target 'search.field' --text 'phone' &&
+meu drive click --target 'search.submit' &&
+meu drive wait --target 'search.results' --state visible --timeout-ms 5000
+```
+
+Android 元素标识用 `R.id.search_button`。两端均接受 JSON 路径数组，
+输入动作还可以用坐标，例如 `--target '{"x":180,"y":320}'`。
+`hidden` 要求元素存在且不可见。输入操作完成和等待条件满足分别返回结果；
+任一操作失败时退出码为 1。完整参数见 `meu drive --help`。
+
+CLI 将动作和参数编码为结构化命令，例如
+`{name:"drive", action:"click", target:"search.submit"}`。
+后台按 session 选择 App，将整条命令交给 SDK 的 `execCommand(command)` RPC。
+SDK 在 App 内分发动作、解析 Android 资源名并返回执行结果。
+
+## override method
+
+在当前会话的 SDK 中安装方法覆盖，返回 `result.overrideId`。
+`--return` 接受 JSON 固定值；`--return-js` 接受同步函数，两者选一个。
+可选的 `--filter-js` 接收相同的原方法实参，只有返回布尔值 true 才执行替换。
+函数源码在 App 内加载一次，后续命中直接在该运行时调用。
+
+```bash
+meu override method --class com.agenteasyuse.mobileeasyuse.apidemo.state.SdkFixtureState \
+  --method single --argument-types '["java.lang.String"]' \
+  --filter-js 'v => String(v) === "keep"' --return-js 'v => "changed:" + String(v)'
+meu override list
+meu override remove <overrideId>
+```
+
+iOS 用 `--selector '- methodName:'` 或 `--selector '+ methodName:'` 指定方法；
+回调遵循 SDK 的原生 ABI。多会话时各命令使用相同的 `--session <id>`。
+
+## override field
+
+Android 静态字段接受 JSON 值（`--value`）或在 App 内执行一次的同步无参函数（`--value-js`）。
+函数可返回与字段类型兼容的 Java 对象。安装成功后返回 overrideId，使用
+`override remove` 或正常关闭会话可写回安装时保存的旧值。
+
+```bash
+meu override field --class com.agenteasyuse.mobileeasyuse.apidemo.state.OverrideFieldsFixture \
+  --field staticRegion --value-js '() => Java.use("java.lang.String").$new("JP")'
+```
