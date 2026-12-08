@@ -1,4 +1,10 @@
-import { readFile } from '../../../common/controller.js';
+import { requestController } from '../../../common/controller.js';
+
+async function readFile(filePath) {
+  const { ok, responsePayload } = await requestController('file.read', { filePath });
+  if (!ok) throw new Error(responsePayload.error.message);
+  return responsePayload;
+}
 
 /**
  * 从源码的 package 声明提取包名，供文件断点与运行时类的包名匹配。

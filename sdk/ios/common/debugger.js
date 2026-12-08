@@ -20,9 +20,9 @@ export function codeBreakpoint({ kind = 'source', file, line, address, condition
 function configuration(definition) {
   const breakpoint = codeBreakpoint(definition.breakpoint);
   if (breakpoint.kind === 'source') {
-    if (typeof breakpoint.file !== 'string' || !breakpoint.file.startsWith('/')
+    if (typeof breakpoint.file !== 'string' || !breakpoint.file
         || !Number.isSafeInteger(breakpoint.line) || breakpoint.line < 1) {
-      throw new TypeError('Source breakpoints require an absolute Host file and a positive line');
+      throw new TypeError('Source breakpoints require a Host file and a positive line');
     }
   } else if (breakpoint.kind !== 'address' || !/^0x[0-9a-f]+$/i.test(breakpoint.address)) {
     throw new TypeError('breakpoint must be source or address');

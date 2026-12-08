@@ -18,9 +18,6 @@ async function watchMethod(command, watchId) {
 async function watchCode(command, watchId) {
   const android = !!globalThis.Java;
   const definition = { ...command.definition };
-  if (android ? !definition.className : definition.kind !== 'source') {
-    throw new Error('Code location does not match the session platform');
-  }
   if (command.condition !== undefined) {
     definition.condition = android ? await loadCallback(command.condition, watchId, 'condition') : command.condition;
   }
