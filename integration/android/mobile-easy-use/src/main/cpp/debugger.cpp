@@ -11,21 +11,14 @@
 #include <vector>
 
 /**
- * Native execution layer for Probe.debugger. Interaction with JS:
+ * Android JVMTI 断点的安装、命中处理和资源释放。按源码行注册断点时，从 source_watch.cpp 开始读：
  *
- * index.js --api.xxx(...)--> native.js --NativeFunction--> meu_debug_xxx in this file
- * index.js <--onHit/onFinish JS bodies <--NativeCallback function pointers <--this file
- *
- * Everything runs inside the App process, without Host RPC. This layer neither parses JS nor stores observations.
- * native.js converts arguments/results; index.js handles conditions, user callbacks, records, and asynchronous stop.
- *
- * Reading order: Context/Hit → onBreakpoint → open → resolve/read/write/return
- *           → close/active/dispose。
- *
- * Three distinct pointer types:
- * - JavaVM*: the App virtual machine, used to obtain interface environments.
- * - jvmtiEnv*: the tool environment owned by one registration, exposed as handle in index.js.
- * - Hit*: temporary context for one hit, available to JS only during its onHit/onFinish callbacks.
+ * 1. meu_debug_source_open 登记源码请求。初次扫描或 ClassPrepare 回调通过 inspectClass 找到匹配的方法。
+ * 2. source_watch.cpp 的 install 调用本文件的 meu_debug_open，在该方法内定位字节码位置并设置断点。
+ * 3. 断点命中时，onBreakpoint 创建本次回调的 Hit。SDK 通过 onHit/onFinish 读取或修改现场；
+ *    Hit 仅在回调期间有效。
+ * 4. 停止时，meu_debug_source_stop 协调等待或安装中的请求，对已安装的断点调用 meu_debug_close。
+ *    SDK 等活动回调退出后调用 meu_debug_dispose，释放该断点的 JVMTI 环境。
  */
 namespace {
 // Negative codes are bridge errors; positive codes are JVMTI errors; zero means success. native.js creates Errors.
