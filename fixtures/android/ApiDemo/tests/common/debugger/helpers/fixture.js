@@ -2,10 +2,14 @@ import Java from 'frida-java-bridge';
 import source from '../../../../app/src/main/java/com/agenteasyuse/mobileeasyuse/apidemo/state/DebuggerMvpFixture.java';
 
 export const className = 'com.agenteasyuse.mobileeasyuse.apidemo.state.DebuggerMvpFixture';
-export function breakpoint(method = 'sequence', marker = 'BP_SEQUENCE', owner = className) {
+export const fixtureSources = `${__MEU_REPO_ROOT__}/fixtures/android/ApiDemo/app/src/main/java/com/agenteasyuse/mobileeasyuse/apidemo/state`;
+function markerLine(marker) {
   const matches = source.split('\n').flatMap((line, i) => line.trimEnd().endsWith(`// ${marker}`) ? [i + 1] : []);
   if (matches.length !== 1) throw new Error(`Expected one source marker: ${marker}`);
-  return { target: owner, method, fileLine: matches[0] };
+  return matches[0];
+}
+export function sourceLocation(marker = 'BP_SEQUENCE') {
+  return { file: `${fixtureSources}/DebuggerMvpFixture.java`, line: markerLine(marker) };
 }
 export function reset() {
   Java.performNow(() => Java.use(className).reset());
