@@ -1,3 +1,4 @@
+import { resolveHostFile } from '../../controller/files.js';
 import { readDebuggerSymbols } from './config.js';
 import { IOSDebuggerSession } from './session.js';
 
@@ -43,6 +44,10 @@ export const debuggerActions = ['attach', 'add', 'current', 'remove', 'detach'].
     if (!host || session.state !== 'ready') throw new Error('Debugger requires a ready iOS session');
     if (action === 'attach') return host.attach(payload?.pid);
     if (action === 'detach') return host.close();
+    const breakpoint = payload?.definition?.breakpoint;
+    if (action === 'add' && breakpoint?.kind === 'source') {
+      breakpoint.file = resolveHostFile(breakpoint.file, session.activeCwd);
+    }
     return host.request(action, payload);
   },
 ]);

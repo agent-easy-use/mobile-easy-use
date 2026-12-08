@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 
 export async function writeFileAction({ filePath }, data, session) {
@@ -13,4 +13,15 @@ export async function writeFileAction({ filePath }, data, session) {
   await mkdir(dirname(filePath), { recursive: true });
   await writeFile(filePath, Buffer.from(data));
   return { filePath };
+}
+
+export function resolveHostFile(filePath, cwd) {
+  if (typeof filePath !== 'string' || !filePath) throw new Error('Expected a Host file path');
+  if (isAbsolute(filePath)) return filePath;
+  if (!cwd) throw new Error('Relative Host paths require an active cwd');
+  return resolve(cwd, filePath);
+}
+
+export async function readFileAction({ filePath }, _data, session) {
+  return readFile(resolveHostFile(filePath, session.activeCwd), 'utf8');
 }
