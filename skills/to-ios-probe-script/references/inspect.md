@@ -61,9 +61,11 @@ The example assumes an integer parameter/result. Receiver is ObjC.Object, but ar
 
 ## Local variables and expressions
 
+For `--file`, `meu exec <script.js>`, and `meu exec --code`, use an absolute Host source path or a path relative to the directory where you run `meu`.
+
 ```js
 const definition = {
-  kind: 'source', file: 'Checkout.m', line: 42,
+  file: '/project/Checkout.m', line: 42,
   condition: 'quantity > 0',
 };
 const watcher = await inspect.code.watch(definition, {
@@ -73,7 +75,7 @@ const watcher = await inspect.code.watch(definition, {
 // Trigger and wait, then use current/stop with the lifecycle above.
 ```
 
-Definitions identify `{kind: 'source', file, line}` or `{kind: 'address', address}`. Conditions and capture expressions are native LLDB expressions, not JS callbacks. Use the source language's syntax. Captures return JSON values through debugger transport. SDK attachment is automatic; current reads collected results rather than re-evaluating expressions.
+Definitions identify `{file, line}` or `{kind: 'address', address}`. Conditions and capture expressions are native LLDB expressions, not JS callbacks. Use the source language's syntax. Captures return JSON values through debugger transport. SDK attachment is automatic; current reads collected results rather than re-evaluating expressions.
 
 Conditions are evaluated before recording. Resolve executable lines and available locals from actual debug information. Without options, records contain hitId, timestamp, threadId/threadName; capture and stack are optional. Code frames use sourceFile/line plus platform-specific method/function information. Stacks describe synchronous ancestry, not complete causal chains.
 
