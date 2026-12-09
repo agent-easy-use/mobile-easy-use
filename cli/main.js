@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { request } from './client.js';
-import { requestWithServer } from './server/lifecycle.js';
+import { request } from '../client/request.js';
+import { requestWithServer } from '../client/lifecycle.js';
 import * as drive from './drive/index.js';
 import * as exec from './exec/index.js';
 import * as inspect from './inspect/index.js';

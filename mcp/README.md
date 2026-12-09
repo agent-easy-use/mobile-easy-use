@@ -1,0 +1,99 @@
+# 共享会话 MCP（预览）
+
+在 MCP 宿主中配置 stdio 命令 `node`，参数为本仓库 `mcp/main.js` 的绝对路径。
+可追加 `--port 48485` 指向与 CLI 相同的后台，默认端口为 48484。
+
+| 工具 | 参数示例 | 成功结果 |
+|---|---|---|
+| `session` | `{"action":"list"}` | `{sessions: [...]}`。后台未启动时返回 `BACKEND_UNAVAILABLE` |
+| `session` | `{"action":"connect","platform":"android","device":"emulator-5556","app":"com.example.app","endpoint":"127.0.0.1:28484"}` | 后台会话信息，含 `sessionId` 和 `reused`。可按需启动后台 |
+| `session` | `{"action":"close","session":"<id>"}` | `{closed: true}`，会话不存在时为 `{closed: false}` |
+
+可先用 CLI connect，再在 MCP 中 list 并对相同目标 connect，核对返回的
+sessionId。退出 MCP 后可用 CLI 继续操作。显式 close 会对所有连接同一后台的客户端生效。
+
+所有工具均可传整数 `port` 覆盖启动端口。会话操作可省略 `session`，由后台按 CLI 的规则选择目标。省略 `session` 的 `close` 要求后台恰有一条会话记录。`connect` 接受 `progress` 和 `no-progress`，进度输出至 stderr。旧版参数名（如 `sessionId`）和 `list_sessions` 仍可调用。
+
+## 后台管理
+
+`server` 接受 `{"action":"status|start|stop|restart","port":48484}`（action 取其中一项）。停止或重启将关闭该端口上所有共享会话。
+
+## 页面观察与操作
+
+两个工具均支持可选的 `session`，成功结果位于 `structuredContent.result`。
+`inspect` 的 `action: "ui"` 支持 `exists / visible / hidden / focused / enabled / tree / layout / screenshot`。
+`drive` 支持 `click / long-press / input / scroll / wait`。目标可以是 Android 的
+`R.id.name`、iOS 的 accessibility identifier 或平台查询路径。点击、长按、输入和滚动也接受屏幕坐标。
+设备操作失败时查看 `isError` 和 `structuredContent.code`。
+
+以 Android ApiDemo 为例，依次调用：
+
+| 工具 | arguments |
+|---|---|
+| `inspect` | `{"session":"<id>","action":"ui","operation":"tree","target":"R.id.api_main_root","depth":5}` |
+| `drive` | `{"session":"<id>","action":"click","target":"R.id.api_menu_input"}` |
+| `drive` | `{"session":"<id>","action":"wait","target":"R.id.api_input_root","state":"visible","timeout-ms":8000}` |
+| `inspect` | `{"session":"<id>","action":"ui","operation":"visible","target":"R.id.api_input_root"}` |
+
+UI 树内容与 CLI 相同，直接保留后台返回的节点字段。
+原生 View 序列化后的 `target` 是描述信息，后续操作可使用节点的非空 `locator` 字段。
+`session connect` 的业务结果也与 CLI 相同，返回连接信息时省略 `state` 和 `busy`。
+
+## 观察任务
+
+工具 `inspect` 在指定会话内按标签观察日志。Android 匹配 liblog tag，iOS 匹配 NSLog 消息的 `[tag]` 前缀，传入的标签均不带方括号。
+
+| action | arguments 示例 | structuredContent |
+|---|---|---|
+| `log` | `{"session":"<id>","action":"log","tag":["MEU.ApiDemo"]}` | `{watchId}` |
+| `method` | `{"action":"method","class":"Demo","method":"render","argument-types":["int"],"stack":2}`；iOS 使用 `selector` | `{watchId}` |
+| `code` | `{"action":"code","file":"/path/to/Demo.java","line":42,"stack":2}` | `{watchId}` |
+| `current` | `{"session":"<id>","action":"current","watchId":"<watchId>"}` | `{ok, data, error}`，包含启动以来的记录，可重复读取 |
+| `stop` | `{"session":"<id>","action":"stop","watchId":"<watchId>"}` | 最终快照，成功停止后释放观察任务 |
+
+CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK 报告采集失败时，MCP 标记 `isError` 并保留快照中已采集的记录。
+
+## 管理已有修改
+
+`override` 的 `action: "list"` 接收可选的 `session`，返回 `{overrides: [...]}`。
+`action: "remove"` 另外要求 `overrideId`，成功返回 `{overrideId}`。CLI 和 MCP 共享这些记录。
+
+MCP 的一级工具为 `drive / exec / inspect / override / server / session`，与 CLI 对齐。
+`inspect method` 支持 `filter-js / enter-js / leave-js`，`inspect code` 支持 `condition / capture / capture-js`。
+`override` 支持 `method / field / code / list / remove`，参数名称沿用 CLI。
+`return / value / values / capture / argument-types` 直接传 JSON 值，所有 `*-js` 参数传 JavaScript 源码字符串。
+`early-return` 沿用 CLI 字符串语义，Android 为 JSON 文本，iOS 为原生表达式。
+互斥参数通过 CLI 共用校验处理，例如 `return` 与 `return-js` 二选一。
+
+## 代码入口
+
+- `main.js` 读取启动参数，按行接收 stdio 请求并写回响应。
+- `protocol.js` 处理 MCP 方法、校验工具入参并封装 JSON-RPC 响应。
+- `tools/session.js` 定义会话工具，业务工具分别位于 `tools/drive.js`、`tools/override.js`、`tools/inspect.js`。每个工具的 schema 与后台调用放在一起。
+- 这些工具通过仓库根目录的 `client/` 调用与 CLI 共享的后台。
+
+## 执行脚本
+
+`exec` 复用 CLI 和 server 的脚本执行能力，`file` 与 `code` 二选一。
+`method` 默认为 `main`，`args` 直接传 JSON 值，作为导出函数的一个参数。
+`session` 和 `port` 可选。相对文件路径与脚本中的相对基准文件路径均以 MCP 启动时的工作目录为基准。
+
+```json
+{"code":"export function main(args) { return { value: args.value + 1 }; }","args":{"value":41}}
+```
+
+```json
+{"file":"/path/to/probe.js","method":"run","session":"<id>","args":{"depth":3}}
+```
+
+成功结果位于 `structuredContent.result`，支持对象、数组、标量及 null。
+沿用现有客户端等待期限。超时或断连后设备端操作可能继续执行，客户端不会重放已发送的请求。
+
+
+## 共用命令层
+
+`client/commands/` 接收结构化参数，负责动作校验和后台请求组装。
+CLI 将位置参数、JSON 字符串和重复 flags 转换后调用它，MCP 直接传递 JSON 数据。
+方法定义、源码位置、UI 目标校验由该目录内的小模块共用。
+后台通信与启动仍位于 `client/request.js` 和 `client/lifecycle.js`。
+CLI 的进度计时器留在 `cli/session/progress.js`，MCP 将收到的进度事件写到 stderr。

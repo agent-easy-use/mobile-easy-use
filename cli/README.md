@@ -23,10 +23,8 @@ CLI 是后台服务的薄客户端，只负责命令行参数转换、请求发�
 ```text
 cli/
 ├── main.js           命令入口、参数解析、help、输出和退出码
-├── client.js         WebSocket 单次请求与连接清理
 ├── server/
-│   ├── index.js      start/stop/restart/status 参数与分发
-│   └── lifecycle.js  后台查询、启动、关闭及等待，复用于自动启动
+│   └── index.js      start/stop/restart/status 参数与分发
 ├── session/
 │   ├── index.js      会话子命令路由
 │   ├── connect.js    建立或复用会话
@@ -45,7 +43,7 @@ CLI → server/transport（WebSocket、请求分发）→ 命令处理 → sessi
 CLI ← WebSocket ← {id, ok, result, error}
 ```
 
-每次调用连接 `ws://127.0.0.1:<port>`，发送一条请求，等待对应响应：
+CLI 和 MCP 共用仓库根目录下的 `client/request.js` 和 `client/lifecycle.js`。每次调用连接 `ws://127.0.0.1:<port>`，发送一条请求，等待对应响应：
 
 ```js
 { id, method: 'session.connect', params: { platform, deviceId, appId, endpoint } }
@@ -196,3 +194,7 @@ Android 静态字段接受 JSON 值（`--value`）或在 App 内执行一次的�
 meu override field --class com.agenteasyuse.mobileeasyuse.apidemo.state.OverrideFieldsFixture \
   --field staticRegion --value-js '() => Java.use("java.lang.String").$new("JP")'
 ```
+
+## 共享会话 MCP
+
+MCP 的启动配置、会话工具和页面操作示例见 [MCP 使用说明](../mcp/README.md)。

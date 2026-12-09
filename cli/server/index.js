@@ -1,4 +1,4 @@
-import { start, stop, restart, status } from './lifecycle.js';
+import { start, stop, restart, status } from '../../client/lifecycle.js';
 
 const actions = new Map([['start', start], ['stop', stop], ['restart', restart], ['status', status]]);
 export const options = {};

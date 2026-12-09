@@ -1,8 +1,8 @@
 # MEU 会话基座
 
-本目录实现入口无关的会话管理内核。CLI 和后续 MCP 通过 WebSocket 共享后台进程中的 `sessions/manager.js` 会话模块，而不是分别维护 App 连接。
+本目录实现入口无关的会话管理内核。CLI 和共享会话 MCP 通过 WebSocket 共享后台进程中的 `sessions/manager.js` 会话模块，而不是分别维护 App 连接。
 
-**当前范围：**多会话、目标去重、建连复用、会话选择、执行互斥、失联通知与资源清理，以及可前台启动的 WebSocket 服务。包含真正的 Frida 连接适配，不依赖 `src/` 的 MCP 状态机。`cli/` 已接入 connect/close/exec，并在连接被拒绝时自动启动后台；尚未实现 MCP 适配或 drive/override/inspect 操作路由。
+**当前范围：**多会话、目标去重、建连复用、会话选择、执行互斥、失联通知与资源清理，以及可前台启动的 WebSocket 服务。包含真正的 Frida 连接适配，不依赖 `src/` 的 MCP 状态机。`cli/` 已接入 connect/close/exec，并在连接被拒绝时自动启动后台。`mcp/` 接入同一个后台，UI 工具通过 `execCommand` 调用 SDK。
 
 ## Review 路线
 
@@ -66,7 +66,7 @@ npm run start:server
 npm run start:server -- --port 48485
 ```
 
-启动后日志写 stderr。监听地址固定为 `127.0.0.1`，只能配置端口（1～65535），端口占用直接失败，不自动换端口。手动启动时前台运行；CLI 自动启动或 meu server start 时由 cli/server/lifecycle.js 创建独立后台进程并将日志写入临时文件。服务不自动退出空闲进程；SIGINT/SIGTERM/SIGHUP 触发统一关闭。meu server stop/restart 通过 server.stop 管理后台，meu server status 和 meu session list 只查询，不自动启动。
+启动后日志写 stderr。监听地址固定为 `127.0.0.1`，只能配置端口（1～65535），端口占用直接失败，不自动换端口。手动启动时前台运行；CLI 自动启动或 meu server start 时由 client/lifecycle.js 创建独立后台进程并将日志写入临时文件。服务不自动退出空闲进程；SIGINT/SIGTERM/SIGHUP 触发统一关闭。meu server stop/restart 通过 server.stop 管理后台，meu server status 和 meu session list 只查询，不自动启动。
 
 ### 清理日志
 

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
-import { request } from '../client.js';
+import { request } from './request.js';
 
 export async function requestWithServer(port, method, params, timeoutMs, onProgress) {
   const response = await request(port, method, params, timeoutMs, onProgress);
@@ -30,7 +30,7 @@ export async function start(port) {
   try {
     const log = openSync(logPath, 'a');
     try {
-      const child = spawn(process.execPath, [fileURLToPath(new URL('../../server/main.js', import.meta.url)), '--port', String(port)], {
+      const child = spawn(process.execPath, [fileURLToPath(new URL('../server/main.js', import.meta.url)), '--port', String(port)], {
         detached: true, stdio: ['ignore', log, log],
       });
       child.on('error', error => { startupError = error; });
