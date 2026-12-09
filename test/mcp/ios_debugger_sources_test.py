@@ -6,7 +6,7 @@ import types
 import unittest
 from unittest.mock import patch, Mock
 
-spec = importlib.util.spec_from_file_location('debugger_sources', Path(__file__).resolve().parents[2] / 'server/ios/debugger/sources.py')
+spec = importlib.util.spec_from_file_location('debugger_sources', Path(__file__).resolve().parents[2] / 'src/server/ios/debugger/sources.py')
 sources = importlib.util.module_from_spec(spec)
 with patch.dict(sys.modules, {'lldb': types.SimpleNamespace()}):
     spec.loader.exec_module(sources)

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readDebuggerSymbols } from '../../server/ios/debugger/config.js';
+import { readDebuggerSymbols } from '../../src/server/ios/debugger/config.js';
 import test from 'node:test';
-import { IOSDebuggerSession } from '../../server/ios/debugger/session.js';
+import { IOSDebuggerSession } from '../../src/server/ios/debugger/session.js';
 
 async function configFixture(t) {
   const directory = await mkdtemp(join(tmpdir(), 'meu-debugger-config-'));

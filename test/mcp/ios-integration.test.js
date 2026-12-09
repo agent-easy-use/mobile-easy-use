@@ -5,8 +5,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
-const iosLoadScriptPath = path.resolve('server/ios/loader/load-mobile-easy-use.sh');
-const iosRunnerScriptPath = path.resolve('server/ios/runner/serve-runner.sh');
+const iosLoadScriptPath = path.resolve('src/server/ios/loader/load-mobile-easy-use.sh');
+const iosRunnerScriptPath = path.resolve('src/server/ios/runner/serve-runner.sh');
 
 test('iOS Loader resolves a device bundle ID and attaches its PID', async (t) => {
   if (process.platform !== 'darwin') {

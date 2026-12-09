@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline';
 import test from 'node:test';
 import { WebSocketServer } from 'ws';
 
-import { handleMessage } from '../../mcp/protocol.js';
+import { handleMessage } from '../../src/mcp/protocol.js';
 
 test('stdio forwards valid tools and preserves SDK success and failure results', async (t) => {
   const backend = new WebSocketServer({ host: '127.0.0.1', port: 0 });

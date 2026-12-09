@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).parents[2]
-sys.path.insert(0, str(ROOT / 'server/ios/loader'))
+sys.path.insert(0, str(ROOT / 'src/server/ios/loader'))
 from darwin_loader_protocol import export_layout, regular_export_offset, page_plan_writes, uleb
 
 
@@ -67,7 +67,7 @@ class ContinuationTest(unittest.TestCase):
                             'ePermissionsReadable': 1, 'ePermissionsWritable': 2,
                             'LLDB_INVALID_ADDRESS': (1 << 64) - 1}.items():
             setattr(fake, name, value)
-        spec = importlib.util.spec_from_file_location('meu_protocol_loader', ROOT / 'server/ios/loader/load_mobile_easy_use.py')
+        spec = importlib.util.spec_from_file_location('meu_protocol_loader', ROOT / 'src/server/ios/loader/load_mobile_easy_use.py')
         cls.loader = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.loader)
 

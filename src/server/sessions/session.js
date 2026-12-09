@@ -113,7 +113,7 @@ export class Session {
     const { platform, address } = this.target;
     // address 是调用方已准备好的 Frida 地址；这里不创建 ADB/iproxy 转发。
     onProgress({ stage: 'app', message: platform === 'ios' ? '正在加载 runtime' : '正在连接 Frida' });
-    const source = await readFile(new URL(`../../sdk/dist/${platform}.js`, import.meta.url), 'utf8');
+    const source = await readFile(new URL(`../../../sdk/dist/${platform}.js`, import.meta.url), 'utf8');
     const iosPid = platform === 'ios' ? await loadIOSRuntime(this.target) : null;
     if (platform === 'ios') {
       onProgress({ stage: 'app', message: 'runtime 已加载，正在连接 Frida' });

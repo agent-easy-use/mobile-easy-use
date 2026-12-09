@@ -1,6 +1,6 @@
 # 共享会话 MCP
 
-安装包后，在 MCP 宿主中配置 stdio 命令 `mobile-easy-use`。本地开发也可使用 `node /path/to/mcp/main.js`。
+安装包后，在 MCP 宿主中配置 stdio 命令 `mobile-easy-use`。本地开发也可使用 `node /path/to/src/mcp/main.js`。
 可追加 `--port 48485` 指向与 CLI 相同的后台，默认端口为 48484。
 
 | 工具 | 参数示例 | 成功结果 |
@@ -69,7 +69,7 @@ MCP 的一级工具为 `drive / exec / inspect / override / server / session`，
 - `main.js` 读取启动参数，按行接收 stdio 请求并写回响应。
 - `protocol.js` 处理 MCP 方法、校验工具入参并封装 JSON-RPC 响应。
 - `tools/session.js` 定义会话工具，业务工具分别位于 `tools/drive.js`、`tools/override.js`、`tools/inspect.js`。每个工具的 schema 与后台调用放在一起。
-- 这些工具通过仓库根目录的 `client/` 调用与 CLI 共享的后台。
+- 这些工具通过仓库根目录的 `src/client/` 调用与 CLI 共享的后台。
 
 ## 执行脚本
 
@@ -91,8 +91,8 @@ MCP 的一级工具为 `drive / exec / inspect / override / server / session`，
 
 ## 共用命令层
 
-`client/commands/` 接收结构化参数，负责动作校验和后台请求组装。
+`src/client/commands/` 接收结构化参数，负责动作校验和后台请求组装。
 CLI 将位置参数、JSON 字符串和重复 flags 转换后调用它，MCP 直接传递 JSON 数据。
 方法定义、源码位置、UI 目标校验由该目录内的小模块共用。
-后台通信与启动仍位于 `client/request.js` 和 `client/lifecycle.js`。
-CLI 的进度计时器留在 `cli/session/progress.js`，MCP 将收到的进度事件写到 stderr。
+后台通信与启动仍位于 `src/client/request.js` 和 `src/client/lifecycle.js`。
+CLI 的进度计时器留在 `src/cli/session/progress.js`，MCP 将收到的进度事件写到 stderr。

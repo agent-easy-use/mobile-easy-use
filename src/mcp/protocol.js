@@ -7,7 +7,7 @@ import { drive } from './tools/drive.js';
 import { override } from './tools/override.js';
 import { inspect } from './tools/inspect.js';
 
-const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 const tools = [drive, exec, inspect, override, server, session];
 // --port is a client option on every CLI command. Keep it out of backend method parameters.
 const portSchema = { type: 'integer', minimum: 1, maximum: 65535 };

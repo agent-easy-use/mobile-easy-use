@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
 import { WebSocketServer } from 'ws';
-import { handleMessage } from '../../mcp/protocol.js';
-import { params as inspectParams } from '../../cli/inspect/index.js';
-import { params as overrideParams } from '../../cli/override/index.js';
+import { handleMessage } from '../../src/mcp/protocol.js';
+import { params as inspectParams } from '../../src/cli/inspect/index.js';
+import { params as overrideParams } from '../../src/cli/override/index.js';
 
 test('inspect and override produce the same commands as CLI including callbacks and JSON values', async t => {
   const backend = new WebSocketServer({ host: '127.0.0.1', port: 0 });

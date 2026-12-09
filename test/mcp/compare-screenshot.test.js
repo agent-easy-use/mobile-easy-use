@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
-import { compareScreenshot } from '../../server/controller/compare-screenshot.js';
+import { compareScreenshot } from '../../src/server/controller/compare-screenshot.js';
 
 async function images(context) {
   const directory = await mkdtemp(join(tmpdir(), 'meu-screenshot-test-'));

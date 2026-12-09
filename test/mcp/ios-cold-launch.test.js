@@ -8,7 +8,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const script = fileURLToPath(new URL('../../server/ios/loader/load-mobile-easy-use.sh', import.meta.url));
+const script = fileURLToPath(new URL('../../src/server/ios/loader/load-mobile-easy-use.sh', import.meta.url));
 
 async function runLoader(t, initiallyRunning, failStage = null) {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'meu-cold-launch-'));

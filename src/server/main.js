@@ -7,14 +7,14 @@ import { DEFAULT_PORT, listenWebSocket } from './transport/websocket.js';
 import { log } from './log.js';
 import { exec } from './exec/index.js';
 
-const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 
 async function main() {
   const { values } = parseArgs({ options: {
     port: { type: 'string', default: String(DEFAULT_PORT) }, help: { type: 'boolean', short: 'h' },
   } });
   if (values.help) {
-    console.log('Usage: node server/main.js [--port 48484]\nListens only on 127.0.0.1; no authentication.');
+    console.log('Usage: node src/server/main.js [--port 48484]\nListens only on 127.0.0.1; no authentication.');
     return;
   }
   const port = Number(values.port);

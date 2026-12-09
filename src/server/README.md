@@ -2,12 +2,12 @@
 
 本目录实现入口无关的会话管理内核。CLI 和共享会话 MCP 通过 WebSocket 共享后台进程中的 `sessions/manager.js` 会话模块，而不是分别维护 App 连接。
 
-**当前范围：**多会话、目标去重、建连复用、会话选择、执行互斥、失联通知与资源清理，以及可前台启动的 WebSocket 服务。包含真正的 Frida 连接适配。`cli/` 已接入 connect/close/exec，并在连接被拒绝时自动启动后台。`mcp/` 接入同一个后台，UI 工具通过 `execCommand` 调用 SDK。
+**当前范围：**多会话、目标去重、建连复用、会话选择、执行互斥、失联通知与资源清理，以及可前台启动的 WebSocket 服务。包含真正的 Frida 连接适配。`src/cli/` 已接入 connect/close/exec，并在连接被拒绝时自动启动后台。`src/mcp/` 接入同一个后台，UI 工具通过 `execCommand` 调用 SDK。
 
 ## Review 路线
 
 ```text
-server/
+src/server/
 ├── main.js                       前台进程入口、命令表组装与统一退出清理
 ├── exec/index.js                 读取脚本、生成模块名、调用 SDK callFunction RPC
 ├── controller/                   宿主能力：处理 SDK controller.request
@@ -62,18 +62,18 @@ WebSocket 收到消息 → JSON.parse → handleRequest(request, commands)
 
 ```bash
 npm run start:server
-# 等价于 node server/main.js，默认 ws://127.0.0.1:48484
+# 等价于 node src/server/main.js，默认 ws://127.0.0.1:48484
 npm run start:server -- --port 48485
 ```
 
-启动后日志写 stderr。监听地址固定为 `127.0.0.1`，只能配置端口（1～65535），端口占用直接失败，不自动换端口。手动启动时前台运行；CLI 自动启动或 meu server start 时由 client/lifecycle.js 创建独立后台进程并将日志写入临时文件。服务不自动退出空闲进程；SIGINT/SIGTERM/SIGHUP 触发统一关闭。meu server stop/restart 通过 server.stop 管理后台，meu server status 和 meu session list 只查询，不自动启动。
+启动后日志写 stderr。监听地址固定为 `127.0.0.1`，只能配置端口（1～65535），端口占用直接失败，不自动换端口。手动启动时前台运行；CLI 自动启动或 meu server start 时由 src/client/lifecycle.js 创建独立后台进程并将日志写入临时文件。服务不自动退出空闲进程；SIGINT/SIGTERM/SIGHUP 触发统一关闭。meu server stop/restart 通过 server.stop 管理后台，meu server status 和 meu session list 只查询，不自动启动。
 
 ### 清理日志
 
 日志统一包含 ISO 时间、server 或 sessionId，不引入日志框架。需要在关闭终端后查看时，启动时将 stderr 追加到文件：
 
 ```bash
-node server/main.js 2>> /tmp/meu-server.log
+node src/server/main.js 2>> /tmp/meu-server.log
 # 在另一个终端查看
 tail -f /tmp/meu-server.log
 ```
@@ -146,7 +146,7 @@ connect 请求可在顶层指定 `progress: true`。后台通过同一 WebSocket
 ## 内部接口
 
 ```js
-import * as sessions from './server/sessions/manager.js';
+import * as sessions from './src/server/sessions/manager.js';
 
 try {
   const session = await sessions.connect({
@@ -207,7 +207,7 @@ CLI 将文件路径转为绝对路径，后台读取源码；内联源码直接�
 
 loader 的 Shell/Python 实现沿用原 MCP 加载流程，独立放在 server 下，不依赖 src。加载任务结束即释放 LLDB，App 原生库保留到 App 进程退出；Session.close 不执行 dlclose。已加载的 runtime 可复用。加载失败直接使 connect 失败，不继续连接 Frida。
 
-Runner 作为 iOS 专属宿主能力位于 ios/runner/。serve-runner.sh 沿用已有构建和签名缓存逻辑；Runner 从 App endpoint 推导地址，host 相同、端口 + 1。模拟器使用该端口启动，真机由调用方将该端口转发到设备 8485，不创建 iproxy。Runner 按 server/ios/runner/version 文件记录的独立版本从 MEU_HOME/ios/<version>/runner 加载，该版本与 npm 包版本、App runtime releaseVersion 独立维护，不扫描最新版本，真机使用既有 ios/signing/devices 配置。每台设备只允许一个绑定 App 的 Runner；重复 connect 复用 Session，不重复创建 Runner。
+Runner 作为 iOS 专属宿主能力位于 ios/runner/。serve-runner.sh 沿用已有构建和签名缓存逻辑；Runner 从 App endpoint 推导地址，host 相同、端口 + 1。模拟器使用该端口启动，真机由调用方将该端口转发到设备 8485，不创建 iproxy。Runner 按 src/server/ios/runner/version 文件记录的独立版本从 MEU_HOME/ios/<version>/runner 加载，该版本与 npm 包版本、App runtime releaseVersion 独立维护，不扫描最新版本，真机使用既有 ios/signing/devices 配置。每台设备只允许一个绑定 App 的 Runner；重复 connect 复用 Session，不重复创建 Runner。
 
 当前不保留未使用的 prepareHost、handleMessage、onError 构造注入接口。后续平台能力直接接入 Session 的初始化和消息处理流程，不引入资源插件注册系统。
 

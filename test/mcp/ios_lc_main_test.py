@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 sys.modules.setdefault("lldb", types.SimpleNamespace(
     eStateCrashed=8, eStateDetached=9, eStateExited=10))
 spec = importlib.util.spec_from_file_location(
-    "meu_loader", Path(__file__).parents[2] / "server/ios/loader/load_mobile_easy_use.py")
+    "meu_loader", Path(__file__).parents[2] / "src/server/ios/loader/load_mobile_easy_use.py")
 loader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(loader)
 

@@ -3,10 +3,10 @@ import { fileURLToPath } from 'node:url';
 import { resolve, relative } from 'node:path';
 import { mkdir, readFile, readdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { request } from '../../client/request.js';
-import { buildCommand } from '../../client/commands/exec.js';
-import { startServer } from '../../server/main.js';
-import * as sessions from '../../server/sessions/manager.js';
+import { request } from '../../src/client/request.js';
+import { buildCommand } from '../../src/client/commands/exec.js';
+import { startServer } from '../../src/server/main.js';
+import * as sessions from '../../src/server/sessions/manager.js';
 import { command } from './command.mjs';
 import * as ui from './output.mjs';
 

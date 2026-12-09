@@ -3,8 +3,8 @@ import test from 'node:test';
 import { once } from 'node:events';
 import { resolve } from 'node:path';
 import { WebSocketServer } from 'ws';
-import { handleMessage } from '../../mcp/protocol.js';
-import { params as cliParams } from '../../cli/exec/index.js';
+import { handleMessage } from '../../src/mcp/protocol.js';
+import { params as cliParams } from '../../src/cli/exec/index.js';
 
 test('MCP exec matches CLI parameters and preserves JSON return values', async t => {
   const backend = new WebSocketServer({ host: '127.0.0.1', port: 0 });

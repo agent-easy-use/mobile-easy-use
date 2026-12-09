@@ -3,25 +3,25 @@
 业务命令会自动启动后台。开发时无需安装命令：
 
 ```bash
-node cli/main.js server status
-node cli/main.js session connect --platform android --device emulator-5556 --app com.example.app --endpoint 127.0.0.1:28484
-node cli/main.js session close --session <sessionId>
-node cli/main.js session close
-node cli/main.js exec ./probe.js --args '{"id":"123"}'
-node cli/main.js session list
+node src/cli/main.js server status
+node src/cli/main.js session connect --platform android --device emulator-5556 --app com.example.app --endpoint 127.0.0.1:28484
+node src/cli/main.js session close --session <sessionId>
+node src/cli/main.js session close
+node src/cli/main.js exec ./probe.js --args '{"id":"123"}'
+node src/cli/main.js session list
 ```
 
-通过 package.json 的 bin 暴露 meu，入口保留 Node shebang 和可执行权限。安装 npm 包后使用 `meu` 代替 `node cli/main.js`；本地可先 npm run build，再 npm link。`--help` 查看用法。
+通过 package.json 的 bin 暴露 meu，入口保留 Node shebang 和可执行权限。安装 npm 包后使用 `meu` 代替 `node src/cli/main.js`；本地可先 npm run build，再 npm link。`--help` 查看用法。
 `--port` 指定后台端口（默认 48484），`--endpoint` 指向事先准备好的 App Frida 地址；CLI 不管理转发。
 
 ## 设计与架构
 
-CLI 是后台服务的薄客户端，只负责命令行参数转换、请求发送和结果输出。不依赖 `server/` 模块，不直接调用 Frida，也不持有 App 会话。
+CLI 是后台服务的薄客户端，只负责命令行参数转换、请求发送和结果输出。不依赖 `src/server/` 模块，不直接调用 Frida，也不持有 App 会话。
 
 ### 模块职责
 
 ```text
-cli/
+src/cli/
 ├── main.js           命令入口、参数解析、help、输出和退出码
 ├── server/
 │   └── index.js      start/stop/restart/status 参数与分发
@@ -39,11 +39,11 @@ cli/
 ### 通信机制
 
 ```text
-CLI → server/transport（WebSocket、请求分发）→ 命令处理 → sessions 模块 → Frida/App
+CLI → src/server/transport（WebSocket、请求分发）→ 命令处理 → sessions 模块 → Frida/App
 CLI ← WebSocket ← {id, ok, result, error}
 ```
 
-CLI 和 MCP 共用仓库根目录下的 `client/request.js` 和 `client/lifecycle.js`。每次调用连接 `ws://127.0.0.1:<port>`，发送一条请求，等待对应响应：
+CLI 和 MCP 共用仓库根目录下的 `src/client/request.js` 和 `src/client/lifecycle.js`。每次调用连接 `ws://127.0.0.1:<port>`，发送一条请求，等待对应响应：
 
 ```js
 { id, method: 'session.connect', params: { platform, deviceId, appId, endpoint } }
@@ -61,7 +61,7 @@ CLI 的 WebSocket 是短连接，后台持有的 App 会话独立于客户端连
 stdout 输出一条 JSON；help 除外。成功退出码 0，失败为 1。CLI 输出移除通信层的 id，本地错误也不包含 id。connect 结果保留 sessionId、platform、deviceId、appId、endpoint 和 reused，不输出 state/busy；会话状态通过 list 查询。其他业务结果保持原样，server 命令在 result 中返回 running、port，运行时附带后台信息。
 普通请求默认等待 5 秒；connect 为 360 秒，以覆盖 iOS App runtime 加载及 Runner 首次构建和启动。connect/close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台（使用当前 --port），最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
 
-后台使用当前 Node 可执行文件启动 server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-<port>.log，正常启动不额外打印提示，启动失败时日志路径包含在 JSON 错误中。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
+后台使用当前 Node 可执行文件启动 src/server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-<port>.log，正常启动不额外打印提示，启动失败时日志路径包含在 JSON 错误中。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
 
 ## connect 进度
 
@@ -91,7 +91,7 @@ CLI 确认的是后台停止监听，不能据此确认所有资源释放成功�
 
 ## exec
 
-iOS connect 并行加载 App runtime/SDK 和启动 XCTest Runner，两边就绪后绑定 App；App runtime 通过 LLDB 加载并 detach；exec 中的 drive 输入操作通过 Runner 执行。需提前启动设备并安装含 MEU 原生库的 App，无需手动运行加载脚本。Runner 从 `$MEU_HOME/ios/<runner version>/runner`（默认 `~/.meu`）读取，版本由 `server/ios/runner/version` 文件独立维护，不取 npm 包版本。一台设备同时只支持一个 Runner 会话；先 close 后切换 App。
+iOS connect 并行加载 App runtime/SDK 和启动 XCTest Runner，两边就绪后绑定 App；App runtime 通过 LLDB 加载并 detach；exec 中的 drive 输入操作通过 Runner 执行。需提前启动设备并安装含 MEU 原生库的 App，无需手动运行加载脚本。Runner 从 `$MEU_HOME/ios/<runner version>/runner`（默认 `~/.meu`）读取，版本由 `src/server/ios/runner/version` 文件独立维护，不取 npm 包版本。一台设备同时只支持一个 Runner 会话；先 close 后切换 App。
 
 Runner 直接从 App endpoint 推导连接地址：host 相同，端口为 App 端口 + 1，不自动选择其他端口。模拟器的 Runner 在该端口启动；真机需调用方提前将该端口转发到设备 8485。后台读取已有的设备签名配置，管理 Runner 构建和进程，但不启动或关闭 iproxy。
 
@@ -108,9 +108,9 @@ export async function main(args) {
 ```
 
 ```bash
-node cli/main.js exec ./probe.js --args '{"id":"123"}'
-node cli/main.js exec ./probe.js --method inspect --session <sessionId>
-node cli/main.js exec --code 'export function main() { return runtimeStatus(); }'
+node src/cli/main.js exec ./probe.js --args '{"id":"123"}'
+node src/cli/main.js exec ./probe.js --method inspect --session <sessionId>
+node src/cli/main.js exec --code 'export function main() { return runtimeStatus(); }'
 ```
 
 - 文件与 `--code` 二选一。CLI 按当前工作目录将文件转换为绝对路径；后台读取文件，以实际读取时的内容为准，要求两者共享文件系统。

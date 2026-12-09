@@ -38,7 +38,7 @@ export class IOSRunner {
       // Runner assets use the independently maintained version in this directory.
       const root = join(meuHome(), 'ios', version, 'runner');
       await access(root);
-      const source = await readFile(new URL('../../../sdk/dist/ios-xctest-driver.js', import.meta.url), 'utf8');
+      const source = await readFile(new URL('../../../../sdk/dist/ios-xctest-driver.js', import.meta.url), 'utf8');
       const { address, args, destination } = await prepare(this.target);
       this.destination = destination;
       this.address = address;
