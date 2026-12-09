@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
-import { compareScreenshot } from '../../src/mcp-api/compare-screenshot.js';
-import { handleControllerMessage } from '../../src/mcp-api/controller.js';
-import { callFunction } from '../../src/mcp-api/call-function.js';
+import { compareScreenshot } from '../../server/controller/compare-screenshot.js';
 
 async function images(context) {
   const directory = await mkdtemp(join(tmpdir(), 'meu-screenshot-test-'));
@@ -80,38 +78,5 @@ test('screenshot comparison rejects invalid options, paths and corrupt files', a
     const corrupt = join(directory, 'corrupt.png');
     await writeFile(corrupt, bytes);
     await assert.rejects(compareScreenshot(corrupt, valid));
-  }
-});
-
-test('call_function resolves baselines per entry module across checkout directories', async context => {
-  for (let index = 0; index < 2; index += 1) {
-    const { directory, write } = await images(context);
-    const actual = await write('actual.png', 4, 4, [0, 0, 0, 255]);
-    const baseline = await write('baseline.png', 4, 4, [0, 0, 0, 255]);
-    const filePath = join(directory, 'test.js');
-    await writeFile(filePath, 'export function run() {}');
-    const connection = { activeCall: null };
-    const owner = { state: 'connected', currentConnection: connection };
-    async function compare(baselinePath) {
-      let reply;
-      await handleControllerMessage({ post: message => { reply = message.payload; } }, {
-        type: 'send', payload: { source: 'mobile-easy-use', channel: 'controller.request',
-          payload: { requestId: 'relative', action: 'screenshot.compare',
-            payload: { actualPath: actual, baselinePath } } },
-      }, null, owner);
-      return reply;
-    }
-    connection.sdkScript = { exports: { callFunction: async () => compare('baseline.png') } };
-    const response = await callFunction(owner, { filePath, functionName: 'run' });
-    assert.equal(response.result.ok, true);
-    assert.equal(response.result.responsePayload.matches, true);
-    assert.equal(response.result.responsePayload.baselinePath, await realpath(baseline));
-    assert.equal(connection.activeCall, null);
-    // No module context after completion: Inline must not fall back to process.cwd().
-    const inline = await compare('baseline.png');
-    assert.equal(inline.ok, false);
-    assert.match(inline.responsePayload.error.message, /require call_function/);
-    assert.equal((await compare(baseline)).ok, true);
-    assert.equal((await compare('')).ok, false);
   }
 });

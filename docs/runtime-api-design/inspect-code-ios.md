@@ -374,6 +374,6 @@ inspect.code 与 override.code 共用现有 worker 的统一命中处理：condi
 - inspect.code 不传入 overrides／earlyReturn；统一处理逻辑仅在 override 配置存在时执行覆盖。
 - 公共会话层的按需 attach 与 Host 脚本销毁事件清理。
 
-旧 probe.debugger 入口与 observations／原栈帧／记录级 errors 已移除。Host 直接输出 capture、精简 CodeFrame 和 { ok, data, error }，current 与 remove 使用同一结果结构。sdk/ios/probe/debugger.js 转发层已移除；会话清理由 Host 的 src/ios/debugger/session.js 统一负责。
+旧 probe.debugger 入口与 observations／原栈帧／记录级 errors 已移除。Host 直接输出 capture、精简 CodeFrame 和 { ok, data, error }，current 与 remove 使用同一结果结构。sdk/ios/probe/debugger.js 转发层已移除；会话清理由 Host 的 server/ios/debugger/session.js 统一负责。
 
 同一执行地址允许多个纯观测注册，各自通过 SetCondition 过滤并独立采集。涉及 override.code 的同地址重叠注册会在安装时被拒绝，不依据条件推断互斥关系，避免采集、赋值和提前返回依赖 callback 顺序。此检查针对注册时已解析的位置；动态加载产生的新位置不在当前保证范围内。

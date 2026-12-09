@@ -8,7 +8,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const script = fileURLToPath(new URL('../../src/ios/load/load-mobile-easy-use.sh', import.meta.url));
+const script = fileURLToPath(new URL('../../server/ios/loader/load-mobile-easy-use.sh', import.meta.url));
 
 async function runLoader(t, initiallyRunning, failStage = null) {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'meu-cold-launch-'));
@@ -45,7 +45,7 @@ if (jsonIndex !== -1) {
   }
   fs.writeFileSync(args[jsonIndex + 1], JSON.stringify({ result }));
 }
-if (args[0] === 'lldb') console.log(JSON.stringify({ok: true}));
+if (args[0] === 'python3') console.log(JSON.stringify({ok: true}));
 `);
   await chmod(xcrun, 0o755);
   const execute = () => execFileSync('/bin/bash', [script, '--device', 'CORE', '--bundle-id', 'app.test'], {
@@ -75,7 +75,7 @@ test('an absent device App is injected in the background and then activates the 
   assert.ok(!launches[0].args.includes('--terminate-existing'));
   assert.ok(launches[1].args.includes('--activate'));
   assert.ok(!launches[1].args.includes('--start-stopped'));
-  const attach = calls.find(c => c.args[0] === 'lldb');
+  const attach = calls.find(c => c.args[0] === 'python3');
   assert.equal(attach.waitForMain, 'true');
   assert.ok(attach.args.includes('device process attach -p 1234'));
 });
@@ -84,7 +84,7 @@ test('a running device App is attached without another launch', async t => {
   if (process.platform !== 'darwin') return t.skip('macOS shell loader');
   const calls = await runLoader(t, true);
   assert.equal(calls.filter(c => c.args.includes('launch')).length, 0);
-  const attach = calls.find(c => c.args[0] === 'lldb');
+  const attach = calls.find(c => c.args[0] === 'python3');
   assert.equal(attach.waitForMain, 'false');
   assert.ok(attach.args.includes('device process attach -p 1234'));
 });
@@ -93,7 +93,7 @@ for (const stage of ['apps', 'process-snapshot', 'launch', 'verify-process', 'ac
   test(`device Loader preserves CoreDevice failure status at ${stage}`, async t => {
     if (process.platform !== 'darwin') return t.skip('macOS shell loader');
     const calls = await runLoader(t, false, stage);
-    const attaches = calls.filter(call => call.args[0] === 'lldb');
+    const attaches = calls.filter(call => call.args[0] === 'python3');
     assert.equal(attaches.length, stage === 'activate' ? 1 : 0);
     assert.equal(calls.filter(call => call.args.includes('--start-stopped')).length,
       ['launch', 'verify-process', 'activate'].includes(stage) ? 1 : 0);

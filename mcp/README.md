@@ -1,6 +1,6 @@
-# 共享会话 MCP（预览）
+# 共享会话 MCP
 
-在 MCP 宿主中配置 stdio 命令 `node`，参数为本仓库 `mcp/main.js` 的绝对路径。
+安装包后，在 MCP 宿主中配置 stdio 命令 `mobile-easy-use`。本地开发也可使用 `node /path/to/mcp/main.js`。
 可追加 `--port 48485` 指向与 CLI 相同的后台，默认端口为 48484。
 
 | 工具 | 参数示例 | 成功结果 |
@@ -12,7 +12,7 @@
 可先用 CLI connect，再在 MCP 中 list 并对相同目标 connect，核对返回的
 sessionId。退出 MCP 后可用 CLI 继续操作。显式 close 会对所有连接同一后台的客户端生效。
 
-所有工具均可传整数 `port` 覆盖启动端口。会话操作可省略 `session`，由后台按 CLI 的规则选择目标。省略 `session` 的 `close` 要求后台恰有一条会话记录。`connect` 接受 `progress` 和 `no-progress`，进度输出至 stderr。旧版参数名（如 `sessionId`）和 `list_sessions` 仍可调用。
+所有工具均可传整数 `port` 覆盖启动端口。会话操作可省略 `session`，由后台按 CLI 的规则选择目标。省略 `session` 的 `close` 要求后台恰有一条会话记录。`connect` 接受 `progress` 和 `no-progress`，进度输出至 stderr。
 
 ## 后台管理
 
@@ -36,7 +36,6 @@ sessionId。退出 MCP 后可用 CLI 继续操作。显式 close 会对所有连
 | `inspect` | `{"session":"<id>","action":"ui","operation":"visible","target":"R.id.api_input_root"}` |
 
 UI 树内容与 CLI 相同，直接保留后台返回的节点字段。
-原生 View 序列化后的 `target` 是描述信息，后续操作可使用节点的非空 `locator` 字段。
 `session connect` 的业务结果也与 CLI 相同，返回连接信息时省略 `state` 和 `busy`。
 
 ## 观察任务

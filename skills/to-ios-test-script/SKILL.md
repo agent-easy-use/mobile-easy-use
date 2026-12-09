@@ -9,7 +9,7 @@ Turn a runtime question with a known expected outcome into a repeatable test usi
 
 ## Contracts and preparation
 
-Call get_sdk_declarations({"platform":"ios"}), read Test and the APIs used, plus bridge/Gum for native work. Follow [probe generation](../to-ios-probe-script/SKILL.md) for runtime constraints, preset compatibility, threading and observation lifetime.
+Read sdk/ios/index.d.ts from the installed mobile-easy-use package for SDK signatures and the installed bridge and Gum type declarations for native APIs. Follow [probe generation](../to-ios-probe-script/SKILL.md) for script conventions.
 
 Resolve targets, scenes and observations from source. Establish expectations from requirements or confirmed behavior; clarify missing expectations that determine pass/fail. Prepare a known scene instead of assuming home.
 

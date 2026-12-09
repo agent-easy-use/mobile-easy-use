@@ -1,4 +1,4 @@
-import { inspectRuntime, inspectPageState, inspectElement } from '/meu/presets.js';
+import { inspectRuntime, inspectPageState, inspectElement } from '../../../../../.meu/presets/ios/presets.entry.js';
 
 export async function verifyPresets() {
   const runtime = inspectRuntime();

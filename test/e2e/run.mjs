@@ -3,8 +3,10 @@ import { fileURLToPath } from 'node:url';
 import { resolve, relative } from 'node:path';
 import { mkdir, readFile, readdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import * as frida from 'frida';
-import { GadgetConnection } from '../../src/mcp-api/api.js';
+import { request } from '../../client/request.js';
+import { buildCommand } from '../../client/commands/exec.js';
+import { startServer } from '../../server/main.js';
+import * as sessions from '../../server/sessions/manager.js';
 import { command } from './command.mjs';
 import * as ui from './output.mjs';
 
@@ -41,7 +43,26 @@ const report = { platform, appId, deviceId: null, sdk: 'built from working tree'
   suites: [], errors: [], ok: false };
 const runStarted = Date.now();
 ui.header(platform, values.suite);
-let connection, transport, workspace;
+let backend, sessionId, transport, workspace;
+
+async function callBackend(method, params, timeoutMs) {
+  const response = await request(backend.address.port, method, params, timeoutMs);
+  if (!response.ok) throw new Error(method + ': ' + response.error.message);
+  return response.result;
+}
+
+async function connect() {
+  const connection = await callBackend('session.connect', {
+    platform, deviceId: report.deviceId, appId, endpoint: { host: '127.0.0.1', port: transport.port },
+  }, 240000);
+  sessionId = connection.sessionId;
+}
+
+function execute(file, method, args) {
+  const params = buildCommand({ session: sessionId, file, method, args, cwd: root });
+  return callBackend('exec', params, timeout);
+}
+
 async function bounded(promise, ms, label) {
   let timer;
   try {
@@ -88,15 +109,14 @@ try {
     for (let i = 0; i < selected.length; i++) {
       const bundle = resolve(workspace, `${i}.js`);
       await command('npm', ['exec', '--yes', '--package=esbuild-wasm@0.25.12', '--', 'esbuild', selected[i],
-        '--bundle', '--format=esm', '--platform=neutral', '--target=es2020', '--external:/meu/presets.js',
+        '--bundle', '--format=esm', '--platform=neutral', '--target=es2020',
         `--alias:frida-java-bridge=${workspace}/java.js`, `--alias:frida-objc-bridge=${workspace}/objc.js`,
         `--define:__MEU_REPO_ROOT__=${JSON.stringify(root.replace(/\/$/, ''))}`, '--loader:.java=text', '--loader:.m=text', '--loader:.swift=text', `--outfile=${bundle}`, '--log-level=warning']);
     }
   });
   transport = await runtime.prepareConnection(report.deviceId);
-  connection = new GadgetConnection(frida.getDeviceManager(), { evidenceDirectory: output });
-  await ui.step('Connect to App', () => bounded(connection.connect({ platform, deviceId: report.deviceId, appId, runtimePort: 8484,
-    ip: '127.0.0.1', port: transport.port }), 240000, 'Connect'));
+  backend = await startServer({ port: 0 });
+  await ui.step('Connect to App', connect);
   console.log();
   for (let i = 0; i < selected.length; i++) {
     const suite = report.suites[i];
@@ -106,30 +126,27 @@ try {
       // Lifecycle fixtures deliberately leave a live override in the SDK, then verify
       // native behavior after unloading that runtime and loading a fresh one.
       if (selected[i].endsWith('.lifecycle.js')) {
-        const armed = await bounded(connection.callFunction({ filePath: resolve(workspace, `${i}.js`),
-          functionName: 'arm' }), timeout, `${suite.file}: arm`);
-        if (armed.result?.armed !== true) throw new Error('Lifecycle fixture did not verify its active override');
-        if (armed.result.cleanup === 'script-unload') {
-          const host = await connection.currentConnection.iosDebugger;
-          if (platform === 'ios' && !host) throw new Error('Lifecycle fixture has no attached LLDB session');
-          await bounded(connection.currentConnection.sdkScript.unload(), 15000, 'Lifecycle script unload');
-          if (host) await bounded((async () => {
-            while (!host.closed) await new Promise(resolve => setTimeout(resolve, 20));
+        const file = resolve(workspace, `${i}.js`);
+        const armed = await execute(file, 'arm');
+        if (armed?.armed !== true) throw new Error('Lifecycle fixture did not verify its active override');
+        if (armed.cleanup === 'script-unload') {
+          // This fixture deliberately destroys the script before normal session cleanup.
+          const { sdkScript, iosDebugger } = await sessions.run(sessionId, session => session);
+          const attachment = await iosDebugger?.attachment;
+          if (platform === 'ios' && !attachment) throw new Error('Lifecycle fixture has no attached LLDB session');
+          await bounded(sdkScript.unload(), 15000, 'Lifecycle script unload');
+          if (attachment) await bounded((async () => {
+            while (!attachment.closed) await new Promise(resolve => setTimeout(resolve, 20));
           })(), 15000, 'LLDB detach after script unload');
         }
-        await bounded(connection.disconnect(), 15000, 'Lifecycle disconnect');
+        await callBackend('session.close', { sessionId }, 15000);
         if (platform === 'ios') await runtime.activateApp(report.deviceId);
-        connection = new GadgetConnection(frida.getDeviceManager(), { evidenceDirectory: output });
-        await bounded(connection.connect({ platform, deviceId: report.deviceId, appId, runtimePort: 8484,
-          ip: '127.0.0.1', port: transport.port }), 240000, 'Lifecycle reconnect');
-        const identity = await bounded(connection.callFunction({ filePath: resolve(workspace, `${i}.js`),
-          functionName: 'pid' }), timeout, 'Lifecycle process identity');
-        if (identity.result !== armed.result.pid) throw new Error('App restarted; script-unload cleanup was not verified');
+        await connect();
+        const pid = await execute(file, 'pid');
+        if (pid !== armed.pid) throw new Error('App restarted; script-unload cleanup was not verified');
       }
-      const response = await bounded(connection.callFunction({ filePath: resolve(workspace, `${i}.js`),
-        functionName: 'run', args: values.describe ? [{ describe: values.describe, ...(values.test ? { test: values.test } : {}) }] : [] }), timeout, suite.file);
-      suite.report = response.result;
-      suite.evidence = response.evidence;
+      const filter = values.describe ? { describe: values.describe, ...(values.test ? { test: values.test } : {}) } : undefined;
+      suite.report = await execute(resolve(workspace, `${i}.js`), 'run', filter);
       if (!suite.report || !Array.isArray(suite.report.tests) || suite.report.total < 1) throw new Error('Invalid or empty Test report');
       suite.status = suite.report.ok === true && suite.report.failed === 0 && suite.report.notRun === 0
         && suite.report.passed === suite.report.total && suite.report.tests.every(test => test.status === 'passed') ? 'passed' : 'failed';
@@ -147,8 +164,8 @@ try {
 } finally {
   ui.start('Clean up session');
   const errorsBeforeCleanup = report.errors.length;
-  if (connection) {
-    try { await bounded(connection.disconnect(), 15000, 'Disconnect'); }
+  if (backend) {
+    try { await bounded(backend.stop(), 20000, 'Stop E2E backend'); }
     catch (error) { report.errors.push(`Cleanup: ${error.message}`); }
   }
   if (transport?.cleanup) {

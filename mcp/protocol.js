@@ -1,5 +1,5 @@
 import Ajv from 'ajv';
-import { MCP_VERSION } from '../src/package-info.js';
+import { readFileSync } from 'node:fs';
 import { exec } from './tools/exec.js';
 import { server } from './tools/server.js';
 import { session } from './tools/session.js';
@@ -7,6 +7,7 @@ import { drive } from './tools/drive.js';
 import { override } from './tools/override.js';
 import { inspect } from './tools/inspect.js';
 
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const tools = [drive, exec, inspect, override, server, session];
 // --port is a client option on every CLI command. Keep it out of backend method parameters.
 const portSchema = { type: 'integer', minimum: 1, maximum: 65535 };
@@ -23,33 +24,16 @@ const descriptions = tools.map(({ name, description, inputSchema, run }) => {
   return { name, description, inputSchema: schema };
 });
 
-// Older preview clients use the names from the server protocol.
-const aliases = {
-  sessionId: 'session', deviceId: 'device', appId: 'app', tags: 'tag',
-  inWindow: 'in-window', timeoutMs: 'timeout-ms', intervalMs: 'interval-ms',
-};
-
 function rpcError(id, code, message) {
   return { jsonrpc: '2.0', id, error: { code, message } };
 }
 
 async function callTool(id, params, port) {
   const name = params?.name;
-  const legacySessionAction = { list_sessions: 'list', list: 'list', connect: 'connect', close: 'close' }[name];
-  const tool = handlers.get(legacySessionAction ? 'session' : name);
+  const tool = handlers.get(name);
   if (!tool) return rpcError(id, -32602, 'Unknown tool: ' + name);
 
-  let args = params.arguments === undefined ? {} : params.arguments;
-  if (args && typeof args === 'object' && !Array.isArray(args)) {
-    args = { ...args };
-    if (legacySessionAction) args.action = legacySessionAction;
-    for (const [legacy, current] of Object.entries(aliases)) {
-      if (!Object.hasOwn(args, legacy)) continue;
-      if (Object.hasOwn(args, current)) return rpcError(id, -32602, 'Conflicting arguments: ' + legacy + ' and ' + current);
-      args[current] = args[legacy];
-      delete args[legacy];
-    }
-  }
+  const args = params.arguments === undefined ? {} : params.arguments;
   if (!tool.validate(args)) {
     return rpcError(
       id,
@@ -90,7 +74,7 @@ export async function handleMessage(line, port) {
       result = {
         protocolVersion: '2025-11-25',
         capabilities: { tools: {} },
-        serverInfo: { name: 'mobile-easy-use', version: MCP_VERSION },
+        serverInfo: { name: 'mobile-easy-use', version },
       };
       break;
     case 'ping':

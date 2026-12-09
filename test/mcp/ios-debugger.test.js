@@ -2,10 +2,9 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readDebuggerSymbols } from '../../src/ios/debugger/config.js';
+import { readDebuggerSymbols } from '../../server/ios/debugger/config.js';
 import test from 'node:test';
-import { closeConnection } from '../../src/mcp-api/utils.js';
-import { IOSDebuggerSession, IOS_DEBUGGER_ACTIONS } from '../../src/ios/debugger/session.js';
+import { IOSDebuggerSession } from '../../server/ios/debugger/session.js';
 
 async function configFixture(t) {
   const directory = await mkdtemp(join(tmpdir(), 'meu-debugger-config-'));
@@ -39,51 +38,6 @@ test('symbol config rejects malformed shape before starting a debugger', async t
   }
   await writeFile(configPath, '{');
   await assert.rejects(readDebuggerSymbols(configPath), /Invalid config/);
-});
-
-test('Host attach reuses the resolved connection device', async (t) => {
-  const attach = new Map(IOS_DEBUGGER_ACTIONS).get('ios.debugger.attach');
-  const result = { symbolLoadErrors: [] };
-  const { directory, configPath } = await configFixture(t);
-  t.mock.method(process, 'cwd', () => directory);
-  await writeFile(configPath, JSON.stringify({ ios: { debugger: { dsymPaths: ['./App.dSYM'] } } }));
-  const start = t.mock.method(IOSDebuggerSession, 'start', async () => ({ attachResult: result }));
-  for (const physical of [false, true]) {
-    const connection = {
-      platform: 'ios', deviceId: 'original-device-name',
-      runnerPreparation: { physical, destinationId: 'resolved-udid' },
-    };
-    const payload = { pid: 123, build: { executable: '/build/App' } };
-    assert.equal(await attach(payload, null, null, connection), result);
-    assert.deepEqual(start.mock.calls.at(-1).arguments[0], {
-      pid: payload.pid, symbols: [{ path: './App.dSYM', resolvedPath: join(directory, '.meu/App.dSYM') }],
-      device: { kind: physical ? 'device' : 'simulator', id: 'resolved-udid' },
-    });
-  }
-});
-
-test('disconnect logs iOS debugger failures and continues cleanup', async (t) => {
-  const calls = [];
-  const logs = [];
-  t.mock.method(process.stderr, 'write', text => { logs.push(text); return true; });
-  const connection = {
-    platform: 'ios', address: 'local',
-    iosDebugger: Promise.resolve({ close: async () => { throw new Error('detach failed'); } }),
-    sdkScript: {
-      unload: async () => calls.push('unload'),
-    },
-    iosRunner: { close: async () => calls.push('runner.close') },
-    session: { detach: async () => calls.push('frida.detach') },
-  };
-  const owner = {
-    currentConnection: connection, state: 'connected',
-    deviceManager: { removeRemoteDevice: async () => calls.push('removeRemoteDevice') },
-  };
-  await closeConnection(owner, connection);
-  assert.equal(owner.state, 'disconnected');
-  assert.equal(owner.currentConnection, null);
-  assert.deepEqual(calls, ['runner.close', 'unload', 'frida.detach', 'removeRemoteDevice']);
-  assert.match(logs.join(''), /debugger cleanup failed: detach failed/);
 });
 
 test('concurrent LLDB closes share detach and retry after failure', async () => {

@@ -285,9 +285,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:orientation="horizontal">
-                <TextView style="@style/ToolChip" android:text="connect" />
-                <TextView style="@style/ToolChip" android:layout_marginStart="8dp" android:text="call_function" />
-                <TextView style="@style/ToolChip" android:layout_marginStart="8dp" android:text="disconnect" />
+                <TextView style="@style/ToolChip" android:text="session" />
+                <TextView style="@style/ToolChip" android:layout_marginStart="8dp" android:text="exec" />
+                <TextView style="@style/ToolChip" android:layout_marginStart="8dp" android:text="inspect" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

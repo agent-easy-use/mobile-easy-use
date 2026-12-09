@@ -107,20 +107,20 @@ Pide al agente que use `to-android-integrate` o `to-ios-integrate`. El Skill des
 
 ### 3. Configurar MCP
 
-Usa exactamente la versión devuelta por Integrate (`0.1.0` es solo un ejemplo):
+Usa exactamente la versión devuelta por Integrate (`0.3.0` es solo un ejemplo):
 
 ```json
 {
   "mcpServers": {
     "mobile-easy-use": {
       "command": "npx",
-      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.1.0"]
+      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.3.0"]
     }
   }
 }
 ```
 
-Configura el directorio de trabajo de MCP en la raíz del proyecto objetivo, recarga la configuración y comprueba que `get_sdk_declarations` y `connect` estén disponibles.
+Configura el directorio de trabajo de MCP en la raíz del proyecto objetivo, recarga la configuración y comprueba que `exec` y `connect` estén disponibles.
 
 ### 4. Explorar o probar
 
@@ -149,9 +149,7 @@ Consulta los Skills de [Android](../skills/to-android-probe/SKILL.md) e [iOS](..
 
 Presets reúne navegación, acciones de negocio, lectura de estado y cambios temporales de comportamiento para Probe y Test. Usa los Skills Presets de [Android](../skills/to-android-presets/SKILL.md) o [iOS](../skills/to-ios-presets/SKILL.md).
 
-`presets.directory` en `.meu/config.json` define el directorio base, por defecto `.meu/presets`, con subdirectorios `android/` e `ios/`. Cada capacidad contiene `index.js` e `index.d.ts`. `presets.entry.js` exporta las capacidades públicas; la compilación genera `presets.dist.js`, que MCP carga como `/meu/presets.js` al conectar.
-
-Después de un cambio, reconstruye el bundle y vuelve a conectar. Si hay un dispositivo disponible, el Skill verifica las capacidades ejecutándolas; en caso contrario, indica que su comportamiento sigue sin verificar.
+`presets.directory` en `.meu/config.json` define el directorio base, por defecto `.meu/presets`, con subdirectorios `android/` e `ios/`. Cada capacidad contiene `index.js` e `index.d.ts`. `presets.entry.js` exporta las capacidades públicas; la compilación genera `presets.dist.js`. Llama a una función exportada del bundle con `exec` (argumentos `file` y `method`).
 
 ## Inspiración
 

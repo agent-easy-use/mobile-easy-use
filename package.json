@@ -11,8 +11,9 @@
   "type": "module",
   "files": [
     "cli",
+    "client",
+    "mcp",
     "server",
-    "src",
     "sdk/dist",
     "sdk/android/index.d.ts",
     "sdk/ios/index.d.ts",
@@ -20,7 +21,7 @@
   ],
   "bin": {
     "meu": "cli/main.js",
-    "mobile-easy-use": "src/index.js"
+    "mobile-easy-use": "mcp/main.js"
   },
   "scripts": {
     "build": "npm run build:android && npm run build:ios && npm run build:ios-runner",
@@ -29,7 +30,7 @@
     "build:ios-runner": "frida-compile sdk/runners/ios-xctest-driver.js -o sdk/dist/ios-xctest-driver.js -S",
     "prepack": "npm run build",
     "prestart": "npm run build",
-    "start": "node src/index.js",
+    "start": "node mcp/main.js",
     "start:server": "node server/main.js",
     "pretest": "npm run build",
     "test": "node --experimental-vm-modules --test test/framework/*.test.js test/mcp/*.test.js test/integration/*.test.js test/e2e/*.test.js",
@@ -39,6 +40,7 @@
   },
   "dependencies": {
     "@types/frida-gum": "18.7.2",
+    "ajv": "^8.20.0",
     "frida": "17.20.0",
     "frida-java-bridge": "^7.0.12",
     "frida-objc-bridge": "8.0.6",

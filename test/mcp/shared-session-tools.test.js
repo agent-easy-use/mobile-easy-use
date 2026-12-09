@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { once } from 'node:events';
+import { createInterface } from 'node:readline';
+import test from 'node:test';
+import { WebSocketServer } from 'ws';
+
+import { handleMessage } from '../../mcp/protocol.js';
+
+test('stdio forwards valid tools and preserves SDK success and failure results', async (t) => {
+  const backend = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+  await once(backend, 'listening');
+  const calls = [];
+  backend.on('connection', (socket) =>
+    socket.on('message', (data) => {
+      const { id, method, params } = JSON.parse(data);
+      calls.push({ method, params });
+      if (method === 'execCommand') {
+        let result;
+        switch (params.command.name) {
+          case 'inspect': result = false; break;
+          case 'drive': result = { ok: false, error: { code: 'TARGET_NOT_FOUND' } }; break;
+          case 'override': result = params.command.action === 'list' ? [{ overrideId: 'o' }] : { overrideId: 'o' }; break;
+          default: assert.fail('Unexpected command: ' + params.command.name);
+        }
+        socket.send(JSON.stringify({ id, ok: true, result }));
+        return;
+      }
+      const sessionResults = {
+        'session.close': false,
+        'session.list': [],
+        'session.connect': { sessionId: 's', reused: true, state: 'ready', busy: false },
+      };
+      assert.ok(Object.hasOwn(sessionResults, method), method);
+      const result = sessionResults[method];
+      socket.send(JSON.stringify({ id, ok: true, result, error: null }));
+    })
+  );
+  t.after(() => backend.close());
+  const manifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
+  const child = spawn(process.execPath, [manifest.bin['mobile-easy-use'], '--port', String(backend.address().port)], {
+    stdio: ['pipe', 'pipe', 'inherit'],
+  });
+  t.after(() => child.kill());
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  let id = 0;
+  async function send(method, params) {
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }) + '\n');
+    const reply = JSON.parse((await lines.next()).value);
+    assert.equal(reply.id, id);
+    return reply;
+  }
+  const initialized = await send('initialize');
+  assert.equal(initialized.result.serverInfo.version, manifest.version);
+  const { result } = await send('tools/list');
+  assert.deepEqual(
+    result.tools.map((tool) => tool.name),
+    ['drive', 'exec', 'inspect', 'override', 'server', 'session']
+  );
+  assert.equal((await send('tools/call', { name: 'session', arguments: { action: 'close', session: ' ' } })).error.code, -32602);
+  assert.equal(calls.length, 0);
+  const target = { platform: 'android', deviceId: 'a', appId: 'b', endpoint: { port: 1234 } };
+  for (const [action, args, expected] of [
+    ['connect', { platform: 'android', device: 'a', app: 'b', endpoint: '127.0.0.1:1234' }, { sessionId: 's', reused: true }],
+    ['list', {}, { sessions: [] }],
+    ['close', { session: 's' }, { closed: false }],
+  ]) {
+    const reply = await send('tools/call', { name: 'session', arguments: { action, ...args } });
+    assert.deepEqual(reply.result.structuredContent, expected);
+  }
+  const visible = await send('tools/call', {
+    name: 'inspect',
+    arguments: {
+      session: 's',
+      action: 'ui',
+      operation: 'visible',
+      target: ['text::Continue'],
+    },
+  });
+  assert.equal(visible.result.isError, false);
+  assert.deepEqual(visible.result.structuredContent, { result: false });
+  const clicked = await send('tools/call', {
+    name: 'drive',
+    arguments: {
+      session: 's',
+      action: 'click',
+      target: { x: 3, y: 4 },
+    },
+  });
+  assert.equal(clicked.result.isError, true);
+  assert.deepEqual(clicked.result.structuredContent, { code: 'TARGET_NOT_FOUND' });
+  for (const [args, expected] of [
+    [{ action: 'list' }, { overrides: [{ overrideId: 'o' }] }],
+    [{ action: 'remove', overrideId: 'o' }, { overrideId: 'o' }],
+  ]) {
+    const reply = await send('tools/call', { name: 'override', arguments: { session: 's', ...args } });
+    assert.deepEqual(reply.result.structuredContent, expected);
+  }
+  for (const args of [
+    { action: 'method', class: 'Demo', method: 'render', 'argument-types': ['int'], stack: 2 },
+    { action: 'code', file: '/tmp/Demo.java', line: 8 },
+  ]) {
+    const reply = await send('tools/call', { name: 'inspect', arguments: args });
+    assert.equal(reply.result.isError, false);
+  }
+  const exit = once(child, 'exit');
+  child.stdin.end();
+  assert.deepEqual(await exit, [0, null]);
+  assert.deepEqual(calls, [
+    { method: 'session.connect', params: { ...target, endpoint: { host: '127.0.0.1', port: 1234 } } },
+    { method: 'session.list', params: {} },
+    { method: 'session.close', params: { sessionId: 's' } },
+    {
+      method: 'execCommand',
+      params: {
+        sessionId: 's',
+        command: {
+          name: 'inspect',
+          action: 'ui',
+          operation: 'visible',
+          target: ['text::Continue'],
+        },
+      },
+    },
+    {
+      method: 'execCommand',
+      params: {
+        sessionId: 's',
+        command: {
+          name: 'drive',
+          action: 'click',
+          target: { x: 3, y: 4 },
+        },
+      },
+    },
+    { method: 'execCommand', params: { sessionId: 's', command: { name: 'override', action: 'list' } } },
+    { method: 'execCommand', params: { sessionId: 's', command: { name: 'override', action: 'remove', overrideId: 'o' } } },
+    { method: 'execCommand', params: { command: {
+      name: 'inspect', action: 'method', definition: { className: 'Demo', method: 'render', argumentTypes: ['int'] }, stack: 2,
+    } } },
+    { method: 'execCommand', params: { command: {
+      name: 'inspect', action: 'code', definition: { file: '/tmp/Demo.java', line: 8 },
+    } } },
+  ]);
+});
+
+test('invalid tool arguments fail before contacting the backend', async () => {
+  for (const [name, args] of [
+    ['inspect', { session: 's', operation: 'tree', target: 'button' }],
+    ['override', { session: 's', action: 'remove' }],
+    ['inspect', { session: 's', action: 'log', tag: [] }],
+    ['inspect', { session: 's', action: 'log', tag: ['bad\0tag'] }],
+    ['inspect', { session: 's', action: 'stop' }],
+    ['inspect', { action: 'current', watchId: ' ' }],
+    ['list_sessions', {}],
+    ['session', { action: 'close', sessionId: 's' }],
+    ['drive', { action: 'click' }],
+    ['drive', { session: 's', action: 'input', target: 'button' }],
+    ['drive', { session: 's', action: 'wait', target: { x: 1, y: 2 }, state: 'visible' }],
+    ['inspect', { session: 's', action: 'ui', operation: 'tree', target: 'button', depth: 65 }],
+    ['inspect', { session: 's', action: 'ui', operation: 'screenshot', 'in-window': true }],
+  ]) {
+    const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } };
+    const reply = await handleMessage(JSON.stringify(request), 0);
+    assert.equal(reply.error.code, -32602, name + ': ' + JSON.stringify(args));
+  }
+});

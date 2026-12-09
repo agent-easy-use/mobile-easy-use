@@ -26,7 +26,7 @@ App 加载与 XCTest Runner 启动并行；两边就绪后 Session 才绑定 Run
 | [load_mobile_easy_use.py](./load_mobile_easy_use.py) | 在 LLDB 中解析目标进程、调用 dlopen、处理初始化期间的调试协议、detach |
 | [darwin_loader_protocol.py](./darwin_loader_protocol.py) | 解析 Mach-O 导出表及 Frida PAGE_PLAN 数据 |
 
-本目录独立实现加载流程，不运行或导入 `src/` 中的代码。Node 入口负责调用和结果处理。
+本目录独立实现加载流程。Node 入口负责调用和结果处理。
 
 ## 为什么需要 LLDB
 

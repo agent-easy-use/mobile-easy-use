@@ -5,8 +5,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
-const iosLoadScriptPath = path.resolve('src/ios/load/load-mobile-easy-use.sh');
-const iosRunnerScriptPath = path.resolve('src/ios/runner/serve-runner.sh');
+const iosLoadScriptPath = path.resolve('server/ios/loader/load-mobile-easy-use.sh');
+const iosRunnerScriptPath = path.resolve('server/ios/runner/serve-runner.sh');
 
 test('iOS Loader resolves a device bundle ID and attaches its PID', async (t) => {
   if (process.platform !== 'darwin') {
@@ -78,14 +78,14 @@ if [[ "$1" == "devicectl" ]]; then
   echo "unexpected CoreDevice command: $command" >&2
   exit 2
 fi
-if [[ "$1" != "lldb" ]]; then
+if [[ "$1 $2" == "lldb -P" ]]; then exit 0; fi
+if [[ "$1" != "python3" || "$2" != */run_lldb.py ]]; then
   exit 2
 fi
 [[ "$MOBILE_EASY_USE_LLDB_MODE" == "device" ]] || exit 2
 [[ "$MOBILE_EASY_USE_LLDB_TARGET" == "Test iPhone" ]] || exit 2
 [[ "$MOBILE_EASY_USE_LLDB_PID" == "2468" ]] || exit 2
 [[ "$MOBILE_EASY_USE_LLDB_TIMEOUT" == "5" ]] || exit 2
-[[ " $* " == *" --batch "* ]] || exit 2
 [[ " $* " == *" settings set target.preload-symbols false "* ]] || exit 2
 [[ " $* " == *" settings set symbols.enable-external-lookup false "* ]] || exit 2
 [[ " $* " == *" settings set symbols.load-on-demand true "* ]] || exit 2
@@ -135,8 +135,8 @@ test('iOS Loader rejects the removed --process option', () => {
 
 test('iOS Runner help does not require an installed Runner artifact', () => {
   const result = spawnSync(
-    iosRunnerScriptPath,
-    ['--runner-root', '/path/that/does/not/exist', '--help'],
+    'bash',
+    [iosRunnerScriptPath, '--runner-root', '/path/that/does/not/exist', '--help'],
     { encoding: 'utf8' },
   );
 
@@ -147,21 +147,21 @@ test('iOS Runner help does not require an installed Runner artifact', () => {
 test('iOS Runner rejects an unavailable explicit artifact root', () => {
   const missingRoot = `/path/that/does/not/exist-${process.pid}`;
   const result = spawnSync(
-    iosRunnerScriptPath,
-    ['--simulator', 'SIMULATOR-UDID', '--runner-root', missingRoot],
+    'bash',
+    [iosRunnerScriptPath, '--simulator', 'SIMULATOR-UDID', '--runner-root', missingRoot],
     { encoding: 'utf8' },
   );
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, new RegExp(`unavailable at '${missingRoot}'`));
-  assert.match(result.stderr, /App Release version/);
+  assert.match(result.stderr, /Runner version file/);
 });
 
 test('iOS Runner requires an explicit artifact root from the Host', () => {
   const meuHome = `/path/that/does/not/exist-${process.pid}`;
   const result = spawnSync(
-    iosRunnerScriptPath,
-    ['--simulator', 'SIMULATOR-UDID'],
+    'bash',
+    [iosRunnerScriptPath, '--simulator', 'SIMULATOR-UDID'],
     {
       encoding: 'utf8',
       env: {
@@ -250,14 +250,14 @@ if [[ "$1" == "devicectl" ]]; then
   printf '{"result":{"process":{"processIdentifier":2468,"executable":"file:///TestApp"}}}' > "$json_output"
   exit 0
 fi
-if [[ "$1" != "lldb" ]]; then
+if [[ "$1 $2" == "lldb -P" ]]; then exit 0; fi
+if [[ "$1" != "python3" || "$2" != */run_lldb.py ]]; then
   exit 2
 fi
 [[ "$MOBILE_EASY_USE_LLDB_MODE" == "device" ]] || exit 2
 [[ "$MOBILE_EASY_USE_LLDB_TARGET" == "Test iPhone" ]] || exit 2
 [[ "$MOBILE_EASY_USE_LLDB_PID" == "2468" ]] || exit 2
 [[ "$MOBILE_EASY_USE_LLDB_TIMEOUT" == "5" ]] || exit 2
-[[ " $* " == *" --batch "* ]] || exit 2
 [[ " $* " != *" settings set target.process.run-all-threads "* ]] || exit 2
 [[ " $* " == *" device select \\"HARDWARE-UDID\\" "* ]] || exit 2
 [[ " $* " == *" device process attach -p 2468 "* ]] || exit 2
@@ -332,7 +332,8 @@ if [[ "$1" == "simctl" && "$2" == "launch" ]]; then
   echo "com.example.TestApp: $child_pid"
   exit 0
 fi
-if [[ "$1" == "lldb" ]]; then
+if [[ "$1 $2" == "lldb -P" ]]; then exit 0; fi
+if [[ "$1" == "python3" && "$2" == */run_lldb.py ]]; then
   [[ "$MOBILE_EASY_USE_LLDB_MODE" == "simulator" ]] || exit 2
   [[ "$MOBILE_EASY_USE_LLDB_TARGET" == "iPhone Test" ]] || exit 2
   printf 'lldb=%s\n' "$*" >> "${commandLog}"

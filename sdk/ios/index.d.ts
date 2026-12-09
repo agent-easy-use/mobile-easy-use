@@ -437,7 +437,7 @@ declare global {
     /** Capture the current element through inspect.ui.screenshotElement, then compare on Host.
      * Use expect(target); baselinePath points to an existing Host PNG/JPEG.
      * CLI exec resolves relative paths against the CLI working directory, for both files and inline code.
-     * MCP call_function resolves them against the script directory; MCP inline code requires an absolute path.
+     * MCP exec resolves them against the MCP process working directory.
      * Handles platform thread dispatch internally. No baseline updates or diff images.
      * Color threshold is 0.2; anti-alias differences are ignored. Size mismatch fails.
      * On mismatch, AssertionError actual/expected contain the captured/baseline Host paths.
@@ -451,7 +451,7 @@ declare global {
     /** Capture the current window through inspect.ui.screenshotWindow, then compare on Host.
      * Use expect(); baselinePath points to an existing Host PNG/JPEG.
      * CLI exec resolves relative paths against the CLI working directory, for both files and inline code.
-     * MCP call_function resolves them against the script directory; MCP inline code requires an absolute path.
+     * MCP exec resolves them against the MCP process working directory.
      * Handles platform thread dispatch internally. No baseline updates or diff images.
      * Color threshold is 0.2; anti-alias differences are ignored. Size mismatch fails.
      * On mismatch, AssertionError actual/expected contain the captured/baseline Host paths.

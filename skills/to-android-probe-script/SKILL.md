@@ -9,9 +9,9 @@ Generate the smallest script that answers the runtime question. Compose capabili
 
 ## Read the contracts
 
-Call `get_sdk_declarations({"platform":"android"})` and read relevant returned `files[].path`: `sdk` for public APIs, `bridge` for Java, and `gum` for native Frida APIs. Declarations govern signatures; use public globals rather than SDK internal imports.
+Read sdk/android/index.d.ts from the installed mobile-easy-use package for SDK signatures and the installed bridge and Gum type declarations for native APIs.
 
-Resolve `presets.directory` from project `.meu/config.json`, relative to the project root (default `.meu/presets`). If `android/` contains `presets.dist.js`, read `presets.entry.js` and relevant feature declarations. Reuse compatible exports only; an older preset does not prove its APIs still exist. Module code imports declared exports from `/meu/presets.js`; connect loads presets.
+Resolve `presets.directory` from project `.meu/config.json`, relative to the project root (default `.meu/presets`). If `android/` contains `presets.dist.js`, read `presets.entry.js` and relevant feature declarations. Reuse compatible exports only; an older preset does not prove its APIs still exist. Bundle the required preset exports into the module before execution.
 
 ## 1. drive — reach the scene
 
@@ -49,12 +49,12 @@ A typical exploration establishes required overrides and watchers, drives to the
 
 ## Output mode
 
-For small temporary exploration, return a self-contained async IIFE without files, imports or exports:
+For small temporary exploration, return an inline ES module with a main export:
 
 ```js
-(async () => {
+export function main() {
   return runtimeStatus();
-})()
+}
 ```
 
 For repeated operations, imports or larger exploration, write `probe.js` and `probe.d.ts` in the requested artifact directory. Use named ESM exports; declarations describe only those exports with JSDoc for parameters and results. Never assign rpc.exports, exports or module.exports; the SDK owns RPC. Module top level defines helpers and exports without App actions or installed hooks.

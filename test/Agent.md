@@ -22,7 +22,7 @@
 fixtures/android/ApiDemo/tests/   Android App 内的 SDK 测试脚本
 fixtures/ios/ApiDemo/tests/       iOS App 内的 SDK 测试脚本
 test/integration/                产物分发、打包、签名与接入脚本测试
-test/mcp/                        src/ 下 MCP/Host 能力的无设备测试
+test/mcp/                        mcp/ 与 server/ 的 MCP/Host 能力的无设备测试
 test/framework/                  test/expect 框架单元测试（mock 外部依赖，无设备）
 test/e2e/                        Host E2E 入口和必要的执行编排（按需建设）
 ```
@@ -151,7 +151,7 @@ iOS 生命周期用例重连前由 Host 显式恢复 App 前台状态，使用 s
 - 独立的结果处理逻辑。
 - 少量难以在真实环境中稳定制造的通信失败、重试和请求并发行为。
 
-SDK（包括内部 JVMTI / LLDB 封装）的行为验证统一迁入双端 ApiDemo E2E，不再维护本机原生宿主或 SDK mock 测试。`src/` 的 MCP/Host 编排、通信与故障处理测试统一放在 `test/mcp/`；同时包含 SDK、原生产物或 skill 等其他能力的混合文件，先保留原位，评估拆分后再迁移。test/expect 自身使用下述 framework 单元测试。
+SDK（包括内部 JVMTI / LLDB 封装）的行为验证统一迁入双端 ApiDemo E2E，不再维护本机原生宿主或 SDK mock 测试。`mcp/` 和 `server/` 的 MCP/Host 编排、通信与故障处理测试统一放在 `test/mcp/`；同时包含 SDK、原生产物或 skill 等其他能力的混合文件，先保留原位，评估拆分后再迁移。test/expect 自身使用下述 framework 单元测试。
 
 Debugger 内部用例放在 `ApiDemo/tests/common/debugger/`，可直接导入内部实现，不加入公开 common；公开契约分别放在 `tests/inspect/code.js`、`tests/override/code.js`。真实命中、条件、读写、提前返回及清理必须通过原生结果验证，不能仅断言安装成功或 LLDB 返回成功。迁移清单与执行约定见 [debugger E2E migration](../docs/testing/debugger-e2e-migration.md)。
 

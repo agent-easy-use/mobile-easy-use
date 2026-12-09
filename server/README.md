@@ -2,7 +2,7 @@
 
 本目录实现入口无关的会话管理内核。CLI 和共享会话 MCP 通过 WebSocket 共享后台进程中的 `sessions/manager.js` 会话模块，而不是分别维护 App 连接。
 
-**当前范围：**多会话、目标去重、建连复用、会话选择、执行互斥、失联通知与资源清理，以及可前台启动的 WebSocket 服务。包含真正的 Frida 连接适配，不依赖 `src/` 的 MCP 状态机。`cli/` 已接入 connect/close/exec，并在连接被拒绝时自动启动后台。`mcp/` 接入同一个后台，UI 工具通过 `execCommand` 调用 SDK。
+**当前范围：**多会话、目标去重、建连复用、会话选择、执行互斥、失联通知与资源清理，以及可前台启动的 WebSocket 服务。包含真正的 Frida 连接适配。`cli/` 已接入 connect/close/exec，并在连接被拒绝时自动启动后台。`mcp/` 接入同一个后台，UI 工具通过 `execCommand` 调用 SDK。
 
 ## Review 路线
 
@@ -207,7 +207,7 @@ CLI 将文件路径转为绝对路径，后台读取源码；内联源码直接�
 
 loader 的 Shell/Python 实现沿用原 MCP 加载流程，独立放在 server 下，不依赖 src。加载任务结束即释放 LLDB，App 原生库保留到 App 进程退出；Session.close 不执行 dlclose。已加载的 runtime 可复用。加载失败直接使 connect 失败，不继续连接 Frida。
 
-Runner 作为 iOS 专属宿主能力位于 ios/runner/，不依赖 src/。serve-runner.sh 沿用已有构建和签名缓存逻辑；Runner 从 App endpoint 推导地址，host 相同、端口 + 1。模拟器使用该端口启动，真机由调用方将该端口转发到设备 8485，不创建 iproxy。Runner 按 server/ios/runner/version 文件记录的独立版本从 MEU_HOME/ios/<version>/runner 加载，该版本与 npm 包版本、App runtime releaseVersion 独立维护，不扫描最新版本，真机使用既有 ios/signing/devices 配置。每台设备只允许一个绑定 App 的 Runner；重复 connect 复用 Session，不重复创建 Runner。
+Runner 作为 iOS 专属宿主能力位于 ios/runner/。serve-runner.sh 沿用已有构建和签名缓存逻辑；Runner 从 App endpoint 推导地址，host 相同、端口 + 1。模拟器使用该端口启动，真机由调用方将该端口转发到设备 8485，不创建 iproxy。Runner 按 server/ios/runner/version 文件记录的独立版本从 MEU_HOME/ios/<version>/runner 加载，该版本与 npm 包版本、App runtime releaseVersion 独立维护，不扫描最新版本，真机使用既有 ios/signing/devices 配置。每台设备只允许一个绑定 App 的 Runner；重复 connect 复用 Session，不重复创建 Runner。
 
 当前不保留未使用的 prepareHost、handleMessage、onError 构造注入接口。后续平台能力直接接入 Session 的初始化和消息处理流程，不引入资源插件注册系统。
 
@@ -225,7 +225,7 @@ Android 的 App/Gadget 必须已经可达。iOS connect 自动加载 App runtime
 
 每个 Session 的产物目录为系统临时目录下的 meu/<sessionId>，首次写入时创建。file.write 的相对路径基于该目录，绝对路径也必须在目录内；保留二进制原始内容。截图保存在 screenshots 子目录，返回绝对 filePath 及图片元信息。close/shutdown 不删除产物。
 
-标注和对比算法沿用原 MCP 实现，源码独立放在 controller/，不依赖 src/。支持 PNG/JPEG：有标注的图片输出 PNG；无标注保留原始图片。对比支持 maxDiffPixelRatio，尺寸不同返回 matches:false。
+标注和对比算法沿用原 MCP 实现，源码独立放在 controller/。支持 PNG/JPEG：有标注的图片输出 PNG；无标注保留原始图片。对比支持 maxDiffPixelRatio，尺寸不同返回 matches:false。
 
 CLI 对文件脚本和 --code 都传递当前工作目录 cwd。exec 在 RPC 执行期间保存 activeCwd，并在 finally 中清空。相对 baselinePath 统一基于该目录解析，与脚本文件位置及后台启动目录无关；绝对路径直接使用。Host 操作异常通过 Controller 响应返回，不影响后续 exec。
 

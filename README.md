@@ -109,9 +109,9 @@ Compose ordinary functions without action wrappers or a mandatory scope. Read na
 
 ### Returning results to the Agent
 
-Return the needed plain values from an inline async IIFE or a module export. Frida RPC serializes them for Host; ordinary objects do not need manual JSON.stringify. For native objects, prefer extracting JSON-compatible business values: default serialization may return only an object description.
+Return the needed plain values from the selected ES module export. Frida RPC serializes them for Host; ordinary objects do not need manual JSON.stringify. For native objects, prefer extracting JSON-compatible business values: default serialization may return only an object description.
 
-MCP eval_script/call_function return either `{result: value}` or `{error: {message, stack}}`; undefined results become null. The MCP response includes structuredContent, an equivalent JSON text content, and isError. A returned `{ok: false}` is still a normal script return; throwing/rejecting marks execution failure. There is no separate evidence manifest. Screenshot results contain Host filePath values.
+MCP `exec` returns `{result: value}` in structuredContent on success and a structured error on failure; undefined results become null. The MCP response includes structuredContent, an equivalent JSON text content, and isError. A returned `{ok: false}` is still a normal script return; throwing/rejecting marks execution failure. There is no separate evidence manifest. Screenshot results contain Host filePath values.
 
 ## Getting started
 
@@ -149,22 +149,22 @@ Complete integration workflows: [Android Integrate Skill](./skills/to-android-in
 
 ### 3. Install and configure MCP
 
-Add `mobile-easy-use` to your agent's MCP configuration. **Use the compatible MCP version returned by the Integrate Skill in the previous step.** The version `0.1.0` below is only an example; replace it with the version in the MCP launch command returned by the Skill:
+Add `mobile-easy-use` to your agent's MCP configuration. **Use the compatible MCP version returned by the Integrate Skill in the previous step.** The version `0.3.0` below is only an example; replace it with the version in the MCP launch command returned by the Skill:
 
 ```json
 {
   "mcpServers": {
     "mobile-easy-use": {
       "command": "npx",
-      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.1.0"]
+      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.3.0"]
     }
   }
 }
 ```
 
-`npx` fetches and starts the selected version without a separate global install. Use your client's configuration mechanism to set the working directory to the **target app project root** so MCP can resolve project Presets. The agent and MCP need shared local filesystem access to read SDK declarations, probes, and test files.
+`npx` fetches and starts the selected version without a separate global install. Use your client's configuration mechanism to set the working directory to the **target app project root** to resolve relative script paths. The agent and MCP need shared local filesystem access to read SDK declarations, probes, and test files.
 
-Reload the MCP configuration and check that tools such as `get_sdk_declarations` and `connect` are visible to the agent. New connections check compatibility between the app Runtime Release and MCP version and suggest an adjustment if they do not match.
+Reload the MCP configuration and check that `tools/list` returns `drive`, `exec`, `inspect`, `override`, `server` and `session`. See the [MCP reference](./mcp/README.md).
 
 ### 4. Start a probe or test
 
@@ -227,9 +227,9 @@ Use to-android-presets to create reusable capabilities for opening a list page,
 refreshing its content, and reading its data state.
 ```
 
-The target project's `.meu/config.json` sets the base directory through `presets.directory`, defaulting to `.meu/presets`, with separate `android/` and `ios/` subdirectories. Each capability contains `index.js` and `index.d.ts`. `presets.entry.js` exports the public capabilities; the build produces `presets.dist.js`. MCP loads the platform bundle when connecting.
+The target project's `.meu/config.json` sets the base directory through `presets.directory`, defaulting to `.meu/presets`, with separate `android/` and `ios/` subdirectories. Each capability contains `index.js` and `index.d.ts`. `presets.entry.js` exports the public capabilities; the build produces `presets.dist.js`. Pass the built file to `exec` and select a named export with `method`.
 
-Disconnect and reconnect after updates to load the new bundle. With a device available, the Skill executes the capabilities for verification. Without one, it can generate and build them but explicitly reports runtime behavior as unverified. See the Presets Skills above for directory and build details.
+Rebuild the bundle after edits. With a device available, the Skill executes the capabilities for verification. Without one, it can generate and build them but explicitly reports runtime behavior as unverified. See the Presets Skills above for directory and build details.
 
 ### iOS debugger symbols
 

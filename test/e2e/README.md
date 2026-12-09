@@ -1,6 +1,6 @@
 # ApiDemo 模拟器 E2E
 
-Host 壳复用 `GadgetConnection.connect/callFunction/disconnect`，在 App 内执行测试文件导出的 `run()`。不 mock SDK、Frida、LLDB 或原生行为，不在 Host 重复业务断言。
+Host 壳复用 独立随机端口上的 server，通过 client 调用 `session.connect`、`exec` 和 `session.close`，在 App 内执行测试文件导出的 `run()`。不 mock SDK、Frida、LLDB 或原生行为，不在 Host 重复业务断言。
 
 文件职责：
 

@@ -121,22 +121,22 @@ Integrate 会获取并校验 Release 产物，修改目标工程配置，并返�
 
 ### 3. 安装并配置 MCP
 
-在 Agent 的 MCP 配置中添加 `mobile-easy-use`。**MCP 版本必须使用前一步 Integrate Skill 返回的兼容版本。** 以下配置中的 `0.1.0` 仅为示例，请根据 Skill 返回的 MCP 启动命令替换版本号：
+在 Agent 的 MCP 配置中添加 `mobile-easy-use`。**MCP 版本必须使用前一步 Integrate Skill 返回的兼容版本。** 以下配置中的 `0.3.0` 仅为示例，请根据 Skill 返回的 MCP 启动命令替换版本号：
 
 ```json
 {
   "mcpServers": {
     "mobile-easy-use": {
       "command": "npx",
-      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.1.0"]
+      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.3.0"]
     }
   }
 }
 ```
 
-`npx` 会获取并启动指定版本，无需先全局安装。按所用客户端的配置方式设置工作目录为**目标 App 项目根目录**，以便读取项目 Presets；Agent 与 MCP 需要共享本地文件系统，用于读取 SDK 声明、探查和测试文件。
+`npx` 会获取并启动指定版本，无需先全局安装。按所用客户端的配置方式设置工作目录为**目标 App 项目根目录**，以便解析脚本的相对路径；Agent 与 MCP 需要共享本地文件系统，用于读取 SDK 声明、探查和测试文件。
 
-重新加载 MCP 配置后，确认 Agent 能看到 `get_sdk_declarations`、`connect` 等工具。新建连接时，MCP 会检查 App Runtime Release 与 MCP 版本的兼容性；不匹配时会给出调整建议。
+重新加载 MCP 配置后，确认可见 `drive / exec / inspect / override / server / session` 六个工具。参数见 [MCP 使用说明](../mcp/README.md)。
 
 ### 4. 开始探查或测试
 
@@ -194,9 +194,9 @@ When writing or modifying iOS App code, apply the ios-observable-code skill.
 使用 to-android-presets，把进入列表页、刷新内容和读取数据状态沉淀为可复用能力。
 ```
 
-Presets 的基础目录由目标项目 `.meu/config.json` 中的 `presets.directory` 配置，默认 `.meu/presets`，下面按 `android/` 和 `ios/` 分开维护。每个能力目录包含 `index.js` 和 `index.d.ts`，由 `presets.entry.js` 导出公共能力，并构建为 `presets.dist.js`；MCP 在连接时加载对应平台的产物。
+Presets 的基础目录由目标项目 `.meu/config.json` 中的 `presets.directory` 配置，默认 `.meu/presets`，下面按 `android/` 和 `ios/` 分开维护。每个能力目录包含 `index.js` 和 `index.d.ts`，由 `presets.entry.js` 导出公共能力，并构建为 `presets.dist.js`；通过 `exec` 的 `file` 和 `method` 参数调用产物的具名导出。
 
-更新后需要断开并重新连接才能加载新产物。有设备时会执行验证；没有设备时可以完成生成和构建，但会明确注明运行效果尚未验证。具体目录与构建约定见上表的 Presets Skill。
+修改后重新构建即可再次调用。有设备时会执行验证；没有设备时可以完成生成和构建，但会明确注明运行效果尚未验证。具体目录与构建约定见上表的 Presets Skill。
 
 ## 灵感来源
 

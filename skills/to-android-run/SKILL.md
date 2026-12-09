@@ -7,11 +7,11 @@ description: Resolve one online USB Android device or running emulator, connect 
 
 Run exactly one supplied Android operation. Require `appId`; accept optional canonical ADB `deviceId` and device-side `runtimePort`, defaulting to 8484. Accept exactly one execution form:
 
-1. `source`: one complete `(async () => { ... })()` expression.
+1. `source`: an ES module exporting `main`.
 2. `scriptPath + functionName`: one named Module export.
 3. `scriptPath + naturalDescription`: read the matching `probe.d.ts` completely and select exactly one export. Stop on no match, ambiguity, or missing required arguments.
 
-Optional positional `args` apply only to Module. Do not convert between Inline and Module. If code is missing, first use `to-android-probe-script`.
+Optional `args` is one JSON value passed to the export. Do not convert between Inline and Module. If code is missing, first use `to-android-probe-script`.
 
 ## Target
 
@@ -30,22 +30,13 @@ Prepare a free Host port mapped to `runtimePort`. Reuse only an exact serial/Hos
 adb -s "<device-id>" forward --no-rebind tcp:18484 tcp:8484
 ```
 
-Choose another free Host port when 18484 is unavailable. Call `connect` immediately; do not inspect or start the App first:
+Choose another free Host port when 18484 is unavailable. Call `session` with action `connect` immediately; do not inspect or start the App first:
 
 ```js
-connect({
-  platform: "android",
-  deviceId,
-  appId,
-  runtimePort,
-  ip: "127.0.0.1",
-  port: hostPort
-})
+session({ action: "connect", platform: "android", device: deviceId, app: appId, endpoint: `127.0.0.1:${hostPort}` })
 ```
 
-The connection instance key is `deviceId + appId`. A healthy matching instance is reused even when a new endpoint or device-side port is supplied.
-
-After a successful `connect`, retain `compatibilityWarning` and a non-null `compatibility.upgradeRecommendation`. Continue the requested operation and report these non-blocking advisories alongside its result.
+Use the returned `structuredContent.sessionId` as the `session` argument for execution.
 
 If this first `connect` succeeds, proceed directly to execution. If it fails because the runtime cannot be connected:
 
@@ -56,8 +47,8 @@ If this first `connect` succeeds, proceed directly to execution. If it fails bec
 3. If it is not running, resolve its exported MAIN/LAUNCHER activity, cold-start it once with `am start -W`, and wait for the exact main process to become live.
 4. Call the same complete `connect` once more. Stop if startup or this second connection fails.
 
-Do not cold-start for invalid arguments or an operation already in progress. Do not install Apps or call `disconnect` after success.
+Do not cold-start for invalid arguments or an operation already in progress. Do not install Apps or close the shared session after success.
 
 ## Execute
 
-For Inline, call `eval_script({ deviceId, appId, source })` exactly once without rewriting it. For Module, call `call_function({ deviceId, appId, filePath, functionName, args? })` exactly once with the absolute `probe.js` path. Return the tool response unchanged, including its result or error. Do not stringify or reinterpret the returned value, perform a separate result-analysis workflow, or retry a failed or timed-out mutation. The caller handles interpretation.
+For inline code, call `exec({ session, code: source })`. For a file, call `exec({ session, file: scriptPath, method: functionName, args })`. Execute once and return the tool response. A timeout may leave the operation running.

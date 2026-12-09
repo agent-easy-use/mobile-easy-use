@@ -172,7 +172,7 @@ await expect().toMatchWindowScreenshot('/project/baselines/window.jpg');
 
 平台入口向 Test 注入 `inspect.ui` 截图能力，分别调用 `screenshotElement` 和 `screenshotWindow`，再由 Host 比较返回的 `filePath`。不使用带高亮图片；公共 expect 不直接导入平台模块，不实现截图或裁剪。
 
-baseline 是 Host 已存在的 PNG/JPEG。相对路径按 call_function 入口模块目录解析，Inline 使用绝对路径。差异比例范围 [0,1]，默认 0；尺寸不同判定不匹配。采集、解码、读取和传输错误直接传播，不被 `.not` 反转。返回 void，比较不通过时抛出包含实际和基准图片路径的断言错误。不自动创建或更新 baseline。旧 `toHave*ScreenShot` 名称不保留。
+baseline 是 Host 已存在的 PNG/JPEG。相对路径按 exec 调用方工作目录解析。差异比例范围 [0,1]，默认 0；尺寸不同判定不匹配。采集、解码、读取和传输错误直接传播，不被 `.not` 反转。返回 void，比较不通过时抛出包含实际和基准图片路径的断言错误。不自动创建或更新 baseline。旧 `toHave*ScreenShot` 名称不保留。
 
 ## 6. 执行与返回示例
 

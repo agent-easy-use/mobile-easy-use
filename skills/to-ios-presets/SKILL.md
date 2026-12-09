@@ -9,8 +9,7 @@ Build reusable App-specific capabilities for Test and Probe using drive, inspect
 
 ## Generation rules
 
-Call `get_sdk_declarations({"platform":"ios"})` and read the required SDK, bridge, and Gum
-contracts. Reuse only the relevant rules from the probe-script references:
+Read sdk/ios/index.d.ts from the installed mobile-easy-use package for SDK signatures and the installed bridge and Gum type declarations for native APIs. Reuse only the relevant rules from the probe-script references:
 
 - [drive](../to-ios-probe-script/references/drive.md): reach a known scene and wait for its completion.
 - [inspect](../to-ios-probe-script/references/inspect.md): observe UI, logs, methods or code locations using App-specific targets.
@@ -21,7 +20,7 @@ Use SDK globals and respect platform thread/value contracts. Do not install hook
 
 ## Return values and cleanup
 
-A preset imported through /meu/presets.js runs in the same Frida runtime as its caller. It may return ordinary observations, native objects, a watcher or an async remove closure when that is its documented purpose. The caller's final return to Host/Agent is serialized: prefer extracting JSON-compatible business values from native objects, and do not return watcher/removal handles across RPC. Ordinary objects do not need manual stringify.
+A bundled preset runs in the same Frida runtime as its caller. It may return ordinary observations, native objects, a watcher or an async remove closure when that is its documented purpose. The caller's final return to Host/Agent is serialized: prefer extracting JSON-compatible business values from native objects, and do not return watcher/removal handles across RPC. Ordinary objects do not need manual stringify.
 
 Choose a clear lifetime for each capability:
 
@@ -69,7 +68,7 @@ Never edit `presets.dist.js`.
 
 1. Resolve identifiers from App source and generate/update `<feature>/index.js` and `index.d.ts`.
    Reuse existing declarations and local source modules through relative imports inside the
-   platform presets directory. Do not import `/meu/presets.js` into its own source bundle.
+   platform presets directory. Keep the entry module self-contained after bundling.
 2. This skill creates and maintains `presets.entry.js`: create it on first use, then add, remove
    or update explicit exports for the current feature changes while preserving other existing
    exports. Export only the intended public capabilities; do not put business logic in this file.
@@ -81,9 +80,7 @@ Never edit `presets.dist.js`.
    ```
 
 4. If a target device is available, follow [to-ios-run](../to-ios-run/SKILL.md), connect the App and actually
-   execute the changed capabilities via `/meu/presets.js` imports. Disconnect/reconnect an existing
-   session first to load the new bundle, after stopping/removing caller-owned resources and finishing active work. Verify changed capabilities with a separate script;
-   fix failures and rebuild.
+   execute a named export of `presets.dist.js` with the MCP `exec` tool. Rebuild after changes.
    Do not retry a timed-out mutation without restoring a known starting state.
 5. Report generated capabilities and build/verification results. Without a device, complete
    generation and bundling, explicitly state that actual runtime behavior remains unverified,

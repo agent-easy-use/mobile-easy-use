@@ -107,20 +107,20 @@ npx skills add agent-easy-use/mobile-easy-use --skill '*'
 
 ### 3. Настройте MCP
 
-Используйте точную версию, которую вернул Integrate (`0.1.0` ниже приведена только как пример):
+Используйте точную версию, которую вернул Integrate (`0.3.0` ниже приведена только как пример):
 
 ```json
 {
   "mcpServers": {
     "mobile-easy-use": {
       "command": "npx",
-      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.1.0"]
+      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.3.0"]
     }
   }
 }
 ```
 
-Укажите корень целевого проекта как рабочий каталог MCP, перезагрузите конфигурацию и убедитесь, что доступны `get_sdk_declarations` и `connect`.
+Укажите корень целевого проекта как рабочий каталог MCP, перезагрузите конфигурацию и убедитесь, что доступны `exec` и `session`.
 
 ### 4. Исследуйте или тестируйте
 
@@ -149,9 +149,7 @@ npx skills add agent-easy-use/mobile-easy-use --skill '*'
 
 Presets объединяет навигацию, бизнес-действия, чтение состояния и временную подмену поведения для Probe и Test. Используйте Skills Presets для [Android](../skills/to-android-presets/SKILL.md) или [iOS](../skills/to-ios-presets/SKILL.md).
 
-`presets.directory` в `.meu/config.json` задаёт базовый каталог: по умолчанию `.meu/presets`, с подкаталогами `android/` и `ios/`. Каждая возможность содержит `index.js` и `index.d.ts`. `presets.entry.js` экспортирует публичные возможности; сборка создаёт `presets.dist.js`, который MCP загружает как `/meu/presets.js` при подключении.
-
-После изменения пересоберите пакет и подключитесь заново. При наличии устройства Skill проверяет возможности запуском; иначе сообщает, что поведение ещё не проверено.
+`presets.directory` в `.meu/config.json` задаёт базовый каталог: по умолчанию `.meu/presets`, с подкаталогами `android/` и `ios/`. Каждая возможность содержит `index.js` и `index.d.ts`. `presets.entry.js` экспортирует публичные возможности; сборка создаёт `presets.dist.js`. Для вызова экспорта используйте инструмент `exec` с параметрами `file` и `method`.
 
 ## Источники вдохновения
 
