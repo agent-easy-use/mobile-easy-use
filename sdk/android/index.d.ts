@@ -41,19 +41,13 @@ declare global {
      * Resolve the target and inject one touchscreen DOWN/UP sequence with a fixed 16 ms press.
      * @example const result = await drive.click(R.id.submit_button);
      */
-    click(resourceId: AndroidResourceId): Promise<AndroidClickResult>;
-    click(path: AndroidUiPath): Promise<AndroidClickResult>;
-    click(view: Java.Wrapper): Promise<AndroidClickResult>;
-    click(location: AndroidScreenLocation): Promise<AndroidClickResult>;
+    click(target: AndroidInputTarget): Promise<AndroidClickResult>;
 
     /**
      * Resolve the target and inject a fixed 600 ms touchscreen press; no duration parameter.
      * @example const result = await drive.longPress({ x: 120, y: 360 });
      */
-    longPress(resourceId: AndroidResourceId): Promise<AndroidLongPressResult>;
-    longPress(path: AndroidUiPath): Promise<AndroidLongPressResult>;
-    longPress(view: Java.Wrapper): Promise<AndroidLongPressResult>;
-    longPress(location: AndroidScreenLocation): Promise<AndroidLongPressResult>;
+    longPress(target: AndroidInputTarget): Promise<AndroidLongPressResult>;
 
     /**
      * Click the target (16 ms), wait 50 ms, then inject KeyCharacterMap text events through InputManager.
@@ -61,10 +55,7 @@ declare global {
      * Types into the focused field without clearing its current contents.
      * @example const result = await drive.input(R.id.form_input, "hello");
      */
-    input(resourceId: AndroidResourceId, text: string): Promise<AndroidTargetInputResult>;
-    input(path: AndroidUiPath, text: string): Promise<AndroidTargetInputResult>;
-    input(view: Java.Wrapper, text: string): Promise<AndroidTargetInputResult>;
-    input(location: AndroidScreenLocation, text: string): Promise<AndroidTargetInputResult>;
+    input(target: AndroidInputTarget, text: string): Promise<AndroidTargetInputResult>;
 
     /**
      * Inject a fixed 300 ms finger gesture spanning 60% of the target's visible axis, clamped to display 0.
@@ -72,22 +63,7 @@ declare global {
      * direction describes finger movement, not the direction of newly revealed content.
      * @example const result = await drive.scroll(R.id.list, "up");
      */
-    scroll(
-      resourceId: AndroidResourceId,
-      direction: AndroidScrollDirection,
-    ): Promise<AndroidScrollResult>;
-    scroll(
-      path: AndroidUiPath,
-      direction: AndroidScrollDirection,
-    ): Promise<AndroidScrollResult>;
-    scroll(
-      view: Java.Wrapper,
-      direction: AndroidScrollDirection,
-    ): Promise<AndroidScrollResult>;
-    scroll(
-      location: AndroidScreenLocation,
-      direction: AndroidScrollDirection,
-    ): Promise<AndroidScrollResult>;
+    scroll(target: AndroidInputTarget, direction: AndroidScrollDirection): Promise<AndroidScrollResult>;
 
     /** Drive UI wait contract.
      * @example const ready = await drive.wait(R.id.submit_button, 'visible');
@@ -137,7 +113,8 @@ declare global {
     /** Async installation and removal. Write through Frida Java fields; remove restores the saved value. */
     field(definition: { field: string } & ({ className: string; instance?: never } | { instance: Java.Wrapper; className?: never }), value: any): Promise<() => Promise<void>>;
     /** Async installation; invoke and await the returned closure to remove. */
-    code(definition: AndroidCodeDefinition, overrides?: Record<string, any>, earlyReturn?: any): Promise<() => Promise<void>>;
+    code(definition: AndroidCodeDefinition, overrides: Record<string, any>, earlyReturn?: any): Promise<() => Promise<void>>;
+    code(definition: AndroidCodeDefinition, overrides: Record<string, any> | undefined, earlyReturn: NonNullable<unknown> | null): Promise<() => Promise<void>>;
   }
   /** A failed capture may still contain partial data; do not infer absence from incomplete records.
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
@@ -247,6 +224,7 @@ declare global {
     /** highlight defaults to true; false returns the target owning window original. */
     screenshotElementInWindow(target: AndroidInspectUiTarget, highlight?: boolean): Promise<AndroidUIScreenshot>;
   }
+  type AndroidInputTarget = AndroidInspectUiTarget | AndroidScreenLocation;
   type AndroidInspectUiTarget = AndroidResourceId | AndroidUiPath | Java.Wrapper;
   interface AndroidUITreeNode {
     className: string;
@@ -489,7 +467,7 @@ declare global {
    * Await async matchers; none poll. .not inverts comparison results, never input or observation errors.
    */
   interface AndroidTestMatchers {
-    readonly not: AndroidTestMatchers;
+    readonly not: this;
     /** Compare using Object.is; native wrappers use JavaScript reference identity. */
     toBe(expected: unknown): void;
     /** Structural comparison for acyclic plain JSON objects, arrays and primitive values.
@@ -506,6 +484,9 @@ declare global {
     toMatch(expected: RegExp): void;
     /** String substring or array membership (not deep equality). */
     toContain(expected: unknown): void;
+  }
+
+  interface AndroidTestElementMatchers extends AndroidTestMatchers {
     /** Capture the current element through inspect.ui.screenshotElement, then compare on Host.
      * Use expect(target); baselinePath points to an existing Host PNG/JPEG.
      * CLI exec resolves relative paths against the CLI working directory, for both files and inline code.
@@ -520,6 +501,9 @@ declare global {
       /** Allowed differing pixel ratio in [0, 1], inclusive. Defaults to 0. */
       maxDiffPixelRatio?: number;
     }): Promise<void>;
+  }
+
+  interface AndroidTestWindowMatchers extends AndroidTestMatchers {
     /** Capture the current window through inspect.ui.screenshotWindow, then compare on Host.
      * Use expect(); baselinePath points to an existing Host PNG/JPEG.
      * CLI exec resolves relative paths against the CLI working directory, for both files and inline code.
@@ -538,7 +522,9 @@ declare global {
 
   interface AndroidTestExpect {
     /** Create matchers for an actual value or UI target; message prefixes assertion failures. */
-    (actual?: unknown, message?: string): AndroidTestMatchers;
+    (actual?: undefined, message?: string): AndroidTestWindowMatchers;
+    (actual: AndroidInspectUiTarget, message?: string): AndroidTestElementMatchers;
+    (actual: unknown, message?: string): AndroidTestMatchers;
   }
 
   type AndroidTestSelection = { describe?: undefined; test?: undefined }

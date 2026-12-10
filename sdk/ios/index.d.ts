@@ -114,7 +114,8 @@ declare global {
      * Swift Int(200) can report success but return an incorrect value to the native caller.
      * Use Swift local-variable overrides instead. Objective-C returns still require an ABI-compatible expression.
      */
-    code(definition: IOSCodeDefinition, overrides?: Record<string, string>, earlyReturn?: string): Promise<() => Promise<void>>;
+    code(definition: IOSCodeDefinition, overrides: Record<string, string>, earlyReturn?: string): Promise<() => Promise<void>>;
+    code(definition: IOSCodeDefinition, overrides: Record<string, string> | undefined, earlyReturn: string): Promise<() => Promise<void>>;
   }
   /** A failed capture may still contain partial data; do not infer absence from incomplete records.
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
@@ -417,7 +418,7 @@ declare global {
    * Await async matchers; none poll. .not inverts comparison results, never input or observation errors.
    */
   interface IOSTestMatchers {
-    readonly not: IOSTestMatchers;
+    readonly not: this;
     /** Compare using Object.is; native wrappers use JavaScript reference identity. */
     toBe(expected: unknown): void;
     /** Structural comparison for acyclic plain JSON objects, arrays and primitive values.
@@ -434,6 +435,9 @@ declare global {
     toMatch(expected: RegExp): void;
     /** String substring or array membership (not deep equality). */
     toContain(expected: unknown): void;
+  }
+
+  interface IOSTestElementMatchers extends IOSTestMatchers {
     /** Capture the current element through inspect.ui.screenshotElement, then compare on Host.
      * Use expect(target); baselinePath points to an existing Host PNG/JPEG.
      * CLI exec resolves relative paths against the CLI working directory, for both files and inline code.
@@ -448,6 +452,9 @@ declare global {
       /** Allowed differing pixel ratio in [0, 1], inclusive. Defaults to 0. */
       maxDiffPixelRatio?: number;
     }): Promise<void>;
+  }
+
+  interface IOSTestWindowMatchers extends IOSTestMatchers {
     /** Capture the current window through inspect.ui.screenshotWindow, then compare on Host.
      * Use expect(); baselinePath points to an existing Host PNG/JPEG.
      * CLI exec resolves relative paths against the CLI working directory, for both files and inline code.
@@ -466,7 +473,9 @@ declare global {
 
   interface IOSTestExpect {
     /** Create matchers for an actual value or UI target; message prefixes assertion failures. */
-    (actual?: unknown, message?: string): IOSTestMatchers;
+    (actual?: undefined, message?: string): IOSTestWindowMatchers;
+    (actual: IOSInspectUiTarget, message?: string): IOSTestElementMatchers;
+    (actual: unknown, message?: string): IOSTestMatchers;
   }
 
   type IOSTestSelection = { describe?: undefined; test?: undefined }
