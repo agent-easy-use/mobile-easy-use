@@ -37,18 +37,20 @@ declare global {
    * completion is unknown: do not retry automatically; restart the Runner and inspect the UI.
    */
   interface IOSDriveApi {
-    /** Resolve the target in the App and synthesize a real touch at its screen point.
-     * @example const result = await drive.click('form.submit');
+    /** Tap the visible center of a UIView after hit-testing it or its descendants. A raw screen point can hit any receiver.
+     * @example
+     * const tap = await drive.click('form.submit');
+     * if (tap.ok) await drive.wait('receipt', 'visible');
      */
     click(target: IOSInputTarget): Promise<IOSClickResult>;
     /** Tap to focus, then synthesize a non-empty text input; existing contents are not cleared.
-     * Tap completion does not verify keyboard focus or the resulting text.
+     * A text failure can follow a successful tap. Read the field to verify the resulting text.
      * @example const result = await drive.input('form.text', 'hello');
      */
     input(target: IOSInputTarget, text: string): Promise<IOSTargetInputResult>;
     /** Compute endpoints in the App and drag in the finger direction, clamped to visible target
      * bounds (App bounds for a raw coordinate). Completion does not wait for scrolling inertia.
-     * Distance is fixed at 300 points and may be clamped.
+     * The requested distance is 300 pt. The returned endpoints describe the clamped gesture.
      * @example const result = await drive.scroll('form.results', 'up');
      */
     scroll(target: IOSInputTarget, direction: IOSInputDirection): Promise<IOSScrollResult>;
@@ -57,9 +59,9 @@ declare global {
      */
     longPress(target: IOSInputTarget): Promise<IOSLongPressResult>;
 
-    /** Drive UI wait contract.
-     * Identifiers/paths are resolved each poll; native UIViews are checked directly on the main queue.
-     * A valid native UIView satisfies exists even when detached. Coordinates are not accepted.
+    /** Re-resolve the query on each poll, or check the same native instance when given a view.
+     * A missing match satisfies none of the states, including hidden. Lookup errors are retried.
+     * @example const ready = await drive.wait('form.submit', 'visible');
      */
     wait(
       target: string | IOSUiPath | ObjCBridge.Object,
@@ -67,16 +69,18 @@ declare global {
       options?: IOSWaitOptions,
     ): Promise<IOSWaitResult>;
 
-    /** Poll a sync/async boolean predicate sequentially until true. Errors retry until timeout.
-     * Invalid return types fail with INVALID_ARGUMENT. Timeout does not cancel an in-flight predicate.
-     * @example const ready = await drive.waitUntil(() => cacheReady, { timeoutMs: 10000 });
+    /** Poll one boolean predicate at a time. Exceptions retry; a non-boolean result yields INVALID_ARGUMENT.
+     * The polling budget is checked after a false result or an exception. A late true succeeds;
+     * a pending predicate can keep the wait open even after the caller's request times out.
+     * @example const gone = await drive.waitUntil(async () => !(await inspect.ui.isExisting('loading')));
      */
     waitUntil(predicate: () => boolean | Promise<boolean>, options?: IOSWaitOptions): Promise<IOSWaitResult>;
   }
   interface IOSElementApi {
     /** Resolve an identifier or path on main, starting at the key window (or first visible window).
      * Each step searches the preceding UIView and its descendants, including itself, without backtracking.
-     * Missing targets return null; invalid targets throw. Matching does not require visibility.
+     * A bare string matches an accessibility identifier. Use a label:: path step for a label.
+     * A valid query with no match returns null; an invalid target rejects. A matched UIView may be hidden.
      * Raw wrapper operations retain UIKit thread requirements. Virtual accessibility/SwiftUI nodes
      * without a UIView are not searchable.
      * @example const view = await element.findUiView(['identifier::form.container', 'label::Submit']);
@@ -182,40 +186,43 @@ declare global {
     code: { watch(definition: IOSCodeDefinition, options?: IOSCodeOptions): Promise<IOSWatcher<IOSCodeRecord>> };
   }
 
-  /** UI inspection. All UI methods schedule native access on the main thread.
+  /** Native UI reads run on the main thread. For a valid query with no match, all five state
+   * checks return false; tree, layout and targeted screenshots reject. Invalid queries can reject.
    */
   interface IOSInspectUiApi {
-    /** Missing target returns false. Native objects refer to the supplied instance. */
+    /** True when the query resolves. A supplied UIView still exists when detached. */
     isExisting(target: IOSInspectUiTarget): Promise<boolean>;
-    /** Existing geometric visibility semantics; excludes occlusion. */
+    /** Requires a window, visible ancestors, effective alpha > 0.01 and a nonempty area after window, screen and ancestor clipping. Overlap by other views is ignored. */
     isVisible(target: IOSInspectUiTarget): Promise<boolean>;
-    /** Existing but geometrically invisible; missing targets return false. */
+    /** True when the target exists and fails the visibility check. */
     isHidden(target: IOSInspectUiTarget): Promise<boolean>;
-    /** Target's native input focus, not accessibility focus. */
+    /** Reads UIView.isFirstResponder(). */
     isFocused(target: IOSInspectUiTarget): Promise<boolean>;
-    /** Own userInteractionEnabled, additionally isEnabled() for UIControl. */
+    /** Requires userInteractionEnabled on the view and, for a UIControl, its enabled flag. */
     isEnabled(target: IOSInspectUiTarget): Promise<boolean>;
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
      * Requires an attached window to convert bounds to px.
      * Node targets are borrowed UIView references owned by their UI hierarchy. Retain/release explicitly on main if needed beyond that lifetime.
-     * @example const root = await inspect.ui.tree(target, 2);
+     * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
+     * @example const { className, bounds } = await inspect.ui.tree('form.container', 0);
      */
     tree(target: IOSInspectUiTarget, depth?: number): Promise<IOSUITreeNode>;
-    /** Local bounds in px. Uses UIView.bounds and the attached screen scale; requires a window. */
+    /** Local bounds in px. Uses UIView.bounds (origin may be nonzero) and the attached window's screen scale. */
     layout(target: IOSInspectUiTarget): Promise<IOSUILocalLayout>;
-    /** Reference bounds and transformed target AABB in the same coordinate space; no clipping. */
+    /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a superview and an attached window. */
     layoutInParent(target: IOSInspectUiTarget): Promise<IOSUIRelativeLayout>;
+    /** Owning window bounds and target box in window pixels. Requires an attached window. */
     layoutInWindow(target: IOSInspectUiTarget): Promise<IOSUIRelativeLayout>;
+    /** Display bounds and the target's unclipped box in screen pixels. Divide a point in targetBounds by the returned scale for drive input in screen points. */
     layoutInScreen(target: IOSInspectUiTarget): Promise<IOSUIRelativeLayout>;
-    /** Current App window image. Uses the platform window hierarchy renderer. */
+    /** Render the key app window (or first visible window) and save the image on the host. */
     screenshotWindow(): Promise<IOSUIScreenshot>;
-    /** Element image using the existing native window-render-and-crop implementation; no highlight. */
+    /** Crop the target from its rendered window. Rejects if the target yields no image. */
     screenshotElement(target: IOSInspectUiTarget): Promise<IOSUIScreenshot>;
-    /** Required target; capture its owning window and draw an inward border on Host.
-     * Rejects missing targets, missing windows and empty intersection. Preserves App hierarchy.
+    /** Capture the target's owning window. By default the host draws a dashed 2 pt border
+     * inside the target rectangle; an empty intersection rejects. Pass false for the original
+     * window image with highlight set to null. Both modes require a target with a window.
      */
-    /** Dashed stroke: 2 pt using window UIScreen.scale. */
-    /** highlight defaults to true; false returns the target owning window original. */
     screenshotElementInWindow(target: IOSInspectUiTarget, highlight?: boolean): Promise<IOSUIScreenshot>;
   }
   type IOSInspectUiTarget = string | IOSUiPath | ObjCBridge.Object;
@@ -235,16 +242,17 @@ declare global {
   }
   interface IOSUIRelativeLayout extends IOSUILocalLayout { targetBounds: IOSUIRect }
   interface IOSUIScreenshot {
+    /** Absolute path to the saved image on the host filesystem. */
     filePath: string;
     width: number;
     height: number;
     format: 'png' | 'jpeg';
     unit: 'px';
-    /** Captured window or element region in screen coordinates. */
+    /** Captured region in screen pixels. */
     region: IOSUIRect;
-    /** Captured rectangle in window/root coordinates, used for image mapping. */
+    /** Captured rectangle in window pixels. */
     sourceBounds: IOSUIRect;
-    /** Actual highlighted rectangle in output image pixels; null for window originals. */
+    /** Border rectangle in output image pixels, or null when no border was drawn. */
     highlight: IOSUIRect | null;
     capturedAt: string;
     captureMethod: 'draw-view-hierarchy';
@@ -291,7 +299,7 @@ declare global {
 
   /** Direction of finger movement; content normally moves in the opposite direction. */
   type IOSInputDirection = 'up' | 'down' | 'left' | 'right';
-  /** Validated in the target App, then dispatched as screen points to the XCTest Runner. */
+  /** Screen points for the XCTest Runner. To convert from layoutInScreen, divide screen pixels by its scale. */
   interface IOSScreenLocation {
     /** Absolute main-screen coordinate in the current interface orientation, in points (not pixels).
      * Must be finite and inside the foreground UIWindowScene's key window visible bounds.
@@ -378,7 +386,7 @@ declare global {
   type IOSInputResult = IOSInputSuccess | IOSInputFailure;
 
   interface IOSWaitOptions {
-    /** Positive finite timeout in milliseconds, default 5000. Cannot preempt a blocked check. */
+    /** Polling budget in milliseconds. Must be positive and finite; defaults to 5000. */
     timeoutMs?: number;
     /** Positive finite delay between checks in milliseconds, default 100. First check is immediate. */
     intervalMs?: number;
@@ -396,6 +404,7 @@ declare global {
     error: {
       code: IOSWaitErrorCode;
       message: string;
+      /** Most recent check error, when available on TIMEOUT. */
       lastCheckError?: string;
     };
   }

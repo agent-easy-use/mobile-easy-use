@@ -31,15 +31,17 @@ declare global {
   const common: Readonly<AndroidCommonApi>;
 
   /** Input operations: IDs/paths resolve in the focused Window; View targets must be attached, shown, and non-empty.
-   * Presses use the View center. Coordinates bypass lookup. All events target display 0.
+   * Presses use the View center without checking which view receives the touch. Coordinates bypass lookup. All events target display 0.
    * drive schedules target resolution on the main thread; callers need no additional dispatch.
-   * Failures resolve with ok:false, possibly after partial injection; success means injection accepted,
-   * not business completion. Use drive.wait for UI readiness.
+   * Input failures return ok:false, possibly after partial injection. Main-thread dispatch can throw or reject.
+   * On success the events were accepted. Use drive.wait to check the resulting UI state.
    */
   interface AndroidDriveApi {
     /**
      * Resolve the target and inject one touchscreen DOWN/UP sequence with a fixed 16 ms press.
-     * @example const result = await drive.click(R.id.submit_button);
+     * @example
+     * const tap = await drive.click(R.id.submit_button);
+     * if (tap.ok) await drive.wait(R.id.receipt, 'visible');
      */
     click(target: AndroidInputTarget): Promise<AndroidClickResult>;
 
@@ -52,24 +54,23 @@ declare global {
     /**
      * Click the target (16 ms), wait 50 ms, then inject KeyCharacterMap text events through InputManager.
      * text must be non-empty and representable by KeyCharacterMap (arbitrary Unicode may fail).
-     * Types into the focused field without clearing its current contents.
+     * Types into the focused field without clearing it. A text failure may occur after the click.
      * @example const result = await drive.input(R.id.form_input, "hello");
      */
     input(target: AndroidInputTarget, text: string): Promise<AndroidTargetInputResult>;
 
     /**
-     * Inject a fixed 300 ms finger gesture spanning 60% of the target's visible axis, clamped to display 0.
+     * Drag for 300 ms. Request 60% of the target span along the gesture axis after intersecting
+     * its bounds with display 0. Clamping the endpoints can shorten the gesture.
      * Coordinate targets use the whole display as bounds, centered on the supplied point.
      * direction describes finger movement, not the direction of newly revealed content.
      * @example const result = await drive.scroll(R.id.list, "up");
      */
     scroll(target: AndroidInputTarget, direction: AndroidScrollDirection): Promise<AndroidScrollResult>;
 
-    /** Drive UI wait contract.
+    /** Re-resolve the query on each poll, or check the same native instance when given a view.
+     * A missing match satisfies none of the states, including hidden. Lookup errors are retried.
      * @example const ready = await drive.wait(R.id.submit_button, 'visible');
-     * @example const hidden = await drive.wait(['text::Loading'], 'hidden', { timeoutMs: 10000 });
-     * IDs/paths are resolved each poll; native Views are checked directly on the main thread.
-     * A valid native View satisfies exists even when detached. Coordinates are not accepted.
      */
     wait(
       target: AndroidResourceId | AndroidUiPath | Java.Wrapper,
@@ -77,16 +78,18 @@ declare global {
       options?: AndroidWaitOptions,
     ): Promise<AndroidWaitResult>;
 
-    /** Poll a sync/async boolean predicate sequentially until true. Errors retry until timeout.
-     * Invalid return types fail with INVALID_ARGUMENT. Timeout does not cancel an in-flight predicate.
-     * @example const ready = await drive.waitUntil(() => cacheReady, { timeoutMs: 10000 });
+    /** Poll one boolean predicate at a time. Exceptions retry; a non-boolean result yields INVALID_ARGUMENT.
+     * The polling budget is checked after a false result or an exception. A late true succeeds;
+     * a pending predicate can keep the wait open even after the caller's request times out.
+     * @example const gone = await drive.waitUntil(async () => !(await inspect.ui.isExisting(['text::Loading'])));
      */
     waitUntil(predicate: () => boolean | Promise<boolean>, options?: AndroidWaitOptions): Promise<AndroidWaitResult>;
   }
   interface AndroidElementApi {
     /** Resolve an ID or a non-empty path from the focused window on main.
      * Each path step searches the preceding View and its descendants, without backtracking.
-     * Missing focus/match returns null; invalid targets throw. Matching does not require visibility.
+     * No focused window or matching View returns null. An unknown resource name or invalid ID rejects.
+     * A matched View may be hidden.
      * Returns the actual runtime-class Frida wrapper; raw operations retain native thread requirements.
      * @example const view = await element.findUiView(R.id.submit_button);
      * @example const view = await element.findUiView(['id::R.id.form', 'text::Submit']);
@@ -189,39 +192,42 @@ declare global {
     };
   }
 
-  /** UI inspection. All UI methods schedule native access on the main thread.
+  /** Native UI reads run on the main thread. For a valid query with no match, all five state
+   * checks return false; tree, layout and targeted screenshots reject. Invalid queries can reject.
    */
   interface AndroidInspectUiApi {
-    /** Missing target returns false. Native objects refer to the supplied instance. */
+    /** True when the query resolves. A supplied View still exists when detached. */
     isExisting(target: AndroidInspectUiTarget): Promise<boolean>;
-    /** Existing geometric visibility semantics; excludes occlusion. */
+    /** Requires a shown, attached View with effective alpha > 0.01 and a global visible rect intersecting the visible display frame. Overlap by other views is ignored. */
     isVisible(target: AndroidInspectUiTarget): Promise<boolean>;
-    /** Existing but geometrically invisible; missing targets return false. */
+    /** True when the target exists and fails the visibility check. */
     isHidden(target: AndroidInspectUiTarget): Promise<boolean>;
-    /** Target's native input focus, not accessibility focus. */
+    /** Reads View.isFocused(). */
     isFocused(target: AndroidInspectUiTarget): Promise<boolean>;
     /** Own isEnabled() flag. */
     isEnabled(target: AndroidInspectUiTarget): Promise<boolean>;
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
      * Node targets are Java.cast wrappers managed by bridge GC; optional $dispose() releases them early.
-     * @example const root = await inspect.ui.tree(target, 2);
+     * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
+     * @example const { className, bounds } = await inspect.ui.tree(R.id.form, 0);
      */
     tree(target: AndroidInspectUiTarget, depth?: number): Promise<AndroidUITreeNode>;
     /** Local bounds in px. Local origin is (0,0). */
     layout(target: AndroidInspectUiTarget): Promise<AndroidUILocalLayout>;
-    /** Reference bounds and transformed target AABB in the same coordinate space; no clipping. */
+    /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a View parent. */
     layoutInParent(target: AndroidInspectUiTarget): Promise<AndroidUIRelativeLayout>;
+    /** Root View bounds and target box in window pixels, including the root's window offset. Requires an attached window. */
     layoutInWindow(target: AndroidInspectUiTarget): Promise<AndroidUIRelativeLayout>;
+    /** Display bounds and the target's unclipped box in screen pixels. Requires an attached View with a display. */
     layoutInScreen(target: AndroidInspectUiTarget): Promise<AndroidUIRelativeLayout>;
-    /** Current App window image. Uses the platform window hierarchy renderer. */
+    /** Render the focused app window and save the image on the host. */
     screenshotWindow(): Promise<AndroidUIScreenshot>;
-    /** Element image using the existing native window-render-and-crop implementation; no highlight. */
+    /** Crop the target from its rendered window. Rejects if the target yields no image. */
     screenshotElement(target: AndroidInspectUiTarget): Promise<AndroidUIScreenshot>;
-    /** Required target; capture its owning window and draw an inward border on Host.
-     * Rejects missing targets, missing windows and empty intersection. Preserves App hierarchy.
+    /** Capture the target's owning window. By default the host draws a dashed 2 dp border
+     * inside the target rectangle; an empty intersection rejects. Pass false for the original
+     * window image with highlight set to null. Both modes require a target with a window.
      */
-    /** Dashed stroke: 2 dp using window density. */
-    /** highlight defaults to true; false returns the target owning window original. */
     screenshotElementInWindow(target: AndroidInspectUiTarget, highlight?: boolean): Promise<AndroidUIScreenshot>;
   }
   type AndroidInputTarget = AndroidInspectUiTarget | AndroidScreenLocation;
@@ -242,16 +248,17 @@ declare global {
   }
   interface AndroidUIRelativeLayout extends AndroidUILocalLayout { targetBounds: AndroidUIRect }
   interface AndroidUIScreenshot {
+    /** Absolute path to the saved image on the host filesystem. */
     filePath: string;
     width: number;
     height: number;
     format: 'png' | 'jpeg';
     unit: 'px';
-    /** Captured window or element region in screen coordinates. */
+    /** Captured region in screen pixels. */
     region: AndroidUIRect;
-    /** Captured rectangle in window/root coordinates, used for image mapping. */
+    /** Captured rectangle in root View pixels. */
     sourceBounds: AndroidUIRect;
-    /** Actual highlighted rectangle in output image pixels; null for window originals. */
+    /** Border rectangle in output image pixels, or null when no border was drawn. */
     highlight: AndroidUIRect | null;
     capturedAt: string;
     captureMethod: 'view-draw';
@@ -383,6 +390,7 @@ declare global {
     y: number;
     displayId: number;
     pressDurationMs: number;
+    /** Same fixed 600 ms hold as pressDurationMs. */
     durationMs: number;
     targetType: AndroidInputTargetType;
     resourceId?: number;
@@ -396,6 +404,7 @@ declare global {
     startY: number;
     endX: number;
     endY: number;
+    /** Requested gesture duration in milliseconds. */
     durationMillis: number;
     displayId: number;
     injectedEvents: number;
@@ -412,6 +421,7 @@ declare global {
     displayId: number;
     targetType: AndroidInputTargetType;
     resourceId?: number;
+    /** Length of the supplied string in UTF-16 code units. */
     textLength: number;
     injectedEvents: number;
   }
@@ -422,7 +432,7 @@ declare global {
   type AndroidTargetInputResult = AndroidTargetInputSuccess | AndroidInputFailure<'input'>;
 
   interface AndroidWaitOptions {
-    /** Positive finite timeout in milliseconds, default 5000. Cannot preempt a blocked check. */
+    /** Polling budget in milliseconds. Must be positive and finite; defaults to 5000. */
     timeoutMs?: number;
     /** Positive finite delay between checks in milliseconds, default 100. First check is immediate. */
     intervalMs?: number;
@@ -434,6 +444,7 @@ declare global {
   interface AndroidWaitError {
     code: AndroidWaitErrorCode;
     message: string;
+    /** Most recent check error, when available on TIMEOUT. */
     lastCheckError?: string;
   }
 
@@ -495,7 +506,7 @@ declare global {
      * Color threshold is 0.2; anti-alias differences are ignored. Size mismatch fails.
      * On mismatch, AssertionError actual/expected contain the captured/baseline Host paths.
      * Capture, missing-image, file/decoding/transport errors propagate, including under .not.
-     * @example await Test.create().expect(123).toMatchElementScreenshot('/absolute/baseline.png');
+     * @example await Test.create().expect(R.id.submit_button).toMatchElementScreenshot('/absolute/baseline.png');
      */
     toMatchElementScreenshot(baselinePath: string, options?: {
       /** Allowed differing pixel ratio in [0, 1], inclusive. Defaults to 0. */
