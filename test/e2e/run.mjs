@@ -61,7 +61,7 @@ async function connect() {
 }
 
 function execute(file, method, args) {
-  const params = buildCommand({ session: sessionId, file, method, args, cwd: root });
+  const params = buildCommand({ session: sessionId, script: file + '#' + method, args, cwd: root });
   return callBackend('exec', params, timeout);
 }
 

@@ -28,6 +28,26 @@ test('Test registers isolated groups in declaration order and rejects invalid re
   assert.deepEqual(create().list(), []);
 });
 
+test('describe rejects asynchronous registration and discards the partial group', async () => {
+  const suite = create();
+  let entered = false;
+  assert.throws(() => suite.describe('group', async () => {
+    entered = true;
+    await Promise.resolve();
+    suite.test('late', () => {});
+  }), /registration must be synchronous/);
+  assert.equal(entered, false);
+
+  assert.throws(() => suite.describe('group', () => {
+    suite.test('partial', () => {});
+    return Promise.resolve().then(() => suite.test('late', () => {}));
+  }), /registration must be synchronous/);
+  await Promise.resolve();
+  assert.deepEqual(suite.list(), []);
+  suite.describe('group', () => suite.test('valid', () => {}));
+  assert.equal((await suite.run()).passed, 1);
+});
+
 test('Test selects all, a group or an exact case and can run repeatedly', async () => {
   const suite = create();
   const calls = [];

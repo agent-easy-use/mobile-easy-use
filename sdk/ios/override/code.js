@@ -12,11 +12,11 @@ export async function code(definition, overrides, earlyReturn) {
     breakpoint, overrides: values,
     ...(earlyReturn === undefined ? {} : { earlyReturn }),
   });
-  let removed = false;
+  let reported = false;
   return async () => {
-    if (removed) return;
-    removed = true;
     const result = await stop();
+    if (reported) return;
+    reported = true;
     safeEmit('override.code', { location: breakpoint, ...result });
   };
 }

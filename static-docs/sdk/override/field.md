@@ -7,7 +7,7 @@
 ## 示例
 
 ```js
-export async function main() {
+export default async function() {
   const view = await element.findUiView('cart.badge')
   if (!view) throw new Error('cart.badge was not found')
   const remove = await common.runOnMainThread(() =>

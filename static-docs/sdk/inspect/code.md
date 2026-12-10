@@ -9,7 +9,7 @@
 Android 示例。将示例中的本机源码路径、行号、变量和控件替换为应用实际定义。
 
 ```js
-export async function main() {
+export default async function() {
   // Android
   const watcher = await inspect.code.watch(
     { file: '/project/Cart.kt', line: 25 },

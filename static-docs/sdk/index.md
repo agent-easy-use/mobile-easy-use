@@ -9,7 +9,7 @@
 在 Android ApiDemo 首页，将以下内容保存为 `open-input.js`，运行 `meu exec ./open-input.js`。
 
 ```js
-export async function main() {
+export default async function() {
   const click = await drive.click('R.id.api_menu_input')
   if (!click.ok) return click
   return await drive.wait('R.id.api_input_root', 'visible')

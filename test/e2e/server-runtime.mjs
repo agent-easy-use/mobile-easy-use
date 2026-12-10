@@ -47,8 +47,8 @@ export function runServerSuite({ platform, port, workspace, timeout, connect, fi
   describe('server/runtime', () => {
     test('session reuse preserves runtime state and reconnect resets it', async () => {
       const first = await connect();
-      const counter = 'export function main() { return globalThis.__meuReuseCount = (globalThis.__meuReuseCount ?? 0) + 1 }';
-      const increment = id => cli('exec', '--session', id, '--code', counter);
+      const counter = 'export default function() { return globalThis.__meuReuseCount = (globalThis.__meuReuseCount ?? 0) + 1 }';
+      const increment = id => cli('exec', '--session', id, counter);
       assert.equal(await increment(first.sessionId), 1);
       assert.equal((await connect()).sessionId, first.sessionId);
       assert.equal(await increment(first.sessionId), 2);
@@ -66,13 +66,13 @@ export function runServerSuite({ platform, port, workspace, timeout, connect, fi
     test('CLI reloads changed files, recovers after errors and transfers binary data', async () => {
       const file = join(workspace, 'cli-roundtrip.js');
       const runFile = () => cli('exec', './cli-roundtrip.js');
-      await writeFile(file, 'let count = 0; export function main() { return ++count }');
+      await writeFile(file, 'let count = 0; export default function() { return ++count }');
       assert.equal(await runFile(), 1);
       assert.equal(await runFile(), 1);
-      await writeFile(file, 'export function main() { return "updated" }');
+      await writeFile(file, 'export default function() { return "updated" }');
       assert.equal(await runFile(), 'updated');
-      await assert.rejects(cli('exec', '--code', 'export function main() { throw new Error("roundtrip failure") }'), /roundtrip failure/);
-      const path = await cli('exec', binaryFixture);
+      await assert.rejects(cli('exec', 'export default function() { throw new Error("roundtrip failure") }'), /roundtrip failure/);
+      const path = await cli('exec', './' + binaryFixture);
       assert.deepEqual(await readFile(path), Buffer.from([0, 1, 128, 255]));
     });
   });

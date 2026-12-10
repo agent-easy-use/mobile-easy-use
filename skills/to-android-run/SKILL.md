@@ -7,7 +7,7 @@ description: Resolve one online USB Android device or running emulator, connect 
 
 Run exactly one supplied Android operation. Require `appId`; accept optional canonical ADB `deviceId` and device-side `runtimePort`, defaulting to 8484. Accept exactly one execution form:
 
-1. `source`: an ES module exporting `main`.
+1. `source`: an ES module exporting a default function.
 2. `scriptPath + functionName`: one named Module export.
 3. `scriptPath + naturalDescription`: read the matching `probe.d.ts` completely and select exactly one export. Stop on no match, ambiguity, or missing required arguments.
 
@@ -51,4 +51,4 @@ Do not cold-start for invalid arguments or an operation already in progress. Do 
 
 ## Execute
 
-For inline code, call `exec({ session, code: source })`. For a file, call `exec({ session, file: scriptPath, method: functionName, args })`. Execute once and return the tool response. A timeout may leave the operation running.
+For inline code, call `exec({ session, script: source, args })`. For a file, call `exec({ session, script: scriptPath + "#" + functionName, args })`. Execute once and return the tool response. A timeout may leave the operation running.

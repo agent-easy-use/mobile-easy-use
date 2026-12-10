@@ -12,6 +12,12 @@ override_id=$(meu override code --file ./Cart.java --line 42 --values '{"count":
 meu override remove "$override_id"
 ```
 
+Android 上可在命中该行时提前返回：
+
+```sh
+meu override code --file ./Cart.java --line 42 --early-return-js 'export default () => undefined'
+```
+
 ## 参数
 
 | 参数 | 要求 | 说明 |

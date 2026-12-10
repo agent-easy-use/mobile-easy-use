@@ -7,7 +7,7 @@
 将数字 41 作为参数传给脚本，读取计算结果：
 
 ```json
-{"code":"export function main(args) { return args.value + 1 }","args":{"value":41}}
+{"script":"export default function(args) { return args.value + 1 }","args":{"value":41}}
 ```
 
 ## 调用方式
@@ -19,15 +19,14 @@
 快速执行一段源码并读取返回值。
 
 ```json
-{"code":"export function main(args) { return args.value + 1 }","args":{"value":41}}
+{"script":"export default function(args) { return args.value + 1 }","args":{"value":41}}
 ```
 
 **参数**
 
 | 参数 | 要求 | 说明 |
 | --- | --- | --- |
-| `code` | 必填 | 内联 ES 模块源码，与脚本文件二选一。 |
-| `method` | 可选 | 导出函数名，默认 main。 |
+| `script` | 必填 | 内联 ES 模块源码，与脚本文件二选一。 |
 | `args` | 可选 | 一个 JSON 值，整个值作为一个实参传给导出函数。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
@@ -40,18 +39,17 @@
 
 ## 脚本文件
 
-运行已有的项目函数或测试脚本。
+文件路径使用绝对路径或以 `./`、`../` 开头。默认调用默认导出，在路径后加 `#函数名` 可选择具名导出。
 
 ```json
-{"file":"./input-page.test.js","method":"run"}
+{"script":"./input-page.test.js#run"}
 ```
 
 **参数**
 
 | 参数 | 要求 | 说明 |
 | --- | --- | --- |
-| `file` | 必填 | ES 模块文件路径；相对路径基于 MCP 启动目录。 |
-| `method` | 可选 | 导出函数名，默认 main。 |
+| `script` | 必填 | ES 模块文件路径；相对路径基于 MCP 启动目录。 |
 | `args` | 可选 | 一个 JSON 值，整个值作为一个实参传给导出函数。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |

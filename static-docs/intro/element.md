@@ -62,7 +62,7 @@ CLI 中数组和坐标对象都要作为一个参数传入，示例用 shell 单
 只需点击或检查时，直接把标识或路径传给 `drive`、`inspect.ui`。如果还需要原生对象，可在应用内运行的脚本中调用 `element.findUiView`。例如，下面的函数接收参数 `{"target":"search.submit"}`，返回 iOS 控件是否存在：
 
 ```js
-export async function main({ target }) {
+export default async function({ target }) {
   const view = await element.findUiView(target)
   return { found: view !== null }
 }

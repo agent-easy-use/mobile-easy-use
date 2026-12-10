@@ -9,7 +9,7 @@
 Android 示例。将示例中的类名、方法和控件替换为应用实际定义。
 
 ```js
-export async function main() {
+export default async function() {
   const watcher = await inspect.method.watch(
     { className: 'com.example.Cart', method: 'getCount', argumentTypes: [] },
     { leave: ({ result }) => ({ count: Number(result) }), stack: 2 }

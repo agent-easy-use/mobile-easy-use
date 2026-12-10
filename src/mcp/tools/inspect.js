@@ -1,15 +1,15 @@
 import { requestWithServer } from '../../client/lifecycle.js';
 import { buildCommand } from '../../client/commands/inspect.js';
-import { locator, states, sessionArguments } from '../schema.js';
+import { callbackModule, condition, locator, states, sessionArguments } from '../schema.js';
 
 function uiOperation(properties, required = Object.keys(properties)) {
   return sessionArguments({ action: { const: 'ui' }, ...properties }, ['action', ...required]);
 }
 const identifier = { type: 'string', pattern: '\\S' };
 const callbacks = {
-  'filter-js': { type: 'string' },
-  'enter-js': { type: 'string' },
-  'leave-js': { type: 'string' },
+  'filter-js': callbackModule,
+  'enter-js': callbackModule,
+  'leave-js': callbackModule,
 };
 const stack = { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER };
 const tag = { type: 'string', minLength: 1, pattern: '^[^\\u0000]*$' };
@@ -66,9 +66,9 @@ export const inspect = {
           file: identifier,
           line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
           stack: { ...stack, maximum: 2147483647 },
-          condition: identifier,
+          condition,
           capture: { type: 'object', additionalProperties: identifier },
-          'capture-js': { type: 'string' },
+          'capture-js': callbackModule,
         },
         ['action', 'file', 'line']
       ),

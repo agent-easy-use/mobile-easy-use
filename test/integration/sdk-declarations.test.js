@@ -55,7 +55,13 @@ for (const platform of ['android', 'ios']) {
     check(platform, `export {};
       const platform: '${platform}' = runtimeStatus().platform;
       const target = ${target};
-      const { expect } = Test.create();
+      const { expect, describe, test } = Test.create();
+      describe('sync', () => test('case', async () => {}));
+      describe('ignored sync value', () => 1);
+      // @ts-expect-error registration must finish synchronously
+      describe('async', async () => {});
+      // @ts-expect-error an ordinary function cannot return a promise either
+      describe('promise', () => Promise.resolve());
       expect(await inspect.ui.isFocused(target)).toBe(true);
       // @ts-expect-error UI observation belongs to inspect.ui
       expect(target).toExist();
@@ -71,6 +77,13 @@ for (const platform of ['android', 'ios']) {
       expect(target).toSatisfy(() => true);
       const view = await element.findUiView(target);
       if (view) await drive.click(view);
+      declare const inputTarget: ${prefix}InputTarget;
+      const click: ${prefix}ClickResult = await drive.click(inputTarget);
+      const press: ${prefix}LongPressResult = await drive.longPress(inputTarget);
+      const input: ${prefix}TargetInputResult = await drive.input(inputTarget, 'hello');
+      const scroll: ${prefix}ScrollResult = await drive.scroll(inputTarget, 'up');
+      // @ts-expect-error input targets require both coordinates
+      drive.click({ x: 1 });
       await drive.click({ x: 1, y: 2 });
       await drive.input(target, 'hello');
       await drive.longPress(target);
@@ -86,6 +99,15 @@ for (const platform of ['android', 'ios']) {
       const instance${android ? ': Java.Wrapper' : ''} = ${instance};
       const removeField: () => Promise<void> = await override.field(${field}, 1);
       await removeField();
+      declare const location: ${prefix}CodeDefinition;
+      const earlyReturn = ${android ? 'null' : "'(id)nil'"};
+      declare const overrides: Record<string, ${android ? 'number' : 'string'}> | undefined;
+      await override.code(location, undefined, earlyReturn);
+      await override.code(location, overrides, earlyReturn);
+      // @ts-expect-error a location alone specifies no change
+      override.code(location);
+      // @ts-expect-error omitting both actions specifies no change
+      override.code(location, undefined, undefined);
       const logs = await inspect.log.watch(['ApiDemo']);
       const records: ${prefix}InspectResult<${prefix}LogRecord> = await logs.current();
       await logs.stop();
@@ -149,6 +171,18 @@ for (const [platform, prefix] of [['android', 'Android'], ['ios', 'IOS']]) {
     check(platform, `export {};
       declare const ui: ${prefix}InspectUiApi;
       declare const target: ${prefix}InspectUiTarget;
+      const { expect } = Test.create();
+      await expect(undefined, 'window').toMatchWindowScreenshot('baseline.png');
+      await expect().not.not.toMatchWindowScreenshot('baseline.png');
+      await expect(target, 'element').not.toMatchElementScreenshot('baseline.png');
+      expect().not.toBe(null);
+      expect(false).not.toBe(true);
+      // @ts-expect-error only a UI target supports an element screenshot
+      expect(false).toMatchElementScreenshot('baseline.png');
+      // @ts-expect-error an element screenshot requires a target
+      expect().not.toMatchElementScreenshot('baseline.png');
+      // @ts-expect-error a window screenshot requires an undefined actual
+      expect(target).not.toMatchWindowScreenshot('baseline.png');
       const element: ${prefix}UIScreenshot = await ui.screenshotElement(target);
       const window: ${prefix}UIScreenshot = await ui.screenshotWindow();
       const marked: ${prefix}UIScreenshot = await ui.screenshotElementInWindow(target, false);

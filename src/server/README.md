@@ -9,7 +9,7 @@
 ```text
 src/server/
 ├── main.js                       前台进程入口、命令表组装与统一退出清理
-├── exec/index.js                 读取脚本、生成模块名、调用 SDK callFunction RPC
+├── exec/index.js                 读取脚本、生成模块名、依次调用 SDK loadModule 和 callModule
 ├── controller/                   宿主能力：处理 SDK controller.request
 │   ├── index.js                  Host action 映射与分发
 │   ├── files.js                  二进制产物落盘
@@ -125,7 +125,7 @@ connect 请求可在顶层指定 `progress: true`。后台通过同一 WebSocket
 | `session.connect` | `platform/deviceId/appId/endpoint` | 会话信息和 `reused` |
 | `session.list` | `{}` | 当前会话信息数组 |
 | `session.close` | `{ "sessionId": "..." }` 或 `{}` | 省略 ID 时只关闭唯一会话，否则报 SESSION_REQUIRED；成功返回 `true`，指定 ID 不存在返回 `false` |
-| `exec` | `{ filePath 或 source, method?, args?, sessionId? }` | callFunction 经 Frida RPC 传回的结果，由 WebSocket 输出 JSON |
+| `exec` | `{ script, cwd?, args?, sessionId? }` | callModule 经 Frida RPC 传回的结果，由 WebSocket 输出 JSON |
 
 例如连接预先准备好的 Android endpoint：
 
@@ -168,7 +168,7 @@ try {
 
 ### exec 执行链路
 
-CLI 将文件路径转为绝对路径，后台读取源码；内联源码直接通过 `source` 传递。`exec/index.js` 调用当前 Session 的 `callFunction` RPC，`rejectImports` 暂为空实现，语法和模块解析交给 Frida。每次生成唯一模块名，`callFunction` 找不到已有模块时通过 `Script.load()` 加载，再调用指定导出函数（默认 `main`）。返回值由 Frida RPC 序列化传输，后台直接交给通信层包装响应，不额外 stringify/parse。
+文件入口使用磁盘绝对路径，内联入口使用请求 cwd 下的虚拟文件名。server 解析相对静态导入和转导出，通过 SDK 过滤已加载的绝对路径，递归准备缺失的依赖。依赖在同一 SDK 会话中复用，每次入口加载时追加 server 全局递增的执行编号。通过 `loadModule({ path, source })` 加载入口后，`callModule({ path, method, args })` 调用指定导出函数（默认 `default`）。可选的 `args` 字段承载一个 JSON 值，结果通过 Frida RPC 返回。
 
 每次执行生成新模块名，同一文件可以修改后再次执行。模块与 hook 随会话保留，执行结束不卸载 SDK。详细参数及序列化规则见 [CLI 说明](../cli/README.md)。
 
@@ -227,7 +227,7 @@ Android 的 App/Gadget 必须已经可达。iOS connect 自动加载 App runtime
 
 标注和对比算法沿用原 MCP 实现，源码独立放在 controller/。支持 PNG/JPEG：有标注的图片输出 PNG；无标注保留原始图片。对比支持 maxDiffPixelRatio，尺寸不同返回 matches:false。
 
-CLI 对文件脚本和 --code 都传递当前工作目录 cwd。exec 在 RPC 执行期间保存 activeCwd，并在 finally 中清空。相对 baselinePath 统一基于该目录解析，与脚本文件位置及后台启动目录无关；绝对路径直接使用。Host 操作异常通过 Controller 响应返回，不影响后续 exec。
+CLI 对文件脚本和内联模块 都传递当前工作目录 cwd。exec 在 RPC 执行期间保存 activeCwd，并在 finally 中清空。相对 baselinePath 统一基于该目录解析，与脚本文件位置及后台启动目录无关；绝对路径直接使用。Host 操作异常通过 Controller 响应返回，不影响后续 exec。
 
 ## 验证
 

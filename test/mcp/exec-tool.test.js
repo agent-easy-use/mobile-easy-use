@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
-import { resolve } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { handleMessage } from '../../src/mcp/protocol.js';
 import { params as cliParams } from '../../src/cli/exec/index.js';
@@ -24,19 +23,19 @@ test('MCP exec matches CLI parameters and preserves JSON return values', async t
   }
   for (const value of [false, 0, '', null, [1, 2], { ok: false }]) {
     result = value;
-    const args = { code: 'export function main(args) { return args; }', args: value };
+    const args = { script: 'export default function(args) { return args; }', args: value };
     const reply = await call(args);
     assert.equal(reply.result.isError, false);
     assert.deepEqual(reply.result.structuredContent, { result: value });
-    assert.deepEqual(requests.at(-1).params, cliParams({ ...args, method: 'main', args: JSON.stringify(value) }, []));
+    assert.deepEqual(requests.at(-1).params, cliParams({ args: JSON.stringify(value) }, [args.script]));
     assert.equal(requests.at(-1).method, 'exec');
   }
-  await call({ file: './probe.js', method: 'run', session: 's' });
+  await call({ script: './probe.js#run', session: 's' });
   assert.deepEqual(requests.at(-1).params, {
-    filePath: resolve('probe.js'), method: 'run', cwd: process.cwd(), sessionId: 's',
+    script: './probe.js#run', cwd: process.cwd(), sessionId: 's',
   });
   const count = requests.length;
-  for (const args of [{}, { file: 'probe.js', code: '' }, { code: '', method: ' ' }]) {
+  for (const args of [{}, { file: 'probe.js', code: '' }, { script: ' ' }, { script: './probe.js', method: 'run' }]) {
     assert.equal((await call(args)).error.code, -32602);
   }
   assert.equal(requests.length, count);

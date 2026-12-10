@@ -11,7 +11,7 @@ Generate the smallest script that answers the runtime question. Compose capabili
 
 Read sdk/ios/index.d.ts from the installed mobile-easy-use package for SDK signatures and the installed bridge and Gum type declarations for native APIs.
 
-Resolve `presets.directory` from project `.meu/config.json`, relative to the project root (default `.meu/presets`). If `ios/` contains `presets.dist.js`, read `presets.entry.js` and relevant feature declarations. Reuse compatible exports only; an older preset does not prove its APIs still exist. Bundle the required preset exports into the module before execution.
+Resolve `presets.directory` from project `.meu/config.json`, relative to the project root (default `.meu/presets`). If `ios/` contains `presets.dist.js`, read `presets.entry.js` and relevant feature declarations. Reuse compatible exports only; an older preset does not prove its APIs still exist. Import the required preset exports from their local JS entry.
 
 ## 1. drive — reach the scene
 
@@ -49,17 +49,17 @@ A typical exploration establishes required overrides and watchers, drives to the
 
 ## Output mode
 
-For small temporary exploration, return an inline ES module with a main export:
+For small temporary exploration, return an inline ES module with a default function:
 
 ```js
-export function main() {
+export default function() {
   return runtimeStatus();
 }
 ```
 
 For repeated operations, imports or larger exploration, write `probe.js` and `probe.d.ts` in the requested artifact directory. Use named ESM exports; declarations describe only those exports with JSDoc for parameters and results. Never assign rpc.exports, exports or module.exports; the SDK owns RPC. Module top level defines helpers and exports without App actions or installed hooks.
 
-Generated code runs in Frida, without Node.js built-ins or npm resolution. Adjacent Host files are not automatically available to runtime imports. Relative source imports require a bundling workflow.
+Generated code runs in Frida, without Node.js built-ins or npm resolution. Exec resolves relative static imports and re-exports of .js and .mjs files from the importing file. Imported modules are shared across calls in the same session.
 
 ## Results and cleanup
 

@@ -38,6 +38,7 @@
   "dependencies": {
     "@types/frida-gum": "18.7.2",
     "ajv": "^8.20.0",
+    "es-module-lexer": "1.7.0",
     "frida": "17.20.0",
     "frida-java-bridge": "^7.0.12",
     "frida-objc-bridge": "8.0.6",

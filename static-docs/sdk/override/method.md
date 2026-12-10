@@ -7,7 +7,7 @@
 ## 示例
 
 ```js
-export async function main() {
+export default async function() {
   const remove = await override.method(
     { className: 'com.example.Cart', method: 'getCount', argumentTypes: [] },
     0

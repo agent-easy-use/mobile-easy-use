@@ -11,9 +11,10 @@ export {};
  * Probe modules should export functions and perform actions when called, not at module load.
  * Await asynchronous SDK calls and check result.ok before relying on an action or wait.
  * Return values are serialized by the transport for Host/Agent; ordinary objects need no manual stringify.
- * MEU CLI exec loads a fresh ES Module per invocation, calls main (or --method) with --args as one JSON argument,
+ * MEU CLI exec loads a fresh ES Module per invocation, calls the default export (or the function named by #export) with --args as one JSON argument,
  * and Frida RPC serializes the awaited result before the server returns it through WebSocket.
- * CLI exec does not support imports or re-exports from other modules. Session globals and hooks remain shared.
+ * Exec supports relative static imports and re-exports of .js and .mjs files. Imported modules are shared
+ * within the session; inline code resolves imports from the caller’s working directory.
  * Prefer extracting JSON-compatible business values from native objects before returning them:
  * default serialization may provide only an object description, not business state.
  *
@@ -37,18 +38,20 @@ declare global {
    * completion is unknown: do not retry automatically; restart the Runner and inspect the UI.
    */
   interface IOSDriveApi {
-    /** Resolve the target in the App and synthesize a real touch at its screen point.
-     * @example const result = await drive.click('form.submit');
+    /** Tap the visible center of a UIView after hit-testing it or its descendants. A raw screen point can hit any receiver.
+     * @example
+     * const tap = await drive.click('form.submit');
+     * if (tap.ok) await drive.wait('receipt', 'visible');
      */
     click(target: IOSInputTarget): Promise<IOSClickResult>;
     /** Tap to focus, then synthesize a non-empty text input; existing contents are not cleared.
-     * Tap completion does not verify keyboard focus or the resulting text.
+     * A text failure can follow a successful tap. Read the field to verify the resulting text.
      * @example const result = await drive.input('form.text', 'hello');
      */
     input(target: IOSInputTarget, text: string): Promise<IOSTargetInputResult>;
     /** Compute endpoints in the App and drag in the finger direction, clamped to visible target
      * bounds (App bounds for a raw coordinate). Completion does not wait for scrolling inertia.
-     * Distance is fixed at 300 points and may be clamped.
+     * The requested distance is 300 pt. The returned endpoints describe the clamped gesture.
      * @example const result = await drive.scroll('form.results', 'up');
      */
     scroll(target: IOSInputTarget, direction: IOSInputDirection): Promise<IOSScrollResult>;
@@ -57,9 +60,9 @@ declare global {
      */
     longPress(target: IOSInputTarget): Promise<IOSLongPressResult>;
 
-    /** Drive UI wait contract.
-     * Identifiers/paths are resolved each poll; native UIViews are checked directly on the main queue.
-     * A valid native UIView satisfies exists even when detached. Coordinates are not accepted.
+    /** Re-resolve the query on each poll, or check the same native instance when given a view.
+     * A missing match satisfies none of the states, including hidden. Lookup errors are retried.
+     * @example const ready = await drive.wait('form.submit', 'visible');
      */
     wait(
       target: string | IOSUiPath | ObjCBridge.Object,
@@ -67,16 +70,18 @@ declare global {
       options?: IOSWaitOptions,
     ): Promise<IOSWaitResult>;
 
-    /** Poll a sync/async boolean predicate sequentially until true. Errors retry until timeout.
-     * Invalid return types fail with INVALID_ARGUMENT. Timeout does not cancel an in-flight predicate.
-     * @example const ready = await drive.waitUntil(() => cacheReady, { timeoutMs: 10000 });
+    /** Poll one boolean predicate at a time. Exceptions retry; a non-boolean result yields INVALID_ARGUMENT.
+     * The polling budget is checked after a false result or an exception. A late true succeeds;
+     * a pending predicate can keep the wait open even after the caller's request times out.
+     * @example const gone = await drive.waitUntil(async () => !(await inspect.ui.isExisting('loading')));
      */
     waitUntil(predicate: () => boolean | Promise<boolean>, options?: IOSWaitOptions): Promise<IOSWaitResult>;
   }
   interface IOSElementApi {
     /** Resolve an identifier or path on main, starting at the key window (or first visible window).
      * Each step searches the preceding UIView and its descendants, including itself, without backtracking.
-     * Missing targets return null; invalid targets throw. Matching does not require visibility.
+     * A bare string matches an accessibility identifier. Use a label:: path step for a label.
+     * A valid query with no match returns null; an invalid target rejects. A matched UIView may be hidden.
      * Raw wrapper operations retain UIKit thread requirements. Virtual accessibility/SwiftUI nodes
      * without a UIView are not searchable.
      * @example const view = await element.findUiView(['identifier::form.container', 'label::Submit']);
@@ -94,39 +99,46 @@ declare global {
     findClass(className: string, selectors?: readonly string[]): ObjCBridge.Object | null;
   }
   interface IOSMethodDefinition { className: string; selector: `- ${string}` | `+ ${string}`; filter?: (...args: NativeCallbackArgumentValue[]) => boolean }
+  /** Keep the returned removal function in the session and await it during cleanup. */
   interface IOSOverrideRuntimeApi {
-    /** Async installation and removal; filter and returnInstead callbacks remain synchronous. When supplied, only literal true passes filter;
+    /** Return a fixed value or compute it synchronously from the method arguments.
+     * When supplied, the synchronous filter selects the replacement only on literal true;
      * callback/filter errors are reported and fall back to the original method.
      * Arguments and return use NativeCallback ABI values, not high-level ObjC conversion:
      * object arguments are pointers, BOOL is numeric, and structs/64-bit values use Frida ABI types.
      * Remove nested replacements in reverse order.
      */
     method(definition: IOSMethodDefinition, returnInstead: NativeCallbackReturnValue | ((...args: NativeCallbackArgumentValue[]) => NativeCallbackReturnValue)): Promise<() => Promise<void>>;
-    /** Write through Objective-C property accessors; remove restores the saved value.
+    /** Write a direct value through a writable instance property. Removal restores the value read at
+     * installation, overwriting any intervening app write.
      * No main-thread dispatch: both installation and removal run accessors on the calling thread.
      * For UIKit or other main-thread properties, dispatch BOTH calls with common.runOnMainThread.
      * @example const remove = await common.runOnMainThread(() => override.field({ instance: label, property: 'text' }, title));
      * @example await common.runOnMainThread(remove);
      */
     field(definition: { instance: ObjCBridge.Object; property: string }, value: any): Promise<() => Promise<void>>;
-    /** Async installation; invoke and await the returned closure to remove.
+    /** Supply local-variable changes, earlyReturn, or both. Values are native expressions.
+     * Concurrent removals share one request. If removal rejects, call the same closure to retry.
      * earlyReturn is an LLDB expression. Swift early return is not supported reliably:
      * Swift Int(200) can report success but return an incorrect value to the native caller.
      * Use Swift local-variable overrides instead. Objective-C returns still require an ABI-compatible expression.
      */
-    code(definition: IOSCodeDefinition, overrides?: Record<string, string>, earlyReturn?: string): Promise<() => Promise<void>>;
+    code(definition: IOSCodeDefinition, overrides: Record<string, string>, earlyReturn?: string): Promise<() => Promise<void>>;
+    code(definition: IOSCodeDefinition, overrides: Record<string, string> | undefined, earlyReturn: string): Promise<() => Promise<void>>;
   }
   /** A failed capture may still contain partial data; do not infer absence from incomplete records.
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
    */
   type IOSInspectResult<T> = { ok: true; data: T[]; error: null } | { ok: false; data: T[]; error: string };
+  /** Keep the watcher in the session. Await stop() in finally and inspect its final result. */
   interface IOSWatcher<T> {
-    /** Native registration state. If stop fails to remove it, retry stop on the same watcher. */
+    /** Tracks removal. A watcher can remain registered after capture stops or cleanup fails. */
     readonly status: 'registered' | 'removed';
-    /** Cumulative records without draining. After stop, returns ok:false with empty data. */
+    /** Read a cumulative snapshot. Once stop begins, new reads return ok:false with empty data. */
     current(): Promise<IOSInspectResult<T>>;
     /** Remove observation and return final cumulative records; repeated calls are supported.
-     * Check ok/error for collection or cleanup failures. Does not release caller-owned native values.
+     * Read data even when ok is false. If removal failed and status is registered, retry stop.
+     * Caller-owned native references retain their own lifetime.
      * Method observation does not wait for running business calls to finish.
      */
     stop(): Promise<IOSInspectResult<T>>;
@@ -142,18 +154,25 @@ declare global {
    * Arguments/results use raw NativeCallback ABI values; convert object pointers with ObjC.Object.
    */
   interface IOSMethodOptions {
+    /** Fields to store at entry. Return a plain record synchronously. */
     enter?: (context: IOSMethodEnter) => Record<string, any>;
+    /** Fields to add at exit. A callback error is reported with partial data. */
     leave?: (context: IOSMethodLeave) => Record<string, any>;
     /** Non-negative safe integer frame limit; omitted or zero disables stack capture. */
     stack?: number;
   }
   interface IOSMethodFrame { address: string; moduleName: string | null; name: string | null; fileName: string | null; lineNumber: number | null }
+  /** callId identifies a call within this watch. timestamp is recorded at entry.
+   * durationMs is null while running or if timing was unavailable. */
   interface IOSMethodRecord {
     callId: number; timestamp: string; threadId: number; threadName: string | null;
     status: "running" | "returned"; durationMs: number | null;
     enter?: Record<string, any>; leave?: Record<string, any>; stack?: IOSMethodFrame[];
   }
+  /** Host source file and positive line number, or a hexadecimal address (0x...).
+   * An optional condition is a native expression evaluated at the breakpoint. */
   type IOSCodeDefinition = ({ kind?: 'source'; file: string; line: number } | { kind: 'address'; address: string }) & { condition?: string };
+  /** Map output field names to nonempty native debugger expressions. */
   type IOSCodeCapture = Record<string, string>;
   interface IOSCodeFrame { function: string | null; module: string | null; sourceFile: string | null; line: number | null }
   interface IOSCodeOptions {
@@ -167,54 +186,66 @@ declare global {
   }
   interface IOSInspectApi {
     ui: IOSInspectUiApi;
-    /** Independent exact TAG subscriptions for NSLog/NSLogv (including Swift NSLog); no regex.
-     * Matches a literal "[TAG] " format prefix or a leading "[%@]" TAG argument.
-     * Installation rejects invalid tags.
-     * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
-     * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
-     */
-    log: { watch(tags: string[]): Promise<IOSLogMethodWatcher<IOSLogRecord>> };
-    /** Fixed signatures only; arguments/results use NativeCallback ABI. Variadic methods and native exception unwinding are unsupported.
-     * At most 10000 calls; excess calls report a capture error. Remove overlapping method watches/overrides in reverse order.
-     */
-    method: { watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSLogMethodWatcher<IOSMethodRecord>> };
-    code: { watch(definition: IOSCodeDefinition, options?: IOSCodeOptions): Promise<IOSWatcher<IOSCodeRecord>> };
+    log: {
+      /** Independent exact TAG subscriptions for NSLog/NSLogv (including Swift NSLog); no regex.
+       * Matches a literal "[TAG] " format prefix or a leading "[%@]" TAG argument.
+       * Supply a nonempty array of nonempty strings without NUL.
+       * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
+       * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
+       */
+      watch(tags: string[]): Promise<IOSLogMethodWatcher<IOSLogRecord>>;
+    };
+    method: {
+      /** Fixed signatures only; arguments/results use NativeCallback ABI. Variadic methods and native exception unwinding are unsupported.
+       * At most 10000 calls; excess calls report a capture error. Remove overlapping method watches/overrides in reverse order.
+       * When supplied, filter receives the method arguments and must return true to record a call.
+       */
+      watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSLogMethodWatcher<IOSMethodRecord>>;
+    };
+    code: {
+      /** Evaluate captures at matching hits. current reads Host records as JSON snapshots.
+       * If the Host request fails, data contains the last cached snapshot. */
+      watch(definition: IOSCodeDefinition, options?: IOSCodeOptions): Promise<IOSWatcher<IOSCodeRecord>>;
+    };
   }
 
-  /** UI inspection. All UI methods schedule native access on the main thread.
+  /** Native UI reads run on the main thread. For a valid query with no match, all five state
+   * checks return false; tree, layout and targeted screenshots reject. Invalid queries can reject.
    */
   interface IOSInspectUiApi {
-    /** Missing target returns false. Native objects refer to the supplied instance. */
+    /** True when the query resolves. A supplied UIView still exists when detached. */
     isExisting(target: IOSInspectUiTarget): Promise<boolean>;
-    /** Existing geometric visibility semantics; excludes occlusion. */
+    /** Requires a window, visible ancestors, effective alpha > 0.01 and a nonempty area after window, screen and ancestor clipping. Overlap by other views is ignored. */
     isVisible(target: IOSInspectUiTarget): Promise<boolean>;
-    /** Existing but geometrically invisible; missing targets return false. */
+    /** True when the target exists and fails the visibility check. */
     isHidden(target: IOSInspectUiTarget): Promise<boolean>;
-    /** Target's native input focus, not accessibility focus. */
+    /** Reads UIView.isFirstResponder(). */
     isFocused(target: IOSInspectUiTarget): Promise<boolean>;
-    /** Own userInteractionEnabled, additionally isEnabled() for UIControl. */
+    /** Requires userInteractionEnabled on the view and, for a UIControl, its enabled flag. */
     isEnabled(target: IOSInspectUiTarget): Promise<boolean>;
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
      * Requires an attached window to convert bounds to px.
      * Node targets are borrowed UIView references owned by their UI hierarchy. Retain/release explicitly on main if needed beyond that lifetime.
-     * @example const root = await inspect.ui.tree(target, 2);
+     * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
+     * @example const { className, bounds } = await inspect.ui.tree('form.container', 0);
      */
     tree(target: IOSInspectUiTarget, depth?: number): Promise<IOSUITreeNode>;
-    /** Local bounds in px. Uses UIView.bounds and the attached screen scale; requires a window. */
+    /** Local bounds in px. Uses UIView.bounds (origin may be nonzero) and the attached window's screen scale. */
     layout(target: IOSInspectUiTarget): Promise<IOSUILocalLayout>;
-    /** Reference bounds and transformed target AABB in the same coordinate space; no clipping. */
+    /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a superview and an attached window. */
     layoutInParent(target: IOSInspectUiTarget): Promise<IOSUIRelativeLayout>;
+    /** Owning window bounds and target box in window pixels. Requires an attached window. */
     layoutInWindow(target: IOSInspectUiTarget): Promise<IOSUIRelativeLayout>;
+    /** Display bounds and the target's unclipped box in screen pixels. Divide a point in targetBounds by the returned scale for drive input in screen points. */
     layoutInScreen(target: IOSInspectUiTarget): Promise<IOSUIRelativeLayout>;
-    /** Current App window image. Uses the platform window hierarchy renderer. */
+    /** Render the key app window (or first visible window) and save the image on the host. */
     screenshotWindow(): Promise<IOSUIScreenshot>;
-    /** Element image using the existing native window-render-and-crop implementation; no highlight. */
+    /** Crop the target from its rendered window. Rejects if the target yields no image. */
     screenshotElement(target: IOSInspectUiTarget): Promise<IOSUIScreenshot>;
-    /** Required target; capture its owning window and draw an inward border on Host.
-     * Rejects missing targets, missing windows and empty intersection. Preserves App hierarchy.
+    /** Capture the target's owning window. By default the host draws a dashed 2 pt border
+     * inside the target rectangle; an empty intersection rejects. Pass false for the original
+     * window image with highlight set to null. Both modes require a target with a window.
      */
-    /** Dashed stroke: 2 pt using window UIScreen.scale. */
-    /** highlight defaults to true; false returns the target owning window original. */
     screenshotElementInWindow(target: IOSInspectUiTarget, highlight?: boolean): Promise<IOSUIScreenshot>;
   }
   type IOSInspectUiTarget = string | IOSUiPath | ObjCBridge.Object;
@@ -234,16 +265,17 @@ declare global {
   }
   interface IOSUIRelativeLayout extends IOSUILocalLayout { targetBounds: IOSUIRect }
   interface IOSUIScreenshot {
+    /** Absolute path to the saved image on the host filesystem. */
     filePath: string;
     width: number;
     height: number;
     format: 'png' | 'jpeg';
     unit: 'px';
-    /** Captured window or element region in screen coordinates. */
+    /** Captured region in screen pixels. */
     region: IOSUIRect;
-    /** Captured rectangle in window/root coordinates, used for image mapping. */
+    /** Captured rectangle in window pixels. */
     sourceBounds: IOSUIRect;
-    /** Actual highlighted rectangle in output image pixels; null for window originals. */
+    /** Border rectangle in output image pixels, or null when no border was drawn. */
     highlight: IOSUIRect | null;
     capturedAt: string;
     captureMethod: 'draw-view-hierarchy';
@@ -290,7 +322,7 @@ declare global {
 
   /** Direction of finger movement; content normally moves in the opposite direction. */
   type IOSInputDirection = 'up' | 'down' | 'left' | 'right';
-  /** Validated in the target App, then dispatched as screen points to the XCTest Runner. */
+  /** Screen points for the XCTest Runner. To convert from layoutInScreen, divide screen pixels by its scale. */
   interface IOSScreenLocation {
     /** Absolute main-screen coordinate in the current interface orientation, in points (not pixels).
      * Must be finite and inside the foreground UIWindowScene's key window visible bounds.
@@ -377,7 +409,7 @@ declare global {
   type IOSInputResult = IOSInputSuccess | IOSInputFailure;
 
   interface IOSWaitOptions {
-    /** Positive finite timeout in milliseconds, default 5000. Cannot preempt a blocked check. */
+    /** Polling budget in milliseconds. Must be positive and finite; defaults to 5000. */
     timeoutMs?: number;
     /** Positive finite delay between checks in milliseconds, default 100. First check is immediate. */
     intervalMs?: number;
@@ -395,6 +427,7 @@ declare global {
     error: {
       code: IOSWaitErrorCode;
       message: string;
+      /** Most recent check error, when available on TIMEOUT. */
       lastCheckError?: string;
     };
   }
@@ -414,10 +447,11 @@ declare global {
    *   then use general-purpose matchers.
    *
    * Mismatches throw or reject with AssertionError.
-   * Await async matchers; none poll. .not inverts comparison results, never input or observation errors.
+   * Each matcher checks once. Await screenshot comparisons.
    */
   interface IOSTestMatchers {
-    readonly not: IOSTestMatchers;
+    /** Each .not flips the expected comparison result. Input and capture errors still propagate. */
+    readonly not: this;
     /** Compare using Object.is; native wrappers use JavaScript reference identity. */
     toBe(expected: unknown): void;
     /** Structural comparison for acyclic plain JSON objects, arrays and primitive values.
@@ -430,10 +464,13 @@ declare global {
     toBeGreaterThanOrEqual(expected: number): void;
     toBeLessThan(expected: number): void;
     toBeLessThanOrEqual(expected: number): void;
-    /** Requires a string observation; matching never changes the supplied RegExp.lastIndex. */
+    /** Match a string with a fresh copy of the RegExp starting at index zero. The supplied lastIndex is preserved. */
     toMatch(expected: RegExp): void;
-    /** String substring or array membership (not deep equality). */
+    /** For two strings, check for a substring. For an array, use includes; object elements compare by reference. */
     toContain(expected: unknown): void;
+  }
+
+  interface IOSTestElementMatchers extends IOSTestMatchers {
     /** Capture the current element through inspect.ui.screenshotElement, then compare on Host.
      * Use expect(target); baselinePath points to an existing Host PNG/JPEG.
      * CLI exec resolves relative paths against the CLI working directory, for both files and inline code.
@@ -448,14 +485,13 @@ declare global {
       /** Allowed differing pixel ratio in [0, 1], inclusive. Defaults to 0. */
       maxDiffPixelRatio?: number;
     }): Promise<void>;
+  }
+
+  interface IOSTestWindowMatchers extends IOSTestMatchers {
     /** Capture the current window through inspect.ui.screenshotWindow, then compare on Host.
      * Use expect(); baselinePath points to an existing Host PNG/JPEG.
-     * CLI exec resolves relative paths against the CLI working directory, for both files and inline code.
-     * MCP exec resolves them against the MCP process working directory.
-     * Handles platform thread dispatch internally. No baseline updates or diff images.
-     * Color threshold is 0.2; anti-alias differences are ignored. Size mismatch fails.
-     * On mismatch, AssertionError actual/expected contain the captured/baseline Host paths.
-     * Capture, missing-image, file/decoding/transport errors propagate, including under .not.
+     * Uses the same path resolution, pixel thresholds and error handling as toMatchElementScreenshot.
+     * A size mismatch fails the comparison. A missing baseline or failed capture rejects even under .not.
      * @example await Test.create().expect().toMatchWindowScreenshot('/absolute/baseline.png');
      */
     toMatchWindowScreenshot(baselinePath: string, options?: {
@@ -466,7 +502,9 @@ declare global {
 
   interface IOSTestExpect {
     /** Create matchers for an actual value or UI target; message prefixes assertion failures. */
-    (actual?: unknown, message?: string): IOSTestMatchers;
+    (actual?: undefined, message?: string): IOSTestWindowMatchers;
+    (actual: IOSInspectUiTarget, message?: string): IOSTestElementMatchers;
+    (actual: unknown, message?: string): IOSTestMatchers;
   }
 
   type IOSTestSelection = { describe?: undefined; test?: undefined }
@@ -505,17 +543,18 @@ declare global {
 
   interface IOSTestCollection {
     /** Register a non-nested group with a unique name; callback must be synchronous registration only.
-     * An uncaught registration error discards the group.
+     * An async callback or a returned thenable causes a synchronous TypeError.
+     * Failed registration discards the group.
      */
-    describe(name: string, register: () => void): void;
+    describe<T>(name: string, register: () => T extends PromiseLike<unknown> ? never : T): void;
     /** Register inside describe with a unique name; return or await all asynchronous work.
-     * Return values do not determine success. Throw, reject or use expect to fail.
+     * Returning false still passes. A thrown error or rejected promise fails the test.
      */
     test(name: string, callback: IOSTestCallback): void;
-    /** Group-local hooks run in declaration order before every selected test. */
+    /** Await setup hooks in declaration order. A failure skips the remaining setup and the test body. */
     beforeEach(callback: IOSTestCallback): void;
     /** All cleanup hooks are attempted in declaration order, even after setup/body failure.
-     * Cleanup must tolerate partial setup. Cleanup failures fail the test without replacing earlier errors.
+     * Cleanup must tolerate partial setup. The test records each failure and its phase in errors[].
      */
     afterEach(callback: IOSTestCallback): void;
     readonly expect: IOSTestExpect;
@@ -530,8 +569,13 @@ declare global {
   }
 
   interface IOSTestApi {
-    /** Create an independent test collection.
-     * @example const { describe, test, beforeEach, afterEach, expect, run } = Test.create();
+    /** Create a collection with its own groups. Collections share one active run per SDK runtime.
+     * @example
+     * const { describe, test, expect, run } = Test.create();
+     * describe('app', () => {
+     *   test('runtime available', () => expect(runtimeStatus().available).toBe(true));
+     * });
+     * const report = await run();
      */
     create(): IOSTestCollection;
   }

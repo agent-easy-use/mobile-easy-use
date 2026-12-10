@@ -149,7 +149,7 @@ Consulta los Skills de [Android](../skills/to-android-probe/SKILL.md) e [iOS](..
 
 Presets reúne navegación, acciones de negocio, lectura de estado y cambios temporales de comportamiento para Probe y Test. Usa los Skills Presets de [Android](../skills/to-android-presets/SKILL.md) o [iOS](../skills/to-ios-presets/SKILL.md).
 
-`presets.directory` en `.meu/config.json` define el directorio base, por defecto `.meu/presets`, con subdirectorios `android/` e `ios/`. Cada capacidad contiene `index.js` e `index.d.ts`. `presets.entry.js` exporta las capacidades públicas; la compilación genera `presets.dist.js`. Llama a una función exportada del bundle con `exec` (argumentos `file` y `method`).
+`presets.directory` en `.meu/config.json` define el directorio base, por defecto `.meu/presets`, con subdirectorios `android/` e `ios/`. Cada capacidad contiene `index.js` e `index.d.ts`. `presets.entry.js` exporta las capacidades públicas; la compilación genera `presets.dist.js`. Llama a una función exportada del bundle con `exec` (`script: "./presets.dist.js#exportName"`).
 
 ## Inspiración
 

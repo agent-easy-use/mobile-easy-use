@@ -9,7 +9,7 @@
 ## 示例
 
 ```js
-export async function main() {
+export default async function() {
   const watcher = await inspect.log.watch(['MEU.ApiDemo'])
   let snapshot
   try {

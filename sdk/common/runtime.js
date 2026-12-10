@@ -1,27 +1,14 @@
 import { execCommand } from './cli/index.js';
+import { filterUnloadedModules, loadModule, getModuleFunction } from './modules.js';
 
 const sdkExports = Object.freeze({
   execCommand,
+  filterUnloadedModules,
+  loadModule,
 
-  async loadPresetBundle(modulePath, source) {
-    await Script.load(modulePath, source);
-  },
-
-  async callFunction(modulePath, source, functionName, args) {
-    let module;
-    try {
-      module = await import(modulePath);
-    } catch (error) {
-      if (error?.message !== `could not load module '${modulePath}'`) {
-        throw error;
-      }
-      module = await Script.load(modulePath, source);
-    }
-    const fn = module[functionName];
-    if (typeof fn !== 'function') {
-      throw new Error(`Function not found: ${modulePath}.${functionName}`);
-    }
-    return await fn(...args);
+  async callModule({ path, method, args }) {
+    const fn = getModuleFunction({ path, method });
+    return args === undefined ? fn() : fn(args);
   },
 
   async evalScript(scriptName, source) {

@@ -7,7 +7,7 @@
 ## 示例
 
 ```js
-export async function main() {
+export default async function() {
   // Android 示例。文件、行号和局部变量名须对应当前应用构建。
   const remove = await override.code(
     { file: '/project/Cart.kt', line: 25, condition: ({ get }) => get('count') > 0 },
