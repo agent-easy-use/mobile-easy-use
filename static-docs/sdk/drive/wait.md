@@ -60,3 +60,5 @@ if (!gone.ok) throw new Error(gone.error.message)
 | `error.lastCheckError` | string，可选 | 超时之前检查曾抛错时，可包含最近的错误。 |
 
 超时期限不能中断一次仍在进行的检查。
+
+输入手势由 SDK 调度到所需线程。`waitUntil` 在每次轮询时调用你的谓词；如果谓词直接读取原生 UI 属性，用 `common.runOnMainThread` 包住这次读取。

@@ -268,6 +268,8 @@ return { path: image.filePath, width: image.width, height: image.height }
 
 ## inspect.ui.screenshotElement {#screenshotElement}
 
+元素截图从所属窗口画面中裁剪。其他视图如果盖在元素上，裁剪结果中也可能出现遮挡内容。
+
 从窗口画面裁出目标元素的区域。
 
 ### 示例

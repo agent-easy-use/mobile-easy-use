@@ -105,7 +105,7 @@ Supporting globals are `element.findUiView`, `common.runOnMainThread`, `common.c
 
 Input/waits return promises; check their `ok` before continuing. UI inspection returns its value directly through a promise. Log/method/code watchers use async `watch/current/stop`; current and stop return `{ok, data, error}`, with an array of records and a string/null error. Override installers return an async removal closure. Stop watchers and remove overrides in finally after dependent work; cleanup does not reset business state.
 
-Compose ordinary functions without action wrappers or a mandatory scope. Read native state directly rather than through an inspect.state API. Android method callbacks use Java bridge values; iOS method callbacks use raw NativeCallback ABI arguments/results. See the [API guide](./docs/runtime-api-design/README.md) for platform differences.
+Compose ordinary functions without action wrappers or a mandatory scope. Read native state directly rather than through an inspect.state API. Android method callbacks use Java bridge values; iOS method callbacks use raw NativeCallback ABI arguments/results. See the [API guide](./static-docs/sdk/index.md) for platform differences.
 
 ### Returning results to the Agent
 

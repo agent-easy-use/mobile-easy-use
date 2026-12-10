@@ -2,7 +2,7 @@
 
 状态：设计讨论稿，命令层级与 target 形式已确定，其余公共协议待讨论；尚未实现。本文先讨论 drive 的命令形态，不定义完整 CLI 架构。
 
-API 依据：[drive](../runtime-api-design/drive.md)、[UI target](../runtime-api-design/target.md)。CLI 复用运行时 API 的能力和完成边界，但不要求完整映射 API；函数和原生对象等不适合命令参数的能力保留在脚本中。target 的 CLI 表示与转换见 [target](target.md)。
+API 依据：[drive](../../static-docs/sdk/drive/index.md)、[UI target](../../static-docs/intro/element.md)。CLI 复用运行时 API 的能力和完成边界，但不要求完整映射 API；函数和原生对象等不适合命令参数的能力保留在脚本中。target 的 CLI 表示与转换见 [target](target.md)。
 
 ## 1. 命令结构
 

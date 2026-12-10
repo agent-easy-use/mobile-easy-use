@@ -113,7 +113,7 @@ Xcode debug dylib 布局，LLDB 自动发现本机调试信息。
 修改变量后返回、override 报错后返回；预期 42 / 25 / 42，实际均为错误大整数。
 本次没有修复其 ABI 返回问题，也没有将已知失败降级为跳过。
 OC 用例、Swift 观测/修改/条件、双端 Void、地址断点和生命周期验证通过，不外推真机。
-旧 `Probe.debugger` 夹具已移除；当前设计见 `docs/runtime-api-design/inspect-code-ios.md`。
+旧 `Probe.debugger` 夹具已移除；当前用法见 [源码位置观察](../static-docs/sdk/inspect/code.md)。
 结果：`artifacts/benchmarks/ios-debugger/default-layout-config-result.json`。
 
 同轮验证了 Host config：临时移走全部 13 个 `.o` 后，通过 `dsymPaths` 中的

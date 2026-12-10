@@ -97,3 +97,20 @@ export async function main() {
 ## 补充说明
 
 Android 的 bound 表示已按 APK 的行号表绑定，可核对实际方法签名。本地源码发生变化时，同一方法的行号也可能对应另一条语句。iOS 采集值为命中时的 JSON 快照，current() 读取已有记录。
+
+### Android 能读取哪些变量
+
+`get('count')` 先按名字查找当前命中帧中可见的参数和局部变量，再尝试同名实例字段。编译产物缺少局部变量调试信息、变量已离开作用域或已被优化时，读取可能失败。检查快照的 `ok`、`error` 和已有记录，避免把缺失值当作零。
+
+`get` 接受单个名字；要计算表达式，在同步回调中写 JavaScript，例如 `({ get }) => get('count') > 0`。在回调内提取需要留存的字段。保存原生对象的引用只能供以后访问该对象，无法固定命中时的字段值。
+
+### iOS 如何写采集表达式
+
+表达式使用命中位置的源语言和当前栈帧。对于局部变量 `title` 和 `items`，下面分别是 Objective-C 和 Swift 的采集配置示例，实际名称和类型须与当前构建匹配。
+
+| 源语言 | options.capture 示例 |
+| --- | --- |
+| Objective-C，title 为 NSString 指针 | `{ hasTitle: 'title != nil', length: '[title length]' }` |
+| Swift，items 为数组 | `{ count: 'items.count', empty: 'items.isEmpty' }` |
+
+LLDB 在命中时求值，SDK 在读取快照时返回已采集的数据。布尔值和字符串按相应 JSON 类型返回，超出 JavaScript 安全整数范围的整数用十进制字符串表示。复杂对象可能只提供调试器摘要；需要具体字段时直接在 capture 中选择该字段。Host 按需连接调试器，采集完成后调用 `watcher.stop()` 释放本次观察。

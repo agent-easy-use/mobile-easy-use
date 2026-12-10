@@ -1,6 +1,6 @@
 # CLI target — 目标指定方式
 
-[drive CLI](drive.md) · [运行时 UI target](../runtime-api-design/target.md)
+[drive CLI](drive.md) · [运行时 UI target](../../static-docs/intro/element.md)
 
 `meu drive --target` 已支持字符串、path 数组和坐标对象。具体可用形式由 action 和目标平台决定。
 

@@ -2,7 +2,7 @@
 
 method、field、code、list 和 remove 已实现。第 3 节的 apply 是设计提案。
 
-API 依据：[override](../runtime-api-design/override.md)、[Android](../runtime-api-design/override-android.md)、[iOS](../runtime-api-design/override-ios.md)。
+API 依据：[覆盖概览](../../static-docs/sdk/override/index.md)、[方法](../../static-docs/sdk/override/method.md)、[字段](../../static-docs/sdk/override/field.md)、[源码位置](../../static-docs/sdk/override/code.md)。
 
 ## 1. 命令分层
 
