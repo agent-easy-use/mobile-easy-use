@@ -7,6 +7,7 @@ import { request } from '../../src/client/request.js';
 import { buildCommand } from '../../src/client/commands/exec.js';
 import { startServer } from '../../src/server/main.js';
 import * as sessions from '../../src/server/sessions/manager.js';
+import { runServerSuite } from './server-runtime.mjs';
 import { command } from './command.mjs';
 import * as ui from './output.mjs';
 
@@ -56,6 +57,7 @@ async function connect() {
     platform, deviceId: report.deviceId, appId, endpoint: { host: '127.0.0.1', port: transport.port },
   }, 240000);
   sessionId = connection.sessionId;
+  return connection;
 }
 
 function execute(file, method, args) {
@@ -87,6 +89,8 @@ try {
     .filter(entry => entry.isDirectory() && entry.name !== 'helpers' && entry.name !== 'baselines')
     .map(entry => discover(resolve(testsRoot, entry.name))))).flat();
   const selected = files.filter(file => values.suite === 'all' || (relative(testsRoot, file) === `${values.suite.replace(/\.js$/, '')}.js` || relative(testsRoot, file).startsWith(`${values.suite}/`)));
+  const hostSuite = resolve(root, 'test/e2e/server-runtime.mjs');
+  if (['server/runtime', 'all'].includes(values.suite)) selected.push(hostSuite);
   if (!selected.length) throw new Error(`No tests matched --suite ${values.suite}`);
   report.suites = selected.map(file => ({ file: relative(root, file), status: 'notRun' }));
   report.deviceId = await ui.step('Prepare simulator', () => runtime.selectDevice(values.device, output));
@@ -107,8 +111,9 @@ try {
       await writeFile(resolve(workspace, `${name}.js`), `export default globalThis.${global};\n`);
     }
     for (let i = 0; i < selected.length; i++) {
+      const entry = selected[i] === hostSuite ? resolve(root, 'test/e2e/fixtures/write-binary.js') : selected[i];
       const bundle = resolve(workspace, `${i}.js`);
-      await command('npm', ['exec', '--yes', '--package=esbuild-wasm@0.25.12', '--', 'esbuild', selected[i],
+      await command('npm', ['exec', '--yes', '--package=esbuild-wasm@0.25.12', '--', 'esbuild', entry,
         '--bundle', '--format=esm', '--platform=neutral', '--target=es2020',
         `--alias:frida-java-bridge=${workspace}/java.js`, `--alias:frida-objc-bridge=${workspace}/objc.js`,
         `--define:__MEU_REPO_ROOT__=${JSON.stringify(root.replace(/\/$/, ''))}`, '--loader:.java=text', '--loader:.m=text', '--loader:.swift=text', `--outfile=${bundle}`, '--log-level=warning']);
@@ -120,7 +125,7 @@ try {
   console.log();
   for (let i = 0; i < selected.length; i++) {
     const suite = report.suites[i];
-    ui.start(`Run ${relative(testsRoot, selected[i]).replace(/\.js$/, '')}`);
+    ui.start(selected[i] === hostSuite ? 'Run server/runtime' : `Run ${relative(testsRoot, selected[i]).replace(/\.js$/, '')}`);
     const started = Date.now();
     try {
       // Lifecycle fixtures deliberately leave a live override in the SDK, then verify
@@ -146,7 +151,9 @@ try {
         if (pid !== armed.pid) throw new Error('App restarted; script-unload cleanup was not verified');
       }
       const filter = values.describe ? { describe: values.describe, ...(values.test ? { test: values.test } : {}) } : undefined;
-      suite.report = await execute(resolve(workspace, `${i}.js`), 'run', filter);
+      suite.report = selected[i] === hostSuite
+        ? await runServerSuite({ platform, port: backend.address.port, workspace, timeout, connect, filter, binaryFixture: `${i}.js` })
+        : await execute(resolve(workspace, `${i}.js`), 'run', filter);
       if (!suite.report || !Array.isArray(suite.report.tests) || suite.report.total < 1) throw new Error('Invalid or empty Test report');
       suite.status = suite.report.ok === true && suite.report.failed === 0 && suite.report.notRun === 0
         && suite.report.passed === suite.report.total && suite.report.tests.every(test => test.status === 'passed') ? 'passed' : 'failed';

@@ -148,3 +148,12 @@ iOS 的公开 `inspect/code` 和 `override/code` 用例覆盖源码定位。按�
 ```sh
 npm run test:e2e -- --platform ios --suite inspect/code-limits --timeout 240000
 ```
+
+## CLI 与后台的设备回归
+
+`server/runtime` 复用当前平台的 ApiDemo 会话，从主机启动 CLI 子进程。双端验证会话复用和重建、相对路径脚本重新加载、执行出错后继续调用，以及二进制文件落盘。iOS 模拟器在同一次会话关闭时还会验证 Runner 进程和端口释放。重连后的点击由 `drive/background.lifecycle` 验证。这组用例也随 `--suite all` 运行。
+
+```sh
+npm run test:e2e -- --platform android --suite server/runtime
+npm run test:e2e -- --platform ios --suite server/runtime
+```

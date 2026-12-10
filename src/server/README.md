@@ -240,22 +240,11 @@ node --experimental-vm-modules --test test/mcp/server-websocket.test.js test/mcp
 
 测试通过 VM 模块隔离会话状态和替换底层连接，避免用例互相影响；生产模块不提供测试专用的 reset 或依赖注入接口。
 
-准备好设备/App、SDK bundle 和外部转发后，可用真实 Frida 验证：
+会话复用、脚本执行、二进制文件落盘和 iOS Runner 释放通过统一的 [ApiDemo 设备回归](../../test/e2e/README.md#cli-与后台的设备回归) 验证：
 
 ```bash
-npm run build
-node test/e2e/server-session-smoke.mjs --platform android --device emulator-5556 \
-  --app com.agenteasyuse.mobileeasyuse.apidemo --port 28484
-node test/e2e/server-exec-smoke.mjs --platform android --device emulator-5556 \
-  --app com.agenteasyuse.mobileeasyuse.apidemo --port 28484
-```
-
-该会话冒烟测试验证 SDK Script 状态复用、同目标去重、目标不匹配后的清理、关闭后环境重建、SDK 卸载后的失联处理。不安装 App，不创建或删除外部转发；iOS connect 会通过 loader 启动或复用 App、加载 runtime 并释放 LLDB，随后启动 Runner。
-
-启动 iOS 模拟器并安装含 MEU 原生库的 ApiDemo 后，验证自动加载 runtime、真实 Runner 点击、页面变化、会话复用、关闭和重连：
-
-```bash
-node test/e2e/server-ios-runner-smoke.mjs --device <simulator-udid>
+npm run test:e2e -- --platform android --suite server/runtime
+npm run test:e2e -- --platform ios --suite server/runtime
 ```
 
 ### 本轮验证记录（2026-11-26）
