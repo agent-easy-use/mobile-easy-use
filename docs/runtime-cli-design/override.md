@@ -59,7 +59,7 @@ override code --file /project/PriceCalculator.m --line 42 \
 
 Android --values 是变量名到固定值的 JSON 映射，--early-return 按 JSON 值解析；动态条件与值可使用 --condition 和 --value-js。iOS --values 是赋值目标到原生表达式字符串的 JSON 映射，--early-return 与可选 --condition 直接作为原生表达式；JS SDK 支持以 kind 为 address 的地址定位。
 
-两端至少提供一个覆盖项或提前返回值。Android 的 void 方法可用 `--early-return-js '() => undefined'` 提前返回。iOS SDK 按需连接 LLDB。
+两端至少提供一个覆盖项或提前返回值。Android 的 void 方法可用 `--early-return-js 'export default () => undefined'` 提前返回。iOS SDK 按需连接 LLDB。
 
 ## 3. 提案：override apply
 
