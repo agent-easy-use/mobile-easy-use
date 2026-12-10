@@ -233,7 +233,7 @@ CLI 对文件脚本和 --code 都传递当前工作目录 cwd。exec 在 RPC 执
 
 ```bash
 node --experimental-vm-modules --test test/mcp/server-sessions.test.js
-node --experimental-vm-modules --test test/mcp/server-websocket.test.js test/mcp/cli.test.js
+node --experimental-vm-modules --test test/mcp/server-websocket.test.js test/mcp/cli-server.test.js
 ```
 
 这些是 Host 会话生命周期测试，不 mock 原生业务行为，也不证明 SDK、Runner 或 LLDB 功能正确。
