@@ -1,9 +1,9 @@
 import { requestWithServer } from '../../client/lifecycle.js';
 import { buildCommand } from '../../client/commands/override.js';
-import { sessionArguments } from '../schema.js';
+import { callbackModule, condition, sessionArguments } from '../schema.js';
 
 const identifier = { type: 'string', pattern: '\\S' };
-const replacement = { return: {}, 'return-js': { type: 'string' }, 'filter-js': { type: 'string' } };
+const replacement = { return: {}, 'return-js': callbackModule, 'filter-js': callbackModule };
 
 export const override = {
   name: 'override',
@@ -37,7 +37,7 @@ export const override = {
           class: identifier,
           field: identifier,
           value: {},
-          'value-js': { type: 'string' },
+          'value-js': callbackModule,
         },
         ['action', 'class', 'field']
       ),
@@ -47,13 +47,13 @@ export const override = {
           file: identifier,
           line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
           values: { type: 'object' },
-          'value-js': { type: 'string' },
+          'value-js': callbackModule,
           'early-return': {
             type: 'string',
             description: 'Android JSON text or iOS native expression, matching the CLI flag.',
           },
-          'early-return-js': { type: 'string' },
-          condition: identifier,
+          'early-return-js': callbackModule,
+          condition,
         },
         ['action', 'file', 'line']
       ),

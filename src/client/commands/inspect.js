@@ -76,7 +76,8 @@ export function buildCommand({ action, operation, watchId, ...values }) {
   } else {
     throw new Error('Invalid inspect arguments');
   }
-  return { sessionId: values.session, command };
+  const hasCallbacks = command.condition !== undefined || Object.keys(command).some(key => key.endsWith('Js'));
+  return { sessionId: values.session, command, ...(hasCallbacks ? { cwd: process.cwd() } : {}) };
 }
 
 export { actionFlags };

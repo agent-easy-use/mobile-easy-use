@@ -15,12 +15,14 @@ export const options = {
 };
 export const help = `Usage: meu inspect log --tag <tag> [--tag <tag> ...] [--session <id>]
        meu inspect method --class <name> (--method <name> [--argument-types <JSON-array>] | --selector=<selector>)
-           [--stack <depth>] [--filter-js <fn>] [--enter-js <fn>] [--leave-js <fn>] [--session <id>]
+           [--stack <depth>] [--filter-js <module>] [--enter-js <module>] [--leave-js <module>] [--session <id>]
        meu inspect code --file <source-file>
-           --line <n> [--capture <JSON-object> | --capture-js <Android-sync-factory>] [--condition <predicate>] [--stack <depth>] [--session <id>]
+           --line <n> [--capture <JSON-object> | --capture-js <module>] [--condition <Android-module-or-iOS-expression>] [--stack <depth>] [--session <id>]
        ${uiHelp}
        meu inspect current <watchId> [--session <id>]
        meu inspect stop <watchId> [--session <id>]
+
+JS options accept inline ESM with a synchronous default function or ./file.js[#export].
 
 log      Start watching exact tags and return a session-scoped watchId.
          Android matches liblog tags. iOS matches [tag] prefixes in NSLog messages.
@@ -29,8 +31,8 @@ method   Watch a Java method or an Objective-C selector (e.g. --selector='- sing
          filter(...args) selects calls. enter({receiver, args}) and leave({receiver, args, result, exception})
          return named JSON fields. All callbacks are synchronous. Stack depth defaults to 0.
 code     Watch a source line. Without --capture each matching hit still records time and thread.
-         Android: --capture '{"value":"local"}' reads a variable; --condition '({ get }) => get("input") === 2'.
-         --capture-js '() => ({ doubled: ({ get }) => get("input") * 2 })' computes JSON fields.
+         Android: --capture '{"value":"local"}' reads a variable; --condition 'export default ({ get }) => get("input") === 2'.
+         --capture-js 'export default () => ({ doubled: ({ get }) => get("input") * 2 })' computes JSON fields.
          iOS: --capture '{"value":"price + 1"}' and --condition 'input == 10' use LLDB expressions.
          --stack defaults to 0; iOS accepts up to 256 frames.
 current  Return all records since the watch started, without clearing them.

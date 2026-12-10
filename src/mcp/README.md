@@ -58,6 +58,10 @@ CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK �
 `action: "remove"` 另外要求 `overrideId`，成功返回 `{overrideId}`。CLI 和 MCP 共享这些记录。
 
 MCP 的一级工具为 `drive / exec / inspect / override / server / session`，与 CLI 对齐。
+Android 的 `condition` 使用与 `*-js` 相同的模块语法，谓词接收 `{ get }` 并同步返回布尔值。iOS 的 `condition` 接受 LLDB 表达式。
+
+所有 `*-js` 字段均接受导出同步 default 函数的模块源码或 `./file.js[#export]` 文件引用。
+
 `inspect method` 支持 `filter-js / enter-js / leave-js`，`inspect code` 支持 `condition / capture / capture-js`。
 `override` 支持 `method / field / code / list / remove`，参数名称沿用 CLI。
 `return / value / values / capture / argument-types` 直接传 JSON 值，所有 `*-js` 参数传 JavaScript 源码字符串。
@@ -73,16 +77,16 @@ MCP 的一级工具为 `drive / exec / inspect / override / server / session`，
 
 ## 执行脚本
 
-`exec` 复用 CLI 和 server 的脚本执行能力，`file` 与 `code` 二选一。两者都支持相对静态导入 .js/.mjs；内联源码从 MCP 进程工作目录解析，文件模块从自身目录解析。
-`method` 默认为 `main`，`args` 直接传 JSON 值，作为导出函数的一个参数。
+`exec` 复用 CLI 和 server 的脚本执行能力，`script` 接收完整模块源码或文件引用。两者都支持相对静态导入 .js/.mjs；内联源码从 MCP 进程工作目录解析，文件模块从自身目录解析。
+默认调用 default 导出，文件引用可以用 `#名称` 选择函数，`args` 直接传 JSON 值，作为导出函数的一个参数。
 `session` 和 `port` 可选。相对文件路径与脚本中的相对基准文件路径均以 MCP 启动时的工作目录为基准。
 
 ```json
-{"code":"export function main(args) { return { value: args.value + 1 }; }","args":{"value":41}}
+{"script":"export default function(args) { return { value: args.value + 1 }; }","args":{"value":41}}
 ```
 
 ```json
-{"file":"/path/to/probe.js","method":"run","session":"<id>","args":{"depth":3}}
+{"script":"/path/to/probe.js#run","session":"<id>","args":{"depth":3}}
 ```
 
 成功结果位于 `structuredContent.result`，支持对象、数组、标量及 null。

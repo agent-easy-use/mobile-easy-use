@@ -31,7 +31,7 @@ src/cli/
 │   ├── list.js       查询会话，不自动启动后台
 │   ├── close.js      关闭会话
 │   └── progress.js   stderr 阶段提示及等待计时
-└── exec/index.js     绝对路径转换、字符串源码和 JSON 参数
+└── exec/index.js     模块参数和 JSON 实参解析
 ```
 
 `main.js` 使用 Map 选择命令。命令模块提供 `options`、`help` 和 `params(values, positionals)`；公共的后台端口参数与输出逻辑由入口处理。connect/close 映射到 session 命令；exec 声明自己的网络方法名及位置参数支持，不引入命令注册框架或连接池。
@@ -99,22 +99,22 @@ Runner 直接从 App endpoint 推导连接地址：host 相同，端口为 App �
 meu session connect --platform ios --device <udid> --app <bundle-id> --endpoint 127.0.0.1:28484
 ```
 
-先连接目标会话，再执行合法 ES Module，默认调用其导出的 main：
+先连接目标会话，再执行合法 ES Module，默认调用其 default 导出：
 
 ```js
-export async function main(args) {
+export default async function(args) {
   return { id: args.id, runtime: runtimeStatus() };
 }
 ```
 
 ```bash
 node src/cli/main.js exec ./probe.js --args '{"id":"123"}'
-node src/cli/main.js exec ./probe.js --method inspect --session <sessionId>
-node src/cli/main.js exec --code 'export function main() { return runtimeStatus(); }'
+node src/cli/main.js exec './probe.js#inspect' --session <sessionId>
+node src/cli/main.js exec 'export default function() { return runtimeStatus(); }'
 ```
 
-- 文件与 `--code` 二选一。CLI 按当前工作目录将文件转换为绝对路径；后台读取文件，以实际读取时的内容为准，要求两者共享文件系统。
-- `--method` 指定导出函数，默认 main；`--args` 为一个 JSON 参数，不是位置参数数组。传入 `[1,2]` 时函数收到一个数组；省略时不传参数，显式传入 null 时函数收到一个 null。
+- 传入完整模块源码或文件引用（例如 `./probe.js#inspect`）。后台按调用方工作目录解析相对文件路径；后台读取文件，以实际读取时的内容为准，要求两者共享文件系统。
+- 文件引用通过 `#名称` 指定导出函数，省略时调用 default；`--args` 为一个 JSON 参数，不是位置参数数组。传入 `[1,2]` 时函数收到一个数组；省略时不传参数，显式传入 null 时函数收到一个 null。
 - 省略 `--session` 时选择唯一 ready 会话；没有或有多个可用会话时报错。
 - 入口每次重新执行。导入的模块按磁盘绝对路径在会话中共享，修改已加载的依赖后需重建会话。若依赖的顶层代码抛错，Frida 也可能已占用模块名，此时修复文件后需重建会话。
 - 支持相对路径的静态 import 和转导出，例如 `import { read } from "../lib/state.js"`。路径从导入文件所在目录解析，内联入口从调用方工作目录解析。依赖须显式写出 .js 或 .mjs；循环依赖、包名、Node 内置模块及动态 import() 会报错。
@@ -127,16 +127,16 @@ node src/cli/main.js exec --code 'export function main() { return runtimeStatus(
 ## 截图与产物
 
 ```bash
-meu exec --code 'export async function main() { return await inspect.ui.screenshotWindow(); }'
-meu exec --code 'export async function main() { return await inspect.ui.screenshotElementInWindow("api.menu.input"); }'
+meu exec 'export default async function() { return await inspect.ui.screenshotWindow(); }'
+meu exec 'export default async function() { return await inspect.ui.screenshotElementInWindow("api.menu.input"); }'
 ```
 
 第二条为 iOS 示例。截图返回绝对 filePath，文件位于系统临时目录 meu/<sessionId>/screenshots；close 或后台退出后仍保留。file.write 接收 Frida 二进制数据，只写入该 Session 的产物目录。
 
-文件脚本和 `--code` 都可以通过 Test.create() 的截图断言使用相对基准图路径：
+文件脚本和内联模块 都可以通过 Test.create() 的截图断言使用相对基准图路径：
 
 ```js
-export async function main() {
+export default async function() {
   const { expect } = Test.create();
   await expect('api.menu.input').toMatchElementScreenshot('./baseline/input.png');
   return { matches: true };
@@ -171,12 +171,12 @@ SDK 在 App 内分发动作、解析 Android 资源名并返回执行结果。
 在当前会话的 SDK 中安装方法覆盖，返回 `result.overrideId`。
 `--return` 接受 JSON 固定值；`--return-js` 接受同步函数，两者选一个。
 可选的 `--filter-js` 接收相同的原方法实参，只有返回布尔值 true 才执行替换。
-函数源码在 App 内加载一次，后续命中直接在该运行时调用。
+所有 `--xxx-js` 都接受导出同步 default 函数的完整模块源码，或 `./hooks.js#函数名` 形式的文件引用。省略函数名时使用 default。每个 JS 参数都像 exec 一样加载新的入口模块，即使多个参数引用同一文件。已安装的回调在后续命中时保留自己的入口状态；通过 import 引入的依赖仍在会话内共享。
 
 ```bash
 meu override method --class com.agenteasyuse.mobileeasyuse.apidemo.state.SdkFixtureState \
   --method single --argument-types '["java.lang.String"]' \
-  --filter-js 'v => String(v) === "keep"' --return-js 'v => "changed:" + String(v)'
+  --filter-js 'export default v => String(v) === "keep"' --return-js 'export default v => "changed:" + String(v)'
 meu override list
 meu override remove <overrideId>
 ```
@@ -192,7 +192,7 @@ Android 静态字段接受 JSON 值（`--value`）或在 App 内执行一次的�
 
 ```bash
 meu override field --class com.agenteasyuse.mobileeasyuse.apidemo.state.OverrideFieldsFixture \
-  --field staticRegion --value-js '() => Java.use("java.lang.String").$new("JP")'
+  --field staticRegion --value-js 'export default () => Java.use("java.lang.String").$new("JP")'
 ```
 
 ## 共享会话 MCP

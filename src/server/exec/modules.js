@@ -31,7 +31,19 @@ function parseModule(filename, source) {
   return { source: chunks.join('') + source.slice(offset), dependencies: [...dependencies] };
 }
 
-export async function loadEntryModule(sdk, { filePath, source, cwd }) {
+// File references start with an explicit directory. Comments at the start of inline ESM are ordinary source.
+function moduleInput(script, cwd) {
+  if (typeof script !== 'string' || !script.trim()) throw new Error('Expected a module source or file reference');
+  const text = script.trim();
+  if (/^(?:\.{1,2}[/\\]|\/(?![/*])|[A-Za-z]:[/\\])/.test(text) && !/[\r\n]/.test(text)) {
+    const match = /^(.+\.m?js)(?:#([^#\s]+))?$/.exec(text);
+    if (match) return { filePath: resolve(cwd, match[1]), method: match[2] ?? 'default' };
+  }
+  return { source: script, method: 'default' };
+}
+
+export async function loadEntryModule(sdk, script, cwd = process.cwd()) {
+  const { filePath, method, source } = moduleInput(script, cwd);
   await init;
   const loaded = new Set();
   async function visit(path, code, ancestors, moduleName = path) {
@@ -53,10 +65,10 @@ export async function loadEntryModule(sdk, { filePath, source, cwd }) {
     await sdk.loadModule({ path: moduleName, source: module.source });
     loaded.add(moduleName);
   }
-  const filename = resolve(cwd ?? process.cwd(), filePath ?? '__meu_inline__.js');
+  const filename = filePath ?? resolve(cwd, '__meu_inline__.js');
   const name = filename + '?exec=' + ++nextModuleId;
-  const path = filePath === undefined ? name : filename;
-  const code = filePath === undefined ? source : await readFile(filename, 'utf8');
-  await visit(path, code, [path], name);
-  return name;
+  const code = source ?? await readFile(filename, 'utf8');
+  const importer = filePath ?? name;
+  await visit(importer, code, [importer], name);
+  return { path: name, method };
 }

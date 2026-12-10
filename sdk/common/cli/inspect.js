@@ -1,30 +1,30 @@
 import { execInspectUi } from './inspect-ui.js';
-import { loadCallback } from './callback.js';
+import { getCallback } from './callback.js';
 
 // Watch handles live in the loaded App SDK across CLI invocations.
 const watchers = new Map();
 const prefix = 'watch-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 let sequence = 0;
 
-async function watchMethod(command, watchId) {
+function watchMethod(command) {
   const definition = { ...command.definition };
   const options = { stack: command.stack };
-  if (command.filterJs !== undefined) definition.filter = await loadCallback(command.filterJs, watchId, 'filter-js');
-  if (command.enterJs !== undefined) options.enter = await loadCallback(command.enterJs, watchId, 'enter-js');
-  if (command.leaveJs !== undefined) options.leave = await loadCallback(command.leaveJs, watchId, 'leave-js');
+  if (command.filterJs !== undefined) definition.filter = getCallback(command.filterJs, 'filter-js');
+  if (command.enterJs !== undefined) options.enter = getCallback(command.enterJs, 'enter-js');
+  if (command.leaveJs !== undefined) options.leave = getCallback(command.leaveJs, 'leave-js');
   return globalThis.inspect.method.watch(definition, options);
 }
 
-async function watchCode(command, watchId) {
+function watchCode(command) {
   const android = !!globalThis.Java;
   const definition = { ...command.definition };
   if (command.condition !== undefined) {
-    definition.condition = android ? await loadCallback(command.condition, watchId, 'condition') : command.condition;
+    definition.condition = android ? getCallback(command.condition, 'condition') : command.condition;
   }
   let capture = command.capture;
   if (command.captureJs !== undefined) {
     if (!android || capture !== undefined) throw new Error('--capture-js requires Android and cannot be combined with --capture');
-    const factory = await loadCallback(command.captureJs, watchId, 'capture-js');
+    const factory = getCallback(command.captureJs, 'capture-js');
     Java.performNow(() => { capture = factory(); });
     if (Object.prototype.toString.call(capture) !== '[object Object]' || typeof capture.then === 'function' ||
         !Object.values(capture).every(value => (typeof value === 'string' && value.trim()) ||
@@ -42,8 +42,12 @@ function getWatcher(watchId) {
 }
 
 /**
+ * @typedef {{path: string, method: string}} ModuleReference
+ */
+
+/**
  * @param {{action: 'ui'|'log'|'method'|'code'|'current'|'stop', tags?: string[], watchId?: string, definition?: object,
- *   condition?: string, capture?: object, captureJs?: string, stack?: number, filterJs?: string, enterJs?: string, leaveJs?: string}} command
+ *   condition?: string|ModuleReference, capture?: object, captureJs?: ModuleReference, stack?: number, filterJs?: ModuleReference, enterJs?: ModuleReference, leaveJs?: ModuleReference}} command
  * @returns {Promise<boolean|object>} ui 返回即时结果， log、method 和 code 返回 { watchId }，current 和 stop 返回 SDK 快照 { ok, data, error }。
  */
 export async function execInspect(command) {
@@ -58,13 +62,13 @@ export async function execInspect(command) {
     }
     case 'method': {
       const watchId = prefix + '-' + ++sequence;
-      const watcher = await watchMethod(command, watchId);
+      const watcher = await watchMethod(command);
       watchers.set(watchId, watcher);
       return { watchId };
     }
     case 'code': {
       const watchId = prefix + '-' + ++sequence;
-      const watcher = await watchCode(command, watchId);
+      const watcher = await watchCode(command);
       watchers.set(watchId, watcher);
       return { watchId };
     }
