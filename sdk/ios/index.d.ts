@@ -98,22 +98,26 @@ declare global {
     findClass(className: string, selectors?: readonly string[]): ObjCBridge.Object | null;
   }
   interface IOSMethodDefinition { className: string; selector: `- ${string}` | `+ ${string}`; filter?: (...args: NativeCallbackArgumentValue[]) => boolean }
+  /** Keep the returned removal function in the session and await it during cleanup. */
   interface IOSOverrideRuntimeApi {
-    /** Async installation and removal; filter and returnInstead callbacks remain synchronous. When supplied, only literal true passes filter;
+    /** Return a fixed value or compute it synchronously from the method arguments.
+     * When supplied, the synchronous filter selects the replacement only on literal true;
      * callback/filter errors are reported and fall back to the original method.
      * Arguments and return use NativeCallback ABI values, not high-level ObjC conversion:
      * object arguments are pointers, BOOL is numeric, and structs/64-bit values use Frida ABI types.
      * Remove nested replacements in reverse order.
      */
     method(definition: IOSMethodDefinition, returnInstead: NativeCallbackReturnValue | ((...args: NativeCallbackArgumentValue[]) => NativeCallbackReturnValue)): Promise<() => Promise<void>>;
-    /** Write through Objective-C property accessors; remove restores the saved value.
+    /** Write a direct value through a writable instance property. Removal restores the value read at
+     * installation, overwriting any intervening app write.
      * No main-thread dispatch: both installation and removal run accessors on the calling thread.
      * For UIKit or other main-thread properties, dispatch BOTH calls with common.runOnMainThread.
      * @example const remove = await common.runOnMainThread(() => override.field({ instance: label, property: 'text' }, title));
      * @example await common.runOnMainThread(remove);
      */
     field(definition: { instance: ObjCBridge.Object; property: string }, value: any): Promise<() => Promise<void>>;
-    /** Async installation; invoke and await the returned closure to remove.
+    /** Supply local-variable changes, earlyReturn, or both. Values are native expressions.
+     * If removal rejects, calling the same closure again skips cleanup.
      * earlyReturn is an LLDB expression. Swift early return is not supported reliably:
      * Swift Int(200) can report success but return an incorrect value to the native caller.
      * Use Swift local-variable overrides instead. Objective-C returns still require an ABI-compatible expression.
@@ -125,13 +129,15 @@ declare global {
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
    */
   type IOSInspectResult<T> = { ok: true; data: T[]; error: null } | { ok: false; data: T[]; error: string };
+  /** Keep the watcher in the session. Await stop() in finally and inspect its final result. */
   interface IOSWatcher<T> {
-    /** Native registration state. If stop fails to remove it, retry stop on the same watcher. */
+    /** Tracks removal. A watcher can remain registered after capture stops or cleanup fails. */
     readonly status: 'registered' | 'removed';
-    /** Cumulative records without draining. After stop, returns ok:false with empty data. */
+    /** Read a cumulative snapshot. Once stop begins, new reads return ok:false with empty data. */
     current(): Promise<IOSInspectResult<T>>;
     /** Remove observation and return final cumulative records; repeated calls are supported.
-     * Check ok/error for collection or cleanup failures. Does not release caller-owned native values.
+     * Read data even when ok is false. If removal failed and status is registered, retry stop.
+     * Caller-owned native references retain their own lifetime.
      * Method observation does not wait for running business calls to finish.
      */
     stop(): Promise<IOSInspectResult<T>>;
@@ -147,18 +153,25 @@ declare global {
    * Arguments/results use raw NativeCallback ABI values; convert object pointers with ObjC.Object.
    */
   interface IOSMethodOptions {
+    /** Fields to store at entry. Return a plain record synchronously. */
     enter?: (context: IOSMethodEnter) => Record<string, any>;
+    /** Fields to add at exit. A callback error is reported with partial data. */
     leave?: (context: IOSMethodLeave) => Record<string, any>;
     /** Non-negative safe integer frame limit; omitted or zero disables stack capture. */
     stack?: number;
   }
   interface IOSMethodFrame { address: string; moduleName: string | null; name: string | null; fileName: string | null; lineNumber: number | null }
+  /** callId identifies a call within this watch. timestamp is recorded at entry.
+   * durationMs is null while running or if timing was unavailable. */
   interface IOSMethodRecord {
     callId: number; timestamp: string; threadId: number; threadName: string | null;
     status: "running" | "returned"; durationMs: number | null;
     enter?: Record<string, any>; leave?: Record<string, any>; stack?: IOSMethodFrame[];
   }
+  /** Host source file and positive line number, or a hexadecimal address (0x...).
+   * An optional condition is a native expression evaluated at the breakpoint. */
   type IOSCodeDefinition = ({ kind?: 'source'; file: string; line: number } | { kind: 'address'; address: string }) & { condition?: string };
+  /** Map output field names to nonempty native debugger expressions. */
   type IOSCodeCapture = Record<string, string>;
   interface IOSCodeFrame { function: string | null; module: string | null; sourceFile: string | null; line: number | null }
   interface IOSCodeOptions {
@@ -172,18 +185,27 @@ declare global {
   }
   interface IOSInspectApi {
     ui: IOSInspectUiApi;
-    /** Independent exact TAG subscriptions for NSLog/NSLogv (including Swift NSLog); no regex.
-     * Matches a literal "[TAG] " format prefix or a leading "[%@]" TAG argument.
-     * Installation rejects invalid tags.
-     * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
-     * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
-     */
-    log: { watch(tags: string[]): Promise<IOSLogMethodWatcher<IOSLogRecord>> };
-    /** Fixed signatures only; arguments/results use NativeCallback ABI. Variadic methods and native exception unwinding are unsupported.
-     * At most 10000 calls; excess calls report a capture error. Remove overlapping method watches/overrides in reverse order.
-     */
-    method: { watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSLogMethodWatcher<IOSMethodRecord>> };
-    code: { watch(definition: IOSCodeDefinition, options?: IOSCodeOptions): Promise<IOSWatcher<IOSCodeRecord>> };
+    log: {
+      /** Independent exact TAG subscriptions for NSLog/NSLogv (including Swift NSLog); no regex.
+       * Matches a literal "[TAG] " format prefix or a leading "[%@]" TAG argument.
+       * Supply a nonempty array of nonempty strings without NUL.
+       * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
+       * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
+       */
+      watch(tags: string[]): Promise<IOSLogMethodWatcher<IOSLogRecord>>;
+    };
+    method: {
+      /** Fixed signatures only; arguments/results use NativeCallback ABI. Variadic methods and native exception unwinding are unsupported.
+       * At most 10000 calls; excess calls report a capture error. Remove overlapping method watches/overrides in reverse order.
+       * When supplied, filter receives the method arguments and must return true to record a call.
+       */
+      watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSLogMethodWatcher<IOSMethodRecord>>;
+    };
+    code: {
+      /** Evaluate captures at matching hits. current reads Host records as JSON snapshots.
+       * If the Host request fails, data contains the last cached snapshot. */
+      watch(definition: IOSCodeDefinition, options?: IOSCodeOptions): Promise<IOSWatcher<IOSCodeRecord>>;
+    };
   }
 
   /** Native UI reads run on the main thread. For a valid query with no match, all five state
@@ -424,9 +446,10 @@ declare global {
    *   then use general-purpose matchers.
    *
    * Mismatches throw or reject with AssertionError.
-   * Await async matchers; none poll. .not inverts comparison results, never input or observation errors.
+   * Each matcher checks once. Await screenshot comparisons.
    */
   interface IOSTestMatchers {
+    /** Each .not flips the expected comparison result. Input and capture errors still propagate. */
     readonly not: this;
     /** Compare using Object.is; native wrappers use JavaScript reference identity. */
     toBe(expected: unknown): void;
@@ -440,9 +463,9 @@ declare global {
     toBeGreaterThanOrEqual(expected: number): void;
     toBeLessThan(expected: number): void;
     toBeLessThanOrEqual(expected: number): void;
-    /** Requires a string observation; matching never changes the supplied RegExp.lastIndex. */
+    /** Match a string with a fresh copy of the RegExp starting at index zero. The supplied lastIndex is preserved. */
     toMatch(expected: RegExp): void;
-    /** String substring or array membership (not deep equality). */
+    /** For two strings, check for a substring. For an array, use includes; object elements compare by reference. */
     toContain(expected: unknown): void;
   }
 
@@ -466,12 +489,8 @@ declare global {
   interface IOSTestWindowMatchers extends IOSTestMatchers {
     /** Capture the current window through inspect.ui.screenshotWindow, then compare on Host.
      * Use expect(); baselinePath points to an existing Host PNG/JPEG.
-     * CLI exec resolves relative paths against the CLI working directory, for both files and inline code.
-     * MCP exec resolves them against the MCP process working directory.
-     * Handles platform thread dispatch internally. No baseline updates or diff images.
-     * Color threshold is 0.2; anti-alias differences are ignored. Size mismatch fails.
-     * On mismatch, AssertionError actual/expected contain the captured/baseline Host paths.
-     * Capture, missing-image, file/decoding/transport errors propagate, including under .not.
+     * Uses the same path resolution, pixel thresholds and error handling as toMatchElementScreenshot.
+     * A size mismatch fails the comparison. A missing baseline or failed capture rejects even under .not.
      * @example await Test.create().expect().toMatchWindowScreenshot('/absolute/baseline.png');
      */
     toMatchWindowScreenshot(baselinePath: string, options?: {
@@ -523,17 +542,18 @@ declare global {
 
   interface IOSTestCollection {
     /** Register a non-nested group with a unique name; callback must be synchronous registration only.
-     * An uncaught registration error discards the group.
+     * Registration closes when the callback returns. The runner ignores any returned Promise.
+     * A synchronous throw discards the group.
      */
     describe(name: string, register: () => void): void;
     /** Register inside describe with a unique name; return or await all asynchronous work.
-     * Return values do not determine success. Throw, reject or use expect to fail.
+     * Returning false still passes. A thrown error or rejected promise fails the test.
      */
     test(name: string, callback: IOSTestCallback): void;
-    /** Group-local hooks run in declaration order before every selected test. */
+    /** Await setup hooks in declaration order. A failure skips the remaining setup and the test body. */
     beforeEach(callback: IOSTestCallback): void;
     /** All cleanup hooks are attempted in declaration order, even after setup/body failure.
-     * Cleanup must tolerate partial setup. Cleanup failures fail the test without replacing earlier errors.
+     * Cleanup must tolerate partial setup. The test records each failure and its phase in errors[].
      */
     afterEach(callback: IOSTestCallback): void;
     readonly expect: IOSTestExpect;
@@ -548,8 +568,13 @@ declare global {
   }
 
   interface IOSTestApi {
-    /** Create an independent test collection.
-     * @example const { describe, test, beforeEach, afterEach, expect, run } = Test.create();
+    /** Create a collection with its own groups. Collections share one active run per SDK runtime.
+     * @example
+     * const { describe, test, expect, run } = Test.create();
+     * describe('app', () => {
+     *   test('runtime available', () => expect(runtimeStatus().available).toBe(true));
+     * });
+     * const report = await run();
      */
     create(): IOSTestCollection;
   }

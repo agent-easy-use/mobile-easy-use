@@ -108,14 +108,19 @@ declare global {
   }
   /** Class-wide method selection; constructors unsupported. Supply argumentTypes for ambiguous overloads. */
   interface AndroidMethodDefinition { className: string; method: string; argumentTypes?: readonly string[]; filter?: (...args: any[]) => boolean }
+  /** Keep the returned removal function in the session and await it during cleanup. */
   interface AndroidOverrideRuntimeApi {
-    /** Async installation and removal; filter and returnInstead callbacks remain synchronous. When supplied, only literal true passes filter;
+    /** Return a fixed value or compute it synchronously from the method arguments.
+     * When supplied, the synchronous filter selects the replacement only on literal true;
      * callback/filter errors are reported and fall back to the original method. Values use Java bridge conversions.
      * Rejects a method with an existing implementation, including an active method watch/override. */
     method(definition: AndroidMethodDefinition, returnInstead: any | ((...args: any[]) => any)): Promise<() => Promise<void>>;
-    /** Async installation and removal. Write through Frida Java fields; remove restores the saved value. */
+    /** Write a direct value to a static field (className) or instance field (instance).
+     * Removal restores the value saved at installation, overwriting any intervening app write. */
     field(definition: { field: string } & ({ className: string; instance?: never } | { instance: Java.Wrapper; className?: never }), value: any): Promise<() => Promise<void>>;
-    /** Async installation; invoke and await the returned closure to remove. */
+    /** At matching source hits, apply the named variable changes and then any earlyReturn.
+     * Supply at least one change. Values may be constants or synchronous functions of the hit context.
+     * Removing the breakpoint stops future changes. A failed removal can be retried. */
     code(definition: AndroidCodeDefinition, overrides: Record<string, any>, earlyReturn?: any): Promise<() => Promise<void>>;
     code(definition: AndroidCodeDefinition, overrides: Record<string, any> | undefined, earlyReturn: NonNullable<unknown> | null): Promise<() => Promise<void>>;
   }
@@ -123,13 +128,15 @@ declare global {
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
    */
   type AndroidInspectResult<T> = { ok: true; data: T[]; error: null } | { ok: false; data: T[]; error: string };
+  /** Keep the watcher in the session. Await stop() in finally and inspect its final result. */
   interface AndroidWatcher<T> {
-    /** Native registration state. If stop fails to remove it, retry stop on the same watcher. */
+    /** Tracks removal. A watcher can remain registered after capture stops or cleanup fails. */
     readonly status: 'registered' | 'removed';
-    /** Cumulative records without draining. After stop, returns ok:false with empty data. */
+    /** Read a cumulative snapshot. Once stop begins, new reads return ok:false with empty data. */
     current(): Promise<AndroidInspectResult<T>>;
     /** Remove observation and return final cumulative records; repeated calls are supported.
-     * Check ok/error for collection or cleanup failures. Does not release caller-owned native values.
+     * Read data even when ok is false. If removal failed and status is registered, retry stop.
+     * Caller-owned native references retain their own lifetime.
      * Method observation does not wait for running business calls to finish.
      */
     stop(): Promise<AndroidInspectResult<T>>;
@@ -144,26 +151,35 @@ declare global {
    * Java.retain(wrapper) reference and call $dispose() when finished. stop() does not dispose it.
    */
   interface AndroidMethodOptions {
+    /** Fields to store at entry. Return a plain record synchronously. */
     enter?: (context: AndroidMethodEnter) => Record<string, any>;
+    /** Fields to add at exit. A callback error is reported with partial data. */
     leave?: (context: AndroidMethodLeave) => Record<string, any>;
     /** Non-negative safe integer frame limit; omitted or zero disables stack capture. */
     stack?: number;
   }
   interface AndroidMethodFrame { className: string; methodName: string; signature: string; fileName: string | null; lineNumber: number | null }
+  /** callId identifies a call within this watch. timestamp is recorded at entry.
+   * durationMs is null while running or if timing was unavailable. */
   interface AndroidMethodRecord {
     callId: number; timestamp: string; threadId: number; threadName: string | null;
     status: "running" | "returned" | "threw"; durationMs: number | null;
     enter?: Record<string, any>; leave?: Record<string, any>; stack?: AndroidMethodFrame[];
   }
-  interface AndroidCodeContext { get(name: string): any }
+  interface AndroidCodeContext {
+    /** Read a variable during this hit. Calls after the synchronous hit callback finishes throw. */
+    get(name: string): any;
+  }
   interface AndroidCodeDefinition { file: string; line: number; condition?: (context: AndroidCodeContext) => boolean }
   type AndroidSourceResult = AndroidInspectResult<AndroidCodeRecord> & {
+    /** waiting means no executable method is bound yet. A bound location can still have zero hits. */
     location?: { status: 'waiting' | 'bound'; method: string | null };
   };
   interface AndroidSourceWatcher extends AndroidWatcher<AndroidCodeRecord> {
     current(): Promise<AndroidSourceResult>;
     stop(): Promise<AndroidSourceResult>;
   }
+  /** Map output fields to variable names or synchronous callbacks that read the hit context. */
   type AndroidCodeCapture = Record<string, string | ((context: AndroidCodeContext) => any)>;
   interface AndroidCodeFrame { className: string; methodName: string; sourceFile: string | null; line: number | null }
   interface AndroidCodeOptions {
@@ -177,15 +193,20 @@ declare global {
   }
   interface AndroidInspectApi {
     ui: AndroidInspectUiApi;
-    /** Independent exact TAG subscriptions; no regex. Installation rejects invalid tags.
-     * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
-     * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
-     */
-    log: { watch(tags: string[]): Promise<AndroidLogMethodWatcher<AndroidLogRecord>> };
-    /** Java bridge values; original exceptions are preserved. Rejects an existing implementation,
-     * including an active method watch/override. At most 10000 calls; excess calls report a capture error.
-     */
-    method: { watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidLogMethodWatcher<AndroidMethodRecord>> };
+    log: {
+      /** Independent exact TAG subscriptions; no regex. Supply a nonempty array of nonempty strings without NUL.
+       * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
+       * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
+       */
+      watch(tags: string[]): Promise<AndroidLogMethodWatcher<AndroidLogRecord>>;
+    };
+    method: {
+      /** Java bridge values; original exceptions are preserved. Rejects an existing implementation,
+       * including an active method watch/override. At most 10000 calls; excess calls report a capture error.
+       * When supplied, filter receives the method arguments and must return true to record a call.
+       */
+      watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidLogMethodWatcher<AndroidMethodRecord>>;
+    };
     code: {
       /** Read a Host source file and match its declared package, basename and executable line, including classes prepared later. */
       watch(definition: AndroidCodeDefinition, options?: AndroidCodeOptions): Promise<AndroidSourceWatcher>;
@@ -475,9 +496,10 @@ declare global {
    *   then use general-purpose matchers.
    *
    * Mismatches throw or reject with AssertionError.
-   * Await async matchers; none poll. .not inverts comparison results, never input or observation errors.
+   * Each matcher checks once. Await screenshot comparisons.
    */
   interface AndroidTestMatchers {
+    /** Each .not flips the expected comparison result. Input and capture errors still propagate. */
     readonly not: this;
     /** Compare using Object.is; native wrappers use JavaScript reference identity. */
     toBe(expected: unknown): void;
@@ -491,9 +513,9 @@ declare global {
     toBeGreaterThanOrEqual(expected: number): void;
     toBeLessThan(expected: number): void;
     toBeLessThanOrEqual(expected: number): void;
-    /** Requires a string observation; matching never changes the supplied RegExp.lastIndex. */
+    /** Match a string with a fresh copy of the RegExp starting at index zero. The supplied lastIndex is preserved. */
     toMatch(expected: RegExp): void;
-    /** String substring or array membership (not deep equality). */
+    /** For two strings, check for a substring. For an array, use includes; object elements compare by reference. */
     toContain(expected: unknown): void;
   }
 
@@ -517,12 +539,8 @@ declare global {
   interface AndroidTestWindowMatchers extends AndroidTestMatchers {
     /** Capture the current window through inspect.ui.screenshotWindow, then compare on Host.
      * Use expect(); baselinePath points to an existing Host PNG/JPEG.
-     * CLI exec resolves relative paths against the CLI working directory, for both files and inline code.
-     * MCP exec resolves them against the MCP process working directory.
-     * Handles platform thread dispatch internally. No baseline updates or diff images.
-     * Color threshold is 0.2; anti-alias differences are ignored. Size mismatch fails.
-     * On mismatch, AssertionError actual/expected contain the captured/baseline Host paths.
-     * Capture, missing-image, file/decoding/transport errors propagate, including under .not.
+     * Uses the same path resolution, pixel thresholds and error handling as toMatchElementScreenshot.
+     * A size mismatch fails the comparison. A missing baseline or failed capture rejects even under .not.
      * @example await Test.create().expect().toMatchWindowScreenshot('/absolute/baseline.png');
      */
     toMatchWindowScreenshot(baselinePath: string, options?: {
@@ -574,17 +592,18 @@ declare global {
 
   interface AndroidTestCollection {
     /** Register a non-nested group with a unique name; callback must be synchronous registration only.
-     * An uncaught registration error discards the group.
+     * Registration closes when the callback returns. The runner ignores any returned Promise.
+     * A synchronous throw discards the group.
      */
     describe(name: string, register: () => void): void;
     /** Register inside describe with a unique name; return or await all asynchronous work.
-     * Return values do not determine success. Throw, reject or use expect to fail.
+     * Returning false still passes. A thrown error or rejected promise fails the test.
      */
     test(name: string, callback: AndroidTestCallback): void;
-    /** Group-local hooks run in declaration order before every selected test. */
+    /** Await setup hooks in declaration order. A failure skips the remaining setup and the test body. */
     beforeEach(callback: AndroidTestCallback): void;
     /** All cleanup hooks are attempted in declaration order, even after setup/body failure.
-     * Cleanup must tolerate partial setup. Cleanup failures fail the test without replacing earlier errors.
+     * Cleanup must tolerate partial setup. The test records each failure and its phase in errors[].
      */
     afterEach(callback: AndroidTestCallback): void;
     readonly expect: AndroidTestExpect;
@@ -599,8 +618,13 @@ declare global {
   }
 
   interface AndroidTestApi {
-    /** Create an independent test collection.
-     * @example const { describe, test, beforeEach, afterEach, expect, run } = Test.create();
+    /** Create a collection with its own groups. Collections share one active run per SDK runtime.
+     * @example
+     * const { describe, test, expect, run } = Test.create();
+     * describe('app', () => {
+     *   test('runtime available', () => expect(runtimeStatus().available).toBe(true));
+     * });
+     * const report = await run();
      */
     create(): AndroidTestCollection;
   }
