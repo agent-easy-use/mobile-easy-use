@@ -1,0 +1,4 @@
+interface:
+  display_name: "MEU CLI"
+  short_description: "Inspect and operate Android or iOS apps with meu"
+  default_prompt: "Use $meu-cli to capture the current screen of my app."
