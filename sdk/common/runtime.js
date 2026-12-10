@@ -1,27 +1,38 @@
 import { execCommand } from './cli/index.js';
 
+const modules = new Map();
+
 const sdkExports = Object.freeze({
   execCommand,
 
-  async loadPresetBundle(modulePath, source) {
-    await Script.load(modulePath, source);
+  filterUnloadedModules(paths) {
+    return paths.filter(path => !modules.get(path)?.namespace);
   },
 
-  async callFunction(modulePath, source, functionName, args) {
-    let module;
-    try {
-      module = await import(modulePath);
-    } catch (error) {
-      if (error?.message !== `could not load module '${modulePath}'`) {
-        throw error;
+  async loadModule({ path, source }) {
+    const existing = modules.get(path);
+    if (existing) return existing.ready;
+
+    const entry = { namespace: null };
+    entry.ready = Script.load(path, source).then(namespace => {
+      entry.namespace = namespace;
+    }).catch(error => {
+      modules.delete(path);
+      if (error.message === `module '${path}' already exists`) {
+        throw new Error(`Module ${path} is already registered in Frida. Reconnect the session to reload it.`);
       }
-      module = await Script.load(modulePath, source);
-    }
-    const fn = module[functionName];
-    if (typeof fn !== 'function') {
-      throw new Error(`Function not found: ${modulePath}.${functionName}`);
-    }
-    return await fn(...args);
+      throw error;
+    });
+    modules.set(path, entry);
+    return entry.ready;
+  },
+
+  async callModule({ path, method, args }) {
+    const module = modules.get(path)?.namespace;
+    if (!module) throw new Error(`Module not loaded: ${path}`);
+    const fn = module[method];
+    if (typeof fn !== 'function') throw new Error(`Function not found: ${path}.${method}`);
+    return args === undefined ? fn() : fn(args);
   },
 
   async evalScript(scriptName, source) {

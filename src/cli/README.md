@@ -114,11 +114,11 @@ node src/cli/main.js exec --code 'export function main() { return runtimeStatus(
 ```
 
 - 文件与 `--code` 二选一。CLI 按当前工作目录将文件转换为绝对路径；后台读取文件，以实际读取时的内容为准，要求两者共享文件系统。
-- `--method` 指定导出函数，默认 main；`--args` 为一个 JSON 参数，不是位置参数数组。传入 `[1,2]` 时函数收到一个数组；省略时不传参数。
+- `--method` 指定导出函数，默认 main；`--args` 为一个 JSON 参数，不是位置参数数组。传入 `[1,2]` 时函数收到一个数组；省略时不传参数，显式传入 null 时函数收到一个 null。
 - 省略 `--session` 时选择唯一 ready 会话；没有或有多个可用会话时报错。
-- 每次执行都用唯一模块名通过 Frida Script.load 加载，同一文件可重复执行，模块局部变量不复用；SDK 全局对象、globalThis 和 hook 仍共享。
-- MVP 不提供依赖加载、打包或 load 命令。`rejectImports` 暂为空实现，不主动拦截 import；语法和模块解析错误由 Frida 返回。
-- 复用 SDK 的 callFunction，等待导出函数并由 Frida RPC 传输返回值，后台直接放入 result，不额外 stringify/parse。循环引用、BigInt 等不可序列化值仍报错。不额外转换 Java/ObjC 对象，不把 console 日志附加到返回值。
+- 入口每次重新执行。导入的模块按磁盘绝对路径在会话中共享，修改已加载的依赖后需重建会话。若依赖的顶层代码抛错，Frida 也可能已占用模块名，此时修复文件后需重建会话。
+- 支持相对路径的静态 import 和转导出，例如 `import { read } from "../lib/state.js"`。路径从导入文件所在目录解析，内联入口从调用方工作目录解析。依赖须显式写出 .js 或 .mjs；循环依赖、包名、Node 内置模块及动态 import() 会报错。
+- SDK 先通过 loadModule 加载入口，再通过 callModule 调用导出函数并返回结果，后台直接放入 result，不额外 stringify/parse。循环引用、BigInt 等不可序列化值仍报错。不额外转换 Java/ObjC 对象，不把 console 日志附加到返回值。
 - 加载、调用、序列化异常返回 ok=false。超时不等于取消，不自动重试；相同会话正在执行时返回 SESSION_BUSY。
 - 加载后的模块保留到会话释放；不提供单模块卸载。Host 操作仍以当前后台已接入的能力为限。
 

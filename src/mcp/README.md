@@ -73,7 +73,7 @@ MCP 的一级工具为 `drive / exec / inspect / override / server / session`，
 
 ## 执行脚本
 
-`exec` 复用 CLI 和 server 的脚本执行能力，`file` 与 `code` 二选一。
+`exec` 复用 CLI 和 server 的脚本执行能力，`file` 与 `code` 二选一。两者都支持相对静态导入 .js/.mjs；内联源码从 MCP 进程工作目录解析，文件模块从自身目录解析。
 `method` 默认为 `main`，`args` 直接传 JSON 值，作为导出函数的一个参数。
 `session` 和 `port` 可选。相对文件路径与脚本中的相对基准文件路径均以 MCP 启动时的工作目录为基准。
 
