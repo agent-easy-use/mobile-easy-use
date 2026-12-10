@@ -1,6 +1,6 @@
 # meu drive wait
 
-等待控件达到指定状态。
+等待单个控件出现、可见或达到其他预设状态时，使用 `meu drive wait`。如果要组合多个检查或等待业务状态，在脚本中调用 [drive.waitUntil](../../sdk/drive/wait.md#waitUntil)，再用 [meu exec](../exec.md) 执行脚本。
 
 ## 示例
 
