@@ -7,7 +7,7 @@ description: Resolve one USB iOS device or running simulator, connect its App ru
 
 Run exactly one supplied iOS operation. Require `appId`; accept optional canonical `deviceId` and device-side `runtimePort`, defaulting to 8484. Accept exactly one execution form:
 
-1. `source`: an ES module exporting `main`.
+1. `source`: an ES module exporting a default function.
 2. `scriptPath + functionName`: one named Module export.
 3. `scriptPath + naturalDescription`: read the matching `probe.d.ts` completely and select exactly one export. Stop on no match, ambiguity, or missing required arguments.
 
@@ -50,4 +50,4 @@ Return other `connect` failures without retrying. Do not invoke the Loader separ
 
 ## Execute
 
-For inline code, call `exec({ session, code: source })`. For a file, call `exec({ session, file: scriptPath, method: functionName, args })`. Execute once and return the tool response. A timeout may leave the operation running.
+For inline code, call `exec({ session, script: source, args })`. For a file, call `exec({ session, script: scriptPath + "#" + functionName, args })`. Execute once and return the tool response. A timeout may leave the operation running.

@@ -49,10 +49,10 @@ A typical exploration establishes required overrides and watchers, drives to the
 
 ## Output mode
 
-For small temporary exploration, return an inline ES module with a main export:
+For small temporary exploration, return an inline ES module with a default function:
 
 ```js
-export function main() {
+export default function() {
   return runtimeStatus();
 }
 ```

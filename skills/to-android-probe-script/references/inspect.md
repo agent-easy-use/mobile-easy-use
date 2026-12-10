@@ -62,7 +62,7 @@ Java arguments/results use bridge conversion. Original Java exceptions are prese
 
 ## Local variables and expressions
 
-For `--file`, `meu exec <script.js>`, and `meu exec --code`, use an absolute Host source path or a path relative to the directory where you run `meu`.
+For `--file`, file modules, and inline modules, use an absolute Host source path or a path relative to the directory where you run `meu`.
 
 ```js
 const definition = {
