@@ -117,7 +117,7 @@ declare global {
      */
     field(definition: { instance: ObjCBridge.Object; property: string }, value: any): Promise<() => Promise<void>>;
     /** Supply local-variable changes, earlyReturn, or both. Values are native expressions.
-     * If removal rejects, calling the same closure again skips cleanup.
+     * Concurrent removals share one request. If removal rejects, call the same closure to retry.
      * earlyReturn is an LLDB expression. Swift early return is not supported reliably:
      * Swift Int(200) can report success but return an incorrect value to the native caller.
      * Use Swift local-variable overrides instead. Objective-C returns still require an ABI-compatible expression.
@@ -542,10 +542,10 @@ declare global {
 
   interface IOSTestCollection {
     /** Register a non-nested group with a unique name; callback must be synchronous registration only.
-     * Registration closes when the callback returns. The runner ignores any returned Promise.
-     * A synchronous throw discards the group.
+     * An async callback or a returned thenable causes a synchronous TypeError.
+     * Failed registration discards the group.
      */
-    describe(name: string, register: () => void): void;
+    describe<T>(name: string, register: () => T extends PromiseLike<unknown> ? never : T): void;
     /** Register inside describe with a unique name; return or await all asynchronous work.
      * Returning false still passes. A thrown error or rejected promise fails the test.
      */

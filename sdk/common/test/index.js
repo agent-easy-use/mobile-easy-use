@@ -29,10 +29,19 @@ export function create(screenshots) {
     if (currentGroup) throw new Error('Nested describe is not supported');
     if (groups.has(name)) throw new Error(`Duplicate describe: ${name}`);
 
+    if (Object.prototype.toString.call(callback) === '[object AsyncFunction]') {
+      throw new TypeError('describe registration must be synchronous');
+    }
+
     const group = { name, tests: new Map(), beforeEach: [], afterEach: [] };
     currentGroup = group;
     try {
-      callback();
+      const result = callback();
+      if (typeof result?.then === 'function') {
+        // Registration fails synchronously. Consume any later rejection from this callback.
+        Promise.resolve(result).catch(() => {});
+        throw new TypeError('describe registration must be synchronous');
+      }
       groups.set(name, group);
     } finally {
       currentGroup = null;

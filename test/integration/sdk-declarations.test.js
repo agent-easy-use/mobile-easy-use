@@ -55,7 +55,13 @@ for (const platform of ['android', 'ios']) {
     check(platform, `export {};
       const platform: '${platform}' = runtimeStatus().platform;
       const target = ${target};
-      const { expect } = Test.create();
+      const { expect, describe, test } = Test.create();
+      describe('sync', () => test('case', async () => {}));
+      describe('ignored sync value', () => 1);
+      // @ts-expect-error registration must finish synchronously
+      describe('async', async () => {});
+      // @ts-expect-error an ordinary function cannot return a promise either
+      describe('promise', () => Promise.resolve());
       expect(await inspect.ui.isFocused(target)).toBe(true);
       // @ts-expect-error UI observation belongs to inspect.ui
       expect(target).toExist();

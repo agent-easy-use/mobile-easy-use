@@ -592,10 +592,10 @@ declare global {
 
   interface AndroidTestCollection {
     /** Register a non-nested group with a unique name; callback must be synchronous registration only.
-     * Registration closes when the callback returns. The runner ignores any returned Promise.
-     * A synchronous throw discards the group.
+     * An async callback or a returned thenable causes a synchronous TypeError.
+     * Failed registration discards the group.
      */
-    describe(name: string, register: () => void): void;
+    describe<T>(name: string, register: () => T extends PromiseLike<unknown> ? never : T): void;
     /** Register inside describe with a unique name; return or await all asynchronous work.
      * Returning false still passes. A thrown error or rejected promise fails the test.
      */
