@@ -153,7 +153,7 @@ iOS 生命周期用例重连前由 Host 显式恢复 App 前台状态，使用 s
 
 SDK（包括内部 JVMTI / LLDB 封装）的行为验证统一迁入双端 ApiDemo E2E，不再维护本机原生宿主或 SDK mock 测试。`src/mcp/` 和 `src/server/` 的 MCP/Host 编排、通信与故障处理测试统一放在 `test/mcp/`；同时包含 SDK、原生产物或 skill 等其他能力的混合文件，先保留原位，评估拆分后再迁移。test/expect 自身使用下述 framework 单元测试。
 
-Debugger 内部用例放在 `ApiDemo/tests/common/debugger/`，可直接导入内部实现，不加入公开 common；公开契约分别放在 `tests/inspect/code.js`、`tests/override/code.js`。真实命中、条件、读写、提前返回及清理必须通过原生结果验证，不能仅断言安装成功或 LLDB 返回成功。迁移清单与执行约定见 [debugger E2E migration](../docs/testing/debugger-e2e-migration.md)。
+Debugger 内部用例放在 `ApiDemo/tests/common/debugger/`，可直接导入内部实现，不加入公开 common；公开契约分别放在 `tests/inspect/code.js`、`tests/override/code.js`。真实命中、条件、读写、提前返回及清理必须通过原生结果验证，不能仅断言安装成功或 LLDB 返回成功。运行方式见 [Debugger E2E](e2e/README.md#debugger-e2e)。
 
 对紧贴实现的断言进行价值评估：仅断言调用了某个内部方法，不能承担对应原生行为的保障。已有稳定 E2E 覆盖后，不重复维护同一行为的低价值 mock 用例；删除前确认它没有额外保护独立的故障或时序场景。
 
@@ -187,4 +187,4 @@ Debugger 内部用例放在 `ApiDemo/tests/common/debugger/`，可直接导入�
 
 ### 剩余 SDK 测试迁移
 
-已移除的 SDK mock/本机宿主测试与真实环境入口、覆盖边界见 [迁移清单](../docs/testing/sdk-test-migration.md)。根目录只保留本约定，不新增 SDK mock 或本机原生宿主测试。报告输出测试放在 `test/e2e/*.test.js` 并纳入 `npm test`；类型声明的编译检查放在 `test/integration/`，使用新公开 API，运行时 E2E 不替代类型检查。
+根目录只保留本约定，不新增 SDK mock 或本机原生宿主测试。报告输出测试放在 `test/e2e/*.test.js` 并纳入 `npm test`；类型声明的编译检查放在 `test/integration/`，使用新公开 API，运行时 E2E 不替代类型检查。

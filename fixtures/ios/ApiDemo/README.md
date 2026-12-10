@@ -7,7 +7,7 @@ It is not a product-flow sample and does not reuse HelloWorld state or screens.
 
 SDK behavior is tested by `tests/drive`, `tests/element`, `tests/inspect`, `tests/override`,
 and `tests/common` through `test/e2e/run.mjs`. Ordinary legacy probe modules have been retired.
-See [migration decisions](../../../docs/testing/apidemo-probe-migration.md) for coverage and boundaries.
+See the [E2E guide](../../../test/e2e/README.md) for simulator setup and suite selection.
 `probe/presets` remains a separate real-App presets smoke check.
 
 ## Integration shape

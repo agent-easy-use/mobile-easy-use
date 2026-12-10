@@ -130,4 +130,21 @@ npm run test:e2e -- --platform ios --suite common/debugger --timeout 240000
 npm run test:e2e -- --platform ios --suite common/debugger/index --describe 'LLDB debugger' --test 'swift reads locals, expressions and bounded source frames'
 ```
 
-`--suite` 支持文件和目录；`--test` 需与 `--describe` 同时提供。`.lifecycle.js` 用例由 Host 在 arm 与最终 Test.run 之间执行断连/卸载和重连，并验证 PID 没有变化。普通用例仍只调用 run。详见 [迁移清单及原生产物准备](../../docs/testing/debugger-e2e-migration.md)。
+`--suite` 支持文件和目录；`--test` 需与 `--describe` 同时提供。`.lifecycle.js` 用例由 Host 在 arm 与最终 Test.run 之间执行断连/卸载和重连，并验证 PID 没有变化。普通用例仍只调用 run。
+
+断点用例从 fixture 源码的 `BP_*` 标记计算行号。修改原生 fixture 后，先从仓库根目录运行对应平台的构建命令，再确认 `config.json` 的 `artifact` 指向本次产物。iOS 的 destination 请替换为已安装的模拟器。
+
+```sh
+fixtures/android/ApiDemo/gradlew -p fixtures/android/ApiDemo :app:assembleAutoDebug
+(cd fixtures/ios/ApiDemo && xcodebuild -workspace ApiDemo.xcworkspace -scheme ApiDemo -configuration ProbeDebug -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath .derived-data build)
+```
+
+iOS 的公开 `inspect/code` 和 `override/code` 用例覆盖源码定位。按加载地址定位仍缺少对应的公开入口用例。
+
+### iOS 容量压力用例
+
+[inspect/code-limits](../../fixtures/ios/ApiDemo/tests/inspect/code-limits.js) 分批触发 10,001 次命中。2026-11-24 的模拟器运行在 240 秒时超时，随后的断连清理也在 15 秒时超时。当前版本待复验，运行该专项时需分别记录执行和清理结果。
+
+```sh
+npm run test:e2e -- --platform ios --suite inspect/code-limits --timeout 240000
+```

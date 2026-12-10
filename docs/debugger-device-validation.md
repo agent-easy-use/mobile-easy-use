@@ -1,6 +1,6 @@
 # Debugger 待真机验证事项
 
-> 迁移说明：下文保留历史调查过程，其中 `test/` 下的桌面原生实验脚本已移除。当前回归入口改为双端 ApiDemo 模拟器 E2E，见 [迁移清单](testing/debugger-e2e-migration.md)。
+> 迁移说明：下文保留历史调查过程，其中 `test/` 下的桌面原生实验脚本已移除。当前回归入口改为双端 ApiDemo 模拟器 E2E，见 [Debugger E2E](../test/e2e/README.md#debugger-e2e)。
 
 记录日期：2026-10-19。
 
