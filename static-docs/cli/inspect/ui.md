@@ -1,0 +1,30 @@
+# meu inspect ui
+
+读取页面状态、结构、布局或图片。
+
+## 示例
+
+```sh
+meu inspect ui visible --target R.id.api_input_root
+```
+
+## 参数
+
+| 参数 | 要求 | 说明 |
+| --- | --- | --- |
+| `<operation>`（位置参数） | 必填 | UI 检查操作，支持值及返回类型见返回表。 |
+| `--target` | 依操作而定 | 控件标识或路径。screenshot 可省略以截取窗口，其余操作必填。参见[元素定位](../../intro/element.md)。 |
+| `--depth` | 可选 | tree 的最大深度，0–64，默认 3。 |
+| `--space` | 可选 | layout 的坐标系：local（默认）、parent、window 或 screen。 |
+| `--in-window` | 可选 | 仅用于带 target 的 screenshot；在所属窗口画面中标出元素。 |
+| `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
+| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
+
+## 返回值
+
+| 操作 | 返回字段 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| exists / visible / hidden / focused / enabled | `result` | boolean | 目标当前是否满足相应状态。 |
+| tree | `result` | object | 以目标元素为根的节点树。 |
+| layout | `result` | object | 所选坐标系下的尺寸和位置。 |
+| screenshot | `result` | object | 截图文件信息，含 filePath、width 和 height。 |

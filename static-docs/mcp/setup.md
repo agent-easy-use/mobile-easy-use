@@ -1,0 +1,15 @@
+# 配置客户端
+
+在使用 `mcpServers` 格式的客户端中添加以下配置，然后重新加载工具列表。如果客户端提供表单，选择 stdio，命令填写 `mobile-easy-use`，参数留空。
+
+```json
+{
+  "mcpServers": {
+    "meu": {
+      "command": "mobile-easy-use"
+    }
+  }
+}
+```
+
+客户端会看到六个工具：`session`、`drive`、`inspect`、`override`、`exec` 和 `server`。

@@ -1,0 +1,40 @@
+# meu inspect log
+
+按标签收集后续日志。
+
+## 示例
+
+调用者保存启动响应中的 `result.watchId`。下面用 `jq` 提取 ID，后续命令使用同一会话。
+
+```sh
+watch_id=$(meu inspect log --tag MEU.ApiDemo | jq -er '.result.watchId')
+# 触发会输出该标签日志的操作
+meu inspect current "$watch_id"
+meu inspect stop "$watch_id"
+```
+
+需要中途查看时可多次调用 `current`，每次都返回从开始观察至今的累计记录。采集结束时调用 `stop`，它返回最后一次快照并释放该 ID。
+
+## 参数
+
+| 参数 | 要求 | 说明 |
+| --- | --- | --- |
+| `--tag` | 必填 | 日志标签；Android 匹配 liblog tag，iOS 匹配 NSLog 的标签前缀。 多个标签重复传此选项。 |
+| `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
+| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
+
+## 返回值
+
+| 返回字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `result.watchId` | string | 启动观察时返回的 ID，仅在创建它的会话内有效。 |
+
+`current` 和 `stop` 返回相同结构的快照。
+
+| 返回字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `result.ok` | boolean | 本次采集是否成功。 |
+| `result.data` | array | 累计记录，采集失败时也可能包含部分数据。 |
+| `result.error` | string / null | 采集失败的原因，成功时为 null。 |
+
+Android 匹配 liblog tag，iOS 匹配 NSLog 消息开头的 `[tag]`；两端都传不带方括号的标签名。
