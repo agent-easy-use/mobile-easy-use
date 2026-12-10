@@ -91,5 +91,4 @@ The Release App must contain no `MobileEasyUse.dylib`, `MobileEasyUseRuntime.dyl
 ## Debugger API fixture
 
 OC/Swift breakpoint, observation, override, earlyReturn and lifecycle cases run
-on the actual App. See [debugger validation notes](../../../docs/debugger-device-validation.md) for simulator
-and device execution, expectations and result reporting.
+on the actual App. See the [Debugger E2E guide](../../../test/e2e/README.md#debugger-e2e) for simulator setup and suite selection.
