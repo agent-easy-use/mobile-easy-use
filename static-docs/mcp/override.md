@@ -20,6 +20,8 @@
 
 下文返回值位于 `structuredContent`。业务调用失败时检查 `isError`。
 
+表中的[回调模块](../cli/exec.md#回调模块)可传同步函数的内联模块（如 `export default () => true`），也可传 `./hooks.js` 或 `./hooks.js#函数名`。
+
 ## method
 
 临时替换方法返回值。
@@ -38,8 +40,8 @@
 | `argument-types` | 可选 | Android 参数类型数组，用于选定重载；空数组表示无参。 |
 | `selector` | iOS 必填 | Objective-C selector，含实例或类方法前缀，例如 `- refresh:`。 |
 | `return` | 二选一 | 固定返回值，和 return-js 互斥。 |
-| `return-js` | 二选一 | 按调用实参计算返回值的同步函数源码。 |
-| `filter-js` | 可选 | 同步函数源码，按实参筛选需要处理的调用。 |
+| `return-js` | 二选一 | 回调模块。函数接收原方法实参，返回替换值。 |
+| `filter-js` | 可选 | 回调模块。函数接收原方法实参，返回 true 时处理该调用。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
@@ -65,7 +67,7 @@
 | `class` | 必填 | 目标类名。Android 使用完整 Java 类名，iOS 使用 Objective-C 类名。 |
 | `field` | 必填 | Android 静态字段名。 |
 | `value` | 二选一 | 字段的固定 JSON 值，和 value-js 互斥。 |
-| `value-js` | 二选一 | 在安装时计算字段值的同步工厂函数源码。 |
+| `value-js` | 二选一 | Android 回调模块。安装时调用一次无参函数，以返回值设置静态字段。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
@@ -91,10 +93,10 @@
 | `file` | 必填 | 当前构建对应的本机源码文件路径。 |
 | `line` | 必填 | 源码行号，从 1 开始。 |
 | `values` | 条件必填 | 变量名到替换值的映射；写入变量与提前返回至少选一项。 |
-| `value-js` | 可选 | Android 同步工厂函数源码，产生变量映射，与 values 互斥。 |
+| `value-js` | 可选 | Android 回调模块。安装时调用一次无参函数取得变量映射，与 `values` 互斥。 |
 | `early-return` | 条件必填 | 提前返回值：Android 接收 JSON 文本，iOS 接收原生表达式。 |
-| `early-return-js` | 可选 | Android 同步函数源码，按命中时的上下文计算返回值，与 early-return 互斥。 |
-| `condition` | 可选 | Android 使用同步 JS 谓词，iOS 使用当前栈帧中的原生表达式。 |
+| `early-return-js` | 可选 | Android 回调模块。命中并写入变量后调用函数，可用 `get` 读取局部值并计算提前返回值。与 `early-return` 互斥。 |
+| `condition` | 可选 | Android 传回调模块，例如 `export default ({ get }) => get("count") > 0`。iOS 传 LLDB 表达式，例如 `count > 0`。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 

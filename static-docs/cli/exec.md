@@ -16,7 +16,7 @@ meu exec 'export default function(args) { return args.value + 1 }' --args '{"val
 
 ## 内联源码
 
-快速执行一段源码并读取返回值。
+内联模块用 `export default` 导出函数。入口可以是异步函数，`exec` 等待它完成后返回结果。
 
 ```sh
 meu exec 'export default function(args) { return args.value + 1 }' --args '{"value":41}'
@@ -60,4 +60,25 @@ meu exec ./input-page.test.js#run
 | --- | --- | --- |
 | `result` | JSON | 导出函数完成后的返回值。示例为 run 导出的测试报告。 |
 
-同一文件再次执行时会加载新模块。多文件项目函数可先按 [Presets 指南](../presets/) 构建，再执行产物。
+每次执行都会重新读取入口文件。模块可用 `./` 或 `../` 静态导入带 `.js` 或 `.mjs` 扩展名的文件。文件中的导入相对于所在文件解析，内联源码中的导入相对于调用端工作目录解析。依赖在同一会话内复用，更新依赖后可重新连接并创建新会话以加载新版。动态 `import()`、裸包名和 Node 内置模块会报错。
+
+## 回调模块
+
+CLI 的 `--xxx-js` 参数和 MCP 对应的 `xxx-js` 字段接受两种字符串：完整的 ES 模块源码，或模块文件路径。内联源码用 `export default` 导出同步函数。文件可以用默认导出，也可以用 `#名称` 选择具名导出。Android 的源码行 `condition` 也采用这个约定。
+
+例如，把下面的函数保存到当前目录的 `hooks.js`：
+
+```js
+export function captureCount() {
+  return { quantity: 'count' }
+}
+```
+
+以下两种写法都会在 Android 源码行命中时记录局部变量 `count`：
+
+```sh
+meu inspect code --file ./Cart.java --line 42 --capture-js './hooks.js#captureCount'
+meu inspect code --file ./Cart.java --line 42 --capture-js 'export default () => ({ quantity: "count" })'
+```
+
+CLI 相对路径以调用命令的目录为准，MCP 以服务启动目录为准。入口模块可以用相对路径静态导入其他 `.js` 或 `.mjs` 文件。每个回调参数单独加载入口，即使两个参数引用同一个文件，各自的入口变量也独立。已安装的回调在后续命中时保留入口状态，通过 `import` 加载的依赖在同一会话内共享。

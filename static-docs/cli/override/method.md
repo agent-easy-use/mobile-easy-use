@@ -14,6 +14,8 @@ meu override remove "$override_id"
 
 ## 参数
 
+表中的[回调模块](../exec.md#回调模块)可传同步函数的内联模块（如 `export default () => true`），也可传 `./hooks.js` 或 `./hooks.js#函数名`。
+
 | 参数 | 要求 | 说明 |
 | --- | --- | --- |
 | `--class` | 必填 | 目标类名。Android 使用完整 Java 类名，iOS 使用 Objective-C 类名。 |
@@ -21,8 +23,8 @@ meu override remove "$override_id"
 | `--argument-types` | 可选 | Android 参数类型数组，用于选定重载；空数组表示无参。 在 shell 中按 JSON 文本传入。 |
 | `--selector` | iOS 必填 | Objective-C selector，含实例或类方法前缀，例如 `- refresh:`。 |
 | `--return` | 二选一 | 固定返回值，和 return-js 互斥。 在 shell 中按 JSON 文本传入。 |
-| `--return-js` | 二选一 | 按调用实参计算返回值的同步函数源码。 |
-| `--filter-js` | 可选 | 同步函数源码，按实参筛选需要处理的调用。 |
+| `--return-js` | 二选一 | 回调模块。函数接收原方法实参，返回替换值。 |
+| `--filter-js` | 可选 | 回调模块。函数接收原方法实参，返回 true 时处理该调用。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 

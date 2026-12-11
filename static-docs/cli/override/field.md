@@ -14,12 +14,14 @@ meu override remove "$override_id"
 
 ## 参数
 
+表中的[回调模块](../exec.md#回调模块)可传同步函数的内联模块（如 `export default () => true`），也可传 `./hooks.js` 或 `./hooks.js#函数名`。
+
 | 参数 | 要求 | 说明 |
 | --- | --- | --- |
 | `--class` | 必填 | 目标字段所属的完整 Java 类名。 |
 | `--field` | 必填 | Android 静态字段名。 |
 | `--value` | 二选一 | 字段的固定 JSON 值，和 value-js 互斥。 在 shell 中按 JSON 文本传入。 |
-| `--value-js` | 二选一 | 在安装时计算字段值的同步工厂函数源码。 |
+| `--value-js` | 二选一 | Android 回调模块。安装时调用一次无参函数，以返回值设置静态字段。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 

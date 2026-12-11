@@ -75,6 +75,8 @@ UI 结果位于 `structuredContent.result`；观察 ID 和快照直接位于 `st
 
 Android 匹配 liblog tag，iOS 匹配 NSLog 消息开头的 `[tag]`；两端都传不带方括号的标签名。
 
+表中的[回调模块](../cli/exec.md#回调模块)可传同步函数的内联模块（如 `export default () => true`），也可传 `./hooks.js` 或 `./hooks.js#函数名`。
+
 ## method
 
 记录指定方法的调用。
@@ -93,9 +95,9 @@ Android 匹配 liblog tag，iOS 匹配 NSLog 消息开头的 `[tag]`；两端都
 | `argument-types` | 可选 | Android 参数类型数组，用于选定重载；空数组表示无参。 |
 | `selector` | iOS 必填 | Objective-C selector，含实例或类方法前缀，例如 `- refresh:`。 |
 | `stack` | 可选 | 采集调用栈的深度，非负整数，默认 0。 |
-| `filter-js` | 可选 | 同步函数源码，按实参筛选需要处理的调用。 |
-| `enter-js` | 可选 | 进入方法时提取命名字段的同步函数源码。 |
-| `leave-js` | 可选 | 退出方法时提取命名字段的同步函数源码。 |
+| `filter-js` | 可选 | 回调模块。函数接收原方法实参，返回 true 时处理该调用。 |
+| `enter-js` | 可选 | 回调模块。函数接收 `{ receiver, args }`，返回要记录的 JSON 字段对象。 |
+| `leave-js` | 可选 | 回调模块。函数接收 `{ receiver, args, result, exception }`，返回要记录的 JSON 字段对象。iOS 的 `exception` 为 `undefined`。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
@@ -110,7 +112,7 @@ Android 匹配 liblog tag，iOS 匹配 NSLog 消息开头的 `[tag]`；两端都
 观察源码行命中及局部值。
 
 ```json
-{"action":"code","file":"./Cart.java","line":42,"capture":{"quantity":"count"}}
+{"action":"code","file":"./Cart.java","line":42,"capture-js":"export default () => ({ quantity: 'count' })"}
 ```
 
 **参数**
@@ -120,10 +122,10 @@ Android 匹配 liblog tag，iOS 匹配 NSLog 消息开头的 `[tag]`；两端都
 | `action` | 必填 | 固定为 `code`。 |
 | `file` | 必填 | 当前构建对应的本机源码文件路径。 |
 | `line` | 必填 | 源码行号，从 1 开始。 |
-| `condition` | 可选 | Android 使用同步 JS 谓词，iOS 使用当前栈帧中的原生表达式。 |
+| `condition` | 可选 | Android 传回调模块，例如 `export default ({ get }) => get("count") > 0`。iOS 传 LLDB 表达式，例如 `count > 0`。 |
 | `stack` | 可选 | 采集调用栈的深度，非负整数，默认 0。 |
 | `capture` | 二选一，可省略 | 对象，键为输出字段名，值为 Android 局部变量名或 iOS 表达式。 |
-| `capture-js` | 二选一，可省略 | Android 同步工厂函数源码，产生采集映射；与 capture 互斥。 |
+| `capture-js` | 二选一，可省略 | Android 回调模块。安装时调用无参函数取得采集映射，每项填局部变量名或命中时执行的同步函数。与 `capture` 互斥。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
