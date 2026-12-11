@@ -14,7 +14,7 @@
 
 ## 可用动作
 
-[ui](#ui) · [log](#log) · [method](#method) · [code](#code) · [current](#current) · [stop](#stop)
+[ui](#ui) · [log](#log) · [method](#method) · [source](#source) · [current](#current) · [stop](#stop)
 
 所有动作可传整数 `port` 选择后台。可用 `session` 指定会话；恰有一个就绪会话时可以省略。
 
@@ -107,19 +107,19 @@ Android 匹配 liblog tag，iOS 匹配 NSLog 消息开头的 `[tag]`；两端都
 | --- | --- | --- |
 | `structuredContent.watchId` | string | 当前会话的观察 ID；用 current 读取累计快照，用 stop 结束观察。 |
 
-## code
+## source
 
 观察源码行命中及局部值。
 
 ```json
-{"action":"code","file":"./Cart.java","line":42,"capture-js":"export default () => ({ quantity: 'count' })"}
+{"action":"source","file":"./Cart.java","line":42,"capture-js":"export default () => ({ quantity: 'count' })"}
 ```
 
 **参数**
 
 | 参数 | 要求 | 说明 |
 | --- | --- | --- |
-| `action` | 必填 | 固定为 `code`。 |
+| `action` | 必填 | 固定为 `source`。 |
 | `file` | 必填 | 当前构建对应的本机源码文件路径。 |
 | `line` | 必填 | 源码行号，从 1 开始。 |
 | `condition` | 可选 | Android 传回调模块，例如 `export default ({ get }) => get("count") > 0`。iOS 传 LLDB 表达式，例如 `count > 0`。 |

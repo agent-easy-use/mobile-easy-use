@@ -122,7 +122,7 @@ npm run test:e2e -- --platform ios --suite inspect/ui
 
 ## Debugger E2E
 
-双端内部 debugger 用例位于 `ApiDemo/tests/common/debugger/`，公开 API 用例位于 `tests/inspect/code.js` 与 `tests/override/code.js`。不需要 UI 导航，原生工作线程/队列触发真实断点。
+双端内部 debugger 用例位于 `ApiDemo/tests/common/debugger/`，公开 API 用例位于 `tests/inspect/source.js` 与 `tests/override/source.js`。不需要 UI 导航，原生工作线程/队列触发真实断点。
 
 ```bash
 npm run test:e2e -- --platform android --suite common/debugger --timeout 180000
@@ -139,14 +139,14 @@ fixtures/android/ApiDemo/gradlew -p fixtures/android/ApiDemo :app:assembleAutoDe
 (cd fixtures/ios/ApiDemo && xcodebuild -workspace ApiDemo.xcworkspace -scheme ApiDemo -configuration ProbeDebug -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath .derived-data build)
 ```
 
-iOS 的公开 `inspect/code` 和 `override/code` 用例覆盖源码定位。按加载地址定位仍缺少对应的公开入口用例。
+iOS 的公开 `inspect/source` 和 `override/source` 用例覆盖源码定位。按加载地址定位仍缺少对应的公开入口用例。
 
 ### iOS 容量压力用例
 
-[inspect/code-limits](../../fixtures/ios/ApiDemo/tests/inspect/code-limits.js) 分批触发 10,001 次命中。2026-11-24 的模拟器运行在 240 秒时超时，随后的断连清理也在 15 秒时超时。当前版本待复验，运行该专项时需分别记录执行和清理结果。
+[inspect/source-limits](../../fixtures/ios/ApiDemo/tests/inspect/source-limits.js) 分批触发 10,001 次命中。2026-11-24 的模拟器运行在 240 秒时超时，随后的断连清理也在 15 秒时超时。当前版本待复验，运行该专项时需分别记录执行和清理结果。
 
 ```sh
-npm run test:e2e -- --platform ios --suite inspect/code-limits --timeout 240000
+npm run test:e2e -- --platform ios --suite inspect/source-limits --timeout 240000
 ```
 
 ## CLI 与后台的设备回归

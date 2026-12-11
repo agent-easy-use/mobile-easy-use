@@ -32,7 +32,7 @@
   <text x="48" y="384" class="side">执行输入</text><text x="48" y="408" class="note">drive</text>
   <text x="241" y="384" class="side">InputManager</text><text x="241" y="408" class="note">经 Android 系统派发输入事件</text>
   <text x="523" y="384" class="side">XCTest Runner</text><text x="523" y="408" class="note">经后台转发，由独立 Runner 执行</text>
-  <text x="48" y="460" class="side">命中源码行</text><text x="48" y="484" class="note">inspect code / override code</text>
+  <text x="48" y="460" class="side">命中源码行</text><text x="48" y="484" class="note">inspect source / override source</text>
   <text x="241" y="460" class="side">JVMTI</text><text x="241" y="484" class="note">应用内调试组件访问 ART 栈帧</text>
   <text x="523" y="460" class="side">LLDB</text><text x="523" y="484" class="note">经后台调试器访问目标栈帧</text>
 </svg>

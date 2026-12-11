@@ -3,14 +3,14 @@ import { codeBreakpoint, ensureDebugger, requestDebugger } from '../common/debug
 let sequence = 0;
 
 /**
- * Evaluate native expressions at an LLDB code location. Values are JSON snapshots,
+ * Evaluate native expressions at an LLDB source location. Values are JSON snapshots,
  * not Frida wrappers. current reads cached Host evidence without evaluating again.
  */
 async function watch(definition, { capture, stack = 0 } = {}) {
   if (!Number.isInteger(stack) || stack < 0 || stack > 256) throw new TypeError('stack must be an integer from 0 to 256');
   const breakpoint = codeBreakpoint(definition);
   await ensureDebugger();
-  const id = `inspect-code-${++sequence}`;
+  const id = `inspect-source-${++sequence}`;
   await requestDebugger('add', { id, definition: {
     breakpoint,
     ...(capture === undefined ? {} : { capture: { ...capture } }),
@@ -43,4 +43,4 @@ async function watch(definition, { capture, stack = 0 } = {}) {
   };
 }
 
-export const code = Object.freeze({ watch });
+export const source = Object.freeze({ watch });

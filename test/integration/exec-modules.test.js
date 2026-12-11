@@ -91,13 +91,13 @@ test('exec and callback entries have independent state and share imported depend
   await t.test('Android code conditions resolve module functions and iOS passes expressions through', async t => {
     let condition;
     const install = definition => { condition = definition.condition; };
-    globalThis.inspect.code = { watch: install };
-    globalThis.override = { code: install };
+    globalThis.inspect.source = { watch: install };
+    globalThis.override = { source: install };
     t.after(() => { delete globalThis.Java; delete globalThis.override; });
     await writeFile(hooks, 'export const matches = ({ get }) => get("input") === 2;');
     const commands = [
-      { name: 'inspect', action: 'code', definition: {} },
-      { name: 'override', action: 'code', definition: {}, earlyReturn: '1' },
+      { name: 'inspect', action: 'source', definition: {} },
+      { name: 'override', action: 'source', definition: {}, earlyReturn: '1' },
     ];
     for (const command of commands) {
       globalThis.Java = {};

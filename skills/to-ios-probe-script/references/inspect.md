@@ -4,9 +4,9 @@ Observe current UI state or events during a scenario. Select only evidence that 
 
 Examples use illustrative App symbols and targets. Resolve them from the actual App before generating code. Use the SDK globals; do not import SDK internals. The [public declarations](../../../sdk/ios/index.d.ts) are authoritative. Code snippets belong inside an async IIFE or exported function, not module initialization.
 
-## log, method and code: shared lifecycle
+## log, method and source: shared lifecycle
 
-`await inspect.log.watch(tags)`, `await inspect.method.watch(definition, options?)` and `await inspect.code.watch(definition, options?)` return a watcher containing only async current/stop methods.
+`await inspect.log.watch(tags)`, `await inspect.method.watch(definition, options?)` and `await inspect.source.watch(definition, options?)` return a watcher containing only async current/stop methods.
 
 - `await watcher.current()` returns cumulative records without clearing them.
 - `await watcher.stop()` removes the observation and returns final cumulative records. Repeated stop is supported; current after stop fails.
@@ -68,7 +68,7 @@ const definition = {
   file: '/project/Checkout.m', line: 42,
   condition: 'quantity > 0',
 };
-const watcher = await inspect.code.watch(definition, {
+const watcher = await inspect.source.watch(definition, {
   capture: { quantity: 'quantity', next: 'quantity + 1' },
   stack: 5,
 });

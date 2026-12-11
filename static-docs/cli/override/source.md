@@ -1,4 +1,4 @@
-# meu override code
+# meu override source
 
 在指定源码行改写变量或提前返回。
 
@@ -7,7 +7,7 @@
 调用者保存安装响应中的 `result.overrideId`。下面用 `jq` 提取 ID，验证完成后在同一会话中移除这项覆盖。
 
 ```sh
-override_id=$(meu override code --file ./Cart.java --line 42 --values '{"count":0}' | jq -er '.result.overrideId')
+override_id=$(meu override source --file ./Cart.java --line 42 --values '{"count":0}' | jq -er '.result.overrideId')
 # 触发目标源码行，验证覆盖效果
 meu override remove "$override_id"
 ```
@@ -15,7 +15,7 @@ meu override remove "$override_id"
 Android 上可在命中该行时提前返回：
 
 ```sh
-meu override code --file ./Cart.java --line 42 --early-return-js 'export default () => undefined'
+meu override source --file ./Cart.java --line 42 --early-return-js 'export default () => undefined'
 ```
 
 ## 参数

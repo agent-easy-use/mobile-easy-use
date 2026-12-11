@@ -1,4 +1,4 @@
-import { sourceLocation } from './code-location.js';
+import { sourceLocation } from './source-location.js';
 import { methodDefinition } from './method-definition.js';
 import { uiParams } from './inspect-ui.js';
 
@@ -12,11 +12,11 @@ const methodFlags = [
   'enter-js',
   'leave-js',
 ];
-const codeFlags = ['file', 'line', 'condition', 'capture', 'capture-js', 'stack'];
+const sourceFlags = ['file', 'line', 'condition', 'capture', 'capture-js', 'stack'];
 const actionFlags = new Map([
   ['log', ['tag']],
   ['method', methodFlags],
-  ['code', codeFlags],
+  ['source', sourceFlags],
   ['ui', ['target', 'depth', 'space', 'in-window']],
   ['current', []],
   ['stop', []],
@@ -42,7 +42,7 @@ export function buildCommand({ action, operation, watchId, ...values }) {
     if (values['filter-js'] !== undefined) command.filterJs = values['filter-js'];
     if (values['enter-js'] !== undefined) command.enterJs = values['enter-js'];
     if (values['leave-js'] !== undefined) command.leaveJs = values['leave-js'];
-  } else if (action === 'code') {
+  } else if (action === 'source') {
     command.definition = sourceLocation(values);
     if (command.stack > 0x7fffffff) throw new Error('--stack exceeds the platform limit');
     if (values.condition !== undefined) {

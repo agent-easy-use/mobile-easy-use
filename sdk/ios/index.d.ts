@@ -123,8 +123,8 @@ declare global {
      * Swift Int(200) can report success but return an incorrect value to the native caller.
      * Use Swift local-variable overrides instead. Objective-C returns still require an ABI-compatible expression.
      */
-    code(definition: IOSCodeDefinition, overrides: Record<string, string>, earlyReturn?: string): Promise<() => Promise<void>>;
-    code(definition: IOSCodeDefinition, overrides: Record<string, string> | undefined, earlyReturn: string): Promise<() => Promise<void>>;
+    source(definition: IOSSourceDefinition, overrides: Record<string, string>, earlyReturn?: string): Promise<() => Promise<void>>;
+    source(definition: IOSSourceDefinition, overrides: Record<string, string> | undefined, earlyReturn: string): Promise<() => Promise<void>>;
   }
   /** A failed capture may still contain partial data; do not infer absence from incomplete records.
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
@@ -171,18 +171,18 @@ declare global {
   }
   /** Host source file and positive line number, or a hexadecimal address (0x...).
    * An optional condition is a native expression evaluated at the breakpoint. */
-  type IOSCodeDefinition = ({ kind?: 'source'; file: string; line: number } | { kind: 'address'; address: string }) & { condition?: string };
+  type IOSSourceDefinition = ({ kind?: 'source'; file: string; line: number } | { kind: 'address'; address: string }) & { condition?: string };
   /** Map output field names to nonempty native debugger expressions. */
-  type IOSCodeCapture = Record<string, string>;
-  interface IOSCodeFrame { function: string | null; module: string | null; sourceFile: string | null; line: number | null }
-  interface IOSCodeOptions {
-    capture?: IOSCodeCapture;
+  type IOSSourceCapture = Record<string, string>;
+  interface IOSSourceFrame { function: string | null; module: string | null; sourceFile: string | null; line: number | null }
+  interface IOSSourceOptions {
+    capture?: IOSSourceCapture;
     /** Integer frame limit in [0, 256]; omitted or zero disables stack capture. */
     stack?: number;
   }
-  interface IOSCodeRecord {
+  interface IOSSourceRecord {
     hitId: string; timestamp: string; threadId: number; threadName: string | null;
-    capture?: Record<string, IOSJsonValue>; stack?: IOSCodeFrame[];
+    capture?: Record<string, IOSJsonValue>; stack?: IOSSourceFrame[];
   }
   interface IOSInspectApi {
     ui: IOSInspectUiApi;
@@ -202,10 +202,10 @@ declare global {
        */
       watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSLogMethodWatcher<IOSMethodRecord>>;
     };
-    code: {
+    source: {
       /** Evaluate captures at matching hits. current reads Host records as JSON snapshots.
        * If the Host request fails, data contains the last cached snapshot. */
-      watch(definition: IOSCodeDefinition, options?: IOSCodeOptions): Promise<IOSWatcher<IOSCodeRecord>>;
+      watch(definition: IOSSourceDefinition, options?: IOSSourceOptions): Promise<IOSWatcher<IOSSourceRecord>>;
     };
   }
 

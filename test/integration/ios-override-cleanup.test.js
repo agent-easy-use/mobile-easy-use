@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { code } from '../../sdk/ios/override/code.js';
+import { source } from '../../sdk/ios/override/source.js';
 
 test('iOS override cleanup shares failures, retries, and reports removal once', async t => {
   let receive;
@@ -9,7 +9,7 @@ test('iOS override cleanup shares failures, retries, and reports removal once', 
   globalThis.Process = { id: 1 };
   globalThis.recv = (_type, callback) => { receive = callback; };
   globalThis.send = event => {
-    if (event.channel === 'override.code') {
+    if (event.channel === 'override.source') {
       reports.push(event.payload);
       return;
     }
@@ -26,7 +26,7 @@ test('iOS override cleanup shares failures, retries, and reports removal once', 
     delete globalThis.send;
   });
 
-  const remove = await code({ file: 'Example.m', line: 1 }, { count: '1' });
+  const remove = await source({ file: 'Example.m', line: 1 }, { count: '1' });
   await Promise.all([assert.rejects(remove(), /remove failed/), assert.rejects(remove(), /remove failed/)]);
   assert.equal(removalAttempts, 1);
   assert.equal(reports.length, 0);

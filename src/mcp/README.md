@@ -46,7 +46,7 @@ UI 树内容与 CLI 相同，直接保留后台返回的节点字段。
 |---|---|---|
 | `log` | `{"session":"<id>","action":"log","tag":["MEU.ApiDemo"]}` | `{watchId}` |
 | `method` | `{"action":"method","class":"Demo","method":"render","argument-types":["int"],"stack":2}`；iOS 使用 `selector` | `{watchId}` |
-| `code` | `{"action":"code","file":"/path/to/Demo.java","line":42,"stack":2}` | `{watchId}` |
+| `source` | `{"action":"source","file":"/path/to/Demo.java","line":42,"stack":2}` | `{watchId}` |
 | `current` | `{"session":"<id>","action":"current","watchId":"<watchId>"}` | `{ok, data, error}`，包含启动以来的记录，可重复读取 |
 | `stop` | `{"session":"<id>","action":"stop","watchId":"<watchId>"}` | 最终快照，成功停止后释放观察任务 |
 
@@ -62,8 +62,8 @@ Android 的 `condition` 使用与 `*-js` 相同的模块语法，谓词接收 `{
 
 所有 `*-js` 字段均接受导出同步 default 函数的模块源码或 `./file.js[#export]` 文件引用。
 
-`inspect method` 支持 `filter-js / enter-js / leave-js`，`inspect code` 支持 `condition / capture / capture-js`。
-`override` 支持 `method / field / code / list / remove`，参数名称沿用 CLI。
+`inspect method` 支持 `filter-js / enter-js / leave-js`，`inspect source` 支持 `condition / capture / capture-js`。
+`override` 支持 `method / field / source / list / remove`，参数名称沿用 CLI。
 `return / value / values / capture / argument-types` 直接传 JSON 值，所有 `*-js` 参数传 JavaScript 源码字符串。
 `early-return` 沿用 CLI 字符串语义，Android 为 JSON 文本，iOS 为原生表达式。
 互斥参数通过 CLI 共用校验处理，例如 `return` 与 `return-js` 二选一。

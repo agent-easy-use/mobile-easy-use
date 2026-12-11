@@ -14,7 +14,7 @@
 
 ## 可用动作
 
-[method](#method) · [field](#field) · [code](#code) · [list](#list) · [remove](#remove)
+[method](#method) · [field](#field) · [source](#source) · [list](#list) · [remove](#remove)
 
 所有动作可传整数 `port` 选择后台。可用 `session` 指定会话；恰有一个就绪会话时可以省略。
 
@@ -77,19 +77,19 @@
 | --- | --- | --- |
 | `structuredContent.overrideId` | string | 已安装的覆盖 ID，之后用 remove 移除。 |
 
-## code
+## source
 
 在指定源码行改写变量或提前返回。
 
 ```json
-{"action":"code","file":"./Cart.java","line":42,"values":{"count":0}}
+{"action":"source","file":"./Cart.java","line":42,"values":{"count":0}}
 ```
 
 **参数**
 
 | 参数 | 要求 | 说明 |
 | --- | --- | --- |
-| `action` | 必填 | 固定为 `code`。 |
+| `action` | 必填 | 固定为 `source`。 |
 | `file` | 必填 | 当前构建对应的本机源码文件路径。 |
 | `line` | 必填 | 源码行号，从 1 开始。 |
 | `values` | 条件必填 | 变量名到替换值的映射；写入变量与提前返回至少选一项。 |

@@ -43,7 +43,7 @@ export const override = {
       ),
       sessionArguments(
         {
-          action: { const: 'code' },
+          action: { const: 'source' },
           file: identifier,
           line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
           values: { type: 'object' },

@@ -18,7 +18,7 @@ meu override method --class com.example.Cart --method getCount --argument-types 
 | --- | --- |
 | [method](./method.md) | 临时替换方法返回值。 |
 | [field](./field.md) | 设置 Android 静态字段。 |
-| [code](./code.md) | 在指定源码行改写变量或提前返回。 |
+| [source](./source.md) | 在指定源码行改写变量或提前返回。 |
 
 ## 查看与移除覆盖
 

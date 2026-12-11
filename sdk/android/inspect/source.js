@@ -30,7 +30,7 @@ async function watch(definition, options = {}) {
     if (closed) return;
     let active = true, record;
     const get = name => {
-      if (!active) throw new Error('get is only valid during this code hit');
+      if (!active) throw new Error('get is only valid during this source hit');
       factory ??= hitFactory(api, hit);
       return readVariable(api, hit, name, factory);
     };
@@ -69,7 +69,7 @@ async function watch(definition, options = {}) {
     // Pure observation has no post-capture writes/earlyReturn. Only native
     // failures before onHit (e.g. PushLocalFrame) need reporting here.
     if (!error) return;
-    try { check(error, 'Complete code hit'); }
+    try { check(error, 'Complete source hit'); }
     catch (cause) { failure ??= `framework: ${message(cause)}`; }
   };
 
@@ -106,4 +106,4 @@ async function watch(definition, options = {}) {
   };
 }
 
-export const code = Object.freeze({ watch });
+export const source = Object.freeze({ watch });

@@ -99,7 +99,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   }
   for (const args of [
     { action: 'method', class: 'Demo', method: 'render', 'argument-types': ['int'], stack: 2 },
-    { action: 'code', file: '/tmp/Demo.java', line: 8 },
+    { action: 'source', file: '/tmp/Demo.java', line: 8 },
   ]) {
     const reply = await send('tools/call', { name: 'inspect', arguments: args });
     assert.equal(reply.result.isError, false);
@@ -140,7 +140,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
       name: 'inspect', action: 'method', definition: { className: 'Demo', method: 'render', argumentTypes: ['int'] }, stack: 2,
     } } },
     { method: 'execCommand', params: { command: {
-      name: 'inspect', action: 'code', definition: { file: '/tmp/Demo.java', line: 8 },
+      name: 'inspect', action: 'source', definition: { file: '/tmp/Demo.java', line: 8 },
     } } },
   ]);
 });

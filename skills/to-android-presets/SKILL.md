@@ -27,7 +27,7 @@ Choose a clear lifetime for each capability:
 - A bounded scenario owns resources it creates and cleans them in finally before settling.
 - An installer returns the SDK watcher or remove closure and documents that the caller must await stop/remove after dependent operations. Do not create another scope, registry or action abstraction.
 
-An override installer can simply return await override.method(definition, replacement); the caller keeps it active while driving and inspecting. Cleanup must cover partial setup and preserve primary and cleanup failures. Removal ends future overrides; it does not undo business effects. UI reads return directly; log/method/code watchers use asynchronous watch/current/stop.
+An override installer can simply return await override.method(definition, replacement); the caller keeps it active while driving and inspecting. Cleanup must cover partial setup and preserve primary and cleanup failures. Removal ends future overrides; it does not undo business effects. UI reads return directly; log/method/source watchers use asynchronous watch/current/stop.
 
 ## Directory
 

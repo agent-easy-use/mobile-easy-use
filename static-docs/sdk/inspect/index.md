@@ -17,6 +17,6 @@
 | 画面 | [screenshotWindow](./ui.md#screenshotWindow)、[screenshotElement](./ui.md#screenshotElement)、[screenshotElementInWindow](./ui.md#screenshotElementInWindow) | 整个窗口或单个控件长什么样？目标在窗口中的哪个位置？ |
 | 日志 | [inspect.log.watch](./log.md) | 这次操作期间，指定标签输出了哪些消息？ |
 | 方法调用 | [inspect.method.watch](./method.md) | 目标方法何时被调用、耗时多久、传入或返回了什么？ |
-| 源码位置 | [inspect.code.watch](./code.md) | 是否记录到目标位置的命中？命中时局部变量是什么值？ |
+| 源码位置 | [inspect.source.watch](./source.md) | 是否记录到目标位置的命中？命中时局部变量是什么值？ |
 
 表中的 UI 方法通过 `inspect.ui` 调用，例如 `inspect.ui.tree(target)`。三个 `watch` 方法返回观察对象，可调用 `current()` 读取累计记录，或用 `stop()` 结束观察并获取最终快照。

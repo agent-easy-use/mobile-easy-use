@@ -16,7 +16,7 @@ export const options = {
 export const help = `Usage: meu inspect log --tag <tag> [--tag <tag> ...] [--session <id>]
        meu inspect method --class <name> (--method <name> [--argument-types <JSON-array>] | --selector=<selector>)
            [--stack <depth>] [--filter-js <module>] [--enter-js <module>] [--leave-js <module>] [--session <id>]
-       meu inspect code --file <source-file>
+       meu inspect source --file <source-file>
            --line <n> [--capture <JSON-object> | --capture-js <module>] [--condition <Android-module-or-iOS-expression>] [--stack <depth>] [--session <id>]
        ${uiHelp}
        meu inspect current <watchId> [--session <id>]
@@ -30,7 +30,7 @@ log      Start watching exact tags and return a session-scoped watchId.
 method   Watch a Java method or an Objective-C selector (e.g. --selector='- single:').
          filter(...args) selects calls. enter({receiver, args}) and leave({receiver, args, result, exception})
          return named JSON fields. All callbacks are synchronous. Stack depth defaults to 0.
-code     Watch a source line. Without --capture each matching hit still records time and thread.
+source   Watch a source line. Without --capture each matching hit still records time and thread.
          Android: --capture '{"value":"local"}' reads a variable; --condition 'export default ({ get }) => get("input") === 2'.
          --capture-js 'export default () => ({ doubled: ({ get }) => get("input") * 2 })' computes JSON fields.
          iOS: --capture '{"value":"price + 1"}' and --condition 'input == 10' use LLDB expressions.

@@ -9,7 +9,7 @@
 | 1 | Android 四个输入 API 各有四个重载，返回值与目标类型无关 | 已经合法的联合类型变量不能直接传给 `click`，TypeScript 报 TS2769；JS 支持同一调用 | 定义一个 `AndroidInputTarget = AndroidInspectUiTarget \| AndroidScreenLocation`，四个方法各留一个签名。保留各自动作的结果类型 |
 | 2 | 双端 `waitUntil` 的 deadline 检查在 `await predicate()` 和成功判断之后 | 永不 settle 的 predicate 会一直挂起；超过时限才返回 true 的 predicate 仍可能成功。另外，CLI 的 exec 默认请求等待时间为 5 秒，示例里的 10 秒 SDK 等待可能先收到客户端 TIMEOUT | 声明明确“轮询等待预算”；分别说明设备等待和客户端等待。产品若要承诺硬超时，需要改实现并明确迟到结果的处理 |
 | 3 | 双端截图 matcher 共用同一个宽泛的 `expect(actual?)` 返回类型 | `expect(42).toMatchWindowScreenshot(path)` 两端均可编译，运行时一定因传了 actual 而失败；空参数调用元素 matcher 同样会失败 | 给零参数和带 actual 的 expect 分别提供窗口/元素截图能力；保留现有通用 matcher 和 `.not` 的有效组合 |
-| 4 | 双端 `override.code` 将两个动作参数均标为可选 | 单独传位置可以编译，两端安装时均抛出 `Provide overrides or earlyReturn` | 以重载表达“有变量映射”或“有 earlyReturn”；空映射仍用运行时校验，避免复杂类型 |
+| 4 | 双端 `override.source` 将两个动作参数均标为可选 | 单独传位置可以编译，两端安装时均抛出 `Provide overrides or earlyReturn` | 以重载表达“有变量映射”或“有 earlyReturn”；空映射仍用运行时校验，避免复杂类型 |
 | 5 | `describe` 文档要求同步注册，`() => void` 允许传 async 回调；runner 直接调用且不等待 | 首次 await 后的用例注册已离开组；异步错误也可能脱离注册流程 | 优先补运行时保护和负例测试，再调整声明；单改 JSDoc 无法可靠阻止误用 |
 | 6 | iOS 输入用 pt，树、布局、截图几何用 px，说明散落在多个类型上 | 把 layout 返回的屏幕中心直接传给 click，在高倍率屏幕上会点偏 | 在 `IOSScreenLocation` 和 `layoutInScreen` 互相引用。屏幕坐标从 px 转为 pt 要除以本次布局的 scale；元素自身的局部坐标还必须先换坐标系 |
 
@@ -20,7 +20,7 @@
 | ID/标识符与 UI path 的联合变量传给 click | 拒绝 | 接受 | 两端都按值分支识别两种目标 |
 | `describe('g', async () => {})` | 接受 | 接受 | 注册是同步阶段 |
 | `expect(42).toMatchWindowScreenshot('base.jpg')` | 接受 | 接受 | 窗口 matcher 要求 actual 为 undefined |
-| `override.code({file:'foo', line:1})` | 接受 | 接受 | 两端先校验至少一种修改 |
+| `override.source({file:'foo', line:1})` | 接受 | 接受 | 两端先校验至少一种修改 |
 
 证据见 [Android 输入入口](../sdk/android/drive/index.js)、[iOS 输入入口](../sdk/ios/drive/input/index.js)、[Android 轮询](../sdk/android/drive/wait.js)、[iOS 轮询](../sdk/ios/drive/wait.js)、[CLI 请求计时](../src/client/request.js)、[测试注册](../sdk/common/test/index.js) 和 [matcher 实现](../sdk/common/test/expect.js)。
 
@@ -79,18 +79,18 @@
 |---|---|---|
 | `inspect.log.watch` | tags 按精确值匹配，必须是非空数组，元素非空且不含 NUL。Android tag 对应平台日志；iOS tag 来自受支持的 NSLog 前缀。容量耗尽仍需 stop | 用 `readonly string[]` 接受调用者的只读列表，保留运行时校验。将容量和部分数据契约放在 watcher 文档同一处 |
 | `inspect.method.watch` | Android 用 className、method 和可选参数类型选择方法；iOS 用带前缀的 selector。回调在被观察线程同步执行，返回记录保留原值，两端原生值表示不同 | 在该方法旁链接 enter、leave、filter 的输入输出。Android 的 threw 与 iOS 的异常边界应保留；示例记录普通值，避免让调用者误以为 stop 会管理其原生对象 |
-| `inspect.code.watch` | Android 源路径相对于 Host，支持尚未绑定的位置；iOS 的位置类型还包括 address，condition/capture 是原生表达式字符串。iOS 此入口几乎没有方法文档 | 分别说明合法定义、返回 watcher 和采集失败时的数据。保持两端定义分开 |
-| `AndroidCodeContext.get` | 只有当前命中回调执行期间可读，保存上下文后再次使用会抛错。返回值与被观察变量相关 | 给 get 单独补上有效期和返回值所有权说明；给 capture/condition 的参数命名，避免把上下文保存到异步任务 |
+| `inspect.source.watch` | Android 源路径相对于 Host，支持尚未绑定的位置；iOS 的位置类型还包括 address，condition/capture 是原生表达式字符串。iOS 此入口几乎没有方法文档 | 分别说明合法定义、返回 watcher 和采集失败时的数据。保持两端定义分开 |
+| `AndroidSourceContext.get` | 只有当前命中回调执行期间可读，保存上下文后再次使用会抛错。返回值与被观察变量相关 | 给 get 单独补上有效期和返回值所有权说明；给 capture/condition 的参数命名，避免把上下文保存到异步任务 |
 | `watcher.status` | registered/removed 描述注册资源。停止过程中或停止失败后，可能仍为 registered，同时 current 已经拒绝继续读取 | 避免把 registered 解释为“正在正常采集” |
 | `watcher.current()` | 返回从启动起的累计快照；`ok:false` 可以附带部分 data。停止后 current 返回失败和空数据。方法记录里的嵌套原生值不保证深拷贝 | 展示一次读取时同时判断 ok 和 data。Android 源码 watcher 的 location 可缺省；显式说明 waiting 与零次命中并非同义 |
 | `watcher.stop()` | 负责清理并返回最终快照。采集失败与移除失败都可能表现为 ok:false，能否重试清理看 status。方法观察不等待在途业务调用完成 | 在 watcher 类型给一个 try/finally 示例。说明最终记录仍可为 running，并避免遗失 stop 返回的错误 |
 | `override.method` | 返回异步移除函数。Android 的 `any \| callback` 在 TypeScript 中退化为 any，无法提示回调参数；iOS 的 ABI 值与高层对象不同。平台冲突/移除顺序不同 | Android 分别描述常量与同步工厂，保留对动态桥值的兼容。iOS 保留同步要求和后装先移除说明。共用具名移除函数类型 |
 | `override.field` | Android 通过 className/instance 二选一；iOS 接受实例的可写属性。两端都排除函数作为值。恢复使用安装时保存的值，期间业务写入可能被覆盖 | Android 保留互斥类型。iOS 将安装和恢复都需满足属性所在线程的示例放在同一代码块。避免以“幂等”暗示清理失败一定可重试 |
-| `override.code` | 两端都需要至少一种修改；Android 同步回调的参数形状被 any 遮住；iOS 接受字符串表达式，Swift earlyReturn 的可靠性限制影响结果正确性 | 修正参数组合。分别为 Android 同步回调命名、为 iOS 保留原生表达式说明和既有可靠性限制。公开清理函数只承诺返回 Promise<void> |
+| `override.source` | 两端都需要至少一种修改；Android 同步回调的参数形状被 any 遮住；iOS 接受字符串表达式，Swift earlyReturn 的可靠性限制影响结果正确性 | 修正参数组合。分别为 Android 同步回调命名、为 iOS 保留原生表达式说明和既有可靠性限制。公开清理函数只承诺返回 Promise<void> |
 
 实现依据：[Android 观察](../sdk/android/inspect)、[iOS 观察](../sdk/ios/inspect)、[Android 修改](../sdk/android/override)、[iOS 修改](../sdk/ios/override)。watcher、`get` 和移除函数都有会话内生命周期；将它们通过 exec 返回给 Host 无法得到可再次调用的函数。此规则在两个声明文件头各说明一次即可。
 
-**移除函数的一处实现差异值得先确认。** iOS 的 `override.code` 在 `await stop()` 前就把 `removed` 置为 true。如果 Host 移除请求第一次失败，再调同一函数会直接 resolve，不能用这次成功判断资源已经释放。Android 的同名实现会在失败后清空正在移除的 Promise，允许重试。建议给 iOS 加一个“第一次清理失败、第二次调用”的故障测试，然后决定是否采用 Android 的成功后确认策略。这一项影响清理可靠性，仅增加说明不能解决问题。[iOS 封装](../sdk/ios/override/code.js) · [底层清理](../sdk/ios/common/debugger.js) · [Android 封装](../sdk/android/override/code.js)
+**移除函数的一处实现差异值得先确认。** iOS 的 `override.source` 在 `await stop()` 前就把 `removed` 置为 true。如果 Host 移除请求第一次失败，再调同一函数会直接 resolve，不能用这次成功判断资源已经释放。Android 的同名实现会在失败后清空正在移除的 Promise，允许重试。建议给 iOS 加一个“第一次清理失败、第二次调用”的故障测试，然后决定是否采用 Android 的成功后确认策略。这一项影响清理可靠性，仅增加说明不能解决问题。[iOS 封装](../sdk/ios/override/source.js) · [底层清理](../sdk/ios/common/debugger.js) · [Android 封装](../sdk/android/override/source.js)
 
 ## Test 与断言
 

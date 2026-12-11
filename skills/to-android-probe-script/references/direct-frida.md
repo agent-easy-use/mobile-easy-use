@@ -18,7 +18,7 @@ return {before, after: Number(session.requestCount.value)};
 
 This assumes source confirms these members and their calling thread. Use `.value` for Frida fields; select exact overloads/class loaders as needed. Use Java.registerClass to implement Java interfaces.
 
-Two reads do not reveal intermediate changes or form an atomic snapshot. Read related fields together when consistency matters. Local variables require [inspect.code](inspect.md), not arbitrary object access. A failed read is missing evidence, not unchanged/null state.
+Two reads do not reveal intermediate changes or form an atomic snapshot. Read related fields together when consistency matters. Local variables require [inspect.source](inspect.md), not arbitrary object access. A failed read is missing evidence, not unchanged/null state.
 
 ## Native UI properties
 
