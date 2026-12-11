@@ -17,5 +17,5 @@ export function javascriptHelp() {
 
 export function formatJavascriptHelp({ guide, declarations }) {
   const paths = Object.entries(declarations).map(([name, path]) => `- ${name}: \`${path}\``);
-  return [guide, '', '## 本机声明文件', '', ...paths].join('\n');
+  return [guide, '', '## Local declaration files', '', ...paths].join('\n');
 }
