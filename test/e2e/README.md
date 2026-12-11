@@ -26,13 +26,13 @@ Android 配置位于 `test/e2e/config.json`：
 ```json
 {
   "android": {
-    "avd": "ApiDemo_API_31",
-    "port": 5556
+    "avd": "Medium_Phone_API_36",
+    "port": 5558
   }
 }
 ```
 
-不传 `--device` 时固定使用配置的 AVD 和端口（此处为 `emulator-5556`），未启动则自动启动，最多等待 180 秒完成开机。端口必须为 5554～5682 的偶数；配置端口运行了其他 AVD 时直接报错。启动日志保存到本次报告目录的 `emulator.log`。运行结束后保留模拟器。
+不传 `--device` 时固定使用配置的 AVD 和端口（此处为 `emulator-5558`），未启动则自动启动，最多等待 180 秒完成开机。端口必须为 5554～5682 的偶数；配置端口运行了其他 AVD 时直接报错。启动日志保存到本次报告目录的 `emulator.log`。运行结束后保留模拟器。
 
 显式 `--device` 可选择其他已启动的模拟器；仅配置对应的设备支持自动启动。AVD 必须预先安装，不自动下载镜像或创建 AVD。iOS 使用配置的 UDID，显式 `--device` 可覆盖，未启动时自动启动。入口不会自动选中真机。
 
@@ -57,8 +57,8 @@ npm run test:e2e -- --platform ios --suite all
 
 ```json
 "android": {
-  "avd": "ApiDemo_API_31",
-  "port": 5556,
+  "avd": "Medium_Phone_API_36",
+  "port": 5558,
   "artifact": "fixtures/android/ApiDemo/app/build/outputs/apk/auto/debug/app-auto-debug.apk"
 },
 "ios": {
@@ -71,7 +71,9 @@ npm run test:e2e -- --platform ios --suite all
 
 运行时仍构建 SDK JS、presets、iOS Runner JS 并打包测试脚本。测试直接导入的新 SDK 模块会打包到测试 ESM 中，Frida bridge 使用 SDK 已安装的真实全局实例。产品连接流程仍负责 XCTest 执行端的准备。
 
-已安装 App 时可显式复用：
+Android E2E 通过产品 connect 冷启动 ApiDemo，使用 Android 集成库声明的同包 Instrumentation，让 API 36 上的 `drive` 可以注入输入事件。测试结束时关闭 fixture 进程并结束 Instrumentation。更新旧 APK 的构建步骤见 [ApiDemo README](../../fixtures/android/ApiDemo/README.md)。
+
+已安装相同变体的 App 时可显式复用：
 
 ```bash
 npm run test:e2e -- --platform android --reuse-app

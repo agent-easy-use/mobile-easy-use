@@ -65,6 +65,8 @@ stdout 输出一条 JSON；help 除外。成功退出码 0，失败为 1。CLI �
 
 ## connect 进度
 
+Android 的 `session connect` 需要 server 能通过 adb 访问指定设备。已运行的 App 按主进程 PID 检查活动 Instrumentation。已有会话时直接复用，否则以 `am instrument --no-restart` 启用后复用原进程。冷启动时，server 使用 Android 集成库在宿主 APK 中声明的 Instrumentation，再打开该包的 launcher Activity。调用方仍需准备 Gadget endpoint 的端口转发。
+
 iOS connect 默认将阶段提示写入 stderr，可用 `--no-progress` 关闭。Android 默认关闭，可用 `--progress` 开启。stdout 只输出最终 JSON。App 与 Runner 并行显示，等待期间每约 5 秒检查并提示尚未完成的阶段，不估算百分比。
 
 ```bash

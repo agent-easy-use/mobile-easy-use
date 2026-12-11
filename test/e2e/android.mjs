@@ -63,8 +63,10 @@ export async function prepareApp(deviceId, reuseApp, artifact) {
   if (!reuseApp) {
     await command(adb, ['-s', deviceId, 'install', '-r', artifact]);
   }
-  await command(adb, ['-s', deviceId, 'shell', 'am', 'force-stop', appId]);
-  await command(adb, ['-s', deviceId, 'shell', 'am', 'start', '-W', '-n', `${appId}/.ui.MainActivity`]);
+  // Exercise the production cold-start path, including when reusing an installed APK.
+  const stop = () => command(adb, ['-s', deviceId, 'shell', 'am', 'force-stop', appId]);
+  await stop();
+  return stop;
 }
 
 export function readSystem(deviceId) {

@@ -44,7 +44,7 @@ const report = { platform, appId, deviceId: null, sdk: 'built from working tree'
   suites: [], errors: [], ok: false };
 const runStarted = Date.now();
 ui.header(platform, values.suite);
-let backend, sessionId, transport, workspace;
+let backend, sessionId, transport, workspace, stopApp;
 
 async function callBackend(method, params, timeoutMs) {
   const response = await request(backend.address.port, method, params, timeoutMs);
@@ -100,7 +100,7 @@ try {
     await command('npm', ['run', `build:${platform}`]);
     await command('node', [`skills/to-${platform}-presets/scripts/build-presets.mjs`]);
   });
-  await ui.step(values['reuse-app'] ? 'Prepare installed ApiDemo' : 'Install prebuilt ApiDemo',
+  stopApp = await ui.step(values['reuse-app'] ? 'Prepare installed ApiDemo' : 'Install prebuilt ApiDemo',
     () => runtime.prepareApp(report.deviceId, values['reuse-app'], artifact));
   report.revision = await command('git', ['rev-parse', 'HEAD']);
   report.workingTree = await command('git', ['status', '--short']);
@@ -178,6 +178,10 @@ try {
   if (transport?.cleanup) {
     try { await transport.cleanup(); }
     catch (error) { report.errors.push(`Transport cleanup: ${error.message}`); }
+  }
+  if (stopApp) {
+    try { await stopApp(); }
+    catch (error) { report.errors.push(`App cleanup: ${error.message}`); }
   }
   if (workspace) await rm(workspace, { recursive: true, force: true });
   ui.finish(report.errors.length === errorsBeforeCleanup);
