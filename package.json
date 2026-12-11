@@ -12,6 +12,7 @@
   "files": [
     "src",
     "sdk/dist",
+    "sdk/javascript.md",
     "sdk/android/index.d.ts",
     "sdk/ios/index.d.ts",
     "README.md"

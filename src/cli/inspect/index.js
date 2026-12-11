@@ -22,7 +22,11 @@ export const help = `Usage: meu inspect log --tag <tag> [--tag <tag> ...] [--ses
        meu inspect current <watchId> [--session <id>]
        meu inspect stop <watchId> [--session <id>]
 
-JS options accept inline ESM with a synchronous default function or ./file.js[#export].
+Options ending in -js use a synchronous function exported by an ES module.
+  Inline module: 'export default value => value === 42'
+  Module file:   ./hooks.js uses its default export, ./hooks.js#matches uses its named export matches.
+Android --condition accepts the same forms. On iOS, --condition takes an LLDB expression.
+For guidance on writing JavaScript for MEU, run: meu help js
 
 log      Start watching exact tags and return a session-scoped watchId.
          Android matches liblog tags. iOS matches [tag] prefixes in NSLog messages.

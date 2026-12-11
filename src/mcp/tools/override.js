@@ -3,7 +3,7 @@ import { buildCommand } from '../../client/commands/override.js';
 import { callbackModule, condition, sessionArguments } from '../schema.js';
 
 const identifier = { type: 'string', pattern: '\\S' };
-const replacement = { return: {}, 'return-js': callbackModule, 'filter-js': callbackModule };
+const replacement = { return: {}, 'return-js': callbackModule('Compute the replacement return value from the method arguments.'), 'filter-js': callbackModule('Select calls to replace with (...args) => boolean.') };
 
 export const override = {
   name: 'override',
@@ -37,7 +37,7 @@ export const override = {
           class: identifier,
           field: identifier,
           value: {},
-          'value-js': callbackModule,
+          'value-js': callbackModule('Android: compute the field value once at installation, with no arguments.'),
         },
         ['action', 'class', 'field']
       ),
@@ -47,12 +47,12 @@ export const override = {
           file: identifier,
           line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
           values: { type: 'object' },
-          'value-js': callbackModule,
+          'value-js': callbackModule('Android: return a local-variable mapping once at installation, with no arguments.'),
           'early-return': {
             type: 'string',
             description: 'Android JSON text or iOS native expression, matching the CLI flag.',
           },
-          'early-return-js': callbackModule,
+          'early-return-js': callbackModule('Android: compute the early return value from ({ get }) after local writes.'),
           condition,
         },
         ['action', 'file', 'line']

@@ -1,5 +1,6 @@
 import Ajv from 'ajv';
 import { readFileSync } from 'node:fs';
+import { help } from './tools/help.js';
 import { exec } from './tools/exec.js';
 import { server } from './tools/server.js';
 import { session } from './tools/session.js';
@@ -8,7 +9,7 @@ import { override } from './tools/override.js';
 import { inspect } from './tools/inspect.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
-const tools = [drive, exec, inspect, override, server, session];
+const tools = [drive, exec, help, inspect, override, server, session];
 // --port is a client option on every CLI command. Keep it out of backend method parameters.
 const portSchema = { type: 'integer', minimum: 1, maximum: 65535 };
 function withPort(schema) {
@@ -19,7 +20,7 @@ function withPort(schema) {
 const ajv = new Ajv();
 const handlers = new Map();
 const descriptions = tools.map(({ name, description, inputSchema, run }) => {
-  const schema = withPort(inputSchema);
+  const schema = name === 'help' ? inputSchema : withPort(inputSchema);
   handlers.set(name, { run, validate: ajv.compile(schema) });
   return { name, description, inputSchema: schema };
 });
@@ -49,7 +50,7 @@ async function callTool(id, params, port) {
     jsonrpc: '2.0',
     id,
     result: {
-      content: [{ type: 'text', text: JSON.stringify(value) }],
+      content: [{ type: 'text', text: response.text ?? JSON.stringify(value) }],
       structuredContent: value,
       isError: !response.ok,
     },

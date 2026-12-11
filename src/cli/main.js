@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { javascriptHelp, formatJavascriptHelp } from '../help/javascript.js';
 import { parseArgs } from 'node:util';
 import { request } from '../client/request.js';
 import { requestWithServer } from '../client/lifecycle.js';
@@ -21,7 +22,13 @@ const commands = new Map([
 async function main() {
   const [name, ...args] = process.argv.slice(2);
   if (!name || name === '--help' || name === '-h') {
-    console.log(`Usage: meu <${[...commands.keys()].join('|')}> [options]\nUse meu <command> --help for details.`);
+    console.log(`Usage: meu <${[...commands.keys()].join('|')}> [options]\nUse meu <command> --help for details.\nUse meu help js for the JavaScript guide and local declaration paths.`);
+    return;
+  }
+  if (name === 'help') {
+    if (args.length === 1 && args[0] === 'js') console.log(formatJavascriptHelp(javascriptHelp()));
+    else if (!args.length || (args.length === 1 && ['--help', '-h'].includes(args[0]))) console.log('Usage: meu help js');
+    else throw new Error('Usage: meu help js');
     return;
   }
   let command = commands.get(name);

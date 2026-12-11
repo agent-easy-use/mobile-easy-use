@@ -56,7 +56,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   const { result } = await send('tools/list');
   assert.deepEqual(
     result.tools.map((tool) => tool.name),
-    ['drive', 'exec', 'inspect', 'override', 'server', 'session']
+    ['drive', 'exec', 'help', 'inspect', 'override', 'server', 'session']
   );
   assert.equal((await send('tools/call', { name: 'session', arguments: { action: 'close', session: ' ' } })).error.code, -32602);
   assert.equal(calls.length, 0);

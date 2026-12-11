@@ -13,7 +13,16 @@ export const help = `Usage: meu override method --class <name> (--method <name> 
        meu override list [--session <id>]
        meu override remove <overrideId> [--session <id>]
 
-JS options accept inline ESM with a synchronous default function or ./file.js[#export].
+Options ending in -js use a synchronous function exported by an ES module.
+  Inline module: 'export default value => value === 42'
+  Module file:   ./hooks.js uses its default export, ./hooks.js#matches uses its named export matches.
+Android --condition accepts the same forms. On iOS, --condition takes an LLDB expression.
+For guidance on writing JavaScript for MEU, run: meu help js
+
+method   --filter-js receives the method arguments and returns a boolean.
+         --return-js receives the same arguments and returns the replacement value.
+field    --value-js takes no arguments and returns the Android field value at installation.
+source   On Android, --value-js takes no arguments and returns the local-variable mapping at installation.
 
 override source --condition
   Android  Pass a synchronous JS function that receives { get } and returns a boolean.
