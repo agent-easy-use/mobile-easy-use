@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { javascriptHelp, formatJavascriptHelp } from '../help/javascript.js';
+import { formatTargetHelp } from '../help/target.js';
 import { formatWorkflow } from '../help/workflow.js';
 import { parseArgs } from 'node:util';
 import { requestWithServer } from '../client/lifecycle.js';
@@ -29,7 +30,8 @@ async function main() {
       '',
       'Commands',
       ...entries,
-      '  help js   Read the JavaScript guide and locate type declarations.',
+      '  help target  Learn how to write --target for UI controls and gestures.',
+      '  help js      Read the JavaScript guide and locate type declarations.',
       '',
       formatWorkflow('cli'),
       '',
@@ -41,9 +43,11 @@ async function main() {
     return;
   }
   if (name === 'help') {
-    if (args.length === 1 && args[0] === 'js') console.log(formatJavascriptHelp(javascriptHelp()));
-    else if (!args.length || (args.length === 1 && ['--help', '-h'].includes(args[0]))) console.log('Usage: meu help js');
-    else throw new Error('Usage: meu help js');
+    const usage = 'Usage: meu help <js|target>';
+    if (args.length === 1 && args[0] === 'target') console.log(formatTargetHelp('cli'));
+    else if (args.length === 1 && args[0] === 'js') console.log(formatJavascriptHelp(javascriptHelp()));
+    else if (!args.length || (args.length === 1 && ['--help', '-h'].includes(args[0]))) console.log(usage);
+    else throw new Error(usage);
     return;
   }
   let command = commands.get(name);

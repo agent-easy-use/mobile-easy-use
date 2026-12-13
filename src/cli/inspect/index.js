@@ -6,11 +6,10 @@ export const summary = 'Read UI state or watch logs, methods, and source lines.'
 export const method = 'execCommand';
 export const allowPositionals = true;
 export const options = {
-  ...uiOptions,
   ...Object.fromEntries(
     [...new Set([...actionFlags.values()].flat())].map((key) => [key, { type: 'string' }])
   ),
-  'in-window': { type: 'boolean' },
+  ...uiOptions,
   session: { type: 'string' },
   tag: { type: 'string', multiple: true },
 };

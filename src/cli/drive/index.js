@@ -8,13 +8,13 @@ export const options = Object.fromEntries(
   ['session', ...new Set([...actionFlags.values()].flat())].map((key) => [key, { type: 'string' }])
 );
 options.target = { type: 'string', multiple: true };
-export const help = `Usage: meu drive <action> --target <identifier|JSON-path|JSON-point> [--session <id>]
+export const help = `Usage: meu drive <action> --target <identifier|path-array|screen-point> [--session <id>]
   click
   long-press
   input   --text <text>
   scroll  --direction <up|down|left|right>
   wait    --state <exists|visible|hidden|focused|enabled> [--timeout-ms <ms>] [--interval-ms <ms>]
-Android identifiers use R.id.name. wait requires an identifier or path.`;
+Wait requires an identifier or path. See meu help target for syntax and examples.`;
 
 export function params(values, positionals) {
   const [action] = positionals;

@@ -16,7 +16,7 @@ export const condition = {
 };
 export const locator = {
   anyOf: [identifier, { type: 'array', minItems: 1, items: identifier }],
-  description: 'Android R.id.name, iOS accessibility identifier, or an array of platform UI path steps.',
+  description: 'Android R.id.name, iOS accessibility identifier, or an array of platform UI path steps. Call help with {"topic":"target"} for target syntax and examples.',
 };
 export const states = ['exists', 'visible', 'hidden', 'focused', 'enabled'];
 const session = { type: 'string', pattern: '\\S' };
