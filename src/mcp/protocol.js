@@ -1,5 +1,6 @@
 import Ajv from 'ajv';
 import { readFileSync } from 'node:fs';
+import { formatWorkflow } from '../help/workflow.js';
 import { help } from './tools/help.js';
 import { exec } from './tools/exec.js';
 import { server } from './tools/server.js';
@@ -78,6 +79,7 @@ export async function handleMessage(line, port) {
       result = {
         protocolVersion: '2025-11-25',
         capabilities: { tools: {} },
+        instructions: formatWorkflow('mcp'),
         serverInfo: { name: 'mobile-easy-use', version },
       };
       break;

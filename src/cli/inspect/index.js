@@ -2,6 +2,7 @@ import { parseTarget } from '../target.js';
 import { buildCommand, actionFlags } from '../../client/commands/inspect.js';
 import { uiOptions, uiHelp } from './ui.js';
 
+export const summary = 'Read UI state or watch logs, methods, and source lines.';
 export const method = 'execCommand';
 export const allowPositionals = true;
 export const options = {

@@ -2,6 +2,7 @@ import { requestWithServer } from '../../client/lifecycle.js';
 import { parseTarget } from '../target.js';
 import { buildCommand, actionFlags } from '../../client/commands/drive.js';
 
+export const summary = 'Click, type, scroll, or wait for a control.';
 export const allowPositionals = true;
 export const options = Object.fromEntries(
   ['session', ...new Set([...actionFlags.values()].flat())].map((key) => [key, { type: 'string' }])

@@ -1,5 +1,6 @@
 import { buildCommand } from '../../client/commands/exec.js';
 
+export const summary = 'Run a JavaScript module from a file or inline source in the app.';
 export const method = 'exec';
 export const allowPositionals = true;
 export const options = {

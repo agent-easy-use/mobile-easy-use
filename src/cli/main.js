@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { javascriptHelp, formatJavascriptHelp } from '../help/javascript.js';
+import { formatWorkflow } from '../help/workflow.js';
 import { parseArgs } from 'node:util';
 import { requestWithServer } from '../client/lifecycle.js';
 import * as drive from './drive/index.js';
@@ -10,18 +11,33 @@ import * as server from './server/index.js';
 import * as session from './session/index.js';
 
 const commands = new Map([
+  ['session', session],
   ['drive', drive],
-  ['exec', exec],
   ['inspect', inspect],
   ['override', override],
+  ['exec', exec],
   ['server', server],
-  ['session', session],
 ]);
 
 async function main() {
   const [name, ...args] = process.argv.slice(2);
   if (!name || name === '--help' || name === '-h') {
-    console.log(`Usage: meu <${[...commands.keys()].join('|')}> [options]\nUse meu <command> --help for details.\nUse meu help js for the JavaScript guide and local declaration paths.`);
+    const entries = [...commands].map(([name, command]) => '  ' + name.padEnd(10) + command.summary);
+    console.log([
+      'MEU controls and inspects Android and iOS apps on devices and simulators.',
+      'Usage: meu <command> [options]',
+      '',
+      'Commands',
+      ...entries,
+      '  help js   Read the JavaScript guide and locate type declarations.',
+      '',
+      formatWorkflow('cli'),
+      '',
+      'App commands use the only ready session. With multiple ready sessions, get an ID from meu session list and pass --session <id>.',
+      'App commands write JSON to stdout: check ok, then read result or error.',
+      'Use --port <port> to select the local backend (default: 48484).',
+      'For action-specific help, try: meu inspect ui tree --help',
+    ].join('\n'));
     return;
   }
   if (name === 'help') {

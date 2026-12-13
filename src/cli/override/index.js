@@ -1,5 +1,6 @@
 import { buildCommand, methodFlags, fieldFlags, sourceFlags } from '../../client/commands/override.js';
 
+export const summary = 'Temporarily change method results, field values, or source-line behavior.';
 export const method = 'execCommand';
 export const allowPositionals = true;
 export const options = Object.fromEntries(
