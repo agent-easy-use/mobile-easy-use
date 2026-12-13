@@ -19,7 +19,7 @@ ${connect.summary}
   --device     ${connect.device}
                Find it with adb devices, xcrun simctl list devices, or xcrun devicectl list devices.
   --app        ${connect.app}
-  --endpoint   ${connect.endpoint} Set up any USB forwarding first.
+  --endpoint   ${connect.endpoint}
 
 Android ApiDemo example (app running on emulator-5556):
   adb -s emulator-5556 forward --no-rebind tcp:28484 tcp:8484
@@ -29,7 +29,8 @@ iOS Simulator (boot the simulator and replace both IDs):
   meu session connect --platform ios --device <simulator-udid> --app <bundle-id> --endpoint 127.0.0.1:8484
 On a physical iOS device, forward the app port and the next port for the XCTest Runner.
 
-${connect.result} Read these fields in result.
+Use result.sessionId with --session <id> when several sessions are ready.
+${connect.result}
 ${connect.progress}`;
 export const timeoutMs = 360000; // Allow App runtime loading and the first Runner build/start.
 

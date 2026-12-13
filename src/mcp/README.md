@@ -5,7 +5,7 @@
 
 | 工具 | 参数示例 | 成功结果 |
 |---|---|---|
-| `session.list` | `{}` | `{sessions: [...]}`。后台未启动时返回 `BACKEND_UNAVAILABLE` |
+| `session.list` | `{}` | `{sessions: [...]}`。没有会话时返回 `{sessions: []}` |
 | `session.connect` | `{"platform":"android","device":"emulator-5556","app":"com.example.app","endpoint":"127.0.0.1:28484"}` | 后台会话信息，含 `sessionId` 和 `reused`。可按需启动后台 |
 | `session.close` | `{"session":"<id>"}` | `{closed: true}`，会话不存在时为 `{closed: false}` |
 

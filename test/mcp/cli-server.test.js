@@ -22,6 +22,8 @@ test('CLI auto-starts a detached server and restarts it across invocations', { t
     return JSON.parse(stdout).result;
   }
   assert.equal((await cli('server', 'status')).running, false);
+  assert.deepEqual(await cli('session', 'list'), []);
+  assert.equal((await cli('server', 'status')).running, false);
   assert.equal(await cli('session', 'close', '--session', 'missing'), false);
   assert.deepEqual(await cli('session', 'list'), []);
 

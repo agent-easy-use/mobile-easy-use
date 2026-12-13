@@ -120,7 +120,7 @@ export async function close({ sessionId } = {}) {
   let record;
   if (sessionId === undefined) {
     if (sessions.size !== 1) {
-      throw sessionError('SESSION_REQUIRED', 'Specify a sessionId unless exactly one session exists');
+      throw sessionError('SESSION_REQUIRED', sessions.size ? 'Multiple sessions exist.' : 'No sessions to close.');
     }
     record = sessions.values().next().value;
     if (!record.session) throw sessionError('SESSION_CONNECTING', 'Wait for connect before closing the session');
@@ -173,7 +173,7 @@ function selectSession() {
   if (available.length === 1) return available[0];
   throw sessionError('SESSION_REQUIRED', available.length === 0
     ? 'No ready session; connect first'
-    : `Specify a sessionId: ${available.map(session => session.id).join(', ')}`);
+    : `Multiple ready sessions: ${available.map(session => session.id).join(', ')}`);
 }
 
 async function closeAndRemoveSession(record, options) {

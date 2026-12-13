@@ -1,8 +1,8 @@
 import * as help from '../../help/session.js';
-import { connectParams } from '../../client/commands/session.js';
-import { request } from '../../client/request.js';
+import { connectParams, listSessions as readSessions } from '../../client/commands/session.js';
 import { requestWithServer } from '../../client/lifecycle.js';
 
+const selectSessionHint = 'With multiple ready sessions, pass the returned sessionId as "session" in subsequent calls.';
 const identifier = { type: 'string', minLength: 1 };
 function object(properties, required = Object.keys(properties)) {
   return { type: 'object', properties, required, additionalProperties: false };
@@ -10,17 +10,18 @@ function object(properties, required = Object.keys(properties)) {
 
 export const listSessions = {
   name: 'session.list',
-  description: `${help.list.summary} Returns { sessions }. ${help.list.result}`,
+  description: `${help.list.summary} Returns { sessions }. ${help.list.result} ${selectSessionHint}`,
   inputSchema: object({}),
   async run(port) {
-    const response = await request(port, 'session.list', {});
+    const response = await readSessions(port);
+    if (!response.ok) return response;
     return { ...response, result: { sessions: response.result } };
   },
 };
 
 export const connectSession = {
   name: 'session.connect',
-  description: `${help.connect.summary} ${help.connect.result}`,
+  description: `${help.connect.summary} Returns sessionId and reused. ${selectSessionHint} ${help.connect.result}`,
   inputSchema: object(
     {
       platform: { type: 'string', enum: ['android', 'ios'] },

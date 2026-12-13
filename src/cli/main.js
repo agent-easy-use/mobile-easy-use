@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { javascriptHelp, formatJavascriptHelp } from '../help/javascript.js';
 import { parseArgs } from 'node:util';
-import { request } from '../client/request.js';
 import { requestWithServer } from '../client/lifecycle.js';
 import * as drive from './drive/index.js';
 import * as exec from './exec/index.js';
@@ -58,11 +57,13 @@ async function main() {
     throw new Error('--port must be an integer between 1 and 65535');
   }
   const params = command.params(values, positionals);
-  const send = command.autoStart === false ? request : requestWithServer;
   const response = command.run
     ? await command.run(port, params)
-    : await send(port, command.method, params, command.timeoutMs);
+    : await requestWithServer(port, command.method, params, command.timeoutMs);
   const { id, ...output } = response;
+  if (output.error?.code === 'SESSION_REQUIRED') {
+    output.error = { ...output.error, message: output.error.message + ' To select a session, pass --session <id> from meu session list.' };
+  }
   console.log(JSON.stringify(output));
   process.exitCode = response.ok ? 0 : 1;
 }

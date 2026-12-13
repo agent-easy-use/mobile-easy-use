@@ -45,7 +45,10 @@ async function callTool(id, params, port) {
 
   const { port: backendPort = port, ...options } = args;
   const response = await tool.run(backendPort, options);
-  const value = response.ok ? response.result : response.error;
+  let value = response.ok ? response.result : response.error;
+  if (!response.ok && value.code === 'SESSION_REQUIRED') {
+    value = { ...value, message: value.message + ' To select a session, pass a sessionId from session.list as "session".' };
+  }
   return {
     jsonrpc: '2.0',
     id,
