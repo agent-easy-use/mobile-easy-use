@@ -1,7 +1,14 @@
+import { close } from '../../help/session.js';
 export const method = 'session.close';
 export const options = { session: { type: 'string' } };
 
-export const help = 'Usage: meu session close [--session <sessionId>]\nWithout --session, closes the only session.';
+export const help = `Usage: meu session close [--session <id>]
+
+${close.summary}
+  --session   ${close.session}
+
+Example: meu session close --session <id>
+Result: ${close.result}`;
 
 export function params(values) {
   if (values.session === undefined) return {};

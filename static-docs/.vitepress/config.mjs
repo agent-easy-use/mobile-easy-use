@@ -12,7 +12,7 @@ const sections = [
     ['override', 'override/', [['method', 'method'], ['field', 'field'], ['source', 'source']]], ['exec', 'exec']
   ] },
   { text: 'MCP', link: '/mcp/', pages: [
-    ['配置客户端', 'setup'], ['共享会话', 'shared-session'],
+    ['配置客户端', 'setup'], ['使用已有会话', 'shared-session'],
     ['session', 'session'], ['drive', 'drive'], ['inspect', 'inspect'],
     ['override', 'override'], ['exec', 'exec'], ['server', 'server']
   ] },

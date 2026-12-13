@@ -56,9 +56,9 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   const { result } = await send('tools/list');
   assert.deepEqual(
     result.tools.map((tool) => tool.name),
-    ['drive', 'exec', 'help', 'inspect', 'override', 'server', 'session']
+    ['drive', 'exec', 'help', 'inspect', 'override', 'server', 'session.connect', 'session.list', 'session.close']
   );
-  assert.equal((await send('tools/call', { name: 'session', arguments: { action: 'close', session: ' ' } })).error.code, -32602);
+  assert.equal((await send('tools/call', { name: 'session.close', arguments: { session: ' ' } })).error.code, -32602);
   assert.equal(calls.length, 0);
   const target = { platform: 'android', deviceId: 'a', appId: 'b', endpoint: { port: 1234 } };
   for (const [action, args, expected] of [
@@ -66,7 +66,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
     ['list', {}, { sessions: [] }],
     ['close', { session: 's' }, { closed: false }],
   ]) {
-    const reply = await send('tools/call', { name: 'session', arguments: { action, ...args } });
+    const reply = await send('tools/call', { name: `session.${action}`, arguments: args });
     assert.deepEqual(reply.result.structuredContent, expected);
   }
   const visible = await send('tools/call', {
@@ -154,7 +154,7 @@ test('invalid tool arguments fail before contacting the backend', async () => {
     ['inspect', { session: 's', action: 'stop' }],
     ['inspect', { action: 'current', watchId: ' ' }],
     ['list_sessions', {}],
-    ['session', { action: 'close', sessionId: 's' }],
+    ['session.close', { sessionId: 's' }],
     ['drive', { action: 'click' }],
     ['drive', { session: 's', action: 'input', target: 'button' }],
     ['drive', { session: 's', action: 'wait', target: { x: 1, y: 2 }, state: 'visible' }],

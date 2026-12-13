@@ -1,3 +1,4 @@
+import * as help from '../../help/session.js';
 import { connectParams } from '../../client/commands/session.js';
 import { request } from '../../client/request.js';
 import { requestWithServer } from '../../client/lifecycle.js';
@@ -7,9 +8,9 @@ function object(properties, required = Object.keys(properties)) {
   return { type: 'object', properties, required, additionalProperties: false };
 }
 
-const listSessions = {
-  name: 'list',
-  description: 'List shared MEU sessions on the running backend, including sessions opened by the CLI.',
+export const listSessions = {
+  name: 'session.list',
+  description: `${help.list.summary} Returns { sessions }. ${help.list.result}`,
   inputSchema: object({}),
   async run(port) {
     const response = await request(port, 'session.list', {});
@@ -17,22 +18,23 @@ const listSessions = {
   },
 };
 
-const connect = {
-  name: 'connect',
-  description: 'Connect to a prepared App endpoint or reuse its session. Returns sessionId and reused.',
+export const connectSession = {
+  name: 'session.connect',
+  description: `${help.connect.summary} ${help.connect.result}`,
   inputSchema: object(
     {
       platform: { type: 'string', enum: ['android', 'ios'] },
-      device: identifier,
-      app: identifier,
+      device: { ...identifier, description: help.connect.device },
+      app: { ...identifier, description: help.connect.app },
       endpoint: {
+        description: `${help.connect.endpoint} The object form defaults host to 127.0.0.1.`,
         anyOf: [
           { type: 'string', minLength: 1 },
           object({ host: identifier, port: { type: 'integer', minimum: 1, maximum: 65535 } }, ['port']),
         ],
       },
-      progress: { type: 'boolean' },
-      'no-progress': { type: 'boolean' },
+      progress: { type: 'boolean', description: help.connect.progress },
+      'no-progress': { type: 'boolean', description: 'Disable connection progress.' },
     },
     ['platform', 'device', 'app', 'endpoint']
   ),
@@ -57,29 +59,12 @@ const connect = {
   },
 };
 
-const close = {
-  name: 'close',
-  description: 'Close the specified shared session for all clients, including the CLI.',
-  inputSchema: object({ session: { type: 'string', pattern: '\\S' } }, []),
+export const closeSession = {
+  name: 'session.close',
+  description: `${help.close.summary} Returns { closed }: ${help.close.result}`,
+  inputSchema: object({ session: { type: 'string', pattern: '\\S', description: help.close.session } }, []),
   async run(port, { session }) {
     const response = await requestWithServer(port, 'session.close', { sessionId: session });
     return { ...response, result: { closed: response.result } };
-  },
-};
-
-const actions = { connect, list: listSessions, close };
-export const session = {
-  name: 'session',
-  description: 'Connect, list or close shared App sessions. Closing affects all clients using that session.',
-  inputSchema: {
-    type: 'object',
-    oneOf: Object.entries(actions).map(([action, tool]) => ({
-      ...tool.inputSchema,
-      properties: { action: { const: action }, ...tool.inputSchema.properties },
-      required: ['action', ...tool.inputSchema.required],
-    })),
-  },
-  run(port, { action, ...args }) {
-    return actions[action].run(port, args);
   },
 };

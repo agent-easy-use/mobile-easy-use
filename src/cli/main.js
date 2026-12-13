@@ -49,7 +49,8 @@ async function main() {
     help: { type: 'boolean', short: 'h' },
   } });
   if (values.help) {
-    console.log(`${command.help}\n  --port <port>  Backend port (default: 48484)`);
+    if (name === 'session') console.log(command.help);
+    else console.log(`${command.help}\n  --port <port>  Backend port (default: 48484)`);
     return;
   }
   const port = Number(values.port);

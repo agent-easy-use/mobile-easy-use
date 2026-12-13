@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 import { help } from './tools/help.js';
 import { exec } from './tools/exec.js';
 import { server } from './tools/server.js';
-import { session } from './tools/session.js';
+import { connectSession, listSessions, closeSession } from './tools/session.js';
 import { drive } from './tools/drive.js';
 import { override } from './tools/override.js';
 import { inspect } from './tools/inspect.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
-const tools = [drive, exec, help, inspect, override, server, session];
+const tools = [drive, exec, help, inspect, override, server, connectSession, listSessions, closeSession];
 // --port is a client option on every CLI command. Keep it out of backend method parameters.
 const portSchema = { type: 'integer', minimum: 1, maximum: 65535 };
 function withPort(schema) {

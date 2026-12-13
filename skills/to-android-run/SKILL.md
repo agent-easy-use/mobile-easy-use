@@ -30,10 +30,10 @@ Prepare a free Host port mapped to `runtimePort`. Reuse only an exact serial/Hos
 adb -s "<device-id>" forward --no-rebind tcp:18484 tcp:8484
 ```
 
-Choose another free Host port when 18484 is unavailable. Call `session` with action `connect` immediately; do not inspect or start the App first:
+Choose another free Host port when 18484 is unavailable. Call `session.connect` immediately; do not inspect or start the App first:
 
 ```js
-session({ action: "connect", platform: "android", device: deviceId, app: appId, endpoint: `127.0.0.1:${hostPort}` })
+session.connect({ platform: "android", device: deviceId, app: appId, endpoint: `127.0.0.1:${hostPort}` })
 ```
 
 Use the returned `structuredContent.sessionId` as the `session` argument for execution.

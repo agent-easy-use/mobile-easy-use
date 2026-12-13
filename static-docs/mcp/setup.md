@@ -12,4 +12,4 @@
 }
 ```
 
-客户端会看到六个工具：`session`、`drive`、`inspect`、`override`、`exec` 和 `server`。
+客户端会看到九个工具：`session.connect`、`session.list`、`session.close`、`help`、`drive`、`inspect`、`override`、`exec` 和 `server`。
