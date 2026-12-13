@@ -39,13 +39,7 @@ export const drive = {
   },
   async run(port, options) {
     const params = buildCommand(options);
-    const { command } = params;
-    let timeoutMs;
-    if (command.action === 'wait') {
-      // Give the device time to report its own timeout before the transport expires.
-      timeoutMs = Math.min(2_147_483_647, (command.timeoutMs ?? 5000) + 5000);
-    }
-    const response = await requestWithServer(port, 'execCommand', params, timeoutMs);
+    const response = await requestWithServer(port, 'execCommand', params, params.command.timeoutMs);
     if (!response.ok) return response;
     if (response.result?.ok === false) return { ok: false, error: response.result.error };
     return { ok: true, result: { result: response.result } };

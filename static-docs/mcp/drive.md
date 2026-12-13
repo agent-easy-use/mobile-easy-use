@@ -141,7 +141,7 @@ Android 标识示例为 `R.id.search_button`，iOS 使用 accessibility identifi
 | `action` | 必填 | 固定为 `wait`。 |
 | `target` | 必填 | 控件标识或路径，供 SDK 在每次检查时重新定位。参见[元素定位](../intro/element.md)。 |
 | `state` | 必填 | 等待条件：exists、visible、hidden、focused 或 enabled。 |
-| `timeout-ms` | 可选 | 设备等待上限，正整数毫秒，默认 5000。 |
+| `timeout-ms` | 可选 | MEU 等待响应和设备等待控件状态都使用此时长，单位为毫秒，正整数，默认 5000。 |
 | `interval-ms` | 可选 | 检查间隔，正整数毫秒，默认 100。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
@@ -152,4 +152,4 @@ Android 标识示例为 `R.id.search_button`，iOS 使用 accessibility identifi
 | --- | --- | --- |
 | `structuredContent.result.ok` | boolean | 操作成功时为 true。 |
 
-MCP 按设备等待期限额外预留约 5 秒等待响应。
+如果工具先报告请求超时，设备上的等待可能仍在进行。

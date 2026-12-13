@@ -25,7 +25,7 @@ export function params(values, positionals) {
 }
 
 export async function run(port, params) {
-  const response = await requestWithServer(port, 'execCommand', params);
+  const response = await requestWithServer(port, 'execCommand', params, params.command.timeoutMs);
   if (response.ok && response.result?.ok === false) {
     return { ...response, ok: false, error: response.result.error };
   }
