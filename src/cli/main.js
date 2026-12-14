@@ -30,8 +30,6 @@ async function main() {
       '',
       'Commands',
       ...entries,
-      '  help target  Learn how to write --target for UI controls and gestures.',
-      '  help js      Read the JavaScript guide and locate type declarations.',
       '',
       formatWorkflow('cli'),
       '',
