@@ -21,9 +21,11 @@ Scripts run in Frida's JavaScript runtime and use ES6 module syntax (`import` an
 | --- | --- | --- |
 | Interact with the UI or wait for a page | `drive.click`, `drive.longPress`, `drive.input`, `drive.scroll`, `drive.wait`, `drive.waitUntil` | Await the operation and check the result's `ok` field. |
 | Read UI state or layout, or take a screenshot | `inspect.ui.isVisible(target)`, `inspect.ui.tree(target)`, `inspect.ui.layout(target)`, `inspect.ui.screenshotWindow()` | Await the call to get a boolean, node tree, layout, or screenshot result. |
-| Observe logs, method calls, or source locations | `inspect.log.watch`, `inspect.method.watch`, `inspect.source.watch` | Await the call to get a watcher. Use `await watcher.current()` to read all records so far and `await watcher.stop()` to stop recording and get the final snapshot. |
-| Temporarily change a method result, field, or behavior at a source line | `override.method`, `override.field`, `override.source` | Await installation to get a removal function. Call `await remove()` in a `finally` block. Field and source arguments depend on the platform. |
+| Observe logs, method calls, or source locations | `inspect.log.watch`, `inspect.method.watch`, `inspect.source.watch` | Save the returned watchId. Read cumulative records with `await inspect.current(watchId)` and save the final snapshot from `await inspect.stop(watchId)`. |
+| Temporarily change a method result, field, or behavior at a source line | `override.method`, `override.field`, `override.source` | Save the returned overrideId. Call `await override.remove(overrideId)` in a `finally` block. Field and source arguments depend on the platform. |
 | Access a native view or run work on the UI thread | `element.findUiView(target)`, `common.runOnMainThread(fn)` | Use these when you need to call a native view method directly. |
+
+To continue across commands, return `{ watchId }` or `{ overrideId }` from your script. Stop or remove the ID in the same session when finished, even if the operation fails.
 
 For exact signatures, read the installed declaration file for your target platform: `sdk/android/index.d.ts` or `sdk/ios/index.d.ts`. For example, Android's `override.field` can identify a static field by class and field name. On iOS it takes an instance and a property name.
 

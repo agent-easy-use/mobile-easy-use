@@ -1,11 +1,6 @@
 import { execInspectUi } from './inspect-ui.js';
 import { getCallback } from './callback.js';
 
-// Watch handles live in the loaded App SDK across CLI invocations.
-const watchers = new Map();
-const prefix = 'watch-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-let sequence = 0;
-
 function watchMethod(command) {
   const definition = { ...command.definition };
   const options = { stack: command.stack };
@@ -35,12 +30,6 @@ function watchSource(command) {
   return globalThis.inspect.source.watch(definition, { capture, stack: command.stack });
 }
 
-function getWatcher(watchId) {
-  const watcher = watchers.get(watchId);
-  if (!watcher) throw new Error('Unknown watch ID: ' + watchId);
-  return watcher;
-}
-
 /**
  * @typedef {{path: string, method: string}} ModuleReference
  */
@@ -54,32 +43,16 @@ export async function execInspect(command) {
   switch (command.action) {
     case 'ui':
       return execInspectUi(command);
-    case 'log': {
-      const watchId = prefix + '-' + ++sequence;
-      const watcher = await globalThis.inspect.log.watch(command.tags);
-      watchers.set(watchId, watcher);
-      return { watchId };
-    }
-    case 'method': {
-      const watchId = prefix + '-' + ++sequence;
-      const watcher = await watchMethod(command);
-      watchers.set(watchId, watcher);
-      return { watchId };
-    }
-    case 'source': {
-      const watchId = prefix + '-' + ++sequence;
-      const watcher = await watchSource(command);
-      watchers.set(watchId, watcher);
-      return { watchId };
-    }
+    case 'log':
+      return { watchId: await globalThis.inspect.log.watch(command.tags) };
+    case 'method':
+      return { watchId: await watchMethod(command) };
+    case 'source':
+      return { watchId: await watchSource(command) };
     case 'current':
-      return getWatcher(command.watchId).current();
-    case 'stop': {
-      const watcher = getWatcher(command.watchId);
-      const snapshot = await watcher.stop();
-      if (watcher.status === 'removed') watchers.delete(command.watchId);
-      return snapshot;
-    }
+      return globalThis.inspect.current(command.watchId);
+    case 'stop':
+      return globalThis.inspect.stop(command.watchId);
     default:
       throw new Error('Unknown inspect action: ' + command.action);
   }

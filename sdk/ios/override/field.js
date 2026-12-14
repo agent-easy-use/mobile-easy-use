@@ -78,5 +78,5 @@ export async function field(definition, value) {
   };
   const installedOnMain = Boolean(ObjC.classes.NSThread.isMainThread());
   entry.restoreOnUnload = installedOnMain ? () => runOnMainThread(remove) : remove;
-  return remove;
+  return entry.restoreOnUnload;
 }
