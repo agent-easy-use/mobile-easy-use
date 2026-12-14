@@ -15,22 +15,49 @@ function errorCode(error) {
   return separator > 0 ? message.slice(0, separator) : 'DRIVER_ERROR';
 }
 
-async function dispatch(action, target, parameters = {}) {
-  let command;
+// Keep a focus tap, clear and text dispatch together if a script starts concurrent gestures.
+let gestureTail = Promise.resolve();
+function dispatch(action, target, parameters = {}) {
   const expiresAt = Date.now() + INPUT_TIMEOUT_MS - 1000;
+  const operation = gestureTail.then(() => perform(action, target, parameters, expiresAt));
+  gestureTail = operation.catch(() => {});
+  return operation;
+}
+
+async function perform(action, target, parameters, expiresAt) {
+  let field;
   try {
-    command = await runOnMainThread(() => prepareInputCommand(action, target, parameters));
-    if (Date.now() >= expiresAt) throw new Error('INPUT_TIMEOUT: input expired during target resolution');
+    const command = await runOnMainThread(() => {
+      const prepared = prepareInputCommand(action, target, parameters);
+      field = prepared.field?.retain();
+      return prepared.command;
+    });
+    if (action === 'input') {
+      const tap = await sendCommand({ ...command, action: 'click' }, expiresAt);
+      if (!tap.ok) return { ...tap, action };
+      command.clearFirst = await runOnMainThread(() => {
+        if (Date.now() >= expiresAt) throw new Error('INPUT_TIMEOUT: input expired after focus tap');
+        if (!field.isFirstResponder()) throw new Error('INVALID_TARGET: target did not receive focus');
+        return Boolean(field.hasText());
+      });
+    }
+    return await sendCommand(command, expiresAt);
   } catch (error) {
     return failure(action, errorCode(error), error instanceof Error ? error.message : String(error));
+  } finally {
+    if (field) await runOnMainThread(() => field.release());
   }
+}
+
+async function sendCommand(command, expiresAt) {
+  if (Date.now() >= expiresAt) throw new Error('INPUT_TIMEOUT: input expired before dispatch');
   const reply = await requestController(INPUT_ACTION, {
     command: { ...command, expiresAt },
   }, expiresAt - Date.now() + 1000);
   if (!reply.ok) {
     const message = reply.responsePayload?.error?.message ?? 'XCTest input driver failed';
     return failure(
-      action,
+      command.action,
       reply.responsePayload?.error?.code ?? errorCode(new Error(message)),
       message,
     );

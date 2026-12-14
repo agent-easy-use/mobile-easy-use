@@ -1,3 +1,4 @@
+import { input as inputHelp } from '../../help/drive.js';
 import { requestWithServer } from '../../client/lifecycle.js';
 import { buildCommand } from '../../client/commands/drive.js';
 import { locator, states, sessionArguments } from '../schema.js';
@@ -19,7 +20,7 @@ export const drive = {
     type: 'object',
     oneOf: [
       sessionArguments({ action: { enum: ['click', 'long-press'] }, target }),
-      sessionArguments({ action: { const: 'input' }, target, text: { type: 'string' } }),
+      sessionArguments({ action: { const: 'input', description: inputHelp.summary }, target, text: { type: 'string', description: inputHelp.text } }),
       sessionArguments({
         action: { const: 'scroll' },
         target,

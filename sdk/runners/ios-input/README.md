@@ -6,10 +6,10 @@
 - Tap and long press encode down/up offsets in one `XCPointerEventPath`.
 - Scroll encodes down, a 50 ms hold, a 300 ms move, and up in one record. Direction
   means finger direction. Completion does not wait for scrolling inertia.
-- Input preflights both touch and text interfaces, sends a focus tap, awaits its
-  completion, then sends a text record at 30 characters per second. The target must
-  focus an editable control; native completion does not prove the intended text or
-  business state was reached. Contents are not cleared.
+- The Runner sends a focus tap. Once it completes, the App checks the target editor
+  has focus and reports whether it contains text. If it does, the Runner sends
+  Command-A followed by Delete. For non-empty input the
+  Runner then sends a text record at 30 characters per second.
 - Records use interface orientation, not physical device orientation. Coordinates
   are points in the main screen's current coordinate space, not pixels.
 - The SDK resolves all targets in the App. Identifier/path targets use `ui.find`'s

@@ -1,3 +1,4 @@
+import { input as inputHelp } from '../../help/drive.js';
 import { requestWithServer } from '../../client/lifecycle.js';
 import { parseTarget } from '../target.js';
 import { buildCommand, actionFlags } from '../../client/commands/drive.js';
@@ -11,7 +12,7 @@ options.target = { type: 'string', multiple: true };
 export const help = `Usage: meu drive <action> --target <identifier|path-array|screen-point> [--session <id>]
   click
   long-press
-  input   --text <text>
+  input   --text <text>  ${inputHelp.summary} ${inputHelp.text}
   scroll  --direction <up|down|left|right>
   wait    --state <exists|visible|hidden|focused|enabled> [--timeout-ms <ms>] [--interval-ms <ms>]
 Wait requires an identifier or path. See meu help target for syntax and examples.`;

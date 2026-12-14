@@ -54,7 +54,7 @@ if (!result.ok) throw new Error(result.error.message)
 
 ## drive.input {#input}
 
-点击目标以获得焦点，再输入非空文本。已有内容会保留。
+点击目标输入框，清空已有内容，再输入指定文本。传空字符串可清空输入框。Android 在能确认输入框为空时跳过清空；如果无法读取当前内容，会发送 Ctrl+A 和退格键，具体效果取决于控件对快捷键的处理。
 
 ### 示例
 

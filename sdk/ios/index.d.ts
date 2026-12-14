@@ -44,7 +44,7 @@ declare global {
      * if (tap.ok) await drive.wait('receipt', 'visible');
      */
     click(target: IOSInputTarget): Promise<IOSClickResult>;
-    /** Tap to focus, then synthesize a non-empty text input; existing contents are not cleared.
+    /** Tap the field, clear existing text, then type. Pass an empty string to clear.
      * A text failure can follow a successful tap. Read the field to verify the resulting text.
      * @example const result = await drive.input('form.text', 'hello');
      */

@@ -53,9 +53,9 @@ declare global {
     longPress(target: AndroidInputTarget): Promise<AndroidLongPressResult>;
 
     /**
-     * Click the target (16 ms), wait 50 ms, then inject KeyCharacterMap text events through InputManager.
-     * text must be non-empty and representable by KeyCharacterMap (arbitrary Unicode may fail).
-     * Types into the focused field without clearing it. A text failure may occur after the click.
+     * Tap the field, clear existing text, then type using InputManager key events.
+     * Editors with unreadable contents receive Ctrl+A and Backspace even when empty.
+     * Pass an empty string to clear. Input must be representable by KeyCharacterMap.
      * @example const result = await drive.input(R.id.form_input, "hello");
      */
     input(target: AndroidInputTarget, text: string): Promise<AndroidTargetInputResult>;

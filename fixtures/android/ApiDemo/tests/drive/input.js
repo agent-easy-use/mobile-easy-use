@@ -14,6 +14,14 @@ describe('drive input gestures', () => {
     expect(await readInputText()).toBe('ApiDemo 123');
     expect((await drive.wait(target, 'focused')).ok).toBe(true);
     expect(await inspect.ui.isFocused(target)).toBe(true);
+    // Two touch events for every tap, plus four keyboard events when clearing.
+    for (const [text, clearEvents] of [['replacement', 4], ['', 4], ['', 0]]) {
+      const input = await drive.input(target, text);
+      expect(input.ok, input.error?.message).toBe(true);
+      expect(input.textLength).toBe(text.length);
+      expect(input.injectedEvents).toBe(2 + clearEvents + 2 * text.length);
+      expect((await drive.waitUntil(async () => (await readInputText()) === text)).ok).toBe(true);
+    }
   });
   test('long press invokes the native gesture handler once', async () => {
     const target = R.id.api_input_long_press;

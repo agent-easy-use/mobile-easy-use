@@ -84,7 +84,7 @@ Android 标识示例为 `R.id.search_button`，iOS 使用 accessibility identifi
 | --- | --- | --- |
 | `action` | 必填 | 固定为 `input`。 |
 | `target` | 必填 | 控件标识、逐层查找路径或屏幕坐标。参见[元素定位](../intro/element.md)。 |
-| `text` | 必填 | 要输入的文本。Android 会在输入框现有内容后输入。 |
+| `text` | 必填 | 要输入的文本。输入前会清空旧内容，传空字符串可清空输入框。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 

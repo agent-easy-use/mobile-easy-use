@@ -16,6 +16,12 @@ describe('drive input gestures', () => {
     expect(actualText).toBe('ApiDemo 123');
     expect((await drive.wait(target, 'focused')).ok).toBe(true);
     expect(await inspect.ui.isFocused(target)).toBe(true);
+    for (const text of ['replacement', '', '']) {
+      const input = await drive.input(target, text);
+      expect(input.ok, input.error?.message).toBe(true);
+      expect(input.textLength).toBe(text.length);
+      expect((await drive.waitUntil(async () => (await readInputText()) === text)).ok).toBe(true);
+    }
   });
   test('long press invokes the native gesture handler once', async () => {
     const target = 'api.input.long-press';
