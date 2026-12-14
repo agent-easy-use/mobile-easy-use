@@ -1,14 +1,16 @@
 import Ajv from 'ajv';
 import { readFileSync } from 'node:fs';
+import { formatWorkflow } from '../help/workflow.js';
+import { help } from './tools/help.js';
 import { exec } from './tools/exec.js';
 import { server } from './tools/server.js';
-import { session } from './tools/session.js';
-import { drive } from './tools/drive.js';
+import { connectSession, listSessions, closeSession } from './tools/session.js';
+import { driveTools } from './tools/drive.js';
 import { override } from './tools/override.js';
 import { inspect } from './tools/inspect.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
-const tools = [drive, exec, inspect, override, server, session];
+const tools = [...driveTools, exec, help, inspect, override, server, connectSession, listSessions, closeSession];
 // --port is a client option on every CLI command. Keep it out of backend method parameters.
 const portSchema = { type: 'integer', minimum: 1, maximum: 65535 };
 function withPort(schema) {
@@ -19,7 +21,7 @@ function withPort(schema) {
 const ajv = new Ajv();
 const handlers = new Map();
 const descriptions = tools.map(({ name, description, inputSchema, run }) => {
-  const schema = withPort(inputSchema);
+  const schema = name === 'help' ? inputSchema : withPort(inputSchema);
   handlers.set(name, { run, validate: ajv.compile(schema) });
   return { name, description, inputSchema: schema };
 });
@@ -44,12 +46,15 @@ async function callTool(id, params, port) {
 
   const { port: backendPort = port, ...options } = args;
   const response = await tool.run(backendPort, options);
-  const value = response.ok ? response.result : response.error;
+  let value = response.ok ? response.result : response.error;
+  if (!response.ok && value.code === 'SESSION_REQUIRED') {
+    value = { ...value, message: value.message + ' To select a session, pass a sessionId from session.list as "session".' };
+  }
   return {
     jsonrpc: '2.0',
     id,
     result: {
-      content: [{ type: 'text', text: JSON.stringify(value) }],
+      content: [{ type: 'text', text: response.text ?? JSON.stringify(value) }],
       structuredContent: value,
       isError: !response.ok,
     },
@@ -74,6 +79,7 @@ export async function handleMessage(line, port) {
       result = {
         protocolVersion: '2025-11-25',
         capabilities: { tools: {} },
+        instructions: formatWorkflow('mcp'),
         serverInfo: { name: 'mobile-easy-use', version },
       };
       break;

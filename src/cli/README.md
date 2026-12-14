@@ -85,7 +85,7 @@ meu server restart
 meu server stop
 ```
 
-所有命令支持 --port。start 已运行时直接成功；stop 未运行时直接成功；status 未运行时成功返回 running:false。list 不启动后台：未运行返回 BACKEND_UNAVAILABLE，已运行但无会话返回 []。
+所有命令支持 --port。start 已运行时直接成功；stop 未运行时直接成功；status 未运行时成功返回 running:false。list 不启动后台：没有会话时返回 []。
 
 server.stop 直接进入与进程信号相同的 shutdown → stop 流程，不保证返回普通请求响应。清理期间保留监听端口，新请求返回 SERVER_STOPPING；清理结束再关闭端口和连接。CLI 将该命令的断连视为关闭过程的一部分，再检查端口，只有确认停止监听才输出 running:false；总等待约 20 秒，后台自身有 15 秒关闭期限。其他请求错误或等待超时时不继续重启。restart 不恢复会话，需重新 connect。
 

@@ -53,9 +53,9 @@ declare global {
     longPress(target: AndroidInputTarget): Promise<AndroidLongPressResult>;
 
     /**
-     * Click the target (16 ms), wait 50 ms, then inject KeyCharacterMap text events through InputManager.
-     * text must be non-empty and representable by KeyCharacterMap (arbitrary Unicode may fail).
-     * Types into the focused field without clearing it. A text failure may occur after the click.
+     * Tap the field, clear existing text, then type using InputManager key events.
+     * Editors with unreadable contents receive Ctrl+A and Backspace even when empty.
+     * Pass an empty string to clear. Input must be representable by KeyCharacterMap.
      * @example const result = await drive.input(R.id.form_input, "hello");
      */
     input(target: AndroidInputTarget, text: string): Promise<AndroidTargetInputResult>;
@@ -122,8 +122,8 @@ declare global {
     /** At matching source hits, apply the named variable changes and then any earlyReturn.
      * Supply at least one change. Values may be constants or synchronous functions of the hit context.
      * Removing the breakpoint stops future changes. A failed removal can be retried. */
-    code(definition: AndroidCodeDefinition, overrides: Record<string, any>, earlyReturn?: any): Promise<() => Promise<void>>;
-    code(definition: AndroidCodeDefinition, overrides: Record<string, any> | undefined, earlyReturn: NonNullable<unknown> | null): Promise<() => Promise<void>>;
+    source(definition: AndroidSourceDefinition, overrides: Record<string, any>, earlyReturn?: any): Promise<() => Promise<void>>;
+    source(definition: AndroidSourceDefinition, overrides: Record<string, any> | undefined, earlyReturn: NonNullable<unknown> | null): Promise<() => Promise<void>>;
   }
   /** A failed capture may still contain partial data; do not infer absence from incomplete records.
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
@@ -167,30 +167,30 @@ declare global {
     status: "running" | "returned" | "threw"; durationMs: number | null;
     enter?: Record<string, any>; leave?: Record<string, any>; stack?: AndroidMethodFrame[];
   }
-  interface AndroidCodeContext {
+  interface AndroidSourceContext {
     /** Read a variable during this hit. Calls after the synchronous hit callback finishes throw. */
     get(name: string): any;
   }
-  interface AndroidCodeDefinition { file: string; line: number; condition?: (context: AndroidCodeContext) => boolean }
-  type AndroidSourceResult = AndroidInspectResult<AndroidCodeRecord> & {
+  interface AndroidSourceDefinition { file: string; line: number; condition?: (context: AndroidSourceContext) => boolean }
+  type AndroidSourceResult = AndroidInspectResult<AndroidSourceRecord> & {
     /** waiting means no executable method is bound yet. A bound location can still have zero hits. */
     location?: { status: 'waiting' | 'bound'; method: string | null };
   };
-  interface AndroidSourceWatcher extends AndroidWatcher<AndroidCodeRecord> {
+  interface AndroidSourceWatcher extends AndroidWatcher<AndroidSourceRecord> {
     current(): Promise<AndroidSourceResult>;
     stop(): Promise<AndroidSourceResult>;
   }
   /** Map output fields to variable names or synchronous callbacks that read the hit context. */
-  type AndroidCodeCapture = Record<string, string | ((context: AndroidCodeContext) => any)>;
-  interface AndroidCodeFrame { className: string; methodName: string; sourceFile: string | null; line: number | null }
-  interface AndroidCodeOptions {
-    capture?: AndroidCodeCapture;
+  type AndroidSourceCapture = Record<string, string | ((context: AndroidSourceContext) => any)>;
+  interface AndroidSourceFrame { className: string; methodName: string; sourceFile: string | null; line: number | null }
+  interface AndroidSourceOptions {
+    capture?: AndroidSourceCapture;
     /** Integer frame limit in [0, 2147483647]; omitted or zero disables stack capture. */
     stack?: number;
   }
-  interface AndroidCodeRecord {
+  interface AndroidSourceRecord {
     hitId: string; timestamp: string; threadId: number; threadName: string | null;
-    capture?: Record<string, any>; stack?: AndroidCodeFrame[];
+    capture?: Record<string, any>; stack?: AndroidSourceFrame[];
   }
   interface AndroidInspectApi {
     ui: AndroidInspectUiApi;
@@ -208,9 +208,9 @@ declare global {
        */
       watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidLogMethodWatcher<AndroidMethodRecord>>;
     };
-    code: {
+    source: {
       /** Read a Host source file and match its declared package, basename and executable line, including classes prepared later. */
-      watch(definition: AndroidCodeDefinition, options?: AndroidCodeOptions): Promise<AndroidSourceWatcher>;
+      watch(definition: AndroidSourceDefinition, options?: AndroidSourceOptions): Promise<AndroidSourceWatcher>;
     };
   }
 

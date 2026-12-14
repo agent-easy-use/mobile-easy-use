@@ -10,7 +10,7 @@ All three installers return `Promise<remove>`; remove is an idempotent async clo
 
 - `override.method(definition, returnInstead)` replaces matching method calls.
 - `override.field(definition, value)` saves and assigns a field/property value.
-- `override.code(definition, overrides?, earlyReturn?)` changes behavior at a code location.
+- `override.source(definition, overrides?, earlyReturn?)` changes behavior at a code location.
 
 Await removal in finally, after dependent driving, waits and inspection. Acquire new resources inside the cleanup boundary of prior acquisitions; a later installation failure must not leak earlier ones. Attempt every cleanup and preserve primary and cleanup errors. Removal ends future replacements; it does not undo business side effects or code-local writes. Field removal restores the saved value, overwriting intervening App changes.
 
@@ -67,7 +67,7 @@ For an instance field, use `{instance: flags, field: 'enabled'}` instead. classN
 
 Avoid overlapping edits and fields the App actively updates during the scenario; restoration would overwrite those updates.
 
-## Code: change locals or return early
+## Source: change locals or return early
 
 For `--file`, file modules, and inline modules, use an absolute Host source path or a path relative to the directory where you run `meu`.
 
@@ -76,7 +76,7 @@ const definition = {
   file: './Checkout.java', line: 42,
   condition: context => context.get('quantity') > 0,
 };
-const remove = await override.code(definition, {quantity: 2});
+const remove = await override.source(definition, {quantity: 2});
 try {
   await openFeature(); // Source-resolved trigger and bounded completion wait.
 } finally {
@@ -84,4 +84,4 @@ try {
 }
 ```
 
-The definition/condition follows [inspect.code](inspect.md). Overrides contain Frida/JS values. Omitted or undefined earlyReturn means continue; null explicitly returns null. For a compatible object-return method, override.code(definition, undefined, null) forces a null return. Resolve local names, types and executable locations from source/debug information. Removal does not reverse changes already made by a hit.
+The definition/condition follows [inspect.source](inspect.md). Overrides contain Frida/JS values. Omitted or undefined earlyReturn means continue; null explicitly returns null. For a compatible object-return method, override.source(definition, undefined, null) forces a null return. Resolve local names, types and executable locations from source/debug information. Removal does not reverse changes already made by a hit.

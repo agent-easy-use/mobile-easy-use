@@ -36,10 +36,10 @@ iproxy -u "<hardware-udid>" 28484:8484 28485:8485
 
 Physical-device signing uses the configuration prepared by `to-ios-integrate`, and attempts to rebuild and sign the Runner when its cached signing is invalid. For signing errors, follow that skill’s signing setup/repair path before retrying `connect`.
 
-Choose another adjacent pair when either host port is occupied. Call `session` with action `connect` once:
+Choose another adjacent pair when either host port is occupied. Call `session.connect` once:
 
 ```js
-session({ action: "connect", platform: "ios", device: deviceId, app: appId, endpoint: `127.0.0.1:${hostPort}` })
+session.connect({ platform: "ios", device: deviceId, app: appId, endpoint: `127.0.0.1:${hostPort}` })
 ```
 
 Use the returned `structuredContent.sessionId` as the `session` argument for execution.

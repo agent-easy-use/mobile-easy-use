@@ -1,6 +1,7 @@
 import { start, stop, restart, status } from '../../client/lifecycle.js';
 
 const actions = new Map([['start', start], ['stop', stop], ['restart', restart], ['status', status]]);
+export const summary = 'Manage the local MEU backend.';
 export const options = {};
 export const allowPositionals = true;
 export const help = 'Usage: meu server <start|stop|restart|status> [--port <port>]';

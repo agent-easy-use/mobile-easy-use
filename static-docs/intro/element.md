@@ -46,11 +46,10 @@ meu inspect ui visible --target '["id::R.id.search_panel","text::提交"]'
 meu drive click --target '["id::R.id.search_panel","text::提交"]'
 ```
 
-CLI 中数组和坐标对象都要作为一个参数传入，示例用 shell 单引号保护 JSON。MCP 直接传 JSON 值，例如用 `drive` 工具点击 iOS 上同一业务位置：
+CLI 中数组和坐标对象都要作为一个参数传入，示例用 shell 单引号保护 JSON。MCP 直接传 JSON 值，例如用 `drive.click` 工具点击 iOS 上同一业务位置：
 
 ```json
 {
-  "action": "click",
   "target": ["identifier::search.panel", "label::提交"]
 }
 ```

@@ -1,12 +1,12 @@
-const { code } = inspect;
+const { source } = inspect;
 import { breakpoint, runNative } from '../common/debugger/helpers/fixture.js';
 const { describe, test, afterEach, expect, run } = Test.create();
 export { run };
 let watcher;
-describe('inspect.code', () => {
+describe('inspect.source', () => {
   afterEach(async () => { if (watcher) await watcher.stop(); watcher = undefined; });
   test('current reads accumulated evidence and stop freezes it', async () => {
-    watcher = await code.watch(breakpoint(), { capture: { price: 'price' }, stack: 2 });
+    watcher = await source.watch(breakpoint(), { capture: { price: 'price' }, stack: 2 });
     expect((await watcher.current()).data).toEqual([]);
     expect((await runNative()).values).toEqual([15]);
     const current = await watcher.current();
@@ -22,7 +22,7 @@ describe('inspect.code', () => {
     expect((await watcher.current()).ok).toBe(false);
   });
   test('default records contain metadata without implicit capture or stack', async () => {
-    watcher = await code.watch(breakpoint());
+    watcher = await source.watch(breakpoint());
     await runNative();
     const result = await watcher.stop();
     expect(result.ok, result.error ?? 'capture succeeds').toBe(true);
@@ -32,14 +32,14 @@ describe('inspect.code', () => {
   });
   for (const language of ['oc', 'swift']) {
     test(`${language} conditions filter native hits before expression capture`, async () => {
-      watcher = await code.watch({ ...breakpoint(language), condition: 'price == 999' }, {
+      watcher = await source.watch({ ...breakpoint(language), condition: 'price == 999' }, {
         capture: { price: 'price' },
       });
       expect((await runNative(language)).values).toEqual([15]);
       const rejected = await watcher.stop();
       expect(rejected.ok, rejected.error ?? 'condition succeeds').toBe(true);
       expect(rejected.data).toEqual([]);
-      watcher = await code.watch({ ...breakpoint(language), condition: 'price == 10' }, {
+      watcher = await source.watch({ ...breakpoint(language), condition: 'price == 10' }, {
         capture: { price: 'price', computed: 'price * 2', label: 'label' },
       });
       expect((await runNative(language)).values).toEqual([15]);

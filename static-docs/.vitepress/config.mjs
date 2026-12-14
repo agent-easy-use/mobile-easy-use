@@ -8,18 +8,18 @@ const sections = [
   ] },
   { text: 'CLI', link: '/cli/', pages: [
     ['session', 'session/', [['connect', 'connect'], ['list', 'list'], ['close', 'close']]],
-    ['drive', 'drive/', [['click', 'click'], ['long-press', 'long-press'], ['input', 'input'], ['scroll', 'scroll'], ['wait', 'wait']]], ['inspect', 'inspect/', [['ui', 'ui'], ['log', 'log'], ['method', 'method'], ['code', 'code']]],
-    ['override', 'override/', [['method', 'method'], ['field', 'field'], ['code', 'code']]], ['exec', 'exec']
+    ['drive', 'drive/', [['click', 'click'], ['long-press', 'long-press'], ['input', 'input'], ['scroll', 'scroll'], ['wait', 'wait']]], ['inspect', 'inspect/', [['ui', 'ui'], ['log', 'log'], ['method', 'method'], ['source', 'source']]],
+    ['override', 'override/', [['method', 'method'], ['field', 'field'], ['source', 'source']]], ['exec', 'exec']
   ] },
   { text: 'MCP', link: '/mcp/', pages: [
-    ['配置客户端', 'setup'], ['共享会话', 'shared-session'],
+    ['配置客户端', 'setup'], ['使用已有会话', 'shared-session'],
     ['session', 'session'], ['drive', 'drive'], ['inspect', 'inspect'],
     ['override', 'override'], ['exec', 'exec'], ['server', 'server']
   ] },
   { text: 'SDK', link: '/sdk/', pages: [
     ['drive', 'drive/', [['输入手势', 'input'], ['等待条件', 'wait']]],
-    ['inspect', 'inspect/', [['界面', 'ui'], ['日志', 'log'], ['方法调用', 'method'], ['源码位置', 'code']]],
-    ['override', 'override/', [['方法返回值', 'method'], ['字段与属性', 'field'], ['源码位置', 'code']]]
+    ['inspect', 'inspect/', [['界面', 'ui'], ['日志', 'log'], ['方法调用', 'method'], ['源码位置', 'source']]],
+    ['override', 'override/', [['方法返回值', 'method'], ['字段与属性', 'field'], ['源码位置', 'source']]]
   ] },
   { text: 'Presets', link: '/presets/', pages: [
     ['创建项目函数', 'create'], ['构建与调用', 'build']

@@ -10,7 +10,7 @@ const addError = (record, stage, error, name) => {
 
 // Override owns condition evaluation, writes, early return and diagnostic records.
 // onFinish records the native completion result after ForceEarlyReturn has run.
-export async function code(definition, overrides, earlyReturn) {
+export async function source(definition, overrides, earlyReturn) {
   const values = codeOverrides(overrides, earlyReturn);
   if (definition.condition !== undefined && typeof definition.condition !== 'function') {
     throw new Error('condition must be a function');
@@ -102,7 +102,7 @@ export async function code(definition, overrides, earlyReturn) {
     removeOverride = () => {
       if (!removing) removing = breakpoint.remove().then(() => {
         const { location, error } = breakpoint.getLocationResult();
-        safeEmit('override.code', {
+        safeEmit('override.source', {
           location: { file: definition.file, line: definition.line, ...location },
           ...(error && { error }),
           records: completedHits.sort((a, b) => a.order - b.order).map(hitState => hitState.record),

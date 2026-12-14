@@ -1,6 +1,8 @@
 #!/usr/bin/env node
+import { javascriptHelp, formatJavascriptHelp } from '../help/javascript.js';
+import { formatTargetHelp } from '../help/target.js';
+import { formatWorkflow } from '../help/workflow.js';
 import { parseArgs } from 'node:util';
-import { request } from '../client/request.js';
 import { requestWithServer } from '../client/lifecycle.js';
 import * as drive from './drive/index.js';
 import * as exec from './exec/index.js';
@@ -10,18 +12,42 @@ import * as server from './server/index.js';
 import * as session from './session/index.js';
 
 const commands = new Map([
+  ['session', session],
   ['drive', drive],
-  ['exec', exec],
   ['inspect', inspect],
   ['override', override],
+  ['exec', exec],
   ['server', server],
-  ['session', session],
 ]);
 
 async function main() {
   const [name, ...args] = process.argv.slice(2);
   if (!name || name === '--help' || name === '-h') {
-    console.log(`Usage: meu <${[...commands.keys()].join('|')}> [options]\nUse meu <command> --help for details.`);
+    const entries = [...commands].map(([name, command]) => '  ' + name.padEnd(10) + command.summary);
+    console.log([
+      'MEU controls and inspects Android and iOS apps on devices and simulators.',
+      'Usage: meu <command> [options]',
+      '',
+      'Commands',
+      ...entries,
+      '  help target  Learn how to write --target for UI controls and gestures.',
+      '  help js      Read the JavaScript guide and locate type declarations.',
+      '',
+      formatWorkflow('cli'),
+      '',
+      'App commands use the only ready session. With multiple ready sessions, get an ID from meu session list and pass --session <id>.',
+      'App commands write JSON to stdout: check ok, then read result or error.',
+      'Use --port <port> to select the local backend (default: 48484).',
+      'For action-specific help, try: meu inspect ui tree --help',
+    ].join('\n'));
+    return;
+  }
+  if (name === 'help') {
+    const usage = 'Usage: meu help <js|target>';
+    if (args.length === 1 && args[0] === 'target') console.log(formatTargetHelp('cli'));
+    else if (args.length === 1 && args[0] === 'js') console.log(formatJavascriptHelp(javascriptHelp()));
+    else if (!args.length || (args.length === 1 && ['--help', '-h'].includes(args[0]))) console.log(usage);
+    else throw new Error(usage);
     return;
   }
   let command = commands.get(name);
@@ -42,7 +68,9 @@ async function main() {
     help: { type: 'boolean', short: 'h' },
   } });
   if (values.help) {
-    console.log(`${command.help}\n  --port <port>  Backend port (default: 48484)`);
+    if (command.helpFor) console.log(command.helpFor(positionals));
+    else if (name === 'session') console.log(command.help);
+    else console.log(`${command.help}\n  --port <port>  Backend port (default: 48484)`);
     return;
   }
   const port = Number(values.port);
@@ -50,11 +78,13 @@ async function main() {
     throw new Error('--port must be an integer between 1 and 65535');
   }
   const params = command.params(values, positionals);
-  const send = command.autoStart === false ? request : requestWithServer;
   const response = command.run
     ? await command.run(port, params)
-    : await send(port, command.method, params, command.timeoutMs);
+    : await requestWithServer(port, command.method, params, command.timeoutMs);
   const { id, ...output } = response;
+  if (output.error?.code === 'SESSION_REQUIRED') {
+    output.error = { ...output.error, message: output.error.message + ' To select a session, pass --session <id> from meu session list.' };
+  }
   console.log(JSON.stringify(output));
   process.exitCode = response.ok ? 0 : 1;
 }

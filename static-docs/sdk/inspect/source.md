@@ -1,4 +1,4 @@
-# inspect.code · 源码位置观察
+# inspect.source · 源码位置观察
 
 ## 使用场景
 
@@ -11,7 +11,7 @@ Android 示例。将示例中的本机源码路径、行号、变量和控件替
 ```js
 export default async function() {
   // Android
-  const watcher = await inspect.code.watch(
+  const watcher = await inspect.source.watch(
     { file: '/project/Cart.kt', line: 25 },
     { capture: { quantity: 'count' }, stack: 2 }
   )
@@ -41,7 +41,7 @@ export default async function() {
 
 ### watch 返回观察对象
 
-`const watcher = await inspect.code.watch(definition, options)` 成功后得到一个观察对象。安装失败时 Promise 会拒绝。上面的示例调用 `stop()`，将最终快照作为脚本结果返回。
+`const watcher = await inspect.source.watch(definition, options)` 成功后得到一个观察对象。安装失败时 Promise 会拒绝。上面的示例调用 `stop()`，将最终快照作为脚本结果返回。
 
 | 成员 | 类型 | 如何使用 |
 | --- | --- | --- |

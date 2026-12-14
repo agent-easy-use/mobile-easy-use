@@ -7,9 +7,9 @@ function uiOperation(properties, required = Object.keys(properties)) {
 }
 const identifier = { type: 'string', pattern: '\\S' };
 const callbacks = {
-  'filter-js': callbackModule,
-  'enter-js': callbackModule,
-  'leave-js': callbackModule,
+  'filter-js': callbackModule('Select method calls with (...args) => boolean.'),
+  'enter-js': callbackModule('Map ({ receiver, args }) to named JSON fields on entry.'),
+  'leave-js': callbackModule('Map ({ receiver, args, result, exception }) to named JSON fields on exit.'),
 };
 const stack = { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER };
 const tag = { type: 'string', minLength: 1, pattern: '^[^\\u0000]*$' };
@@ -62,13 +62,13 @@ export const inspect = {
       ),
       sessionArguments(
         {
-          action: { const: 'code' },
+          action: { const: 'source' },
           file: identifier,
           line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
           stack: { ...stack, maximum: 2147483647 },
           condition,
           capture: { type: 'object', additionalProperties: identifier },
-          'capture-js': callbackModule,
+          'capture-js': callbackModule('Android: return a capture mapping at installation. Each entry is a local variable name or a synchronous ({ get }) callback.'),
         },
         ['action', 'file', 'line']
       ),

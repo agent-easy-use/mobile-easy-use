@@ -23,7 +23,7 @@ function contents(array) {
   });
 }
 let watcher;
-describe('inspect.code native read types', () => {
+describe('inspect.source native read types', () => {
   afterEach(async () => { if (watcher) await watcher.stop(); watcher = undefined; });
   for (const instance of [false, true]) {
     for (const kind of ['argument', 'local']) {
@@ -41,7 +41,7 @@ describe('inspect.code native read types', () => {
             arrays: Object.fromEntries(Object.keys(expectedArrays).map(name => [name, contents(get(variable(name)))])),
           };
         };
-        watcher = await inspect.code.watch({ file: `${fixtureSources}/DebuggerReadTypesFixture.java`, line: lines[0] }, { capture });
+        watcher = await inspect.source.watch({ file: `${fixtureSources}/DebuggerReadTypesFixture.java`, line: lines[0] }, { capture });
         const fixture = Java.use(className);
         fixture.result.value = '';
         // Native worker execution lets breakpoint callbacks run without blocking the Frida JS thread.

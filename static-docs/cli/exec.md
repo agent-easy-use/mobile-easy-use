@@ -77,8 +77,8 @@ export function captureCount() {
 以下两种写法都会在 Android 源码行命中时记录局部变量 `count`：
 
 ```sh
-meu inspect code --file ./Cart.java --line 42 --capture-js './hooks.js#captureCount'
-meu inspect code --file ./Cart.java --line 42 --capture-js 'export default () => ({ quantity: "count" })'
+meu inspect source --file ./Cart.java --line 42 --capture-js './hooks.js#captureCount'
+meu inspect source --file ./Cart.java --line 42 --capture-js 'export default () => ({ quantity: "count" })'
 ```
 
 CLI 相对路径以调用命令的目录为准，MCP 以服务启动目录为准。入口模块可以用相对路径静态导入其他 `.js` 或 `.mjs` 文件。每个回调参数单独加载入口，即使两个参数引用同一个文件，各自的入口变量也独立。已安装的回调在后续命中时保留入口状态，通过 `import` 加载的依赖在同一会话内共享。

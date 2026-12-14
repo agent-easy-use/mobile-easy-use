@@ -1,12 +1,12 @@
 import { codeBreakpoint, installDebugger } from '../common/debugger.js';
 import { safeEmit } from '../common/reporting.js';
 
-export async function code(definition, overrides, earlyReturn) {
+export async function source(definition, overrides, earlyReturn) {
   const values = codeOverrides(overrides, earlyReturn);
   if (earlyReturn !== undefined && (typeof earlyReturn !== 'string' || !earlyReturn.trim())) {
     throw new TypeError('earlyReturn must be a non-empty native expression; use (id)nil instead of null');
   }
-  if (!definition || 'target' in definition) throw new TypeError('code requires a source location or address');
+  if (!definition || 'target' in definition) throw new TypeError('source requires a source location or address');
   const breakpoint = codeBreakpoint(definition);
   const stop = await installDebugger({
     breakpoint, overrides: values,
@@ -17,7 +17,7 @@ export async function code(definition, overrides, earlyReturn) {
     const result = await stop();
     if (reported) return;
     reported = true;
-    safeEmit('override.code', { location: breakpoint, ...result });
+    safeEmit('override.source', { location: breakpoint, ...result });
   };
 }
 

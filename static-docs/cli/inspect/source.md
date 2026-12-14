@@ -1,4 +1,4 @@
-# meu inspect code
+# meu inspect source
 
 观察源码行命中及局部值。
 
@@ -7,7 +7,7 @@
 调用者保存启动响应中的 `result.watchId`。下面用 `jq` 提取 ID，后续命令使用同一会话。
 
 ```sh
-watch_id=$(meu inspect code --file ./Cart.java --line 42 --capture '{"quantity":"count"}' | jq -er '.result.watchId')
+watch_id=$(meu inspect source --file ./Cart.java --line 42 --capture '{"quantity":"count"}' | jq -er '.result.watchId')
 # 在应用中执行经过目标源码行的操作
 meu inspect current "$watch_id"
 meu inspect stop "$watch_id"

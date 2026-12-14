@@ -15,7 +15,7 @@ function watchMethod(command) {
   return globalThis.inspect.method.watch(definition, options);
 }
 
-function watchCode(command) {
+function watchSource(command) {
   const android = !!globalThis.Java;
   const definition = { ...command.definition };
   if (command.condition !== undefined) {
@@ -32,7 +32,7 @@ function watchCode(command) {
       throw new Error('--capture-js must return a mapping of variable names or synchronous functions');
     }
   }
-  return globalThis.inspect.code.watch(definition, { capture, stack: command.stack });
+  return globalThis.inspect.source.watch(definition, { capture, stack: command.stack });
 }
 
 function getWatcher(watchId) {
@@ -46,9 +46,9 @@ function getWatcher(watchId) {
  */
 
 /**
- * @param {{action: 'ui'|'log'|'method'|'code'|'current'|'stop', tags?: string[], watchId?: string, definition?: object,
+ * @param {{action: 'ui'|'log'|'method'|'source'|'current'|'stop', tags?: string[], watchId?: string, definition?: object,
  *   condition?: string|ModuleReference, capture?: object, captureJs?: ModuleReference, stack?: number, filterJs?: ModuleReference, enterJs?: ModuleReference, leaveJs?: ModuleReference}} command
- * @returns {Promise<boolean|object>} ui 返回即时结果， log、method 和 code 返回 { watchId }，current 和 stop 返回 SDK 快照 { ok, data, error }。
+ * @returns {Promise<boolean|object>} ui 返回即时结果， log、method 和 source 返回 { watchId }，current 和 stop 返回 SDK 快照 { ok, data, error }。
  */
 export async function execInspect(command) {
   switch (command.action) {
@@ -66,9 +66,9 @@ export async function execInspect(command) {
       watchers.set(watchId, watcher);
       return { watchId };
     }
-    case 'code': {
+    case 'source': {
       const watchId = prefix + '-' + ++sequence;
-      const watcher = await watchCode(command);
+      const watcher = await watchSource(command);
       watchers.set(watchId, watcher);
       return { watchId };
     }

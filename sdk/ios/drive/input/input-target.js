@@ -76,8 +76,7 @@ function describeView(view) {
   }
 }
 
-function requireScreenHit(view, point) {
-  const targetWindow = view.window();
+function requireScreenHit(view, point, targetWindow = view.window()) {
   const scene = targetWindow.windowScene();
   const space = targetWindow.screen().coordinateSpace();
   // UIApplication.windows documents back-to-front order, including equal-level windows.
@@ -93,7 +92,7 @@ function requireScreenHit(view, point) {
     const local = window.convertPoint_fromCoordinateSpace_([point.x, point.y], space);
     const hit = window.hitTest_withEvent_(local, null);
     if (!hit) continue;
-    if (hit.isEqual_(view) || hit.isDescendantOfView_(view)) return;
+    if (hit.isEqual_(view) || hit.isDescendantOfView_(view)) return hit;
     const location = window.isEqual_(targetWindow) ? 'the target window' : 'another App window';
     throw new Error(`TOUCH_TARGET_MISMATCH: target ${describeView(view)} does not receive the touch at screen point (${point.x}, ${point.y}); hit ${describeView(hit)} in ${location}`);
   }
@@ -103,8 +102,8 @@ function requireScreenHit(view, point) {
 // Runs entirely in one App main-queue turn: lookup, visibility and screen geometry.
 function prepareInputCommand(action, target, parameters = {}) {
   const { text, duration, direction, distance } = parameters;
-  if (action === 'input' && (typeof text !== 'string' || text.length === 0)) {
-    throw new Error('INVALID_ARGUMENT: text must be a non-empty string');
+  if (action === 'input' && typeof text !== 'string') {
+    throw new Error('INVALID_ARGUMENT: text must be a string');
   }
   if (action === 'longPress' && (!Number.isFinite(duration) || duration <= 0)) {
     throw new Error('INVALID_ARGUMENT: duration must be a positive finite number');
@@ -135,9 +134,22 @@ function prepareInputCommand(action, target, parameters = {}) {
     ...(action === 'scroll'
       ? { gesture: scrollCoordinates(resolved.bounds, resolved.point, direction, distance) } : {}),
   };
-  if (view) requireScreenHit(view, command.gesture
+  let hit;
+  if (view) hit = requireScreenHit(view, command.gesture
     ? { x: command.gesture.startX, y: command.gesture.startY } : command.point);
-  return command;
+  if (action === 'input' && !view) {
+    const window = activeWindow();
+    hit = requireScreenHit(window, command.point, window);
+  }
+  return { command, field: action === 'input' ? inputField(hit) : null };
+}
+
+// Capture the editor before tapping: showing the keyboard can move it on screen.
+function inputField(hit) {
+  for (let view = hit; view; view = view.superview()) {
+    if (typeof view.hasText === 'function' && typeof view.insertText_ === 'function') return view;
+  }
+  throw new Error('INVALID_TARGET: target is not an editable field');
 }
 
 export { prepareInputCommand };

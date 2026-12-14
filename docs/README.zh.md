@@ -136,7 +136,7 @@ Integrate 会获取并校验 Release 产物，修改目标工程配置，并返�
 
 `npx` 会获取并启动指定版本，无需先全局安装。按所用客户端的配置方式设置工作目录为**目标 App 项目根目录**，以便解析脚本的相对路径；Agent 与 MCP 需要共享本地文件系统，用于读取 SDK 声明、探查和测试文件。
 
-重新加载 MCP 配置后，确认可见 `drive / exec / inspect / override / server / session` 六个工具。参数见 [MCP 使用说明](../src/mcp/README.md)。
+重新加载 MCP 配置后，确认可见 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / help / inspect / override / server` 十三个工具。参数见 [MCP 使用说明](../src/mcp/README.md)。
 
 ### 4. 开始探查或测试
 

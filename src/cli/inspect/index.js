@@ -2,27 +2,31 @@ import { parseTarget } from '../target.js';
 import { buildCommand, actionFlags } from '../../client/commands/inspect.js';
 import { uiOptions, uiHelp } from './ui.js';
 
+export const summary = 'Read UI state or watch logs, methods, and source lines.';
 export const method = 'execCommand';
 export const allowPositionals = true;
 export const options = {
-  ...uiOptions,
   ...Object.fromEntries(
     [...new Set([...actionFlags.values()].flat())].map((key) => [key, { type: 'string' }])
   ),
-  'in-window': { type: 'boolean' },
+  ...uiOptions,
   session: { type: 'string' },
   tag: { type: 'string', multiple: true },
 };
 export const help = `Usage: meu inspect log --tag <tag> [--tag <tag> ...] [--session <id>]
        meu inspect method --class <name> (--method <name> [--argument-types <JSON-array>] | --selector=<selector>)
            [--stack <depth>] [--filter-js <module>] [--enter-js <module>] [--leave-js <module>] [--session <id>]
-       meu inspect code --file <source-file>
+       meu inspect source --file <source-file>
            --line <n> [--capture <JSON-object> | --capture-js <module>] [--condition <Android-module-or-iOS-expression>] [--stack <depth>] [--session <id>]
        ${uiHelp}
        meu inspect current <watchId> [--session <id>]
        meu inspect stop <watchId> [--session <id>]
 
-JS options accept inline ESM with a synchronous default function or ./file.js[#export].
+Options ending in -js use a synchronous function exported by an ES module.
+  Inline module: 'export default value => value === 42'
+  Module file:   ./hooks.js uses its default export, ./hooks.js#matches uses its named export matches.
+Android --condition accepts the same forms. On iOS, --condition takes an LLDB expression.
+For guidance on writing JavaScript for MEU, run: meu help js
 
 log      Start watching exact tags and return a session-scoped watchId.
          Android matches liblog tags. iOS matches [tag] prefixes in NSLog messages.
@@ -30,7 +34,7 @@ log      Start watching exact tags and return a session-scoped watchId.
 method   Watch a Java method or an Objective-C selector (e.g. --selector='- single:').
          filter(...args) selects calls. enter({receiver, args}) and leave({receiver, args, result, exception})
          return named JSON fields. All callbacks are synchronous. Stack depth defaults to 0.
-code     Watch a source line. Without --capture each matching hit still records time and thread.
+source   Watch a source line. Without --capture each matching hit still records time and thread.
          Android: --capture '{"value":"local"}' reads a variable; --condition 'export default ({ get }) => get("input") === 2'.
          --capture-js 'export default () => ({ doubled: ({ get }) => get("input") * 2 })' computes JSON fields.
          iOS: --capture '{"value":"price + 1"}' and --condition 'input == 10' use LLDB expressions.

@@ -19,14 +19,14 @@ test('inspect and override produce the same commands as CLI including callbacks 
   const cases = [
     ['inspect', { action: 'ui', operation: 'tree', target: 'R.id.root', depth: 2 }],
     ['inspect', { action: 'method', class: 'Demo', method: 'run', 'filter-js': 'export default () => true', 'enter-js': 'export default () => ({})', 'leave-js': 'export default () => ({})' }],
-    ['inspect', { action: 'code', file: '/tmp/Demo.java', line: 8, capture: { value: 'input' }, condition: './conditions.js#match' }],
-    ['inspect', { action: 'code', file: '/tmp/Demo.java', line: 8, 'capture-js': 'export default () => ({})' }],
+    ['inspect', { action: 'source', file: '/tmp/Demo.java', line: 8, capture: { value: 'input' }, condition: './conditions.js#match' }],
+    ['inspect', { action: 'source', file: '/tmp/Demo.java', line: 8, 'capture-js': 'export default () => ({})' }],
     ['override', { action: 'method', class: 'Demo', method: 'run', return: null }],
     ['override', { action: 'method', class: 'Demo', selector: '- run', 'return-js': 'export default () => 3', 'filter-js': 'export default () => true' }],
     ['override', { action: 'field', class: 'Demo', field: 'flag', value: false }],
     ['override', { action: 'field', class: 'Demo', field: 'flag', 'value-js': 'export default () => false' }],
-    ['override', { action: 'code', file: '/tmp/Demo.java', line: 8, values: { input: 3 }, 'early-return': '40' }],
-    ['override', { action: 'code', file: '/tmp/Demo.java', line: 8, 'value-js': 'export default () => ({})', 'early-return-js': 'export default () => 40', condition: './conditions.js#match' }],
+    ['override', { action: 'source', file: '/tmp/Demo.java', line: 8, values: { input: 3 }, 'early-return': '40' }],
+    ['override', { action: 'source', file: '/tmp/Demo.java', line: 8, 'value-js': 'export default () => ({})', 'early-return-js': 'export default () => 40', condition: './conditions.js#match' }],
   ];
   for (const [name, args] of cases) {
     const reply = await handleMessage(JSON.stringify({
@@ -44,7 +44,7 @@ test('inspect and override produce the same commands as CLI including callbacks 
   const count = requests.length;
   for (const [name, args] of [
     ['override', { action: 'method', class: 'Demo', method: 'run', return: 1, 'return-js': 'export default () => 2' }],
-    ['inspect', { action: 'code', file: 'Demo.java', line: 8, capture: {}, 'capture-js': 'export default () => ({})' }],
+    ['inspect', { action: 'source', file: 'Demo.java', line: 8, capture: {}, 'capture-js': 'export default () => ({})' }],
   ]) {
     const reply = await handleMessage(JSON.stringify({
       jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args },

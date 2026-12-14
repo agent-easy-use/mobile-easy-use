@@ -64,23 +64,23 @@ function createEventBackend(ObjC, onMain) {
       }
     }
     try {
-      const steps = touchSteps(command.action, command.point, command.gesture, command.duration);
-      record(command.action, (path) => {
-        required(path, 'initForTouchAtPoint_offset_');
-        path = path.initForTouchAtPoint_offset_(steps.start, 0);
-        required(path, 'liftUpAtOffset_');
-        if (steps.moves.length) required(path, 'moveToPoint_atOffset_');
-        for (const [point, offset] of steps.moves) path.moveToPoint_atOffset_(point, offset);
-        path.liftUpAtOffset_(steps.up);
-        return path;
-      });
       if (command.action === 'input') {
-        // Check text support before the focus tap, so a missing selector has no side effect.
         record('text', (path) => {
           required(path, 'initForTextInput');
           path = path.initForTextInput();
           required(path, 'typeText_atOffset_typingSpeed_shouldRedact_');
           path.typeText_atOffset_typingSpeed_shouldRedact_(command.text, 0, TYPING_SPEED, true);
+          return path;
+        });
+      } else {
+        const steps = touchSteps(command.action, command.point, command.gesture, command.duration);
+        record(command.action, (path) => {
+          required(path, 'initForTouchAtPoint_offset_');
+          path = path.initForTouchAtPoint_offset_(steps.start, 0);
+          required(path, 'liftUpAtOffset_');
+          if (steps.moves.length) required(path, 'moveToPoint_atOffset_');
+          for (const [point, offset] of steps.moves) path.moveToPoint_atOffset_(point, offset);
+          path.liftUpAtOffset_(steps.up);
           return path;
         });
       }
@@ -149,7 +149,6 @@ function createEventBackend(ObjC, onMain) {
     let prepared;
     try {
       prepared = await onMain(() => { assertReady(expiresAt); return prepare(command); });
-      // Input waits for focus-tap completion before text dispatch. Never block the main queue.
       for (const entry of prepared.records) await submit(prepared.sender, entry, expiresAt, beforeSubmit);
     } finally {
       if (prepared) await onMain(() => {

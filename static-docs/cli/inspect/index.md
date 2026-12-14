@@ -19,11 +19,11 @@ meu inspect ui visible --target R.id.api_input_root
 | [ui](./ui.md) | 读取页面状态、结构、布局或图片。 |
 | [log](./log.md) | 按标签收集后续日志。 |
 | [method](./method.md) | 记录指定方法的调用。 |
-| [code](./code.md) | 观察源码行命中及局部值。 |
+| [source](./source.md) | 观察源码行命中及局部值。 |
 
 ## 读取记录与结束观察
 
-`ui` 直接返回当前界面的检查结果。`log`、`method` 和 `code` 会持续采集，启动成功后由调用者保存 `result.watchId`。以日志为例，先启动观察，再在应用中触发要检查的行为。
+`ui` 直接返回当前界面的检查结果。`log`、`method` 和 `source` 会持续采集，启动成功后由调用者保存 `result.watchId`。以日志为例，先启动观察，再在应用中触发要检查的行为。
 
 ```sh
 watch_id=$(meu inspect log --tag MEU.ApiDemo | jq -er '.result.watchId')

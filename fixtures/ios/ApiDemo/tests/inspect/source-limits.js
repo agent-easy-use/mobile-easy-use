@@ -1,9 +1,9 @@
 import { breakpoint, runNative } from '../common/debugger/helpers/fixture.js';
 const { describe, test, expect, run } = Test.create();
 export { run };
-describe('inspect.code capacity', () => {
+describe('inspect.source capacity', () => {
   test('evidence limit does not stop native execution or prevent later watches', async () => {
-    const watcher = await inspect.code.watch(breakpoint());
+    const watcher = await inspect.source.watch(breakpoint());
     try {
       // Yield the App main queue between batches; a single 10,001-hit loop
       // would prevent UIKit and Frida's main-thread work from progressing.
@@ -20,7 +20,7 @@ describe('inspect.code capacity', () => {
       expect(result.error).toContain('limit');
       expect(result.data.length).toBe(10000);
     } finally { await watcher.stop(); }
-    const next = await inspect.code.watch(breakpoint());
+    const next = await inspect.source.watch(breakpoint());
     try {
       expect((await runNative()).values).toEqual([15]);
       const captured = await next.stop();

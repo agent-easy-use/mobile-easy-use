@@ -2,11 +2,11 @@ import { sourceLocation, reset, runNative } from './helpers/fixture.js';
 export async function arm() {
   reset();
   // Leave both kinds of registration in the installed SDK for unload cleanup.
-  await override.code(sourceLocation(), undefined, 99);
+  await override.source(sourceLocation(), undefined, 99);
   const state = await runNative();
   if (state.values[0] !== '99' || state.tail !== 0) throw new Error('Override was not active before unload');
   const watched = sourceLocation('BP_TYPE_Object');
-  const watcher = await inspect.code.watch(watched,
+  const watcher = await inspect.source.watch(watched,
     { capture: { object: 'local' } });
   reset();
   await runNative('typeObject');
@@ -25,7 +25,7 @@ describe('JVMTI script unload', () => {
     expect(state.tail).toBe(1);
     expect(state.finally).toBe(1);
     const watched = sourceLocation('BP_TYPE_Object');
-    const watcher = await inspect.code.watch(watched);
+    const watcher = await inspect.source.watch(watched);
     try {
       reset();
       const objectState = await runNative('typeObject');

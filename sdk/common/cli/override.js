@@ -7,11 +7,11 @@ let sequence = 0;
 
 /**
  * @param {object} command
- * @param {'method'|'field'|'code'|'list'|'remove'} command.action
+ * @param {'method'|'field'|'source'|'list'|'remove'} command.action
  * @param {object} [command.definition] 方法、字段或源码位置。
  * @param {object} [command.values] 源码行命中时写入的局部变量常量映射。
  * @param {*} [command.value] 字段的固定值，与 valueJs 二选一。
- * @param {{path: string, method: string}} [command.valueJs] 安装时调用一次，产生字段值或 Android code 变量映射的同步无参函数。
+ * @param {{path: string, method: string}} [command.valueJs] 安装时调用一次，产生字段值或 Android source 变量映射的同步无参函数。
  * @param {string|{path: string, method: string}} [command.condition] Android 传同步谓词模块引用，iOS 传 LLDB 条件表达式。
  * @param {string} [command.earlyReturn] CLI 原文；Android 按 JSON 解析，iOS 按原生表达式求值。
  * @param {{path: string, method: string}} [command.earlyReturnJs] Android 写入变量后计算提前返回值的同步函数。
@@ -39,7 +39,7 @@ export async function execOverride(command) {
       entries.delete(entry.overrideId);
       return { overrideId: entry.overrideId };
     }
-    case 'code': {
+    case 'source': {
       const { definition, valueJs, earlyReturnJs } = command;
       let values = command.values;
       const android = !!globalThis.Java;
@@ -68,7 +68,7 @@ export async function execOverride(command) {
           name, typeof value === 'number' || typeof value === 'boolean' ? String(value) : value,
         ]));
       }
-      const remove = await globalThis.override.code({ ...definition, condition }, values, earlyReturn);
+      const remove = await globalThis.override.source({ ...definition, condition }, values, earlyReturn);
       entries.set(id, { overrideId: id, definition, remove });
       return { overrideId: id };
     }

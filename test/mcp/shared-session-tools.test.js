@@ -20,7 +20,11 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
         let result;
         switch (params.command.name) {
           case 'inspect': result = false; break;
-          case 'drive': result = { ok: false, error: { code: 'TARGET_NOT_FOUND' } }; break;
+          case 'drive':
+            result = params.command.action === 'click'
+              ? { ok: false, error: { code: 'TARGET_NOT_FOUND' } }
+              : { ok: true };
+            break;
           case 'override': result = params.command.action === 'list' ? [{ overrideId: 'o' }] : { overrideId: 'o' }; break;
           default: assert.fail('Unexpected command: ' + params.command.name);
         }
@@ -56,9 +60,9 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   const { result } = await send('tools/list');
   assert.deepEqual(
     result.tools.map((tool) => tool.name),
-    ['drive', 'exec', 'inspect', 'override', 'server', 'session']
+    ['drive.click', 'drive.longPress', 'drive.input', 'drive.scroll', 'drive.wait', 'exec', 'help', 'inspect', 'override', 'server', 'session.connect', 'session.list', 'session.close']
   );
-  assert.equal((await send('tools/call', { name: 'session', arguments: { action: 'close', session: ' ' } })).error.code, -32602);
+  assert.equal((await send('tools/call', { name: 'session.close', arguments: { session: ' ' } })).error.code, -32602);
   assert.equal(calls.length, 0);
   const target = { platform: 'android', deviceId: 'a', appId: 'b', endpoint: { port: 1234 } };
   for (const [action, args, expected] of [
@@ -66,7 +70,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
     ['list', {}, { sessions: [] }],
     ['close', { session: 's' }, { closed: false }],
   ]) {
-    const reply = await send('tools/call', { name: 'session', arguments: { action, ...args } });
+    const reply = await send('tools/call', { name: `session.${action}`, arguments: args });
     assert.deepEqual(reply.result.structuredContent, expected);
   }
   const visible = await send('tools/call', {
@@ -81,10 +85,9 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   assert.equal(visible.result.isError, false);
   assert.deepEqual(visible.result.structuredContent, { result: false });
   const clicked = await send('tools/call', {
-    name: 'drive',
+    name: 'drive.click',
     arguments: {
       session: 's',
-      action: 'click',
       target: { x: 3, y: 4 },
     },
   });
@@ -99,14 +102,11 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   }
   for (const args of [
     { action: 'method', class: 'Demo', method: 'render', 'argument-types': ['int'], stack: 2 },
-    { action: 'code', file: '/tmp/Demo.java', line: 8 },
+    { action: 'source', file: '/tmp/Demo.java', line: 8 },
   ]) {
     const reply = await send('tools/call', { name: 'inspect', arguments: args });
     assert.equal(reply.result.isError, false);
   }
-  const exit = once(child, 'exit');
-  child.stdin.end();
-  assert.deepEqual(await exit, [0, null]);
   assert.deepEqual(calls, [
     { method: 'session.connect', params: { ...target, endpoint: { host: '127.0.0.1', port: 1234 } } },
     { method: 'session.list', params: {} },
@@ -140,9 +140,23 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
       name: 'inspect', action: 'method', definition: { className: 'Demo', method: 'render', argumentTypes: ['int'] }, stack: 2,
     } } },
     { method: 'execCommand', params: { command: {
-      name: 'inspect', action: 'code', definition: { file: '/tmp/Demo.java', line: 8 },
+      name: 'inspect', action: 'source', definition: { file: '/tmp/Demo.java', line: 8 },
     } } },
   ]);
+
+  for (const [name, action, args, fields] of [
+    ['drive.longPress', 'long-press', {}, {}],
+    ['drive.input', 'input', { text: 'hello' }, { text: 'hello' }],
+    ['drive.scroll', 'scroll', { direction: 'up' }, { direction: 'up' }],
+    ['drive.wait', 'wait', { state: 'visible', 'timeout-ms': 8000 }, { state: 'visible', timeoutMs: 8000 }],
+  ]) {
+    const reply = await send('tools/call', { name, arguments: { target: 'button', ...args } });
+    assert.deepEqual(reply.result.structuredContent, { result: { ok: true } });
+    assert.deepEqual(calls.at(-1).params.command, { name: 'drive', action, target: 'button', ...fields });
+  }
+  const exit = once(child, 'exit');
+  child.stdin.end();
+  assert.deepEqual(await exit, [0, null]);
 });
 
 test('invalid tool arguments fail before contacting the backend', async () => {
@@ -154,10 +168,12 @@ test('invalid tool arguments fail before contacting the backend', async () => {
     ['inspect', { session: 's', action: 'stop' }],
     ['inspect', { action: 'current', watchId: ' ' }],
     ['list_sessions', {}],
-    ['session', { action: 'close', sessionId: 's' }],
-    ['drive', { action: 'click' }],
-    ['drive', { session: 's', action: 'input', target: 'button' }],
-    ['drive', { session: 's', action: 'wait', target: { x: 1, y: 2 }, state: 'visible' }],
+    ['session.close', { sessionId: 's' }],
+    ['drive', { action: 'click', target: 'button' }],
+    ['drive.click', {}],
+    ['drive.click', { action: 'click', target: 'button' }],
+    ['drive.input', { session: 's', target: 'button' }],
+    ['drive.wait', { session: 's', target: { x: 1, y: 2 }, state: 'visible' }],
     ['inspect', { session: 's', action: 'ui', operation: 'tree', target: 'button', depth: 65 }],
     ['inspect', { session: 's', action: 'ui', operation: 'screenshot', 'in-window': true }],
   ]) {

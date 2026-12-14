@@ -1,14 +1,14 @@
-const { code } = inspect;
+const { source } = inspect;
 import { sourceLocation, reset, runNative } from '../common/debugger/helpers/fixture.js';
 const { describe, test, afterEach, expect, run } = Test.create();
 export { run };
 let watcher;
-describe('inspect.code', () => {
+describe('inspect.source', () => {
   afterEach(async () => { if (watcher) await watcher.stop(); watcher = undefined; });
   test('current is cumulative, condition precedes capture and stop freezes records', async () => {
     reset();
     const location = sourceLocation();
-    watcher = await code.watch({ ...location, condition: ({ get }) => get('input') === 2 },
+    watcher = await source.watch({ ...location, condition: ({ get }) => get('input') === 2 },
       { capture: { input: 'input', local: ({ get }) => get('local') }, stack: 2 });
     expect((await watcher.current()).data).toEqual([]);
     expect((await runNative('sequence', 2)).values).toEqual(['12', '14']);
@@ -25,14 +25,14 @@ describe('inspect.code', () => {
   test('default capture and partial errors retain hit metadata', async () => {
     reset();
     const location = sourceLocation();
-    watcher = await code.watch(location);
+    watcher = await source.watch(location);
     await runNative();
     const result = await watcher.stop();
     expect(result.ok).toBe(true);
     expect(result.data.length).toBe(1);
     expect(result.data[0].capture).toBe(undefined);
     expect(result.data[0].stack).toBe(undefined);
-    watcher = await code.watch(location, { capture: { missing: 'absent', input: 'input' } });
+    watcher = await source.watch(location, { capture: { missing: 'absent', input: 'input' } });
     reset();
     await runNative();
     const partial = await watcher.stop();
@@ -43,7 +43,7 @@ describe('inspect.code', () => {
     reset();
     let savedGet;
     const location = sourceLocation('BP_TYPE_Object');
-    watcher = await code.watch(location, { capture: {
+    watcher = await source.watch(location, { capture: {
       object: ({ get }) => { savedGet = get; return get('local'); },
     } });
     const state = await runNative('typeObject');
@@ -62,7 +62,7 @@ describe('inspect.code', () => {
   test('capacity rejection preserves records while the native workload finishes', async () => {
     reset();
     const location = sourceLocation();
-    watcher = await code.watch(location);
+    watcher = await source.watch(location);
     const state = await runNative('sequence', 10001);
     const result = await watcher.stop();
     expect(state.tail).toBe(10001);
@@ -74,7 +74,7 @@ describe('inspect.code', () => {
   test('reads arguments, locals, thread and bounded frames without changing native results', async () => {
     reset();
     const location = sourceLocation();
-    watcher = await code.watch(location, { capture: { input: 'input', local: 'local' }, stack: 3 });
+    watcher = await source.watch(location, { capture: { input: 'input', local: 'local' }, stack: 3 });
     expect((await runNative()).values).toEqual(['12']);
     const result = await watcher.stop();
     expect(result.ok).toBe(true);
@@ -87,10 +87,10 @@ describe('inspect.code', () => {
   test('same-location watchers filter independently and survive peer removal', async () => {
     reset();
     const location = sourceLocation();
-    const first = await code.watch({ ...location, condition: ({ get }) => get('input') === 1 },
+    const first = await source.watch({ ...location, condition: ({ get }) => get('input') === 1 },
       { capture: { input: 'input' } });
     try {
-      watcher = await code.watch({ ...location, condition: ({ get }) => get('input') === 2 },
+      watcher = await source.watch({ ...location, condition: ({ get }) => get('input') === 2 },
         { capture: { input: 'input' } });
       await runNative('sequence', 2);
       expect((await first.stop()).data.map(record => record.capture.input)).toEqual([1]);
@@ -103,7 +103,7 @@ describe('inspect.code', () => {
   test('concurrent hits retain each input exactly once and repeated stop returns the same records', async () => {
     reset();
     const location = sourceLocation();
-    watcher = await code.watch(location, { capture: { input: 'input' } });
+    watcher = await source.watch(location, { capture: { input: 'input' } });
     const state = await runNative('concurrent', 5);
     const [result, repeated] = await Promise.all([watcher.stop(), watcher.stop()]);
     expect(result.ok).toBe(true);
@@ -118,7 +118,7 @@ describe('inspect.code', () => {
     reset();
     let saved;
     const location = sourceLocation();
-    watcher = await code.watch(location, { capture: {
+    watcher = await source.watch(location, { capture: {
       first: ({ get }) => { saved = get; return get('input'); }, second: () => saved('local'),
     } });
     await runNative();
@@ -130,7 +130,7 @@ describe('inspect.code', () => {
 
   test('source line selects the overload and reports the bound method', async () => {
     reset();
-    watcher = await code.watch(sourceLocation('BP_OVERLOAD_INT'), { capture: { value: 'value' } });
+    watcher = await source.watch(sourceLocation('BP_OVERLOAD_INT'), { capture: { value: 'value' } });
     expect((await watcher.current()).location.method).toMatch(/DebuggerMvpFixture;\.overloaded\(I\)/);
     expect((await runNative('overloaded')).values).toEqual(['1']);
     expect((await watcher.stop()).data[0].capture.value).toBe(1);

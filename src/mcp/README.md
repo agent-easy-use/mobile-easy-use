@@ -1,18 +1,17 @@
-# 共享会话 MCP
+# MEU MCP
 
 安装包后，在 MCP 宿主中配置 stdio 命令 `mobile-easy-use`。本地开发也可使用 `node /path/to/src/mcp/main.js`。
-可追加 `--port 48485` 指向与 CLI 相同的后台，默认端口为 48484。
+可追加 `--port 48485` 选择端口，默认端口为 48484。
 
 | 工具 | 参数示例 | 成功结果 |
 |---|---|---|
-| `session` | `{"action":"list"}` | `{sessions: [...]}`。后台未启动时返回 `BACKEND_UNAVAILABLE` |
-| `session` | `{"action":"connect","platform":"android","device":"emulator-5556","app":"com.example.app","endpoint":"127.0.0.1:28484"}` | 后台会话信息，含 `sessionId` 和 `reused`。可按需启动后台 |
-| `session` | `{"action":"close","session":"<id>"}` | `{closed: true}`，会话不存在时为 `{closed: false}` |
+| `session.list` | `{}` | `{sessions: [...]}`。没有会话时返回 `{sessions: []}` |
+| `session.connect` | `{"platform":"android","device":"emulator-5556","app":"com.example.app","endpoint":"127.0.0.1:28484"}` | 后台会话信息，含 `sessionId` 和 `reused`。可按需启动后台 |
+| `session.close` | `{"session":"<id>"}` | `{closed: true}`，会话不存在时为 `{closed: false}` |
 
-可先用 CLI connect，再在 MCP 中 list 并对相同目标 connect，核对返回的
-sessionId。退出 MCP 后可用 CLI 继续操作。显式 close 会对所有连接同一后台的客户端生效。
+首次连接后，从返回值取出 `sessionId`。后续工具的 `session` 参数接受这个 ID。
 
-所有工具均可传整数 `port` 覆盖启动端口。会话操作可省略 `session`，由后台按 CLI 的规则选择目标。省略 `session` 的 `close` 要求后台恰有一条会话记录。`connect` 接受 `progress` 和 `no-progress`，进度输出至 stderr。
+除 `help` 外的工具均可传整数 `port` 覆盖启动端口。会话操作可省略 `session`，仅有一个就绪会话时自动选择。省略 `session` 的 `close` 要求后台恰有一条会话记录。`connect` 接受 `progress` 和 `no-progress`，进度输出至 stderr。
 
 ## 后台管理
 
@@ -22,7 +21,7 @@ sessionId。退出 MCP 后可用 CLI 继续操作。显式 close 会对所有连
 
 两个工具均支持可选的 `session`，成功结果位于 `structuredContent.result`。
 `inspect` 的 `action: "ui"` 支持 `exists / visible / hidden / focused / enabled / tree / layout / screenshot`。
-`drive` 支持 `click / long-press / input / scroll / wait`。目标可以是 Android 的
+`drive.click`、`drive.longPress`、`drive.input`、`drive.scroll`、`drive.wait` 提供 UI 操作。目标可以是 Android 的
 `R.id.name`、iOS 的 accessibility identifier 或平台查询路径。点击、长按、输入和滚动也接受屏幕坐标。
 设备操作失败时查看 `isError` 和 `structuredContent.code`。
 
@@ -31,12 +30,12 @@ sessionId。退出 MCP 后可用 CLI 继续操作。显式 close 会对所有连
 | 工具 | arguments |
 |---|---|
 | `inspect` | `{"session":"<id>","action":"ui","operation":"tree","target":"R.id.api_main_root","depth":5}` |
-| `drive` | `{"session":"<id>","action":"click","target":"R.id.api_menu_input"}` |
-| `drive` | `{"session":"<id>","action":"wait","target":"R.id.api_input_root","state":"visible","timeout-ms":8000}` |
+| `drive.click` | `{"session":"<id>","target":"R.id.api_menu_input"}` |
+| `drive.wait` | `{"session":"<id>","target":"R.id.api_input_root","state":"visible","timeout-ms":8000}` |
 | `inspect` | `{"session":"<id>","action":"ui","operation":"visible","target":"R.id.api_input_root"}` |
 
 UI 树内容与 CLI 相同，直接保留后台返回的节点字段。
-`session connect` 的业务结果也与 CLI 相同，返回连接信息时省略 `state` 和 `busy`。
+`session.connect` 返回连接信息时省略 `state` 和 `busy`。
 
 ## 观察任务
 
@@ -46,7 +45,7 @@ UI 树内容与 CLI 相同，直接保留后台返回的节点字段。
 |---|---|---|
 | `log` | `{"session":"<id>","action":"log","tag":["MEU.ApiDemo"]}` | `{watchId}` |
 | `method` | `{"action":"method","class":"Demo","method":"render","argument-types":["int"],"stack":2}`；iOS 使用 `selector` | `{watchId}` |
-| `code` | `{"action":"code","file":"/path/to/Demo.java","line":42,"stack":2}` | `{watchId}` |
+| `source` | `{"action":"source","file":"/path/to/Demo.java","line":42,"stack":2}` | `{watchId}` |
 | `current` | `{"session":"<id>","action":"current","watchId":"<watchId>"}` | `{ok, data, error}`，包含启动以来的记录，可重复读取 |
 | `stop` | `{"session":"<id>","action":"stop","watchId":"<watchId>"}` | 最终快照，成功停止后释放观察任务 |
 
@@ -57,13 +56,13 @@ CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK �
 `override` 的 `action: "list"` 接收可选的 `session`，返回 `{overrides: [...]}`。
 `action: "remove"` 另外要求 `overrideId`，成功返回 `{overrideId}`。CLI 和 MCP 共享这些记录。
 
-MCP 的一级工具为 `drive / exec / inspect / override / server / session`，与 CLI 对齐。
+MCP 的一级工具为 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / help / inspect / override / server`。
 Android 的 `condition` 使用与 `*-js` 相同的模块语法，谓词接收 `{ get }` 并同步返回布尔值。iOS 的 `condition` 接受 LLDB 表达式。
 
 所有 `*-js` 字段均接受导出同步 default 函数的模块源码或 `./file.js[#export]` 文件引用。
 
-`inspect method` 支持 `filter-js / enter-js / leave-js`，`inspect code` 支持 `condition / capture / capture-js`。
-`override` 支持 `method / field / code / list / remove`，参数名称沿用 CLI。
+`inspect method` 支持 `filter-js / enter-js / leave-js`，`inspect source` 支持 `condition / capture / capture-js`。
+`override` 支持 `method / field / source / list / remove`，参数名称沿用 CLI。
 `return / value / values / capture / argument-types` 直接传 JSON 值，所有 `*-js` 参数传 JavaScript 源码字符串。
 `early-return` 沿用 CLI 字符串语义，Android 为 JSON 文本，iOS 为原生表达式。
 互斥参数通过 CLI 共用校验处理，例如 `return` 与 `return-js` 二选一。
