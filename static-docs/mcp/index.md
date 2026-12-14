@@ -10,7 +10,7 @@
 | 工具 | 何时使用 | 成功时读取 |
 | --- | --- | --- |
 | [session.connect、session.list、session.close](./session.md) | 连接目标、查找已有会话、释放连接 | `sessionId`、`sessions` 或 `closed` |
-| [drive](./drive.md) | 点击、输入、滚动、等待控件 | `result` |
+| [drive.click 等五个工具](./drive.md) | 点击、输入、滚动、等待控件 | `result` |
 | [inspect](./inspect.md) | 读取 UI 或持续观察日志、方法、源码行 | UI 的 `result`、观察的 `watchId` 或快照 |
 | [override](./override.md) | 安装、列举或移除临时覆盖 | `overrideId` 或 `overrides` |
 | [exec](./exec.md) | 执行文件中的导出函数或一段源码 | `result` |

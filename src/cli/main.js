@@ -68,7 +68,8 @@ async function main() {
     help: { type: 'boolean', short: 'h' },
   } });
   if (values.help) {
-    if (name === 'session') console.log(command.help);
+    if (command.helpFor) console.log(command.helpFor(positionals));
+    else if (name === 'session') console.log(command.help);
     else console.log(`${command.help}\n  --port <port>  Backend port (default: 48484)`);
     return;
   }

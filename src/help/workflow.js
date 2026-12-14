@@ -17,7 +17,7 @@ const steps = [
       'meu drive click --target <button-id>',
       'meu drive wait --target <screen-root-id> --state visible',
     ],
-    mcp: 'Use drive to click a control, then wait for a control on the destination screen to become visible.',
+    mcp: 'Use drive.click to tap a control, then drive.wait to wait for a control on the destination screen to become visible.',
   },
   {
     title: 'Inspect',

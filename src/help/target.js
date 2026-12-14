@@ -5,8 +5,8 @@ export function formatTargetHelp(surface) {
       const argument = typeof target === 'string' ? target : "'" + value + "'";
       return (tree ? 'meu inspect ui tree' : 'meu drive click') + ' --target ' + argument;
     }
-    const args = tree ? { action: 'ui', operation: 'tree', target } : { action: 'click', target };
-    return (tree ? 'inspect' : 'drive') + ' arguments: ' + JSON.stringify(args);
+    const args = tree ? { action: 'ui', operation: 'tree', target } : { target };
+    return (tree ? 'inspect' : 'drive.click') + ' arguments: ' + JSON.stringify(args);
   }
   return `UI target syntax
 
@@ -42,6 +42,6 @@ ${surface === 'cli' ? 'Pass one --target value. In the shell, wrap JSON arrays a
      ${example({"x": 180, "y": 320})}
 
 Click, long-press, input, and scroll accept all three forms.
-For drive wait and inspect ui element queries, use an identifier or path:
+For ${surface === 'cli' ? 'drive wait' : 'drive.wait'} and inspect ui element queries, use an identifier or path:
   ${example("R.id.search_panel", true)}`;
 }

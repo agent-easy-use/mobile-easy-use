@@ -21,7 +21,7 @@
 
 两个工具均支持可选的 `session`，成功结果位于 `structuredContent.result`。
 `inspect` 的 `action: "ui"` 支持 `exists / visible / hidden / focused / enabled / tree / layout / screenshot`。
-`drive` 支持 `click / long-press / input / scroll / wait`。目标可以是 Android 的
+`drive.click`、`drive.longPress`、`drive.input`、`drive.scroll`、`drive.wait` 提供 UI 操作。目标可以是 Android 的
 `R.id.name`、iOS 的 accessibility identifier 或平台查询路径。点击、长按、输入和滚动也接受屏幕坐标。
 设备操作失败时查看 `isError` 和 `structuredContent.code`。
 
@@ -30,8 +30,8 @@
 | 工具 | arguments |
 |---|---|
 | `inspect` | `{"session":"<id>","action":"ui","operation":"tree","target":"R.id.api_main_root","depth":5}` |
-| `drive` | `{"session":"<id>","action":"click","target":"R.id.api_menu_input"}` |
-| `drive` | `{"session":"<id>","action":"wait","target":"R.id.api_input_root","state":"visible","timeout-ms":8000}` |
+| `drive.click` | `{"session":"<id>","target":"R.id.api_menu_input"}` |
+| `drive.wait` | `{"session":"<id>","target":"R.id.api_input_root","state":"visible","timeout-ms":8000}` |
 | `inspect` | `{"session":"<id>","action":"ui","operation":"visible","target":"R.id.api_input_root"}` |
 
 UI 树内容与 CLI 相同，直接保留后台返回的节点字段。
@@ -56,7 +56,7 @@ CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK �
 `override` 的 `action: "list"` 接收可选的 `session`，返回 `{overrides: [...]}`。
 `action: "remove"` 另外要求 `overrideId`，成功返回 `{overrideId}`。CLI 和 MCP 共享这些记录。
 
-MCP 的一级工具为 `session.connect / session.list / session.close / drive / exec / help / inspect / override / server`。
+MCP 的一级工具为 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / help / inspect / override / server`。
 Android 的 `condition` 使用与 `*-js` 相同的模块语法，谓词接收 `{ get }` 并同步返回布尔值。iOS 的 `condition` 接受 LLDB 表达式。
 
 所有 `*-js` 字段均接受导出同步 default 函数的模块源码或 `./file.js[#export]` 文件引用。

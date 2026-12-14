@@ -19,7 +19,7 @@ export const locator = {
   description: 'Android R.id.name, iOS accessibility identifier, or an array of platform UI path steps. Call help with {"topic":"target"} for target syntax and examples.',
 };
 export const states = ['exists', 'visible', 'hidden', 'focused', 'enabled'];
-const session = { type: 'string', pattern: '\\S' };
+const session = { type: 'string', pattern: '\\S', description: 'Session ID from session.list. Omit when exactly one session is ready.' };
 
 export function sessionArguments(properties, required = Object.keys(properties)) {
   return {
