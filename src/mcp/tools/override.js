@@ -38,7 +38,7 @@ export const overrideTools = [
     allOf: [exactlyOne('method', 'selector'), exactlyOne('return', 'return-js')],
     not: { required: ['selector', 'argument-types'] },
   }),
-  tool('field', help.field.summary + ' ' + cleanup, {
+  tool('field', [help.field.summary, help.field.threading, help.field.instances, 'For cleanup in a later call, return { overrideId } from the script.', cleanup].join(' '), {
     ...sessionArguments({
       class: { ...identifier, description: 'Fully qualified Android class name.' },
       field: { ...identifier, description: 'Static field name.' },
@@ -62,6 +62,6 @@ export const overrideTools = [
   }),
   tool('list', help.list.summary + ' Returns an overrides array. ' + help.list.entries, sessionArguments({})),
   tool('remove', help.remove.summary + ' Returns the removed overrideId.', sessionArguments({
-    overrideId: { ...identifier, description: 'ID returned by override.method, override.field or override.source.' },
+    overrideId: { ...identifier, description: help.remove.id },
   })),
 ];

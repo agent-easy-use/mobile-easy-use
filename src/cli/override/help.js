@@ -81,6 +81,7 @@ ${cleanup}`,
   field: `Usage: meu override field --class <class> --field <field> (--value <JSON> | --value-js <module>)
 
 ${info.field.summary}
+${info.field.threading}
   meu override field --class com.example.Cart --field DEFAULT_COUNT --value 0
 
 Use the fully qualified Java class and static field name.
@@ -88,7 +89,19 @@ Use the fully qualified Java class and static field name.
   --value-js  ${info.field.valueJs}
 ${jsGuide}
 
-${cleanup}`,
+${cleanup}
+
+${info.field.instances}
+Example (iOS): save as ./cart-limit.js and substitute your app's model and property.
+  export default async function () {
+    const settings = ObjC.classes.CartSettings.sharedSettings();
+    const overrideId = await override.field({ instance: settings, property: 'itemLimit' }, 5);
+    return { overrideId };
+  }
+
+  meu exec ./cart-limit.js
+  # Save result.overrideId. After the operation, even if it fails:
+  meu override remove <overrideId>`,
   source: sourceHelp,
   list: `Usage: meu override list [--session <id>]
 
@@ -101,7 +114,7 @@ result is an array. ${info.list.entries}`,
 ${info.remove.summary}
   meu override remove <overrideId>
 
-Replace <overrideId> with the saved result.overrideId. Success returns the removed ID.`,
+${info.remove.id} Success returns the removed ID.`,
 };
 
 export function helpFor([action]) {

@@ -113,7 +113,7 @@ declare global {
     method(definition: IOSMethodDefinition, returnInstead: NativeCallbackReturnValue | ((...args: NativeCallbackArgumentValue[]) => NativeCallbackReturnValue)): Promise<string>;
     /** Write a direct value through a writable instance property. Removal restores the value read at
      * installation, overwriting any intervening app write.
-     * Install UIKit overrides with common.runOnMainThread. Removal uses the installation thread policy.
+     * Installation and removal have no thread guarantee. The caller must meet any thread requirements of the getter and setter.
      */
     field(definition: { instance: ObjCBridge.Object; property: string }, value: any): Promise<string>;
     /** Supply local-variable changes, earlyReturn, or both. Values are native expressions.

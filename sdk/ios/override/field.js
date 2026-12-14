@@ -1,5 +1,5 @@
 import ObjC from 'frida-objc-bridge';
-import { requireObjCRuntime, runOnMainThread } from '../common/main-thread.js';
+import { requireObjCRuntime } from '../common/main-thread.js';
 
 function native(name, result, args) {
   return new NativeFunction(Module.getGlobalExportByName(name), result, args);
@@ -76,7 +76,6 @@ export async function field(definition, value) {
       fields.delete(key);
     }
   };
-  const installedOnMain = Boolean(ObjC.classes.NSThread.isMainThread());
-  entry.restoreOnUnload = installedOnMain ? () => runOnMainThread(remove) : remove;
-  return entry.restoreOnUnload;
+  entry.restoreOnUnload = remove;
+  return remove;
 }

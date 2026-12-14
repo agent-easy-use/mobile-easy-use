@@ -119,7 +119,8 @@ declare global {
      * Rejects a method with an existing implementation, including an active method watch/override. */
     method(definition: AndroidMethodDefinition, returnInstead: any | ((...args: any[]) => any)): Promise<string>;
     /** Write a direct value to a static field (className) or instance field (instance).
-     * Removal restores the value saved at installation, overwriting any intervening app write. */
+     * Removal restores the value saved at installation, overwriting any intervening app write.
+     * Installation and removal have no thread guarantee. The caller must meet any thread requirements of the target. */
     field(definition: { field: string } & ({ className: string; instance?: never } | { instance: Java.Wrapper; className?: never }), value: any): Promise<string>;
     /** At matching source hits, apply the named variable changes and then any earlyReturn.
      * Supply at least one change. Values may be constants or synchronous functions of the hit context.

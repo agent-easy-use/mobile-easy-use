@@ -54,19 +54,16 @@ Filter/replacement callbacks must be synchronous; errors fall back to the origin
 ## Field: establish a value
 
 ```js
-const label = await element.findUiView('title');
-if (label === null) throw new Error('Title label missing');
-const overrideId = await common.runOnMainThread(() =>
-  override.field({instance: label, property: 'text'}, 'Preview'));
+const settings = ObjC.classes.CartSettings.sharedSettings();
+const overrideId = await override.field({instance: settings, property: 'itemLimit'}, 5);
 try {
-  const image = await inspect.ui.screenshotElement('title');
-  return image.filePath;
+  return Number(settings.itemLimit());
 } finally {
   await override.remove(overrideId);
 }
 ```
 
-Field means an instance Objective-C property, not a raw ivar or static field. Getter/setter metadata handles custom accessor names and bridge conversion; readonly properties are unsupported. Install main-thread properties with common.runOnMainThread; the SDK also restores them on the main thread. The saved object is retained until removal, which may extend a weak property's original object's lifetime.
+Field means an instance Objective-C property, not a raw ivar or static field. Getter/setter metadata handles custom accessor names and bridge conversion; readonly properties are unsupported. The caller owns any thread requirements for reading, writing and restoring the property. The saved object is retained until removal, which may extend a weak property's original object's lifetime.
 
 Avoid overlapping edits and fields the App actively updates during the scenario; restoration would overwrite those updates.
 
