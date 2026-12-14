@@ -2,11 +2,13 @@ export const cleanup = 'Remove the override as soon as you finish the operation 
 
 export const method = {
   summary: 'Skip the original Android or iOS method on matching calls and return the supplied value.',
-  returnJs: 'Compute the replacement from the original method arguments.',
-  filterJs: 'Return true to replace a call, or false to run the original method.',
+  returnType: 'Match the original return type. For an iOS BOOL, use 0 or 1.',
+  returnJs: 'Compute the replacement from the method arguments in declaration order.',
+  filterJs: 'Receives the method arguments in declaration order (on iOS, excluding self and _cmd). Return true to replace the call or false to run the original method.',
 };
 export const field = {
   summary: 'Set an Android static field to a temporary value.',
+  writes: 'Installation writes the field once. The app can change it afterward. Removal writes back the value saved at installation, overwriting any later change.',
   threading: 'Installation and removal have no thread guarantee. The caller must meet any thread requirements of the target.',
   instances: 'For an Android instance field or a writable iOS Objective-C property, use exec and call the SDK function override.field({ instance, field }, value) on Android or override.field({ instance, property }, value) on iOS.',
   valueJs: 'Compute the field value once at installation, with no arguments.',

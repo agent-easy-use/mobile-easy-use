@@ -31,14 +31,14 @@ export const overrideTools = [
       method: { ...identifier, description: 'Android method name.' },
       'argument-types': { type: 'array', items: identifier, description: 'Android parameter types for selecting an overload. Use [] for no arguments.' },
       selector: { ...identifier, description: 'iOS Objective-C selector, including its prefix, e.g. "- itemCount".' },
-      return: { description: 'Fixed JSON return value. Choose return or return-js.' },
-      'return-js': callbackModule(help.method.returnJs),
-      'filter-js': callbackModule(help.method.filterJs),
+      return: { description: 'Fixed JSON return value. ' + help.method.returnType },
+      'return-js': callbackModule(help.method.returnJs + ' ' + help.method.returnType),
+      'filter-js': callbackModule(help.method.filterJs + " Example for '- allowsCount:': export default count => count > 10"),
     }, ['class']),
     allOf: [exactlyOne('method', 'selector'), exactlyOne('return', 'return-js')],
     not: { required: ['selector', 'argument-types'] },
   }),
-  tool('field', [help.field.summary, help.field.threading, help.field.instances, 'For cleanup in a later call, return { overrideId } from the script.', cleanup].join(' '), {
+  tool('field', [help.field.summary, help.field.writes, help.field.threading, help.field.instances, 'For cleanup in a later call, return { overrideId } from the script.', cleanup].join(' '), {
     ...sessionArguments({
       class: { ...identifier, description: 'Fully qualified Android class name.' },
       field: { ...identifier, description: 'Static field name.' },

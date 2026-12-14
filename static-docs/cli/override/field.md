@@ -1,13 +1,15 @@
 # meu override field
 
-设置 Android 静态字段。
+安装时写入 Android 静态字段一次，应用随后仍可修改。移除时会写回安装前保存的值，覆盖期间应用对该字段的更新也会被覆盖。
+
+要设置 Android 实例字段或 iOS 可写的 Objective-C 实例属性，可用 `meu exec` 调用 SDK。见 [override.field 示例](../../sdk/override/field.md)。
 
 ## 示例
 
 调用者保存安装响应中的 `result.overrideId`。下面用 `jq` 提取 ID，验证完成后在同一会话中移除这项覆盖。
 
 ```sh
-override_id=$(meu override field --class com.example.Cart --field DEFAULT_COUNT --value 0 | jq -er '.result.overrideId')
+override_id=$(meu override field --class com.example.CartSettings --field itemLimit --value 5 | jq -er '.result.overrideId')
 # 执行读取该字段的操作，验证应用表现
 meu override remove "$override_id"
 ```

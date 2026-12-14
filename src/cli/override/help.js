@@ -68,11 +68,11 @@ Android
   Use the fully qualified Java class name. Use --argument-types with a JSON array to select an overload.
 
 iOS
-  meu override method --class Cart --selector='- itemCount' --return 0
+  meu override method --class Cart --selector='- allowsCount:' --return 0 --filter-js 'export default count => count > 10'
   Use the Objective-C class name and selector, including the instance (-) or class (+) prefix.
 
-Choose --return for a fixed JSON value (e.g. 0, false or '"test"') or --return-js for a callback.
-  --return-js  ${info.method.returnJs} Example: --return-js 'export default () => 0'
+Choose --return for a fixed JSON value or --return-js for a callback. ${info.method.returnType}
+  --return-js  ${info.method.returnJs}
   --filter-js  ${info.method.filterJs} Example: --filter-js './hooks.js#matches'
 
 ${jsGuide}
@@ -80,9 +80,9 @@ ${jsGuide}
 ${cleanup}`,
   field: `Usage: meu override field --class <class> --field <field> (--value <JSON> | --value-js <module>)
 
-${info.field.summary}
+${info.field.summary} ${info.field.writes}
 ${info.field.threading}
-  meu override field --class com.example.Cart --field DEFAULT_COUNT --value 0
+  meu override field --class com.example.CartSettings --field itemLimit --value 5
 
 Use the fully qualified Java class and static field name.
   --value     Fixed JSON value, e.g. 0, false or '"test"'.
