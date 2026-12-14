@@ -60,7 +60,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   const { result } = await send('tools/list');
   assert.deepEqual(
     result.tools.map((tool) => tool.name),
-    ['drive.click', 'drive.longPress', 'drive.input', 'drive.scroll', 'drive.wait', 'exec', 'help', 'inspect', 'override', 'server', 'session.connect', 'session.list', 'session.close']
+    ['drive.click', 'drive.longPress', 'drive.input', 'drive.scroll', 'drive.wait', 'exec', 'help', 'inspect', 'override.method', 'override.field', 'override.source', 'override.list', 'override.remove', 'server', 'session.connect', 'session.list', 'session.close']
   );
   assert.equal((await send('tools/call', { name: 'session.close', arguments: { session: ' ' } })).error.code, -32602);
   assert.equal(calls.length, 0);
@@ -93,11 +93,11 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   });
   assert.equal(clicked.result.isError, true);
   assert.deepEqual(clicked.result.structuredContent, { code: 'TARGET_NOT_FOUND' });
-  for (const [args, expected] of [
+  for (const [{ action, ...args }, expected] of [
     [{ action: 'list' }, { overrides: [{ overrideId: 'o' }] }],
     [{ action: 'remove', overrideId: 'o' }, { overrideId: 'o' }],
   ]) {
-    const reply = await send('tools/call', { name: 'override', arguments: { session: 's', ...args } });
+    const reply = await send('tools/call', { name: 'override.' + action, arguments: { session: 's', ...args } });
     assert.deepEqual(reply.result.structuredContent, expected);
   }
   for (const args of [
@@ -162,7 +162,16 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
 test('invalid tool arguments fail before contacting the backend', async () => {
   for (const [name, args] of [
     ['inspect', { session: 's', operation: 'tree', target: 'button' }],
-    ['override', { session: 's', action: 'remove' }],
+    ['override', { action: 'list' }],
+    ['override.remove', {}],
+    ['override.method', { class: 'Demo', method: 'run' }],
+    ['override.method', { class: 'Demo', method: 'run', selector: '- run', return: 0 }],
+    ['override.method', { class: 'Demo', selector: '- run', 'argument-types': [], return: 0 }],
+    ['override.field', { class: 'Demo', field: 'count' }],
+    ['override.field', { class: 'Demo', field: 'count', value: 0, 'value-js': './value.js' }],
+    ['override.source', { file: 'Demo.java', line: 8, condition: './cond.js' }],
+    ['override.source', { file: 'Demo.java', line: 8, values: {}, 'value-js': './value.js' }],
+    ['override.source', { file: 'Demo.java', line: 8, 'early-return': '0', 'early-return-js': './value.js' }],
     ['inspect', { session: 's', action: 'log', tag: [] }],
     ['inspect', { session: 's', action: 'log', tag: ['bad\0tag'] }],
     ['inspect', { session: 's', action: 'stop' }],

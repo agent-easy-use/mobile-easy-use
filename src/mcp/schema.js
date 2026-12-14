@@ -1,3 +1,5 @@
+import { callbackSyntax } from '../help/javascript.js';
+
 const identifier = { type: 'string', minLength: 1 };
 export const jsHelp = 'Call help with {"topic":"js"} for examples, MEU and Frida APIs, and local type declarations.';
 
@@ -5,7 +7,7 @@ export function callbackModule(signature) {
   return {
     type: 'string',
     pattern: '\\S',
-    description: 'Supply an ES module exporting a synchronous callback. Inline source must provide a default export. For files, ./hooks.js uses the default export and ./hooks.js#matches selects the named export matches. ' + signature + ' ' + jsHelp,
+    description: [signature, callbackSyntax, jsHelp].join(' '),
   };
 }
 

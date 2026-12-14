@@ -38,7 +38,7 @@ const steps = [
       'meu override method --class <class-name> --method <method-name> --return true',
       'meu override remove <overrideId>',
     ],
-    mcp: 'Use override to change a method’s return value, then remove the override after testing.',
+    mcp: 'Use override.method to change a method’s return value. Save overrideId and pass it to override.remove in the same session after testing.',
   },
 ];
 

@@ -1,0 +1,24 @@
+export const cleanup = 'Remove the override as soon as you finish the operation that needs it, even if the operation fails.';
+
+export const method = {
+  summary: 'Skip the original Android or iOS method on matching calls and return the supplied value.',
+  returnJs: 'Compute the replacement from the original method arguments.',
+  filterJs: 'Return true to replace a call, or false to run the original method.',
+};
+export const field = {
+  summary: 'Set an Android static field to a temporary value.',
+  valueJs: 'Compute the field value once at installation, with no arguments.',
+};
+export const source = {
+  summary: 'Change local variables or return early when execution reaches a source line.',
+  location: 'Use a local source file matching the running build and a 1-based line number.',
+  options: 'Supply a variable override, an early return, or both.',
+  registration: 'The returned overrideId confirms registration. Exercise the app path that reaches this line and verify the expected effect.',
+  valueJs: 'Compute the local-variable mapping once at installation, with no arguments.',
+  earlyReturnJs: 'Compute the return value after local writes, using { get } to read locals.',
+};
+export const list = {
+  summary: 'Show the overrides registered in this session to diagnose unexpected app behavior.',
+  entries: 'Each entry includes overrideId and definition (the target). If removal failed, error contains the reason.',
+};
+export const remove = { summary: 'Remove an override using the ID saved at installation, in the same session.' };

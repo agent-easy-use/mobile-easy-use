@@ -12,4 +12,4 @@
 }
 ```
 
-客户端会看到十三个工具：`session.connect`、`session.list`、`session.close`、`help`、`drive.click`、`drive.longPress`、`drive.input`、`drive.scroll`、`drive.wait`、`inspect`、`override`、`exec` 和 `server`。
+客户端会看到十七个工具：`session.connect`、`session.list`、`session.close`、`help`、`drive.click`、`drive.longPress`、`drive.input`、`drive.scroll`、`drive.wait`、`inspect`、`override.method`、`override.field`、`override.source`、`override.list`、`override.remove`、`exec` 和 `server`。

@@ -177,11 +177,10 @@ SDK 在 App 内分发动作、解析 Android 资源名并返回执行结果。
 meu override method --class com.agenteasyuse.mobileeasyuse.apidemo.state.SdkFixtureState \
   --method single --argument-types '["java.lang.String"]' \
   --filter-js 'export default v => String(v) === "keep"' --return-js 'export default v => "changed:" + String(v)'
-meu override list
 meu override remove <overrideId>
 ```
 
-iOS 用 `--selector '- methodName:'` 或 `--selector '+ methodName:'` 指定方法；
+iOS 用 `--selector='- methodName:'` 或 `--selector '+ methodName:'` 指定方法；
 回调遵循 SDK 的原生 ABI。多会话时各命令使用相同的 `--session <id>`。
 
 ## override field

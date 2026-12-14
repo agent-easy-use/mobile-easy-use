@@ -12,6 +12,12 @@ override_id=$(meu override method --class com.example.Cart --method getCount --a
 meu override remove "$override_id"
 ```
 
+iOS 使用 Objective-C 类名和 selector。实例方法的 selector 带有 `- ` 前缀，可用等号将它与选项绑定。
+
+```sh
+meu override method --class Cart --selector='- itemCount' --return 0
+```
+
 ## 参数
 
 表中的[回调模块](../exec.md#回调模块)可传同步函数的内联模块（如 `export default () => true`），也可传 `./hooks.js` 或 `./hooks.js#函数名`。
