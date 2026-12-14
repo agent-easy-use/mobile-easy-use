@@ -1,3 +1,4 @@
+import { watchCleanup } from '../common/cleanup.js';
 import Java from 'frida-java-bridge';
 const { describe, test, expect, run } = Test.create();
 export { run };
@@ -7,8 +8,8 @@ export async function arm() {
   const logs = await inspect.log.watch(['MEU.ApiDemo']);
   const methods = await inspect.method.watch({ className: 'com.agenteasyuse.mobileeasyuse.apidemo.state.SdkFixtureState', method: 'single' });
   state.emitDebugLog();
-  if ((await logs.current()).data.length !== 1) throw new Error('Log watcher did not capture');
-  if (String(state.single('value')) !== 'single:value' || (await methods.current()).data.length !== 1) {
+  if ((await inspect.current(logs)).data.length !== 1) throw new Error('Log watcher did not capture');
+  if (String(state.single('value')) !== 'single:value' || (await inspect.current(methods)).data.length !== 1) {
     throw new Error('Method watcher did not preserve native behavior');
   }
   // Deliberately leave both watchers active. Host disconnect unloads their owning SDK.
@@ -18,13 +19,16 @@ describe('inspect script unload', () => {
   test('native methods and log subscriptions work after unloading active watchers', async () => {
     const state = Java.use('com.agenteasyuse.mobileeasyuse.apidemo.state.SdkFixtureState').getInstance();
     expect(String(state.single('value'))).toBe('single:value');
-    const methods = await inspect.method.watch({ className: 'com.agenteasyuse.mobileeasyuse.apidemo.state.SdkFixtureState', method: 'single' });
-    const logs = await inspect.log.watch(['MEU.ApiDemo']);
+    const watchers = watchCleanup();
     try {
+      const methods = await inspect.method.watch({ className: 'com.agenteasyuse.mobileeasyuse.apidemo.state.SdkFixtureState', method: 'single' });
+      watchers.add(methods);
+      const logs = await inspect.log.watch(['MEU.ApiDemo']);
+      watchers.add(logs);
       state.emitDebugLog();
       expect(String(state.single('value'))).toBe('single:value');
-      expect((await methods.stop()).data.length).toBe(1);
-      expect((await logs.stop()).data.length).toBe(1);
-    } finally { await methods.stop(); await logs.stop(); }
+      expect((await watchers.stop(methods)).data.length).toBe(1);
+      expect((await watchers.stop(logs)).data.length).toBe(1);
+    } finally { await watchers.clear(); }
   });
 });

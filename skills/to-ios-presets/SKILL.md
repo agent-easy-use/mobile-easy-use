@@ -20,12 +20,12 @@ Use SDK globals and respect platform thread/value contracts. Do not install hook
 
 ## Return values and cleanup
 
-A bundled preset runs in the same Frida runtime as its caller. It may return ordinary observations, native objects, a watcher or an async remove closure when that is its documented purpose. The caller's final return to Host/Agent is serialized: prefer extracting JSON-compatible business values from native objects, and do not return watcher/removal handles across RPC. Ordinary objects do not need manual stringify.
+A bundled preset runs in the same Frida runtime as its caller. It may return ordinary observations, native objects, a watchId or an overrideId when that is its documented purpose. The caller's final return to Host/Agent is serialized: prefer extracting JSON-compatible business values from native objects, and use IDs for cross-command cleanup in the same session. Ordinary objects do not need manual stringify.
 
 Choose a clear lifetime for each capability:
 
 - A bounded scenario owns resources it creates and cleans them in finally before settling.
-- An installer returns the SDK watcher or remove closure and documents that the caller must await stop/remove after dependent operations. Do not create another scope, registry or action abstraction.
+- An installer returns the SDK watchId or overrideId and documents that the caller must await stop/remove after dependent operations. Do not create another scope, registry or action abstraction.
 
 An override installer can simply return await override.method(definition, replacement); the caller keeps it active while driving and inspecting. Cleanup must cover partial setup and preserve primary and cleanup failures. Removal ends future overrides; it does not undo business effects. UI reads return directly; log/method/source watchers use asynchronous watch/current/stop.
 

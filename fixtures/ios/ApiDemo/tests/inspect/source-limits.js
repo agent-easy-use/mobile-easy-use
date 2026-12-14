@@ -3,7 +3,7 @@ const { describe, test, expect, run } = Test.create();
 export { run };
 describe('inspect.source capacity', () => {
   test('evidence limit does not stop native execution or prevent later watches', async () => {
-    const watcher = await inspect.source.watch(breakpoint());
+    let watchId = await inspect.source.watch(breakpoint());
     try {
       // Yield the App main queue between batches; a single 10,001-hit loop
       // would prevent UIKit and Frida's main-thread work from progressing.
@@ -15,17 +15,19 @@ describe('inspect.source capacity', () => {
         expect(native.values.every(value => value === 15)).toBe(true);
         completed += count;
       }
-      const result = await watcher.stop();
+      const result = await inspect.stop(watchId);
       expect(result.ok).toBe(false);
       expect(result.error).toContain('limit');
+      watchId = undefined;
       expect(result.data.length).toBe(10000);
-    } finally { await watcher.stop(); }
-    const next = await inspect.source.watch(breakpoint());
+    } finally { if (watchId) await inspect.stop(watchId); }
+    let next = await inspect.source.watch(breakpoint());
     try {
       expect((await runNative()).values).toEqual([15]);
-      const captured = await next.stop();
+      const captured = await inspect.stop(next);
       expect(captured.ok, captured.error).toBe(true);
+      next = undefined;
       expect(captured.data.length).toBe(1);
-    } finally { await next.stop(); }
+    } finally { if (next) await inspect.stop(next); }
   });
 });

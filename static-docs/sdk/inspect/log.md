@@ -1,6 +1,6 @@
 # inspect.log · 日志观察
 
-`inspect.log.watch(tags)` 创建日志订阅。先安装订阅，再触发应用操作，最后从观察对象中取回这段时间的日志。
+`inspect.log.watch(tags)` 创建日志订阅。先安装订阅，再触发应用操作，最后用 watchId 取回这段时间的日志。
 
 ## 使用场景
 
@@ -10,7 +10,7 @@
 
 ```js
 export default async function() {
-  const watcher = await inspect.log.watch(['MEU.ApiDemo'])
+  const watchId = await inspect.log.watch(['MEU.ApiDemo'])
   let snapshot
   try {
     const click = await drive.click('R.id.api_menu_input')
@@ -18,7 +18,7 @@ export default async function() {
     const ready = await drive.wait('R.id.api_input_root', 'visible')
     if (!ready.ok) throw new Error(ready.error.message)
   } finally {
-    snapshot = await watcher.stop()
+    snapshot = await inspect.stop(watchId)
   }
   return snapshot
 }
@@ -32,15 +32,14 @@ export default async function() {
 
 ## 返回值
 
-### watch 返回观察对象
+### watch 返回 watchId
 
-`const watcher = await inspect.log.watch(tags)` 成功后得到一个保留在应用内的对象。参数无效或安装失败时，watch 返回的 Promise 会拒绝。
+`const watchId = await inspect.log.watch(tags)` 成功后得到会话内的字符串 ID。参数无效或安装失败时，watch 返回的 Promise 会拒绝。
 
 | 成员 | 类型 | 如何使用 |
 | --- | --- | --- |
-| `watcher.status` | `'registered'` 或 `'removed'` | 表示订阅的安装状态。清理失败且仍为 registered 时，可再次调用 stop。 |
-| `watcher.current()` | Promise，解析为快照 | 查看从订阅开始到现在的累计记录。读取后仍继续采集。 |
-| `watcher.stop()` | Promise，解析为快照 | 结束采集，返回最终累计记录。上面的示例把这份快照返回给调用方。 |
+| `inspect.current(watchId)` | Promise，解析为快照 | 查看从订阅开始到现在的累计记录。读取后仍继续采集。 |
+| `inspect.stop(watchId)` | Promise，解析为快照 | 结束采集，返回最终累计记录。上面的示例把这份快照返回给调用方。 |
 
 ### current 和 stop 返回快照
 

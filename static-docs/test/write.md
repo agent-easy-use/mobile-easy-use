@@ -25,21 +25,21 @@ describe('ApiDemo 输入示例', () => {
 
 ```js
 describe('输入页日志', () => {
-  let watcher
+  let watchId
   beforeEach(async () => {
-    watcher = await inspect.log.watch(['MEU.ApiDemo'])
+    watchId = await inspect.log.watch(['MEU.ApiDemo'])
   })
   afterEach(async () => {
-    if (watcher) {
-      const snapshot = await watcher.stop()
-      watcher = undefined
+    if (watchId) {
+      const snapshot = await inspect.stop(watchId)
+      watchId = undefined
       expect(snapshot.ok, snapshot.error ?? '停止日志采集').toBe(true)
     }
   })
   test('点击后记录日志', async () => {
     expect((await drive.click(R.id.api_menu_input)).ok).toBe(true)
     const observed = await drive.waitUntil(async () => {
-      const snapshot = await watcher.current()
+      const snapshot = await inspect.current(watchId)
       return snapshot.ok && snapshot.data.length > 0
     })
     expect(observed.ok).toBe(true)

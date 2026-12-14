@@ -10,7 +10,7 @@ Android 示例。将示例中的类名、方法和控件替换为应用实际定
 
 ```js
 export default async function() {
-  const watcher = await inspect.method.watch(
+  const watchId = await inspect.method.watch(
     { className: 'com.example.Cart', method: 'getCount', argumentTypes: [] },
     { leave: ({ result }) => ({ count: Number(result) }), stack: 2 }
   )
@@ -21,7 +21,7 @@ export default async function() {
     const ready = await drive.wait('R.id.cart_ready', 'visible')
     if (!ready.ok) throw new Error(ready.error.message)
   } finally {
-    snapshot = await watcher.stop()
+    snapshot = await inspect.stop(watchId)
   }
   return snapshot
 }
@@ -38,15 +38,14 @@ export default async function() {
 
 ## 返回值
 
-### watch 返回观察对象
+### watch 返回 watchId
 
-`const watcher = await inspect.method.watch(definition, options)` 成功后得到一个观察对象。安装失败时 Promise 会拒绝。上面的示例调用 `stop()`，将最终快照作为脚本结果返回。
+`const watchId = await inspect.method.watch(definition, options)` 成功后得到会话内的字符串 ID。安装失败时 Promise 会拒绝。上面的示例调用 `inspect.stop(watchId)`，将最终快照作为脚本结果返回。
 
 | 成员 | 类型 | 如何使用 |
 | --- | --- | --- |
-| `watcher.status` | `'registered'` 或 `'removed'` | 查看观察任务是否已移除。清理失败且仍为 registered 时，可在同一对象上重试 stop。 |
-| `watcher.current()` | Promise，解析为快照 | 读取累计记录，读取后继续采集。 |
-| `watcher.stop()` | Promise，解析为快照 | 停止观察并读取最终记录。 |
+| `inspect.current(watchId)` | Promise，解析为快照 | 读取累计记录，读取后继续采集。 |
+| `inspect.stop(watchId)` | Promise，解析为快照 | 停止观察并读取最终记录。 |
 
 ### current 和 stop 返回快照
 

@@ -19,4 +19,4 @@
 | 方法调用 | [inspect.method.watch](./method.md) | 目标方法何时被调用、耗时多久、传入或返回了什么？ |
 | 源码位置 | [inspect.source.watch](./source.md) | 是否记录到目标位置的命中？命中时局部变量是什么值？ |
 
-表中的 UI 方法通过 `inspect.ui` 调用，例如 `inspect.ui.tree(target)`。三个 `watch` 方法返回观察对象，可调用 `current()` 读取累计记录，或用 `stop()` 结束观察并获取最终快照。
+表中的 UI 方法通过 `inspect.ui` 调用，例如 `inspect.ui.tree(target)`。三个 `watch` 方法返回 watchId，可调用 `inspect.current(watchId)` 读取累计记录，或用 `inspect.stop(watchId)` 结束观察并获取最终快照。

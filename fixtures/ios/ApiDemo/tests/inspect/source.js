@@ -2,49 +2,54 @@ const { source } = inspect;
 import { breakpoint, runNative } from '../common/debugger/helpers/fixture.js';
 const { describe, test, afterEach, expect, run } = Test.create();
 export { run };
-let watcher;
+let watchId;
+async function stopWatch() {
+  const snapshot = await inspect.stop(watchId);
+  expect(snapshot.ok, snapshot.error).toBe(true);
+  watchId = undefined;
+  return snapshot;
+}
 describe('inspect.source', () => {
-  afterEach(async () => { if (watcher) await watcher.stop(); watcher = undefined; });
+  afterEach(async () => { if (watchId) await stopWatch(); });
   test('current reads accumulated evidence and stop freezes it', async () => {
-    watcher = await source.watch(breakpoint(), { capture: { price: 'price' }, stack: 2 });
-    expect((await watcher.current()).data).toEqual([]);
+    watchId = await source.watch(breakpoint(), { capture: { price: 'price' }, stack: 2 });
+    expect((await inspect.current(watchId)).data).toEqual([]);
     expect((await runNative()).values).toEqual([15]);
-    const current = await watcher.current();
+    const current = await inspect.current(watchId);
     expect(current.ok, current.error ?? 'capture succeeds').toBe(true);
     expect(current.data[0].capture).toEqual({ price: 10 });
     expect(current.data[0].stack.length).toBeLessThanOrEqual(2);
-    const editable = await watcher.current();
+    const editable = await inspect.current(watchId);
     editable.data[0].capture.price = 99;
-    expect(await watcher.current()).toEqual(current);
-    expect(await watcher.stop()).toEqual(current);
+    expect(await inspect.current(watchId)).toEqual(current);
+    const expiredId = watchId;
+    const final = await stopWatch();
+    expect(final).toEqual(current);
     await runNative();
-    expect(await watcher.stop()).toEqual(current);
-    expect((await watcher.current()).ok).toBe(false);
+    expect(await inspect.stop(expiredId).catch(error => error.message)).toContain('Unknown watch ID');
+    expect(await inspect.current(expiredId).catch(error => error.message)).toContain('Unknown watch ID');
   });
   test('default records contain metadata without implicit capture or stack', async () => {
-    watcher = await source.watch(breakpoint());
+    watchId = await source.watch(breakpoint());
     await runNative();
-    const result = await watcher.stop();
-    expect(result.ok, result.error ?? 'capture succeeds').toBe(true);
+    const result = await stopWatch();
     expect(result.data.length).toBe(1);
     expect(result.data[0].capture).toBe(undefined);
     expect(result.data[0].stack).toBe(undefined);
   });
   for (const language of ['oc', 'swift']) {
     test(`${language} conditions filter native hits before expression capture`, async () => {
-      watcher = await source.watch({ ...breakpoint(language), condition: 'price == 999' }, {
+      watchId = await source.watch({ ...breakpoint(language), condition: 'price == 999' }, {
         capture: { price: 'price' },
       });
       expect((await runNative(language)).values).toEqual([15]);
-      const rejected = await watcher.stop();
-      expect(rejected.ok, rejected.error ?? 'condition succeeds').toBe(true);
+      const rejected = await stopWatch();
       expect(rejected.data).toEqual([]);
-      watcher = await source.watch({ ...breakpoint(language), condition: 'price == 10' }, {
+      watchId = await source.watch({ ...breakpoint(language), condition: 'price == 10' }, {
         capture: { price: 'price', computed: 'price * 2', label: 'label' },
       });
       expect((await runNative(language)).values).toEqual([15]);
-      const accepted = await watcher.stop();
-      expect(accepted.ok, accepted.error ?? 'capture succeeds').toBe(true);
+      const accepted = await stopWatch();
       expect(accepted.data.length).toBe(1);
       expect(accepted.data[0].capture).toEqual({ price: 10, computed: 20, label: 'hello 世界' });
     });

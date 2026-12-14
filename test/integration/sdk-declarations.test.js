@@ -93,12 +93,12 @@ for (const platform of ['android', 'ios']) {
       const mainValue: number = await common.runOnMainThread(() => 42);
       const thread: string | null = common.currentThreadName();
       const definition: ${prefix}MethodDefinition = ${definition};
-      const installation: Promise<() => Promise<void>> = override.method(definition, ${android ? 'true' : '1'});
-      const remove = await installation;
-      const removed: Promise<void> = remove();
+      const installation: Promise<string> = override.method(definition, ${android ? 'true' : '1'});
+      const overrideId = await installation;
+      const removed: Promise<void> = override.remove(overrideId);
       const instance${android ? ': Java.Wrapper' : ''} = ${instance};
-      const removeField: () => Promise<void> = await override.field(${field}, 1);
-      await removeField();
+      const fieldId: string = await override.field(${field}, 1);
+      await override.remove(fieldId);
       declare const location: ${prefix}SourceDefinition;
       const earlyReturn = ${android ? 'null' : "'(id)nil'"};
       declare const overrides: Record<string, ${android ? 'number' : 'string'}> | undefined;
@@ -109,14 +109,14 @@ for (const platform of ['android', 'ios']) {
       // @ts-expect-error omitting both actions specifies no change
       override.source(location, undefined, undefined);
       const logs = await inspect.log.watch(['ApiDemo']);
-      const records: ${prefix}InspectResult<${prefix}LogRecord> = await logs.current();
-      await logs.stop();
+      const records: ${prefix}InspectResult<${prefix}LogRecord> = await inspect.current(logs);
+      await inspect.stop(logs);
       const methods = await inspect.method.watch(definition, {
         stack: 5, enter: ({ receiver, args }) => ({ receiver, args }),
         leave: ({ result, exception }) => ({ result, exception }),
       });
-      await methods.current();
-      await methods.stop();
+      await inspect.current(methods);
+      await inspect.stop(methods);
       // @ts-expect-error action-scoped overrides are no longer an entry point
       override.run([], () => {});
       // @ts-expect-error legacy types must not suggest a second override contract
@@ -132,13 +132,13 @@ for (const platform of ['android', 'ios']) {
       // @ts-expect-error waits do not accept screen coordinates
       drive.wait({ x: 1, y: 2 }, 'visible');
       // @ts-expect-error watcher results must be awaited
-      const synchronous: ${prefix}InspectResult<${prefix}LogRecord> = logs.current();
+      const synchronous: ${prefix}InspectResult<${prefix}LogRecord> = inspect.current(logs);
       ${android ? `
       await override.source({ file: './Flags.java', line: 12 }, { local: 1 });
       // @ts-expect-error override.source requires a source location
       override.source({ className: 'Flags', method: 'enabled', fileLine: 12 }, { local: 1 });
       const codeWatch = await inspect.source.watch({ file: './Flags.java', line: 12 });
-      const boundMethod: string | null | undefined = (await codeWatch.current()).location?.method;
+      const boundMethod: string | null | undefined = (await inspect.current(codeWatch)).location?.method;
       // @ts-expect-error Android inspect.source accepts source locations only
       inspect.source.watch({ className: 'Flags', method: 'enabled', fileLine: 12 });
       await drive.click('R.id.submit');

@@ -6,7 +6,7 @@ Examples use illustrative App symbols and targets. Resolve them from the actual 
 
 ## Public API and lifetime
 
-All three installers return `Promise<remove>`; remove is an idempotent async closure:
+All three installers return a session-scoped string ID. Save it and call `await override.remove(overrideId)` after the operation:
 
 - `override.method(definition, returnInstead)` replaces matching method calls.
 - `override.field(definition, value)` saves and assigns a field/property value.
@@ -17,7 +17,7 @@ Await removal in finally, after dependent driving, waits and inspection. Acquire
 ## Method: supply a dependency result
 
 ```js
-const remove = await override.method(
+const overrideId = await override.method(
   {className: 'com.example.Features', method: 'isEnabled', argumentTypes: ['java.lang.String'],
   filter: name => String(name) === 'checkout'},
   true,
@@ -29,14 +29,14 @@ try {
   if (!ready.ok) throw new Error(ready.error.message);
   return await inspect.ui.isVisible(R.id.checkout);
 } finally {
-  await remove();
+  await override.remove(overrideId);
 }
 ```
 
 Definitions target className, including for instance methods. Filter receives positional method parameters, not an invocation object or receiver. Only true matches. returnInstead can be a fixed value or synchronous function with the same positional parameters:
 
 ```js
-const remove = await override.method(
+const overrideId = await override.method(
   {
   className: 'com.example.Checkout',
   method: 'priceFor',
@@ -45,7 +45,7 @@ const remove = await override.method(
 },
   quantity => Number(quantity) * 10,
 );
-// Use through the dependent scenario, then await remove() in finally.
+// Use through the dependent scenario, then await override.remove(overrideId) in finally.
 ```
 
 Android uses method/argumentTypes; specify an exact overload when ambiguous. Arguments/results use Java bridge conversion. An existing implementation prevents another replacement or method watcher on the same method.
@@ -55,11 +55,11 @@ Filter/replacement callbacks must be synchronous; errors fall back to the origin
 ## Field: establish a value
 
 ```js
-const remove = await override.field({className: 'com.example.Flags', field: 'enabled'}, true);
+const overrideId = await override.field({className: 'com.example.Flags', field: 'enabled'}, true);
 try {
   await openFeature();
 } finally {
-  await remove();
+  await override.remove(overrideId);
 }
 ```
 
@@ -76,11 +76,11 @@ const definition = {
   file: './Checkout.java', line: 42,
   condition: context => context.get('quantity') > 0,
 };
-const remove = await override.source(definition, {quantity: 2});
+const overrideId = await override.source(definition, {quantity: 2});
 try {
   await openFeature(); // Source-resolved trigger and bounded completion wait.
 } finally {
-  await remove();
+  await override.remove(overrideId);
 }
 ```
 

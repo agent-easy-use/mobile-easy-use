@@ -33,7 +33,7 @@ Native object fields and accessors can complement these observations through dir
 
 Temporarily change a method result, field/property value or code behavior to establish a condition needed by the scenario. Combine that condition with drive navigation or direct App calls. For example, override a dependency's availability result, then drive to the page whose behavior depends on it.
 
-Read [override generation](references/override.md). Install before the dependent operation, keep the override active through its completion, and await the returned removal closure afterward. Inspect the resulting behavior independently; overriding an expected outcome does not demonstrate that the App produced it correctly.
+Read [override generation](references/override.md). Install before the dependent operation, keep the override active through its completion, and call `await override.remove(overrideId)` afterward. Inspect the resulting behavior independently; overriding an expected outcome does not demonstrate that the App produced it correctly.
 
 ## 4. direct-frida — execute functions and read variables
 
@@ -65,9 +65,9 @@ Generated code runs in Frida, without Node.js built-ins or npm resolution. Exec 
 
 Watcher current returns cumulative records; stop ends observation and returns final records. Results are `{ok, data, error}`, with an array and string/null error. A failed or truncated capture is incomplete evidence, not proof that an event did not occur.
 
-Use try/finally to stop watchers and await override removal closures. Keep them active through dependent actions and waits. Clean up each acquired resource even if later installation or another cleanup fails; preserve the primary failure and cleanup diagnostics. Unload is a fallback, not normal cleanup.
+Use try/finally to stop watches and remove overrides by ID. Keep them active through dependent actions and waits. Clean up each acquired resource even if later installation or another cleanup fails; preserve the primary failure and cleanup diagnostics. Unload is a fallback, not normal cleanup.
 
-Default to bounded exports that clean up before settling. If explicitly requested to observe across calls, a module may own its watcher and export start/current/stop operations. Return plain results, not handles or removal functions. Use the same session and module version; stop before replacing the module or disconnecting. Loading changed content does not unload older module versions.
+Default to bounded exports that clean up before settling. For an observation or override spanning calls, return the watchId or overrideId. Read, stop or remove it in the same session. Loading changed content does not unload older module versions.
 
 Return values are serialized by the transport layer and delivered to Host/Agent; do not stringify ordinary objects yourself. For native objects, prefer extracting the needed JSON-compatible values before returning: their default serialization may provide only a description, not business state. Include screenshot filePath values in results when needed. Select before/after checkpoints explicitly; no action wrapper automatically captures or aggregates them. Do not imitate an internal Host evidence transport protocol.
 
