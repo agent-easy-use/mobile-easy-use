@@ -186,7 +186,8 @@ declare global {
     stop(id: string): Promise<AndroidInspectResult<unknown>>;
     ui: AndroidInspectUiApi;
     log: {
-      /** Independent exact TAG subscriptions; no regex. Supply a nonempty array of nonempty strings without NUL.
+      /** Observe Java/Kotlin android.util.Log.d/i/w/e calls by tag.
+       * Independent exact TAG subscriptions; no regex. Supply a nonempty array of nonempty strings without NUL.
        * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
        * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
        */

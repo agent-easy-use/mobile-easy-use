@@ -5,16 +5,6 @@ const NATIVE_LOG_SOURCE = `
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct {
-  size_t struct_size;
-  int32_t buffer_id;
-  int32_t priority;
-  const char *tag;
-  const char *file;
-  uint32_t line;
-  const char *message;
-} AndroidLogMessage;
-
 // The node owns no JS allocations: tags and callback are borrowed until unregister.
 typedef struct Subscription {
   unsigned int count;
@@ -82,12 +72,6 @@ static void receive(int priority, const char *tag, const char *message) {
   pthread_rwlock_unlock(&subscriptions_lock);
 }
 
-void on_enter_message(GumInvocationContext *context) {
-  AndroidLogMessage *message = gum_invocation_context_get_nth_argument(context, 0);
-  if (message == NULL || message->struct_size < offsetof(AndroidLogMessage, message) + sizeof(char *)) return;
-  receive(message->priority, message->tag, message->message);
-}
-
 void on_enter_buf_write(GumInvocationContext *context) {
   receive((int) (intptr_t) gum_invocation_context_get_nth_argument(context, 1),
     gum_invocation_context_get_nth_argument(context, 2),
@@ -103,8 +87,8 @@ const subscriptions = new Set();
 function getRuntime() {
   if (runtime) return runtime;
   const liblog = Process.getModuleByName('liblog.so');
-  const messageTarget = liblog.findExportByName('__android_log_write_log_message');
-  const target = messageTarget ?? liblog.getExportByName('__android_log_buf_write');
+  // android.util.Log writes through this entry in the framework JNI bridge.
+  const target = liblog.getExportByName('__android_log_buf_write');
   // These allocations back C extern variables; retain them for the module lifetime.
   const memory = {
     subscriptions_lock: Memory.alloc(Process.pointerSize === 8 ? 56 : 40), // bionic: int32_t[14 / 10]
@@ -122,7 +106,7 @@ function getRuntime() {
     register: new NativeFunction(module.register_watch, 'pointer', ['pointer', 'uint', 'pointer']),
     unregister: new NativeFunction(module.unregister_watch, 'void', ['pointer']),
   };
-  native.listener = Interceptor.attach(target, messageTarget ? module.on_enter_message : module.on_enter_buf_write);
+  native.listener = Interceptor.attach(target, module.on_enter_buf_write);
   Script.bindWeak(native, () => {
     // runtime holds native strongly, so this is primarily a script-unload hook.
     // Pin keeps the script alive until asynchronous cleanup finishes.

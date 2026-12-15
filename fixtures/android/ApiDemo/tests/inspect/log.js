@@ -5,6 +5,18 @@ export { run };
 const watchers = watchCleanup();
 describe('inspect.log', () => {
   afterEach(() => watchers.clear());
+  test('android.util.Log delivers debug, info, warning and error with their original tags', async () => {
+    const tag = 'MEU.LogLevels';
+    const watch = await inspect.log.watch([tag]);
+    watchers.add(watch);
+    const Log = Java.use('android.util.Log');
+    const levels = ['d', 'i', 'w', 'e'];
+    for (const level of levels) Log[level].overload('java.lang.String', 'java.lang.String').call(Log, tag, level);
+    const result = await watchers.stop(watch);
+    expect(result.data.map(({ tag, level, message }) => [tag, level, message]))
+      .toEqual(levels.map(level => [tag, level, level]));
+  });
+
   test('exact tags, overlapping subscriptions and independent stop preserve evidence', async () => {
     const primary = await inspect.log.watch(['MEU.ApiDemo']);
     watchers.add(primary);
