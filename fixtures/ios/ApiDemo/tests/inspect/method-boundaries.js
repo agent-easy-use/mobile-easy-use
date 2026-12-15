@@ -1,4 +1,4 @@
-import { watchCleanup } from '../common/cleanup.js';
+import { watchCleanup } from '../common/helpers/cleanup.js';
 import ObjC from 'frida-objc-bridge';
 const { describe, test, beforeEach, afterEach, expect, run } = Test.create();
 export { run };
