@@ -6,7 +6,8 @@ export function request(port, method, params, timeoutMs = 5000, onProgress) {
   return new Promise(resolve => {
     const socket = new WebSocket(`ws://127.0.0.1:${port}`, { maxPayload: 16 * 1024 * 1024 });
     let settled = false;
-    const timer = setTimeout(() => fail('TIMEOUT', 'Timed out waiting for backend; the operation may still complete. No retry was made.'), timeoutMs);
+    // A test file may execute many cases in one RPC. Passing null waits for its final report.
+    const timer = timeoutMs === null ? undefined : setTimeout(() => fail('TIMEOUT', 'Timed out waiting for backend; the operation may still complete. No retry was made.'), timeoutMs);
 
     function finish(response) {
       if (settled) return;

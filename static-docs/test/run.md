@@ -1,6 +1,16 @@
 # 运行与重试
 
-先按 [CLI 指南](../cli/session/connect.md) 建立会话，确认应用停在首页，然后运行：
+从项目目录运行测试。将设备、应用和已准备好的连接端点替换为实际值。
+
+```sh
+meu test --dir ./tests --platform android --device emulator-5554 --app com.example.shop --endpoint 127.0.0.1:8484
+```
+
+使用 `--file ./tests/cart.test.js` 可运行单个文件。目录模式按路径顺序递归执行 `*.test.js` 和 `*.test.mjs`。CLI 自动连接一次，每个文件调用一次 `#run`，执行结束时关闭本次连接返回的会话，包括复用的会话。
+
+逐条进度和错误原因写入 stderr，stdout 最后输出一行汇总，例如 `3 passed, 0 failed`。用例、文件或清理失败时退出码非零。
+
+需要自行管理会话时，先按 [CLI 指南](../cli/session/connect.md) 建立会话，确认应用停在首页，然后运行：
 
 ```sh
 meu exec ./input-page.test.js#run

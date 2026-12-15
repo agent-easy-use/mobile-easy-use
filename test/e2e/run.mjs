@@ -9,7 +9,7 @@ import { startServer } from '../../src/server/main.js';
 import * as sessions from '../../src/server/sessions/manager.js';
 import { runServerSuite } from './server-runtime.mjs';
 import { command } from './command.mjs';
-import * as ui from './output.mjs';
+import { printReport } from './report.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 process.chdir(root);
@@ -43,7 +43,7 @@ const report = { platform, appId, deviceId: null, sdk: 'built from working tree'
   artifact: values['reuse-app'] ? null : artifact,
   suites: [], errors: [], ok: false };
 const runStarted = Date.now();
-ui.header(platform, values.suite);
+console.log(`E2E ${platform}: ${values.suite}`);
 let backend, sessionId, transport, workspace, stopApp;
 
 async function callBackend(method, params, timeoutMs) {
@@ -93,36 +93,37 @@ try {
   if (['server/runtime', 'all'].includes(values.suite)) selected.push(hostSuite);
   if (!selected.length) throw new Error(`No tests matched --suite ${values.suite}`);
   report.suites = selected.map(file => ({ file: relative(root, file), status: 'notRun' }));
-  report.deviceId = await ui.step('Prepare simulator', () => runtime.selectDevice(values.device, output));
+  report.deviceId = await runtime.selectDevice(values.device, output);
   report.system = await runtime.readSystem(report.deviceId);
-  ui.detail(`${report.deviceId} · ${platform === 'ios' ? 'iOS' : 'Android'} ${report.system}`);
-  await ui.step('Build SDK', () => command('npm', ['run', `build:${platform}`]));
-  stopApp = await ui.step(values['reuse-app'] ? 'Prepare installed ApiDemo' : 'Install prebuilt ApiDemo',
-    () => runtime.prepareApp(report.deviceId, values['reuse-app'], artifact));
+  console.log(`${report.deviceId} · ${platform === 'ios' ? 'iOS' : 'Android'} ${report.system}`);
+  console.log('Build SDK');
+  await command('npm', ['run', `build:${platform}`]);
+  console.log(values['reuse-app'] ? 'Prepare installed ApiDemo' : 'Install prebuilt ApiDemo');
+  stopApp = await runtime.prepareApp(report.deviceId, values['reuse-app'], artifact);
   report.revision = await command('git', ['rev-parse', 'HEAD']);
   report.workingTree = await command('git', ['status', '--short']);
-  await ui.step('Bundle test scripts', async () => {
-    workspace = await mkdtemp(resolve(tmpdir(), 'meu-e2e-'));
-    // Reuse the actual bridge instances installed by the production SDK, not duplicate runtimes or mocks.
-    for (const [name, global] of [['java', 'Java'], ['objc', 'ObjC']]) {
-      await writeFile(resolve(workspace, `${name}.js`), `export default globalThis.${global};\n`);
-    }
-    for (let i = 0; i < selected.length; i++) {
-      const entry = selected[i] === hostSuite ? resolve(root, 'test/e2e/fixtures/write-binary.js') : selected[i];
-      const bundle = resolve(workspace, `${i}.js`);
-      await command('npm', ['exec', '--yes', '--package=esbuild-wasm@0.25.12', '--', 'esbuild', entry,
-        '--bundle', '--format=esm', '--platform=neutral', '--target=es2020',
-        `--alias:frida-java-bridge=${workspace}/java.js`, `--alias:frida-objc-bridge=${workspace}/objc.js`,
-        `--define:__MEU_REPO_ROOT__=${JSON.stringify(root.replace(/\/$/, ''))}`, '--loader:.java=text', '--loader:.m=text', '--loader:.swift=text', `--outfile=${bundle}`, '--log-level=warning']);
-    }
-  });
+  console.log('Bundle test scripts');
+  workspace = await mkdtemp(resolve(tmpdir(), 'meu-e2e-'));
+  // Reuse the actual bridge instances installed by the production SDK, not duplicate runtimes or mocks.
+  for (const [name, global] of [['java', 'Java'], ['objc', 'ObjC']]) {
+    await writeFile(resolve(workspace, `${name}.js`), `export default globalThis.${global};\n`);
+  }
+  for (let i = 0; i < selected.length; i++) {
+    const entry = selected[i] === hostSuite ? resolve(root, 'test/e2e/fixtures/write-binary.js') : selected[i];
+    const bundle = resolve(workspace, `${i}.js`);
+    await command('npm', ['exec', '--yes', '--package=esbuild-wasm@0.25.12', '--', 'esbuild', entry,
+      '--bundle', '--format=esm', '--platform=neutral', '--target=es2020',
+      `--alias:frida-java-bridge=${workspace}/java.js`, `--alias:frida-objc-bridge=${workspace}/objc.js`,
+      `--define:__MEU_REPO_ROOT__=${JSON.stringify(root.replace(/\/$/, ''))}`, '--loader:.java=text', '--loader:.m=text', '--loader:.swift=text', `--outfile=${bundle}`, '--log-level=warning']);
+  }
   transport = await runtime.prepareConnection(report.deviceId);
   backend = await startServer({ port: 0 });
-  await ui.step('Connect to App', connect);
+  console.log('Connect to App');
+  await connect();
   console.log();
   for (let i = 0; i < selected.length; i++) {
     const suite = report.suites[i];
-    ui.start(selected[i] === hostSuite ? 'Run server/runtime' : `Run ${relative(testsRoot, selected[i]).replace(/\.js$/, '')}`);
+    console.log(selected[i] === hostSuite ? 'Run server/runtime' : `Run ${relative(testsRoot, selected[i]).replace(/\.js$/, '')}`);
     const started = Date.now();
     try {
       // Lifecycle fixtures deliberately leave a live override in the SDK, then verify
@@ -159,15 +160,14 @@ try {
       suite.error = error.stack ?? String(error);
     }
     suite.durationMs = Date.now() - started;
-    ui.finish(suite.status === 'passed');
-    if (suite.error) ui.error(suite.error);
+    console.log(`${suite.status} (${suite.durationMs} ms)`);
+    if (suite.error) console.error(suite.error);
     if (suite.status !== 'passed') break; // Do not continue in a potentially dirty App.
   }
 } catch (error) {
   report.errors.push(error.stack ?? String(error));
 } finally {
-  ui.start('Clean up session');
-  const errorsBeforeCleanup = report.errors.length;
+  console.log('Clean up session');
   if (backend) {
     try { await bounded(backend.stop(), 20000, 'Stop E2E backend'); }
     catch (error) { report.errors.push(`Cleanup: ${error.message}`); }
@@ -181,11 +181,10 @@ try {
     catch (error) { report.errors.push(`App cleanup: ${error.message}`); }
   }
   if (workspace) await rm(workspace, { recursive: true, force: true });
-  ui.finish(report.errors.length === errorsBeforeCleanup);
   report.ok = report.errors.length === 0 && report.suites.length > 0 && report.suites.every(suite => suite.status === 'passed');
   await writeFile(resolve(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-  for (const error of report.errors) ui.error(error);
-  ui.summary(report, `${relative(root, output)}/report.json`, Date.now() - runStarted, reportLimit);
+  for (const error of report.errors) console.error(error);
+  printReport(report, `${relative(root, output)}/report.json`, Date.now() - runStarted, reportLimit);
 }
 // Bound the CLI lifetime even when a timed-out Frida RPC is still pending.
 process.exit(report.ok ? 0 : 1);

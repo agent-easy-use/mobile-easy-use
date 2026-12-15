@@ -31,6 +31,7 @@ src/cli/
 │   ├── list.js       查询会话，不自动启动后台
 │   ├── close.js      关闭会话
 │   └── progress.js   stderr 阶段提示及等待计时
+├── test/             查找测试文件、管理测试会话、展示进度和汇总报告
 └── exec/index.js     模块参数和 JSON 实参解析
 ```
 
@@ -58,7 +59,7 @@ CLI 的 WebSocket 是短连接，后台持有的 App 会话独立于客户端连
 
 收到响应或发生错误后，客户端清除定时器、断开 WebSocket。入口输出结果并设置 `process.exitCode`，待剩余 I/O 处理完成后 Node 自然退出，不调用 `process.exit()` 强制结束。
 
-stdout 输出一条 JSON；help 除外。成功退出码 0，失败为 1。CLI 输出移除通信层的 id，本地错误也不包含 id。connect 结果保留 sessionId、platform、deviceId、appId、endpoint 和 reused，不输出 state/busy；会话状态通过 list 查询。其他业务结果保持原样，server 命令在 result 中返回 running、port，运行时附带后台信息。
+test 在 stdout 输出一行测试汇总。其他命令除 help 外输出一条 JSON。成功退出码 0，失败为 1。CLI 输出移除通信层的 id，本地错误也不包含 id。connect 结果保留 sessionId、platform、deviceId、appId、endpoint 和 reused，不输出 state/busy；会话状态通过 list 查询。其他业务结果保持原样，server 命令在 result 中返回 running、port，运行时附带后台信息。
 普通请求默认等待 5 秒；connect 为 360 秒，以覆盖 iOS App runtime 加载及 Runner 首次构建和启动。connect/close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台（使用当前 --port），最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
 
 后台使用当前 Node 可执行文件启动 src/server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-<port>.log，正常启动不额外打印提示，启动失败时日志路径包含在 JSON 错误中。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
