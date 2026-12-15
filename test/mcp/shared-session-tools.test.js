@@ -60,7 +60,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   const { result } = await send('tools/list');
   assert.deepEqual(
     result.tools.map((tool) => tool.name),
-    ['drive.click', 'drive.longPress', 'drive.input', 'drive.scroll', 'drive.wait', 'exec', 'help', 'inspect', 'override', 'server', 'session.connect', 'session.list', 'session.close']
+    ['drive.click', 'drive.longPress', 'drive.input', 'drive.scroll', 'drive.wait', 'exec', 'help', 'inspect.ui.state', 'inspect.ui.tree', 'inspect.ui.layout', 'inspect.ui.screenshot', 'inspect.log', 'inspect.method', 'inspect.source', 'inspect.current', 'inspect.stop', 'override.method', 'override.field', 'override.source', 'override.list', 'override.remove', 'server', 'session.connect', 'session.list', 'session.close']
   );
   assert.equal((await send('tools/call', { name: 'session.close', arguments: { session: ' ' } })).error.code, -32602);
   assert.equal(calls.length, 0);
@@ -74,11 +74,10 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
     assert.deepEqual(reply.result.structuredContent, expected);
   }
   const visible = await send('tools/call', {
-    name: 'inspect',
+    name: 'inspect.ui.state',
     arguments: {
       session: 's',
-      action: 'ui',
-      operation: 'visible',
+      state: 'visible',
       target: ['text::Continue'],
     },
   });
@@ -93,18 +92,18 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   });
   assert.equal(clicked.result.isError, true);
   assert.deepEqual(clicked.result.structuredContent, { code: 'TARGET_NOT_FOUND' });
-  for (const [args, expected] of [
+  for (const [{ action, ...args }, expected] of [
     [{ action: 'list' }, { overrides: [{ overrideId: 'o' }] }],
     [{ action: 'remove', overrideId: 'o' }, { overrideId: 'o' }],
   ]) {
-    const reply = await send('tools/call', { name: 'override', arguments: { session: 's', ...args } });
+    const reply = await send('tools/call', { name: 'override.' + action, arguments: { session: 's', ...args } });
     assert.deepEqual(reply.result.structuredContent, expected);
   }
-  for (const args of [
+  for (const { action, ...args } of [
     { action: 'method', class: 'Demo', method: 'render', 'argument-types': ['int'], stack: 2 },
     { action: 'source', file: '/tmp/Demo.java', line: 8 },
   ]) {
-    const reply = await send('tools/call', { name: 'inspect', arguments: args });
+    const reply = await send('tools/call', { name: 'inspect.' + action, arguments: args });
     assert.equal(reply.result.isError, false);
   }
   assert.deepEqual(calls, [
@@ -154,6 +153,17 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
     assert.deepEqual(reply.result.structuredContent, { result: { ok: true } });
     assert.deepEqual(calls.at(-1).params.command, { name: 'drive', action, target: 'button', ...fields });
   }
+  for (const [tool, args, command] of [
+    ['inspect.ui.layout', { target: 'cart', space: 'window' }, { action: 'ui', operation: 'layout', target: 'cart', space: 'window' }],
+    ['inspect.ui.screenshot', {}, { action: 'ui', operation: 'screenshot' }],
+    ['inspect.log', { tag: 'Checkout' }, { action: 'log', tags: ['Checkout'] }],
+    ['inspect.current', { watchId: 'w' }, { action: 'current', watchId: 'w' }],
+    ['inspect.stop', { watchId: 'w' }, { action: 'stop', watchId: 'w' }],
+  ]) {
+    const reply = await send('tools/call', { name: tool, arguments: args });
+    assert.equal(reply.result.isError, false);
+    assert.deepEqual(calls.at(-1).params.command, { name: 'inspect', ...command });
+  }
   const exit = once(child, 'exit');
   child.stdin.end();
   assert.deepEqual(await exit, [0, null]);
@@ -162,11 +172,20 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
 test('invalid tool arguments fail before contacting the backend', async () => {
   for (const [name, args] of [
     ['inspect', { session: 's', operation: 'tree', target: 'button' }],
-    ['override', { session: 's', action: 'remove' }],
-    ['inspect', { session: 's', action: 'log', tag: [] }],
-    ['inspect', { session: 's', action: 'log', tag: ['bad\0tag'] }],
-    ['inspect', { session: 's', action: 'stop' }],
-    ['inspect', { action: 'current', watchId: ' ' }],
+    ['override', { action: 'list' }],
+    ['override.remove', {}],
+    ['override.method', { class: 'Demo', method: 'run' }],
+    ['override.method', { class: 'Demo', method: 'run', selector: '- run', return: 0 }],
+    ['override.method', { class: 'Demo', selector: '- run', 'argument-types': [], return: 0 }],
+    ['override.field', { class: 'Demo', field: 'count' }],
+    ['override.field', { class: 'Demo', field: 'count', value: 0, 'value-js': './value.js' }],
+    ['override.source', { file: 'Demo.java', line: 8, condition: './cond.js' }],
+    ['override.source', { file: 'Demo.java', line: 8, values: {}, 'value-js': './value.js' }],
+    ['override.source', { file: 'Demo.java', line: 8, 'early-return': '0', 'early-return-js': './value.js' }],
+    ['inspect.log', { session: 's', tag: [] }],
+    ['inspect.log', { session: 's', tag: ['bad\0tag'] }],
+    ['inspect.stop', { session: 's' }],
+    ['inspect.current', { watchId: ' ' }],
     ['list_sessions', {}],
     ['session.close', { sessionId: 's' }],
     ['drive', { action: 'click', target: 'button' }],
@@ -174,8 +193,8 @@ test('invalid tool arguments fail before contacting the backend', async () => {
     ['drive.click', { action: 'click', target: 'button' }],
     ['drive.input', { session: 's', target: 'button' }],
     ['drive.wait', { session: 's', target: { x: 1, y: 2 }, state: 'visible' }],
-    ['inspect', { session: 's', action: 'ui', operation: 'tree', target: 'button', depth: 65 }],
-    ['inspect', { session: 's', action: 'ui', operation: 'screenshot', 'in-window': true }],
+    ['inspect.ui.tree', { session: 's', target: 'button', depth: 65 }],
+    ['inspect.ui.screenshot', { session: 's', 'in-window': true }],
   ]) {
     const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } };
     const reply = await handleMessage(JSON.stringify(request), 0);

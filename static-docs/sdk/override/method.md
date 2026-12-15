@@ -8,7 +8,7 @@
 
 ```js
 export default async function() {
-  const remove = await override.method(
+  const overrideId = await override.method(
     { className: 'com.example.Cart', method: 'getCount', argumentTypes: [] },
     0
   )
@@ -17,7 +17,7 @@ export default async function() {
     if (!click.ok) throw new Error(click.error.message)
     return await drive.wait('R.id.empty_cart', 'visible')
   } finally {
-    await remove()
+    await override.remove(overrideId)
   }
 }
 ```
@@ -34,12 +34,12 @@ export default async function() {
 
 ### 安装后得到什么
 
-`const remove = await override.method(definition, returnInstead)` 安装覆盖后，返回绑定到这次安装的移除函数。上例的 `0` 是应用调用 `getCount()` 时收到的业务值；脚本持有的是 `remove`。
+`const overrideId = await override.method(definition, returnInstead)` 安装覆盖后，返回这次安装的覆盖 ID。上例的 `0` 是应用调用 `getCount()` 时收到的业务值；脚本持有的是 `overrideId`。
 
 | 调用 | 成功时得到 | 含义 |
 | --- | --- | --- |
-| `await override.method(...)` | `() => Promise<void>` | 替换已安装，之后匹配的调用使用指定的返回值或计算函数。 |
-| `await remove()` | `undefined` | 该层替换已移除，之后的调用使用先前的方法实现。 |
+| `await override.method(...)` | `string` | 替换已安装，之后匹配的调用使用指定的返回值或计算函数。 |
+| `await override.remove(overrideId)` | `undefined` | 该层替换已移除，之后的调用使用先前的方法实现。 |
 
 ### 如何读取示例的结果
 

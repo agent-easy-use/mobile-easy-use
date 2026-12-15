@@ -13,6 +13,6 @@
 | session.list | `{}` |
 | `drive.click` | `{"target":"R.id.api_menu_input"}` |
 | `drive.wait` | `{"target":"R.id.api_input_root","state":"visible"}` |
-| inspect | `{"action":"ui","operation":"visible","target":"R.id.api_input_root"}` |
+| `inspect.ui.state` | `{"state":"visible","target":"R.id.api_input_root"}` |
 
 需要断开时，将会话 ID 作为 `session` 参数传给 `session.close`。

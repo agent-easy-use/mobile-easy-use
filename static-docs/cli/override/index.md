@@ -22,12 +22,11 @@ meu override method --class com.example.Cart --method getCount --argument-types 
 
 ## 查看与移除覆盖
 
-安装覆盖后，调用者保存 `result.overrideId`。验证期间可以用 `list` 查看当前会话的覆盖。如果忘记了 ID，可以根据列表中每项的 `definition` 找到对应的 `overrideId`。
+安装覆盖后，调用者保存 `result.overrideId`。排查应用行为时，`meu override list` 会列出当前会话登记的覆盖及目标。
 
 ```sh
 override_id=$(meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0 | jq -er '.result.overrideId')
 # 在应用中验证商品数量为零时的表现
-meu override list
 meu override remove "$override_id"
 ```
 

@@ -18,6 +18,12 @@ Android 上可在命中该行时提前返回：
 meu override source --file ./Cart.java --line 42 --early-return-js 'export default () => undefined'
 ```
 
+iOS 在当前栈帧求值。例如，只有 `count > 0` 时才提前返回：
+
+```sh
+meu override source --file ./Cart.m --line 42 --early-return 'price + 1' --condition 'count > 0'
+```
+
 ## 参数
 
 表中的[回调模块](../exec.md#回调模块)可传同步函数的内联模块（如 `export default () => true`），也可传 `./hooks.js` 或 `./hooks.js#函数名`。

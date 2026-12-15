@@ -29,9 +29,9 @@ export default async function() {
 | 入口 | 返回值 |
 | --- | --- |
 | [drive](./drive/) | 动作结果，先检查 `ok`。 |
-| [inspect](./inspect/) | UI 查询直接返回值；watch 返回观察对象。 |
-| [override](./override/) | 异步移除函数。 |
+| [inspect](./inspect/) | UI 查询直接返回值；watch 返回会话内的 watchId。 |
+| [override](./override/) | 返回 overrideId，通过 override.remove(overrideId) 移除。 |
 
 ## 补充说明
 
-API 名称采用 JavaScript 写法，例如 `drive.longPress`。原生对象、观察对象和移除函数留在运行脚本的应用内；返回给调用方的结果宜提取为布尔值、计数、字符串或普通对象。编写脚本时可在安装包中查阅对应平台的 `sdk/android/index.d.ts` 或 `sdk/ios/index.d.ts`，每个脚本使用其运行平台的声明。
+API 名称采用 JavaScript 写法，例如 `drive.longPress`。原生对象留在应用内，watchId 和 overrideId 可以跨命令传递；返回给调用方的结果宜提取为布尔值、计数、字符串或普通对象。编写脚本时可在安装包中查阅对应平台的 `sdk/android/index.d.ts` 或 `sdk/ios/index.d.ts`，每个脚本使用其运行平台的声明。

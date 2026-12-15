@@ -1,103 +1,83 @@
 import { requestWithServer } from '../../client/lifecycle.js';
 import { buildCommand } from '../../client/commands/inspect.js';
-import { callbackModule, condition, locator, states, sessionArguments } from '../schema.js';
+import * as info from '../../help/inspect.js';
+import { callbackSyntax } from '../../help/javascript.js';
+import { callbackModule, condition, jsHelp, locator, sessionArguments } from '../schema.js';
 
-function uiOperation(properties, required = Object.keys(properties)) {
-  return sessionArguments({ action: { const: 'ui' }, ...properties }, ['action', ...required]);
-}
 const identifier = { type: 'string', pattern: '\\S' };
-const callbacks = {
-  'filter-js': callbackModule('Select method calls with (...args) => boolean.'),
-  'enter-js': callbackModule('Map ({ receiver, args }) to named JSON fields on entry.'),
-  'leave-js': callbackModule('Map ({ receiver, args, result, exception }) to named JSON fields on exit.'),
-};
-const stack = { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER };
+const stack = { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER, description: 'Stack depth (default 0).' };
 const tag = { type: 'string', minLength: 1, pattern: '^[^\\u0000]*$' };
-const tags = { anyOf: [tag, { type: 'array', minItems: 1, items: tag }] };
+const watch = 'Save structuredContent.watchId, then trigger the app behavior. Optionally read records with inspect.current. Call inspect.stop in the same session as soon as observation ends, even if the app action fails. An active watch collects later events and can affect app timing.';
+const snapshot = 'Check isError. On success, read structuredContent.data. If collection failed, the snapshot contains structuredContent.error and may include partial records in structuredContent.data. Other errors may have no data.';
+const watchId = { ...identifier, description: 'ID returned when the watch started in this session.' };
 
-export const inspect = {
-  name: 'inspect',
-  description:
-    'Inspect UI state, trees, layout or screenshots with action ui. Start a tagged log, method-call or source-line watch, read its cumulative snapshot, or stop it and read the final snapshot. Use the sessionId that owns the watchId.',
-  inputSchema: {
-    type: 'object',
-    oneOf: [
-      uiOperation({ operation: { enum: states }, target: locator }),
-      uiOperation(
-        {
-          operation: { const: 'tree' },
-          target: locator,
-          depth: { type: 'integer', minimum: 0, maximum: 64 },
-        },
-        ['operation', 'target']
-      ),
-      uiOperation(
-        {
-          operation: { const: 'layout' },
-          target: locator,
-          space: { enum: ['local', 'parent', 'window', 'screen'] },
-        },
-        ['operation', 'target']
-      ),
-      uiOperation({ operation: { const: 'screenshot' } }),
-      uiOperation({ operation: { const: 'screenshot' }, target: locator, 'in-window': { type: 'boolean' } }, [
-        'operation',
-        'target',
-      ]),
-      sessionArguments({ action: { const: 'log' }, tag: tags }),
-      sessionArguments(
-        {
-          action: { const: 'method' },
-          class: identifier,
-          method: identifier,
-          'argument-types': { type: 'array', items: identifier },
-          stack,
-          ...callbacks,
-        },
-        ['action', 'class', 'method']
-      ),
-      sessionArguments(
-        { action: { const: 'method' }, class: identifier, selector: identifier, stack, ...callbacks },
-        ['action', 'class', 'selector']
-      ),
-      sessionArguments(
-        {
-          action: { const: 'source' },
-          file: identifier,
-          line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
-          stack: { ...stack, maximum: 2147483647 },
-          condition,
-          capture: { type: 'object', additionalProperties: identifier },
-          'capture-js': callbackModule('Android: return a capture mapping at installation. Each entry is a local variable name or a synchronous ({ get }) callback.'),
-        },
-        ['action', 'file', 'line']
-      ),
-      sessionArguments({
-        action: { enum: ['current', 'stop'] },
-        watchId: { type: 'string', pattern: '\\S' },
-      }),
-    ],
-  },
-  async run(port, { session, action, ...options }) {
-    const input = { ...options, session, action };
-    if (input.tag !== undefined && !Array.isArray(input.tag)) input.tag = [input.tag];
-    let params;
-    try {
-      params = buildCommand(input);
-    } catch (error) {
-      return { ok: false, error: { code: 'INVALID_ARGUMENT', message: error.message } };
-    }
-    const response = await requestWithServer(port, 'execCommand', params);
-    if (!response.ok) return response;
+function tool(action, description, inputSchema, operation) {
+  const name = operation ? 'inspect.ui.' + operation : 'inspect.' + action;
+  return {
+    name, description, inputSchema,
+    async run(port, { state, ...options }) {
+      const input = { ...options, action };
+      if (action === 'ui') input.operation = state ?? operation;
+      if (action === 'log' && typeof input.tag === 'string') input.tag = [input.tag];
+      let params;
+      try {
+        params = buildCommand(input);
+      } catch (error) {
+        return { ok: false, error: { code: 'INVALID_ARGUMENT', message: error.message } };
+      }
+      const response = await requestWithServer(port, 'execCommand', params);
+      if (!response.ok) return response;
+      if (action === 'ui') {
+        if (response.result?.ok === false) return { ok: false, error: response.result.error };
+        return { ok: true, result: { result: response.result } };
+      }
+      // Preserve records collected before a watch failed.
+      if (response.result.ok === false) return { ok: false, error: response.result };
+      return response;
+    },
+  };
+}
 
-    if (action === 'ui') {
-      if (response.result?.ok === false) return { ok: false, error: response.result.error };
-      return { ok: true, result: { result: response.result } };
-    }
-
-    // A failed snapshot can still contain records captured before the failure.
-    const snapshot = response.result;
-    if (snapshot.ok === false) return { ok: false, error: snapshot };
-    return response;
-  },
-};
+export const inspectTools = [
+  tool('ui', 'Check an element state now. Returns a boolean in structuredContent.result.',
+    sessionArguments({ state: { enum: Object.keys(info.states), description: 'For hidden, the element must exist and be hidden. A missing element returns false.' }, target: locator }), 'state'),
+  tool('ui', info.tree + ' Read the root node from structuredContent.result.', sessionArguments({
+    target: locator, depth: { type: 'integer', minimum: 0, maximum: 64 },
+  }, ['target']), 'tree'),
+  tool('ui', info.layout + ' In structuredContent.result, bounds describes the element in local space. For parent, window, or screen, read targetBounds for the element and bounds for the reference area. All coordinates are in pixels.', sessionArguments({
+    target: locator, space: { enum: ['local', 'parent', 'window', 'screen'] },
+  }, ['target']), 'layout'),
+  tool('ui', info.screenshot + ' Read the saved image path from structuredContent.result.filePath.', {
+    ...sessionArguments({ target: locator, 'in-window': { type: 'boolean' } }, []),
+    dependencies: { 'in-window': ['target'] },
+  }, 'screenshot'),
+  tool('log', info.log + ' ' + watch, sessionArguments({
+    tag: { anyOf: [tag, { type: 'array', minItems: 1, items: tag }], description: info.logTags },
+  })),
+  tool('method', [info.method, watch, callbackSyntax, jsHelp].join(' '), {
+    ...sessionArguments({
+      class: { ...identifier, description: 'Fully qualified Android class or Objective-C class name.' },
+      method: { ...identifier, description: 'Android method name.' },
+      selector: { ...identifier, description: 'Objective-C selector including its prefix, e.g. "- update:".' },
+      'argument-types': { type: 'array', items: identifier, description: 'Android parameter types to select an overload; [] selects a no-argument method.' },
+      stack,
+      'filter-js': { ...identifier, description: info.filter },
+      'enter-js': { ...identifier, description: info.enter },
+      'leave-js': { ...identifier, description: info.leave + ' For a numeric return value, use export default ({ result }) => ({ count: Number(result) }). After a completed call, read structuredContent.data[0].leave.count from the snapshot.' },
+    }, ['class']),
+    allOf: [{ oneOf: [{ required: ['method'] }, { required: ['selector'] }] }],
+    not: { required: ['selector', 'argument-types'] },
+  }),
+  tool('source', info.source + ' ' + watch + ' For an empty Android snapshot, check structuredContent.location.status when present: waiting means binding is pending; bound means no matching hit has been recorded yet.', {
+    ...sessionArguments({
+      file: { ...identifier, description: 'Prefer an absolute source path; relative paths resolve from the MCP server working directory.' },
+      line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
+      stack: { ...stack, maximum: 2147483647, description: 'Stack depth (default 0; iOS maximum 256).' },
+      condition, capture: { type: 'object', additionalProperties: identifier, description: 'Map output names to Android local names or iOS LLDB expressions. With {"quantity":"count"}, read structuredContent.data[0].capture.quantity after a matching hit.' },
+      'capture-js': callbackModule('Android: return a capture mapping at installation. Each entry is a local variable name or a synchronous ({ get }) callback.'),
+    }, ['file', 'line']),
+    not: { required: ['capture', 'capture-js'] },
+  }),
+  tool('current', info.current + ' ' + snapshot, sessionArguments({ watchId })),
+  tool('stop', info.stop + ' ' + snapshot, sessionArguments({ watchId })),
+];

@@ -103,7 +103,7 @@ The SDK exposes globals inside the App's Frida runtime. Use the platform declara
 
 Supporting globals are `element.findUiView`, `common.runOnMainThread`, `common.currentThreadName` and `runtimeStatus`. Android additionally exposes `Java` and top-level `R`; iOS exposes `ObjC`, `Swift` and `common.findClass`.
 
-Input/waits return promises; check their `ok` before continuing. UI inspection returns its value directly through a promise. Log/method/source watchers use async `watch/current/stop`; current and stop return `{ok, data, error}`, with an array of records and a string/null error. Override installers return an async removal closure. Stop watchers and remove overrides in finally after dependent work; cleanup does not reset business state.
+Input/waits return promises; check their `ok` before continuing. UI inspection returns its value directly through a promise. Log/method/source watches return a watchId. Pass it to `inspect.current(watchId)` or `inspect.stop(watchId)` to get `{ok, data, error}`, with an array of records and a string/null error. Override installers return an overrideId for `override.remove(overrideId)`. Stop watchers and remove overrides in finally after dependent work; cleanup does not reset business state.
 
 Compose ordinary functions without action wrappers or a mandatory scope. Read native state directly rather than through an inspect.state API. Android method callbacks use Java bridge values; iOS method callbacks use raw NativeCallback ABI arguments/results. See the [API guide](./static-docs/sdk/index.md) for platform differences.
 
@@ -164,7 +164,7 @@ Add `mobile-easy-use` to your agent's MCP configuration. **Use the compatible MC
 
 `npx` fetches and starts the selected version without a separate global install. Use your client's configuration mechanism to set the working directory to the **target app project root** to resolve relative script paths. The agent and MCP need shared local filesystem access to read SDK declarations, probes, and test files.
 
-Reload the MCP configuration and check that `tools/list` returns `session.connect`, `session.list`, `session.close`, `drive.click`, `drive.longPress`, `drive.input`, `drive.scroll`, `drive.wait`, `exec`, `help`, `inspect`, `override` and `server`. See the [MCP reference](./src/mcp/README.md).
+Reload the MCP configuration and check that `tools/list` returns `session.connect`, `session.list`, `session.close`, `drive.click`, `drive.longPress`, `drive.input`, `drive.scroll`, `drive.wait`, `exec`, `help`, `inspect.ui.state`, `inspect.ui.tree`, `inspect.ui.layout`, `inspect.ui.screenshot`, `inspect.log`, `inspect.method`, `inspect.source`, `inspect.current`, `inspect.stop`, `override.method`, `override.field`, `override.source`, `override.list`, `override.remove` and `server`. See the [MCP reference](./src/mcp/README.md).
 
 ### 4. Start a probe or test
 

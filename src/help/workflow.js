@@ -28,7 +28,7 @@ const steps = [
       'meu inspect log --tag <app-log-tag>',
       'meu inspect stop <watchId>    # use result.watchId to retrieve the captured logs',
     ],
-    mcp: 'Use inspect to read the UI tree, or start a log watch before an action and stop it afterward to retrieve the logs.',
+    mcp: 'Use inspect.ui.tree to read the UI tree, or call inspect.log before an action and inspect.stop afterward to retrieve the logs.',
   },
   {
     title: 'Override (optional)',
@@ -38,7 +38,7 @@ const steps = [
       'meu override method --class <class-name> --method <method-name> --return true',
       'meu override remove <overrideId>',
     ],
-    mcp: 'Use override to change a method’s return value, then remove the override after testing.',
+    mcp: 'Use override.method to change a method’s return value. Save overrideId and pass it to override.remove in the same session after testing.',
   },
 ];
 

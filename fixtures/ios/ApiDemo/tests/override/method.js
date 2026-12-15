@@ -3,7 +3,7 @@ const { describe, test, beforeEach, afterEach, expect, run } = Test.create();
 export { run };
 const className = 'APISDKFixtureState';
 const definition = { className, selector: '- single:' };
-let state, remove;
+let state, overrideId;
 function callSingle(value) { return String(state.single_(value)); }
 function readString(value) { return String(new ObjC.Object(value)); }
 describe('override.method', () => {
@@ -12,41 +12,46 @@ describe('override.method', () => {
     state.resetForCategory_scenario_('test', 'method');
   });
   afterEach(async () => {
-    if (remove) await remove();
-    remove = undefined;
+    if (overrideId) await override.remove(overrideId);
+    overrideId = undefined;
   });
   test('constant replacement bypasses native body and remove restores it', async () => {
-    remove = await override.method(definition, ObjC.classes.NSString.stringWithString_('replacement'));
+    overrideId = await override.method(definition, ObjC.classes.NSString.stringWithString_('replacement'));
     expect(callSingle('inside')).toBe('replacement');
     expect(Number(state.originalCallCount_('single:'))).toBe(0);
-    await remove();
+    const expiredId = overrideId;
+    await override.remove(overrideId);
+    overrideId = undefined;
     expect(callSingle('outside')).toBe('single:outside');
     expect(Number(state.originalCallCount_('single:'))).toBe(1);
-    await remove();
+    expect(await override.remove(expiredId).catch(error => error.message)).toContain('Unknown override ID');
   });
   test('filter and replacement callback receive original arguments', async () => {
-    remove = await override.method({ ...definition, filter: value => readString(value) === 'keep' }, value => {
+    overrideId = await override.method({ ...definition, filter: value => readString(value) === 'keep' }, value => {
       const replacement = `changed:${readString(value)}`;
       return ObjC.classes.NSString.stringWithString_(replacement).handle;
     });
     expect(callSingle('skip')).toBe('single:skip');
     expect(callSingle('keep')).toBe('changed:keep');
     expect(Number(state.originalCallCount_('single:'))).toBe(1);
-    await remove();
+    await override.remove(overrideId);
+    overrideId = undefined;
     expect(callSingle('keep')).toBe('single:keep');
   });
   test('static method replacement restores independently', async () => {
     const owner = ObjC.classes.APISDKFixtureState;
-    remove = await override.method({ className, selector: "+ staticValue" }, ObjC.classes.NSString.stringWithString_('static-replaced'));
+    overrideId = await override.method({ className, selector: "+ staticValue" }, ObjC.classes.NSString.stringWithString_('static-replaced'));
     expect(String(owner.staticValue())).toBe('static-replaced');
-    await remove();
+    await override.remove(overrideId);
+    overrideId = undefined;
     expect(String(owner.staticValue())).toBe('static-original');
   });
   test('primitive return replacement preserves the platform return contract', async () => {
-    remove = await override.method({ className, selector: "- featureForScope:" }, 1);
+    overrideId = await override.method({ className, selector: "- featureForScope:" }, 1);
     // Android uses Java bridge conversion; iOS BOOL replacement uses its native ABI value.
     expect(Boolean(state.featureForScope_('disabled-scope'))).toBe(true);
-    await remove();
+    await override.remove(overrideId);
+    overrideId = undefined;
     expect(Boolean(state.featureForScope_('disabled-scope'))).toBe(false);
   });
 });
@@ -57,16 +62,18 @@ test('nested replacements restore in reverse installation order', async () => {
   const owner = ObjC.classes.APISDKFixtureState;
   const firstValue = ObjC.classes.NSString.stringWithString_('first');
   const secondValue = ObjC.classes.NSString.stringWithString_('second');
-  const first = await override.method(definition, firstValue.handle);
+  let first = await override.method(definition, firstValue.handle);
   let second;
   try {
     second = await override.method(definition, secondValue.handle);
     expect(String(owner.staticValue())).toBe('second');
-    await second();
+    await override.remove(second);
+    second = undefined;
     expect(String(owner.staticValue())).toBe('first');
-    await first();
+    await override.remove(first);
+    first = undefined;
     expect(String(owner.staticValue())).toBe('static-original');
-  } finally { if (second) await second(); await first(); }
+  } finally { if (second) await override.remove(second); if (first) await override.remove(first); }
 });
 
 });

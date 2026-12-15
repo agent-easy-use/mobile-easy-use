@@ -6,10 +6,10 @@ Examples use illustrative App symbols and targets. Resolve them from the actual 
 
 ## log, method and source: shared lifecycle
 
-`await inspect.log.watch(tags)`, `await inspect.method.watch(definition, options?)` and `await inspect.source.watch(definition, options?)` return a watcher containing only async current/stop methods.
+`await inspect.log.watch(tags)`, `await inspect.method.watch(definition, options?)` and `await inspect.source.watch(definition, options?)` return a session-scoped string watch ID.
 
-- `await watcher.current()` returns cumulative records without clearing them.
-- `await watcher.stop()` removes the observation and returns final cumulative records. Repeated stop is supported; current after stop fails.
+- `await inspect.current(watchId)` returns cumulative records without clearing them.
+- `await inspect.stop(watchId)` removes the observation and returns final cumulative records. Once removed, the ID expires. Save the final snapshot.
 - Both return `{ok, data, error}`: data is a record array, error is null on success or a string on failure. Installation can reject.
 
 Install before the trigger and use bounded business completion. Stop in finally, including when driving fails. Check capture errors: capacity exhaustion or partial evidence cannot prove absence. Keep cleanup diagnostics alongside the primary error.
@@ -17,17 +17,17 @@ Install before the trigger and use bounded business completion. Stop in finally,
 ## Logs
 
 ```js
-const watcher = await inspect.log.watch(['Checkout', 'Network']);
+const watchId = await inspect.log.watch(['Checkout', 'Network']);
 let final;
 try {
   const clicked = await drive.click('submit');
   if (!clicked.ok) throw new Error(clicked.error.message);
   const ready = await drive.wait('result', 'visible');
   if (!ready.ok) throw new Error(ready.error.message);
-  const progress = await watcher.current();
+  const progress = await inspect.current(watchId);
   if (!progress.ok) throw new Error(progress.error);
 } finally {
-  final = await watcher.stop();
+  final = await inspect.stop(watchId);
   if (!final.ok) console.error(final.error);
 }
 if (!final.ok) throw new Error(final.error);
@@ -44,7 +44,7 @@ const definition = {
   selector: '- priceFor:',
   filter: quantity => quantity > 0,
 };
-const watcher = await inspect.method.watch(definition, {
+const watchId = await inspect.method.watch(definition, {
   enter: ({args}) => ({quantity: Number(args[0])}),
   leave: ({result, exception}) => ({
     price: exception ? null : Number(result),
@@ -68,7 +68,7 @@ const definition = {
   file: '/project/Checkout.m', line: 42,
   condition: 'quantity > 0',
 };
-const watcher = await inspect.source.watch(definition, {
+const watchId = await inspect.source.watch(definition, {
   capture: { quantity: 'quantity', next: 'quantity + 1' },
   stack: 5,
 });

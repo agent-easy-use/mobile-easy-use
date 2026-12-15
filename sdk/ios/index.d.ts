@@ -99,8 +99,10 @@ declare global {
     findClass(className: string, selectors?: readonly string[]): ObjCBridge.Object | null;
   }
   interface IOSMethodDefinition { className: string; selector: `- ${string}` | `+ ${string}`; filter?: (...args: NativeCallbackArgumentValue[]) => boolean }
-  /** Keep the returned removal function in the session and await it during cleanup. */
+  /** Save the returned ID and await override.remove(id) when finished. */
   interface IOSOverrideRuntimeApi {
+    remove(overrideId: string): Promise<void>;
+    list(): { overrideId: string; definition: object; error?: string }[];
     /** Return a fixed value or compute it synchronously from the method arguments.
      * When supplied, the synchronous filter selects the replacement only on literal true;
      * callback/filter errors are reported and fall back to the original method.
@@ -108,42 +110,26 @@ declare global {
      * object arguments are pointers, BOOL is numeric, and structs/64-bit values use Frida ABI types.
      * Remove nested replacements in reverse order.
      */
-    method(definition: IOSMethodDefinition, returnInstead: NativeCallbackReturnValue | ((...args: NativeCallbackArgumentValue[]) => NativeCallbackReturnValue)): Promise<() => Promise<void>>;
+    method(definition: IOSMethodDefinition, returnInstead: NativeCallbackReturnValue | ((...args: NativeCallbackArgumentValue[]) => NativeCallbackReturnValue)): Promise<string>;
     /** Write a direct value through a writable instance property. Removal restores the value read at
      * installation, overwriting any intervening app write.
-     * No main-thread dispatch: both installation and removal run accessors on the calling thread.
-     * For UIKit or other main-thread properties, dispatch BOTH calls with common.runOnMainThread.
-     * @example const remove = await common.runOnMainThread(() => override.field({ instance: label, property: 'text' }, title));
-     * @example await common.runOnMainThread(remove);
+     * Installation and removal have no thread guarantee. The caller must meet any thread requirements of the getter and setter.
      */
-    field(definition: { instance: ObjCBridge.Object; property: string }, value: any): Promise<() => Promise<void>>;
+    field(definition: { instance: ObjCBridge.Object; property: string }, value: any): Promise<string>;
     /** Supply local-variable changes, earlyReturn, or both. Values are native expressions.
-     * Concurrent removals share one request. If removal rejects, call the same closure to retry.
+     * Concurrent removals share one request. If removal rejects, retry with the same ID.
      * earlyReturn is an LLDB expression. Swift early return is not supported reliably:
      * Swift Int(200) can report success but return an incorrect value to the native caller.
      * Use Swift local-variable overrides instead. Objective-C returns still require an ABI-compatible expression.
      */
-    source(definition: IOSSourceDefinition, overrides: Record<string, string>, earlyReturn?: string): Promise<() => Promise<void>>;
-    source(definition: IOSSourceDefinition, overrides: Record<string, string> | undefined, earlyReturn: string): Promise<() => Promise<void>>;
+    source(definition: IOSSourceDefinition, overrides: Record<string, string>, earlyReturn?: string): Promise<string>;
+    source(definition: IOSSourceDefinition, overrides: Record<string, string> | undefined, earlyReturn: string): Promise<string>;
   }
   /** A failed capture may still contain partial data; do not infer absence from incomplete records.
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
    */
   type IOSInspectResult<T> = { ok: true; data: T[]; error: null } | { ok: false; data: T[]; error: string };
-  /** Keep the watcher in the session. Await stop() in finally and inspect its final result. */
-  interface IOSWatcher<T> {
-    /** Tracks removal. A watcher can remain registered after capture stops or cleanup fails. */
-    readonly status: 'registered' | 'removed';
-    /** Read a cumulative snapshot. Once stop begins, new reads return ok:false with empty data. */
-    current(): Promise<IOSInspectResult<T>>;
-    /** Remove observation and return final cumulative records; repeated calls are supported.
-     * Read data even when ok is false. If removal failed and status is registered, retry stop.
-     * Caller-owned native references retain their own lifetime.
-     * Method observation does not wait for running business calls to finish.
-     */
-    stop(): Promise<IOSInspectResult<T>>;
-  }
-  type IOSLogMethodWatcher<T> = IOSWatcher<T>;
+  type IOSWatchId<T> = string & { readonly __snapshot: T };
   interface IOSLogRecord { timestamp: string; threadId: number; threadName: string | null; tag: string; level: string | null; message: string }
   interface IOSMethodEnter { receiver: ObjCBridge.Object; args: NativeCallbackArgumentValue[] }
   interface IOSMethodLeave extends IOSMethodEnter { result: NativeCallbackReturnValue; exception: undefined }
@@ -185,6 +171,11 @@ declare global {
     capture?: Record<string, IOSJsonValue>; stack?: IOSSourceFrame[];
   }
   interface IOSInspectApi {
+    /** Read cumulative records. A successful removal expires the watch ID. */
+    current<T>(id: IOSWatchId<T>): Promise<T>;
+    stop<T>(id: IOSWatchId<T>): Promise<T>;
+    current(id: string): Promise<IOSInspectResult<unknown>>;
+    stop(id: string): Promise<IOSInspectResult<unknown>>;
     ui: IOSInspectUiApi;
     log: {
       /** Independent exact TAG subscriptions for NSLog/NSLogv (including Swift NSLog); no regex.
@@ -193,19 +184,19 @@ declare global {
        * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
        * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
        */
-      watch(tags: string[]): Promise<IOSLogMethodWatcher<IOSLogRecord>>;
+      watch(tags: string[]): Promise<IOSWatchId<IOSInspectResult<IOSLogRecord>>>;
     };
     method: {
       /** Fixed signatures only; arguments/results use NativeCallback ABI. Variadic methods and native exception unwinding are unsupported.
        * At most 10000 calls; excess calls report a capture error. Remove overlapping method watches/overrides in reverse order.
        * When supplied, filter receives the method arguments and must return true to record a call.
        */
-      watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSLogMethodWatcher<IOSMethodRecord>>;
+      watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSWatchId<IOSInspectResult<IOSMethodRecord>>>;
     };
     source: {
       /** Evaluate captures at matching hits. current reads Host records as JSON snapshots.
        * If the Host request fails, data contains the last cached snapshot. */
-      watch(definition: IOSSourceDefinition, options?: IOSSourceOptions): Promise<IOSWatcher<IOSSourceRecord>>;
+      watch(definition: IOSSourceDefinition, options?: IOSSourceOptions): Promise<IOSWatchId<IOSInspectResult<IOSSourceRecord>>>;
     };
   }
 

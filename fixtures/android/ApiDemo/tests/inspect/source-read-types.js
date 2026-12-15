@@ -22,9 +22,9 @@ function contents(array) {
     return Object.is(item, -0) ? '-0' : String(item);
   });
 }
-let watcher;
+let watchId;
 describe('inspect.source native read types', () => {
-  afterEach(async () => { if (watcher) await watcher.stop(); watcher = undefined; });
+  afterEach(async () => { if (watchId) await inspect.stop(watchId); watchId = undefined; });
   for (const instance of [false, true]) {
     for (const kind of ['argument', 'local']) {
       test(`${instance ? 'instance' : 'static'} method reads ${kind} primitive, object and array boundaries`, async () => {
@@ -41,7 +41,7 @@ describe('inspect.source native read types', () => {
             arrays: Object.fromEntries(Object.keys(expectedArrays).map(name => [name, contents(get(variable(name)))])),
           };
         };
-        watcher = await inspect.source.watch({ file: `${fixtureSources}/DebuggerReadTypesFixture.java`, line: lines[0] }, { capture });
+        watchId = await inspect.source.watch({ file: `${fixtureSources}/DebuggerReadTypesFixture.java`, line: lines[0] }, { capture });
         const fixture = Java.use(className);
         fixture.result.value = '';
         // Native worker execution lets breakpoint callbacks run without blocking the Frida JS thread.
@@ -50,8 +50,9 @@ describe('inspect.source native read types', () => {
         expect(completed.ok, 'Native read matrix completes').toBe(true);
         expect(String(fixture.result.value)).toBe('ok:5');
         expect(Number(fixture.hits.value)).toBe(5);
-        const result = await watcher.stop();
+        const result = await inspect.stop(watchId);
         expect(result.ok, result.error ?? 'All capture fields succeed').toBe(true);
+        watchId = undefined;
         expect(result.data.length).toBe(5);
         for (const [index, record] of result.data.entries()) {
           const value = record.capture;

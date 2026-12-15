@@ -6,11 +6,11 @@ export async function arm() {
   const state = await runNative();
   if (state.values[0] !== '99' || state.tail !== 0) throw new Error('Override was not active before unload');
   const watched = sourceLocation('BP_TYPE_Object');
-  const watcher = await inspect.source.watch(watched,
+  const watchId = await inspect.source.watch(watched,
     { capture: { object: 'local' } });
   reset();
   await runNative('typeObject');
-  const captured = await watcher.current();
+  const captured = await inspect.current(watchId);
   if (!captured.ok || captured.data.length !== 1) throw new Error('Watcher was not active before unload');
   // Intentionally omit remove/stop. The Host unloads this SDK and reconnects to the same process.
   return { armed: true, pid: Process.id, cleanup: 'script-unload' };
@@ -25,16 +25,16 @@ describe('JVMTI script unload', () => {
     expect(state.tail).toBe(1);
     expect(state.finally).toBe(1);
     const watched = sourceLocation('BP_TYPE_Object');
-    const watcher = await inspect.source.watch(watched);
+    const watchId = await inspect.source.watch(watched);
     try {
       reset();
       const objectState = await runNative('typeObject');
       expect(objectState.tail).toBe(1);
-      const captured = await watcher.current();
+      const captured = await inspect.current(watchId);
       expect(captured.ok).toBe(true);
       expect(captured.data.length).toBe(1);
     } finally {
-      await watcher.stop();
+      await inspect.stop(watchId);
     }
   });
 });

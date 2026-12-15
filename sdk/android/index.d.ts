@@ -109,40 +109,30 @@ declare global {
   }
   /** Class-wide method selection; constructors unsupported. Supply argumentTypes for ambiguous overloads. */
   interface AndroidMethodDefinition { className: string; method: string; argumentTypes?: readonly string[]; filter?: (...args: any[]) => boolean }
-  /** Keep the returned removal function in the session and await it during cleanup. */
+  /** Save the returned ID and await override.remove(id) when finished. */
   interface AndroidOverrideRuntimeApi {
+    remove(overrideId: string): Promise<void>;
+    list(): { overrideId: string; definition: object; error?: string }[];
     /** Return a fixed value or compute it synchronously from the method arguments.
      * When supplied, the synchronous filter selects the replacement only on literal true;
      * callback/filter errors are reported and fall back to the original method. Values use Java bridge conversions.
      * Rejects a method with an existing implementation, including an active method watch/override. */
-    method(definition: AndroidMethodDefinition, returnInstead: any | ((...args: any[]) => any)): Promise<() => Promise<void>>;
+    method(definition: AndroidMethodDefinition, returnInstead: any | ((...args: any[]) => any)): Promise<string>;
     /** Write a direct value to a static field (className) or instance field (instance).
-     * Removal restores the value saved at installation, overwriting any intervening app write. */
-    field(definition: { field: string } & ({ className: string; instance?: never } | { instance: Java.Wrapper; className?: never }), value: any): Promise<() => Promise<void>>;
+     * Removal restores the value saved at installation, overwriting any intervening app write.
+     * Installation and removal have no thread guarantee. The caller must meet any thread requirements of the target. */
+    field(definition: { field: string } & ({ className: string; instance?: never } | { instance: Java.Wrapper; className?: never }), value: any): Promise<string>;
     /** At matching source hits, apply the named variable changes and then any earlyReturn.
      * Supply at least one change. Values may be constants or synchronous functions of the hit context.
      * Removing the breakpoint stops future changes. A failed removal can be retried. */
-    source(definition: AndroidSourceDefinition, overrides: Record<string, any>, earlyReturn?: any): Promise<() => Promise<void>>;
-    source(definition: AndroidSourceDefinition, overrides: Record<string, any> | undefined, earlyReturn: NonNullable<unknown> | null): Promise<() => Promise<void>>;
+    source(definition: AndroidSourceDefinition, overrides: Record<string, any>, earlyReturn?: any): Promise<string>;
+    source(definition: AndroidSourceDefinition, overrides: Record<string, any> | undefined, earlyReturn: NonNullable<unknown> | null): Promise<string>;
   }
   /** A failed capture may still contain partial data; do not infer absence from incomplete records.
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
    */
   type AndroidInspectResult<T> = { ok: true; data: T[]; error: null } | { ok: false; data: T[]; error: string };
-  /** Keep the watcher in the session. Await stop() in finally and inspect its final result. */
-  interface AndroidWatcher<T> {
-    /** Tracks removal. A watcher can remain registered after capture stops or cleanup fails. */
-    readonly status: 'registered' | 'removed';
-    /** Read a cumulative snapshot. Once stop begins, new reads return ok:false with empty data. */
-    current(): Promise<AndroidInspectResult<T>>;
-    /** Remove observation and return final cumulative records; repeated calls are supported.
-     * Read data even when ok is false. If removal failed and status is registered, retry stop.
-     * Caller-owned native references retain their own lifetime.
-     * Method observation does not wait for running business calls to finish.
-     */
-    stop(): Promise<AndroidInspectResult<T>>;
-  }
-  type AndroidLogMethodWatcher<T> = AndroidWatcher<T>;
+  type AndroidWatchId<T> = string & { readonly __snapshot: T };
   interface AndroidLogRecord { timestamp: string; threadId: number; threadName: string | null; tag: string; level: string; message: string }
   interface AndroidMethodEnter { receiver: Java.Wrapper; args: any[] }
   interface AndroidMethodLeave extends AndroidMethodEnter { result: any; exception: any }
@@ -176,10 +166,6 @@ declare global {
     /** waiting means no executable method is bound yet. A bound location can still have zero hits. */
     location?: { status: 'waiting' | 'bound'; method: string | null };
   };
-  interface AndroidSourceWatcher extends AndroidWatcher<AndroidSourceRecord> {
-    current(): Promise<AndroidSourceResult>;
-    stop(): Promise<AndroidSourceResult>;
-  }
   /** Map output fields to variable names or synchronous callbacks that read the hit context. */
   type AndroidSourceCapture = Record<string, string | ((context: AndroidSourceContext) => any)>;
   interface AndroidSourceFrame { className: string; methodName: string; sourceFile: string | null; line: number | null }
@@ -193,24 +179,29 @@ declare global {
     capture?: Record<string, any>; stack?: AndroidSourceFrame[];
   }
   interface AndroidInspectApi {
+    /** Read cumulative records. A successful removal expires the watch ID. */
+    current<T>(id: AndroidWatchId<T>): Promise<T>;
+    stop<T>(id: AndroidWatchId<T>): Promise<T>;
+    current(id: string): Promise<AndroidInspectResult<unknown>>;
+    stop(id: string): Promise<AndroidInspectResult<unknown>>;
     ui: AndroidInspectUiApi;
     log: {
       /** Independent exact TAG subscriptions; no regex. Supply a nonempty array of nonempty strings without NUL.
        * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
        * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
        */
-      watch(tags: string[]): Promise<AndroidLogMethodWatcher<AndroidLogRecord>>;
+      watch(tags: string[]): Promise<AndroidWatchId<AndroidInspectResult<AndroidLogRecord>>>;
     };
     method: {
       /** Java bridge values; original exceptions are preserved. Rejects an existing implementation,
        * including an active method watch/override. At most 10000 calls; excess calls report a capture error.
        * When supplied, filter receives the method arguments and must return true to record a call.
        */
-      watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidLogMethodWatcher<AndroidMethodRecord>>;
+      watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidWatchId<AndroidInspectResult<AndroidMethodRecord>>>;
     };
     source: {
       /** Read a Host source file and match its declared package, basename and executable line, including classes prepared later. */
-      watch(definition: AndroidSourceDefinition, options?: AndroidSourceOptions): Promise<AndroidSourceWatcher>;
+      watch(definition: AndroidSourceDefinition, options?: AndroidSourceOptions): Promise<AndroidWatchId<AndroidSourceResult>>;
     };
   }
 

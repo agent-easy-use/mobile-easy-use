@@ -6,7 +6,7 @@ Examples use illustrative App symbols and targets. Resolve them from the actual 
 
 ## Public API and lifetime
 
-All three installers return `Promise<remove>`; remove is an idempotent async closure:
+All three installers return a session-scoped string ID. Save it and call `await override.remove(overrideId)` after the operation:
 
 - `override.method(definition, returnInstead)` replaces matching method calls.
 - `override.field(definition, value)` saves and assigns a field/property value.
@@ -17,7 +17,7 @@ Await removal in finally, after dependent driving, waits and inspection. Acquire
 ## Method: supply a dependency result
 
 ```js
-const remove = await override.method(
+const overrideId = await override.method(
   {className: 'Features', selector: '- isEnabled:',
   filter: name => !name.isNull() && new ObjC.Object(name).toString() === 'checkout'},
   1,
@@ -29,14 +29,14 @@ try {
   if (!ready.ok) throw new Error(ready.error.message);
   return await inspect.ui.isVisible('checkout');
 } finally {
-  await remove();
+  await override.remove(overrideId);
 }
 ```
 
 Definitions target className, including for instance methods. Filter receives positional method parameters, not an invocation object or receiver. Only true matches. returnInstead can be a fixed value or synchronous function with the same positional parameters:
 
 ```js
-const remove = await override.method(
+const overrideId = await override.method(
   {
   className: 'Checkout',
   selector: '- priceFor:',
@@ -44,7 +44,7 @@ const remove = await override.method(
 },
   quantity => Number(quantity) * 10,
 );
-// Use through the dependent scenario, then await remove() in finally.
+// Use through the dependent scenario, then await override.remove(overrideId) in finally.
 ```
 
 iOS uses exact selectors prefixed with - or +. Arguments/results use raw NativeCallback ABI values, not high-level ObjC conversion: numeric BOOL (1/0), pointers for objects, and ABI structs/64-bit values. The first example assumes BOOL return; the second assumes integer parameter/result. Object returns require valid native handles, not JS strings. Remove overlapping method watches/replacements in reverse order. Variadic methods/native exception unwinding are outside MVP.
@@ -54,19 +54,16 @@ Filter/replacement callbacks must be synchronous; errors fall back to the origin
 ## Field: establish a value
 
 ```js
-const label = await element.findUiView('title');
-if (label === null) throw new Error('Title label missing');
-const remove = await common.runOnMainThread(() =>
-  override.field({instance: label, property: 'text'}, 'Preview'));
+const settings = ObjC.classes.CartSettings.sharedSettings();
+const overrideId = await override.field({instance: settings, property: 'itemLimit'}, 5);
 try {
-  const image = await inspect.ui.screenshotElement('title');
-  return image.filePath;
+  return Number(settings.itemLimit());
 } finally {
-  await common.runOnMainThread(remove);
+  await override.remove(overrideId);
 }
 ```
 
-Field means an instance Objective-C property, not a raw ivar or static field. Getter/setter metadata handles custom accessor names and bridge conversion; readonly properties are unsupported. Both installation and removal must be dispatched for main-thread properties. The saved object is retained until removal, which may extend a weak property's original object's lifetime.
+Field means an instance Objective-C property, not a raw ivar or static field. Getter/setter metadata handles custom accessor names and bridge conversion; readonly properties are unsupported. The caller owns any thread requirements for reading, writing and restoring the property. The saved object is retained until removal, which may extend a weak property's original object's lifetime.
 
 Avoid overlapping edits and fields the App actively updates during the scenario; restoration would overwrite those updates.
 
@@ -79,11 +76,11 @@ const definition = {
   file: '/project/Checkout.m', line: 42,
   condition: 'quantity > 0',
 };
-const remove = await override.source(definition, {quantity: '2'});
+const overrideId = await override.source(definition, {quantity: '2'});
 try {
   await openFeature(); // Source-resolved trigger and bounded completion wait.
 } finally {
-  await remove();
+  await override.remove(overrideId);
 }
 ```
 

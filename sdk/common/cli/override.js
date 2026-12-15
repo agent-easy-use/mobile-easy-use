@@ -1,10 +1,5 @@
 import { getCallback } from './callback.js';
 
-// One registry per loaded SDK. The closure and callback stay in the target App.
-const entries = new Map();
-const prefix = 'ov-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-let sequence = 0;
-
 /**
  * @param {object} command
  * @param {'method'|'field'|'source'|'list'|'remove'} command.action
@@ -24,21 +19,10 @@ let sequence = 0;
 export async function execOverride(command) {
   switch (command.action) {
     case 'list':
-      return [...entries.values()].map(({ overrideId, definition, error }) => ({
-        overrideId, definition, ...(error ? { error } : {}),
-      }));
-    case 'remove': {
-      const entry = entries.get(command.overrideId);
-      if (!entry) throw new Error('Unknown override ID: ' + command.overrideId);
-      try {
-        await entry.remove();
-      } catch (error) {
-        entry.error = String(error);
-        throw error;
-      }
-      entries.delete(entry.overrideId);
-      return { overrideId: entry.overrideId };
-    }
+      return globalThis.override.list();
+    case 'remove':
+      await globalThis.override.remove(command.overrideId);
+      return { overrideId: command.overrideId };
     case 'source': {
       const { definition, valueJs, earlyReturnJs } = command;
       let values = command.values;
@@ -46,7 +30,6 @@ export async function execOverride(command) {
       if (!android && (valueJs !== undefined || earlyReturnJs !== undefined)) throw new Error('JavaScript code callbacks require Android');
       if (values !== undefined && valueJs !== undefined) throw new Error('Choose --values or --value-js');
       if (command.earlyReturn !== undefined && earlyReturnJs !== undefined) throw new Error('Choose --early-return or --early-return-js');
-      const id = prefix + '-' + ++sequence;
       const condition = android && command.condition !== undefined
         ? getCallback(command.condition, 'condition')
         : command.condition;
@@ -68,14 +51,12 @@ export async function execOverride(command) {
           name, typeof value === 'number' || typeof value === 'boolean' ? String(value) : value,
         ]));
       }
-      const remove = await globalThis.override.source({ ...definition, condition }, values, earlyReturn);
-      entries.set(id, { overrideId: id, definition, remove });
-      return { overrideId: id };
+      const overrideId = await globalThis.override.source({ ...definition, condition }, values, earlyReturn);
+      return { overrideId };
     }
     case 'field': {
       if (!globalThis.Java) throw new Error('override field requires an Android static field');
       const { definition, valueJs } = command;
-      const id = prefix + '-' + ++sequence;
       let value = command.value;
       if (valueJs !== undefined) {
         const factory = getCallback(valueJs, 'value-js');
@@ -84,22 +65,19 @@ export async function execOverride(command) {
           throw new Error('--value-js must return a field value synchronously');
         }
       }
-      const remove = await globalThis.override.field(definition, value);
-      entries.set(id, { overrideId: id, definition, remove });
-      return { overrideId: id };
+      const overrideId = await globalThis.override.field(definition, value);
+      return { overrideId };
     }
     case 'method': {
       const { definition } = command;
-      if (definition.selector && [...entries.values()].some(e =>
+      if (definition.selector && globalThis.override.list().some(e =>
         e.definition.className === definition.className && e.definition.selector === definition.selector)) {
         throw new Error('Selector already overridden in this session');
       }
-      const id = prefix + '-' + ++sequence;
       const filter = command.filterJs === undefined ? undefined : getCallback(command.filterJs, 'filter-js');
       const replacement = command.returnJs === undefined ? command.returnValue : getCallback(command.returnJs, 'return-js');
-      const remove = await globalThis.override.method({ ...definition, filter }, replacement);
-      entries.set(id, { overrideId: id, definition, remove });
-      return { overrideId: id };
+      const overrideId = await globalThis.override.method({ ...definition, filter }, replacement);
+      return { overrideId };
     }
     default: throw new Error('Unknown override action: ' + command.action);
   }

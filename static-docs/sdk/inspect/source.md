@@ -11,7 +11,7 @@ Android 示例。将示例中的本机源码路径、行号、变量和控件替
 ```js
 export default async function() {
   // Android
-  const watcher = await inspect.source.watch(
+  const watchId = await inspect.source.watch(
     { file: '/project/Cart.kt', line: 25 },
     { capture: { quantity: 'count' }, stack: 2 }
   )
@@ -22,7 +22,7 @@ export default async function() {
     const ready = await drive.wait('R.id.cart_ready', 'visible')
     if (!ready.ok) throw new Error(ready.error.message)
   } finally {
-    snapshot = await watcher.stop()
+    snapshot = await inspect.stop(watchId)
   }
   return snapshot
 }
@@ -39,15 +39,14 @@ export default async function() {
 
 ## 返回值
 
-### watch 返回观察对象
+### watch 返回 watchId
 
-`const watcher = await inspect.source.watch(definition, options)` 成功后得到一个观察对象。安装失败时 Promise 会拒绝。上面的示例调用 `stop()`，将最终快照作为脚本结果返回。
+`const watchId = await inspect.source.watch(definition, options)` 成功后得到会话内的字符串 ID。安装失败时 Promise 会拒绝。上面的示例调用 `inspect.stop(watchId)`，将最终快照作为脚本结果返回。
 
 | 成员 | 类型 | 如何使用 |
 | --- | --- | --- |
-| `watcher.status` | `'registered'` 或 `'removed'` | 查看观察任务是否已移除。清理失败且仍为 registered 时，可在同一对象上重试 stop。 |
-| `watcher.current()` | Promise，解析为快照 | 读取累计记录，读取后继续采集。 |
-| `watcher.stop()` | Promise，解析为快照 | 停止观察并读取最终记录。 |
+| `inspect.current(watchId)` | Promise，解析为快照 | 读取累计记录，读取后继续采集。 |
+| `inspect.stop(watchId)` | Promise，解析为快照 | 停止观察并读取最终记录。 |
 
 ### current 和 stop 返回快照
 
@@ -113,4 +112,4 @@ Android 的 bound 表示已按 APK 的行号表绑定，可核对实际方法签
 | Objective-C，title 为 NSString 指针 | `{ hasTitle: 'title != nil', length: '[title length]' }` |
 | Swift，items 为数组 | `{ count: 'items.count', empty: 'items.isEmpty' }` |
 
-LLDB 在命中时求值，SDK 在读取快照时返回已采集的数据。布尔值和字符串按相应 JSON 类型返回，超出 JavaScript 安全整数范围的整数用十进制字符串表示。复杂对象可能只提供调试器摘要；需要具体字段时直接在 capture 中选择该字段。Host 按需连接调试器，采集完成后调用 `watcher.stop()` 释放本次观察。
+LLDB 在命中时求值，SDK 在读取快照时返回已采集的数据。布尔值和字符串按相应 JSON 类型返回，超出 JavaScript 安全整数范围的整数用十进制字符串表示。复杂对象可能只提供调试器摘要；需要具体字段时直接在 capture 中选择该字段。Host 按需连接调试器，采集完成后调用 `inspect.stop(watchId)` 释放本次观察。

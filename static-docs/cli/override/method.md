@@ -1,6 +1,6 @@
 # meu override method
 
-临时替换方法返回值。
+临时替换方法返回值。固定值和回调返回值均需匹配原方法的返回类型，例如 iOS 的 `BOOL` 使用 `0` 或 `1`。
 
 ## 示例
 
@@ -10,6 +10,12 @@
 override_id=$(meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0 | jq -er '.result.overrideId')
 # 调用目标方法，验证替换后的返回值
 meu override remove "$override_id"
+```
+
+iOS 使用 Objective-C 类名和 selector。实例方法的 selector 带有 `- ` 前缀，可用等号将它与选项绑定。
+
+```sh
+meu override method --class Cart --selector='- itemCount' --return 0
 ```
 
 ## 参数
@@ -24,7 +30,7 @@ meu override remove "$override_id"
 | `--selector` | iOS 必填 | Objective-C selector，含实例或类方法前缀，例如 `- refresh:`。 |
 | `--return` | 二选一 | 固定返回值，和 return-js 互斥。 在 shell 中按 JSON 文本传入。 |
 | `--return-js` | 二选一 | 回调模块。函数接收原方法实参，返回替换值。 |
-| `--filter-js` | 可选 | 回调模块。函数接收原方法实参，返回 true 时处理该调用。 |
+| `--filter-js` | 可选 | 回调模块。函数按声明顺序接收实参（iOS 省略 self 和 _cmd）。返回 true 时替换，返回 false 时执行原方法。例如对 `- allowsCount:` 使用 `export default count => count > 10`。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
