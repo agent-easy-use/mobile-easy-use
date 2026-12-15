@@ -5,8 +5,7 @@ export function formatTargetHelp(surface) {
       const argument = typeof target === 'string' ? target : "'" + value + "'";
       return (tree ? 'meu inspect ui tree' : 'meu drive click') + ' --target ' + argument;
     }
-    const args = tree ? { action: 'ui', operation: 'tree', target } : { target };
-    return (tree ? 'inspect' : 'drive.click') + ' arguments: ' + JSON.stringify(args);
+    return (tree ? 'inspect.ui.tree' : 'drive.click') + ' arguments: ' + JSON.stringify({ target });
   }
   return `UI target syntax
 

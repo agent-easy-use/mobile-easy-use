@@ -19,8 +19,8 @@
 
 ## 页面观察与操作
 
-两个工具均支持可选的 `session`，成功结果位于 `structuredContent.result`。
-`inspect` 的 `action: "ui"` 支持 `exists / visible / hidden / focused / enabled / tree / layout / screenshot`。
+这些工具均支持可选的 `session`，成功结果位于 `structuredContent.result`。
+`inspect.ui.state` 查询元素状态，`inspect.ui.tree`、`inspect.ui.layout`、`inspect.ui.screenshot` 分别读取子树、布局和截图。
 `drive.click`、`drive.longPress`、`drive.input`、`drive.scroll`、`drive.wait` 提供 UI 操作。目标可以是 Android 的
 `R.id.name`、iOS 的 accessibility identifier 或平台查询路径。点击、长按、输入和滚动也接受屏幕坐标。
 设备操作失败时查看 `isError` 和 `structuredContent.code`。
@@ -29,25 +29,25 @@
 
 | 工具 | arguments |
 |---|---|
-| `inspect` | `{"session":"<id>","action":"ui","operation":"tree","target":"R.id.api_main_root","depth":5}` |
+| `inspect.ui.tree` | `{"session":"<id>","target":"R.id.api_main_root","depth":5}` |
 | `drive.click` | `{"session":"<id>","target":"R.id.api_menu_input"}` |
 | `drive.wait` | `{"session":"<id>","target":"R.id.api_input_root","state":"visible","timeout-ms":8000}` |
-| `inspect` | `{"session":"<id>","action":"ui","operation":"visible","target":"R.id.api_input_root"}` |
+| `inspect.ui.state` | `{"session":"<id>","state":"visible","target":"R.id.api_input_root"}` |
 
 UI 树内容与 CLI 相同，直接保留后台返回的节点字段。
 `session.connect` 返回连接信息时省略 `state` 和 `busy`。
 
 ## 观察任务
 
-工具 `inspect` 在指定会话内按标签观察日志。Android 匹配 liblog tag，iOS 匹配 NSLog 消息的 `[tag]` 前缀，传入的标签均不带方括号。
+工具 `inspect.log` 在指定会话内按标签观察日志。源码示例见[日志观察](../../static-docs/mcp/inspect.md#log)。
 
-| action | arguments 示例 | structuredContent |
+| 工具 | arguments 示例 | structuredContent |
 |---|---|---|
-| `log` | `{"session":"<id>","action":"log","tag":["MEU.ApiDemo"]}` | `{watchId}` |
-| `method` | `{"action":"method","class":"Demo","method":"render","argument-types":["int"],"stack":2}`；iOS 使用 `selector` | `{watchId}` |
-| `source` | `{"action":"source","file":"/path/to/Demo.java","line":42,"stack":2}` | `{watchId}` |
-| `current` | `{"session":"<id>","action":"current","watchId":"<watchId>"}` | `{ok, data, error}`，包含启动以来的记录，可重复读取 |
-| `stop` | `{"session":"<id>","action":"stop","watchId":"<watchId>"}` | 最终快照，成功停止后释放观察任务 |
+| `inspect.log` | `{"session":"<id>","tag":["Checkout"]}` | `{watchId}` |
+| `inspect.method` | `{"class":"Demo","method":"render","argument-types":["int"],"stack":2}`；iOS 使用 `selector` | `{watchId}` |
+| `inspect.source` | `{"file":"/path/to/Demo.java","line":42,"stack":2}` | `{watchId}` |
+| `inspect.current` | `{"session":"<id>","watchId":"<watchId>"}` | `{ok, data, error}`，包含启动以来的记录，可重复读取 |
+| `inspect.stop` | `{"session":"<id>","watchId":"<watchId>"}` | 最终快照，成功停止后释放观察任务 |
 
 CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK 报告采集失败时，MCP 标记 `isError` 并保留快照中已采集的记录。
 
@@ -56,12 +56,12 @@ CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK �
 `override.list` 用于排查当前会话登记的覆盖，接收可选的 `session`，返回 `{overrides: [...]}`。
 `override.remove` 使用安装时保存的 `overrideId`，成功返回 `{overrideId}`。CLI 和 MCP 共享这些记录。
 
-MCP 的一级工具为 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / help / inspect / override.method / override.field / override.source / override.list / override.remove / server`。
+MCP 的一级工具为 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / help / inspect.ui.state / inspect.ui.tree / inspect.ui.layout / inspect.ui.screenshot / inspect.log / inspect.method / inspect.source / inspect.current / inspect.stop / override.method / override.field / override.source / override.list / override.remove / server`。
 Android 的 `condition` 使用与 `*-js` 相同的模块语法，谓词接收 `{ get }` 并同步返回布尔值。iOS 的 `condition` 接受 LLDB 表达式。
 
 所有 `*-js` 字段均接受导出同步 default 函数的模块源码或 `./file.js[#export]` 文件引用。
 
-`inspect method` 支持 `filter-js / enter-js / leave-js`，`inspect source` 支持 `condition / capture / capture-js`。
+`inspect.method` 支持 `filter-js / enter-js / leave-js`，`inspect.source` 支持 `condition / capture / capture-js`。
 调用 `override.method`、`override.field`（Android 静态字段）或 `override.source` 安装覆盖，保存 `structuredContent.overrideId`，验证完成后在同一会话调用 `override.remove`。
 `return / value / values / capture / argument-types` 直接传 JSON 值，所有 `*-js` 参数传 JavaScript 源码字符串。
 `early-return` 沿用 CLI 字符串语义，Android 为 JSON 文本，iOS 为原生表达式。

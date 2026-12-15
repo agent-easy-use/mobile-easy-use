@@ -28,7 +28,15 @@ export default async function() {
 
 | 参数 | 类型 | 说明 |
 | --- | --- | --- |
-| `tags` | string[]，必填 | 非空标签数组。Android 精确匹配 liblog tag；iOS 匹配 NSLog 的 [tag] 前缀，入参省略方括号。 |
+| `tags` | string[]，必填 | 非空标签数组。Android 精确匹配日志的 tag，iOS 匹配 NSLog 消息开头的 `[tag]`。 |
+
+| 平台与语言 | 应用源码 | 标签取自 |
+| --- | --- | --- |
+| Android · Java | `Log.d("Checkout", "started");` | `Log.d` 的第一个参数 |
+| iOS · Objective-C | `NSLog(@"[Checkout] started");` | 消息开头的 `[Checkout]` |
+| iOS · Swift | `NSLog("[Checkout] started")` | 消息开头的 `[Checkout]` |
+
+以上三例都用 `await inspect.log.watch(['Checkout'])` 开始观察。
 
 ## 返回值
 

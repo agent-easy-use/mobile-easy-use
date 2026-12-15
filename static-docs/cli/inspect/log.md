@@ -4,10 +4,18 @@
 
 ## 示例
 
+| 平台与语言 | 应用源码 | 标签取自 |
+| --- | --- | --- |
+| Android · Java | `Log.d("Checkout", "started");` | `Log.d` 的第一个参数 |
+| iOS · Objective-C | `NSLog(@"[Checkout] started");` | 消息开头的 `[Checkout]` |
+| iOS · Swift | `NSLog("[Checkout] started")` | 消息开头的 `[Checkout]` |
+
+这三段代码都用 `--tag Checkout` 观察。先启动观察，再触发打印日志的操作。
+
 调用者保存启动响应中的 `result.watchId`。下面用 `jq` 提取 ID，后续命令使用同一会话。
 
 ```sh
-watch_id=$(meu inspect log --tag MEU.ApiDemo | jq -er '.result.watchId')
+watch_id=$(meu inspect log --tag Checkout | jq -er '.result.watchId')
 # 触发会输出该标签日志的操作
 meu inspect current "$watch_id"
 meu inspect stop "$watch_id"
@@ -19,7 +27,7 @@ meu inspect stop "$watch_id"
 
 | 参数 | 要求 | 说明 |
 | --- | --- | --- |
-| `--tag` | 必填 | 日志标签；Android 匹配 liblog tag，iOS 匹配 NSLog 的标签前缀。 多个标签重复传此选项。 |
+| `--tag` | 必填 | 日志标签；Android 精确匹配日志的 tag，iOS 匹配 NSLog 消息的标签前缀。多个标签重复传此选项。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 | `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
@@ -36,5 +44,3 @@ meu inspect stop "$watch_id"
 | `result.ok` | boolean | 本次采集是否成功。 |
 | `result.data` | array | 累计记录，采集失败时也可能包含部分数据。 |
 | `result.error` | string / null | 采集失败的原因，成功时为 null。 |
-
-Android 匹配 liblog tag，iOS 匹配 NSLog 消息开头的 `[tag]`；两端都传不带方括号的标签名。

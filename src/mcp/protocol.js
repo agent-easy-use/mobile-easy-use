@@ -7,10 +7,10 @@ import { server } from './tools/server.js';
 import { connectSession, listSessions, closeSession } from './tools/session.js';
 import { driveTools } from './tools/drive.js';
 import { overrideTools } from './tools/override.js';
-import { inspect } from './tools/inspect.js';
+import { inspectTools } from './tools/inspect.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
-const tools = [...driveTools, exec, help, inspect, ...overrideTools, server, connectSession, listSessions, closeSession];
+const tools = [...driveTools, exec, help, ...inspectTools, ...overrideTools, server, connectSession, listSessions, closeSession];
 // --port is a client option on every CLI command. Keep it out of backend method parameters.
 const portSchema = { type: 'integer', minimum: 1, maximum: 65535 };
 function withPort(schema) {

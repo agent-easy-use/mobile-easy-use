@@ -164,7 +164,7 @@ Add `mobile-easy-use` to your agent's MCP configuration. **Use the compatible MC
 
 `npx` fetches and starts the selected version without a separate global install. Use your client's configuration mechanism to set the working directory to the **target app project root** to resolve relative script paths. The agent and MCP need shared local filesystem access to read SDK declarations, probes, and test files.
 
-Reload the MCP configuration and check that `tools/list` returns `session.connect`, `session.list`, `session.close`, `drive.click`, `drive.longPress`, `drive.input`, `drive.scroll`, `drive.wait`, `exec`, `help`, `inspect`, `override.method`, `override.field`, `override.source`, `override.list`, `override.remove` and `server`. See the [MCP reference](./src/mcp/README.md).
+Reload the MCP configuration and check that `tools/list` returns `session.connect`, `session.list`, `session.close`, `drive.click`, `drive.longPress`, `drive.input`, `drive.scroll`, `drive.wait`, `exec`, `help`, `inspect.ui.state`, `inspect.ui.tree`, `inspect.ui.layout`, `inspect.ui.screenshot`, `inspect.log`, `inspect.method`, `inspect.source`, `inspect.current`, `inspect.stop`, `override.method`, `override.field`, `override.source`, `override.list`, `override.remove` and `server`. See the [MCP reference](./src/mcp/README.md).
 
 ### 4. Start a probe or test
 

@@ -1,0 +1,139 @@
+import * as info from '../../help/inspect.js';
+import { callbackSyntax } from '../../help/javascript.js';
+
+const session = 'Use --session <id> when multiple sessions are ready. Use --port <port> to select the server (default 48484).';
+const target = 'For element identifiers and paths, run: meu help target';
+const js = callbackSyntax + '\nFor the JavaScript guide, run: meu help js';
+const cleanup = 'Stop the watch as soon as you finish observing, even if the app action fails.\nAn active watch keeps collecting events from later actions and can affect app timing.';
+const watch = `Save result.watchId, then trigger the app behavior. In the same session:
+  meu inspect current <watchId>    Optional: read accumulated records while collecting.
+  meu inspect stop <watchId>       Finish and read the records in result.data.
+${cleanup}`;
+
+export const help = `Usage: meu inspect <action> [options]
+
+Observe a connected app. Read the UI as it is now, or start a watch
+before an app action to record what happens during that action.
+
+Choose what to inspect
+  ui       What is on screen? Check an element’s state, explore its subtree,
+           read its position and size, or save a screenshot.
+  log      What did the app log? Record new messages with the tags you select.
+  method   Was a method called? Watch a Java method or Objective-C selector
+           and optionally capture arguments and return values.
+  source   Did execution reach this line? Watch a line in the source file
+           matching the running build and optionally capture local values.
+
+Read the UI now
+  meu inspect ui screenshot
+    Save a screenshot of the current window. Its path is in result.filePath.
+
+  meu inspect ui tree --target R.id.checkout
+    Read the subtree rooted at this element. Replace the Android ID with
+    your own target. For identifiers and paths, run: meu help target
+
+Watch an app action
+  1. Start a watch using a tag your app emits:
+       meu inspect log --tag Checkout
+     Save result.watchId from the response.
+
+  2. Trigger the action in the app. To read the records collected so far:
+       meu inspect current <watchId>
+     This read is optional. The watch keeps collecting.
+
+  3. When finished, stop the watch in the same session:
+       meu inspect stop <watchId>
+     This releases the watch and returns all collected records in result.data.
+
+For log, method, and source watches:
+${cleanup}
+For platform examples and options, run: meu inspect <action> --help
+With multiple ready sessions, pass --session <id> from meu session list.
+Use --port <port> to select the server (default 48484).`;
+
+const ui = `Usage: meu inspect ui <operation> [options]
+
+Read the current UI in one call.
+  exists, visible, hidden, focused, enabled   Check an element state (boolean).
+  tree         Read a subtree. Supply its root with --target.
+  layout       Read an element’s position and size.
+  screenshot   Save a window or element screenshot.
+
+  meu inspect ui visible --target R.id.checkout
+For operation-specific options, run: meu inspect ui <operation> --help
+${target}`;
+
+const uiPages = {
+  tree: ['--target <target> [--depth <n>]', info.tree, '--target R.id.checkout --depth 2', 'result is the root node and its descendants.'],
+  layout: ['--target <target> [--space <space>]', info.layout, '--target R.id.checkout --space window', 'Dimensions are in pixels. In local space, read result.bounds. In parent,\nwindow, or screen space, read result.targetBounds for the element and\nresult.bounds for the reference area.'],
+  screenshot: ['[--target <target> [--in-window]]', info.screenshot, '--target R.id.checkout --in-window', 'Read the saved image path from result.filePath.'],
+};
+
+const actions = {
+  ui,
+  log: `Usage: meu inspect log --tag <tag> [--tag <tag> ...]
+${info.log}
+${info.logTags}
+  meu inspect log --tag Checkout
+
+${watch}`,
+  method: `Usage: meu inspect method --class <name> (--method <name> | --selector=<selector>) [options]
+${info.method}
+  Android: meu inspect method --class com.example.Cart --method getCount --argument-types '[]'
+           To capture its numeric return value, append:
+             --leave-js 'export default ({ result }) => ({ count: Number(result) })'
+           After a completed call, read result.data[0].leave.count from the snapshot.
+  iOS:     meu inspect method --class Cart --selector='- update:'
+
+${watch}
+
+  --argument-types   Android parameter types for an overload. Use [] for no arguments.
+  --stack <depth>    Collect stack frames (default 0).
+  --filter-js        ${info.filter}
+  --enter-js         ${info.enter}
+  --leave-js         ${info.leave}
+${js}`,
+  source: `Usage: meu inspect source --file <path> --line <n> [options]
+${info.source}
+  meu inspect source --file ./Cart.java --line 42 --capture '{"quantity":"count"}'
+
+${watch}
+
+  In the example, count is the local variable. Read its value from
+  result.data[0].capture.quantity after a matching hit.
+  On Android, check result.location.status when the records are empty:
+    waiting   The watch has yet to bind to the source location.
+    bound     The watch is installed; no matching hit has been recorded.
+
+  --capture      Map output names to Android local names or iOS LLDB expressions.
+  --capture-js   Android alternative to --capture. Example: 'export default () => ({ doubled: ({ get }) => get("count") * 2 })'.
+  --condition    Android callback, e.g. 'export default ({ get }) => get("count") > 0'.
+                 On iOS, use an LLDB expression, e.g. 'count > 0'.
+  --stack        Stack depth (default 0; iOS maximum 256).
+${js}`,
+};
+
+function uiLeaf(operation) {
+  const args = '--target <target>';
+  const page = Object.hasOwn(info.states, operation)
+    ? [args, info.states[operation], '--target R.id.checkout', 'result is a boolean.']
+    : Object.hasOwn(uiPages, operation) && uiPages[operation];
+  if (!page) throw new Error('Unknown UI operation. Run: meu inspect ui --help');
+  const [usage, description, example, result] = page;
+  const command = 'meu inspect ui ' + operation;
+  return `Usage: ${command} ${usage}\n${description}\n  ${command} ${example}\n\n${result}\n${target}`;
+}
+
+export function helpFor(parts) {
+  const [action, operation] = parts;
+  if (!action) return help;
+  let page;
+  if (action === 'ui' && parts.length === 2) page = uiLeaf(operation);
+  else if (parts.length <= 2 && ['current', 'stop'].includes(action)) {
+    page = `Usage: meu inspect ${action} <watchId>\n${info[action]}\nPass the watchId from the start response in the same session.
+Check result.ok in the snapshot. If false, read result.error; result.data may still contain partial records.
+If true, read the collected records from result.data.`;
+  } else if (parts.length === 1 && Object.hasOwn(actions, action)) page = actions[action];
+  else throw new Error('Unknown inspect command. Run: meu inspect --help');
+  return page + '\n' + session;
+}
