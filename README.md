@@ -149,14 +149,14 @@ Complete integration workflows: [Android Integrate Skill](./skills/to-android-in
 
 ### 3. Install and configure MCP
 
-Add `mobile-easy-use` to your agent's MCP configuration. **Use the compatible MCP version returned by the Integrate Skill in the previous step.** The version `0.3.0` below is only an example; replace it with the version in the MCP launch command returned by the Skill:
+Add `mobile-easy-use` to your agent's MCP configuration. **Use the compatible MCP version returned by the Integrate Skill in the previous step.** The version `1.0.0` below is only an example; replace it with the version in the MCP launch command returned by the Skill:
 
 ```json
 {
   "mcpServers": {
     "mobile-easy-use": {
       "command": "npx",
-      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.3.0"]
+      "args": ["-y", "@agent-easy-use/mobile-easy-use@1.0.0"]
     }
   }
 }

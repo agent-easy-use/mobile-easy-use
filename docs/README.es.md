@@ -107,14 +107,14 @@ Pide al agente que use `to-android-integrate` o `to-ios-integrate`. El Skill des
 
 ### 3. Configurar MCP
 
-Usa exactamente la versión devuelta por Integrate (`0.3.0` es solo un ejemplo):
+Usa exactamente la versión devuelta por Integrate (`1.0.0` es solo un ejemplo):
 
 ```json
 {
   "mcpServers": {
     "mobile-easy-use": {
       "command": "npx",
-      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.3.0"]
+      "args": ["-y", "@agent-easy-use/mobile-easy-use@1.0.0"]
     }
   }
 }

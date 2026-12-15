@@ -107,14 +107,14 @@ npx skills add agent-easy-use/mobile-easy-use --skill '*'
 
 ### 3. إعداد MCP
 
-استخدم الإصدار نفسه الذي أعاده Integrate؛ الإصدار `0.3.0` أدناه مجرد مثال:
+استخدم الإصدار نفسه الذي أعاده Integrate؛ الإصدار `1.0.0` أدناه مجرد مثال:
 
 ```json
 {
   "mcpServers": {
     "mobile-easy-use": {
       "command": "npx",
-      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.3.0"]
+      "args": ["-y", "@agent-easy-use/mobile-easy-use@1.0.0"]
     }
   }
 }

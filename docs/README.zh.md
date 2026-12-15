@@ -121,14 +121,14 @@ Integrate 会获取并校验 Release 产物，修改目标工程配置，并返�
 
 ### 3. 安装并配置 MCP
 
-在 Agent 的 MCP 配置中添加 `mobile-easy-use`。**MCP 版本必须使用前一步 Integrate Skill 返回的兼容版本。** 以下配置中的 `0.3.0` 仅为示例，请根据 Skill 返回的 MCP 启动命令替换版本号：
+在 Agent 的 MCP 配置中添加 `mobile-easy-use`。**MCP 版本必须使用前一步 Integrate Skill 返回的兼容版本。** 以下配置中的 `1.0.0` 仅为示例，请根据 Skill 返回的 MCP 启动命令替换版本号：
 
 ```json
 {
   "mcpServers": {
     "mobile-easy-use": {
       "command": "npx",
-      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.3.0"]
+      "args": ["-y", "@agent-easy-use/mobile-easy-use@1.0.0"]
     }
   }
 }

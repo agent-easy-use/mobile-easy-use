@@ -8,13 +8,9 @@
 - Keep integration/VERSION, GitHub tag and artifact filenames aligned. Package and integration versions are independent, though 0.2.0 intentionally aligns both.
 - Publish and verify all artifacts before exposing their combination in compatibility.json.
 
-## Preparing 0.3.0
+## Preparing 1.0.0
 
-Release 0.3.0 pairs integration 0.3.0 with npm 0.3.0. Preserve existing catalog entries; add this combination only after both publications and downloadable assets have been verified.
-
-This release adds iOS NSLogv capture, covering Swift NSLog and direct NSLogv calls alongside C NSLog. Filtering remains native and unrelated logs do not enter JavaScript. The new native capture export requires updating the App integration and rebuilding the App; upgrading npm alone is insufficient. The Host also clears stale XCTest run specifications before rebuilding a Runner after an Xcode upgrade.
-
-The Loader is unchanged. Validation uses Xcode 27 and the iOS 27 simulator. The iOS 26.0.1 simulator's dyld snapshot failure on the current macOS host remains under investigation; this release does not claim to fix it. Physical-device log capture has not been validated.
+This release pairs npm 1.0.0 with integration 1.0.0. The CLI and MCP share a Host; rebuild Android debug Apps against the new AAR to include the Instrumentation declaration. The iOS App runtime uses Frida Gadget 17.20.0 on physical devices and 17.9.11 on the simulator. Distribute the XCTest Runner separately and keep its installation directory aligned with the version requested by the Host.
 
 ## Release sequence
 
@@ -22,10 +18,10 @@ The Loader is unchanged. Validation uses Xcode 27 and the iOS 27 simulator. The 
 2. Build Android with integration/android/gradlew :mobile-easy-use:publishReleasePublicationToLocalRepository from integration/android. Build iOS with bash integration/ios/Scripts/build-mobile-easy-use.sh from the repository root.
 3. Package the Maven subtree for the new version only, iOS integration files, and the iOS Runner source/runtime dependencies. Asset layouts must match the platform ensure-artifacts.mjs consumers. Include SHA256SUMS.
 4. Run Host/integration tests and simulator E2E against Apps rebuilt with the candidate integration. Check actual callback results, not only successful installation. Build success does not establish runtime compatibility.
-5. Publish the npm package and GitHub Release v0.3.0 with these assets:
-   - mobile-easy-use-android-maven-0.3.0.tar.gz
-   - mobile-easy-use-ios-integration-0.3.0.tar.gz
-   - mobile-easy-use-ios-runner-0.3.0.tar.gz
+5. Publish the npm package and GitHub Release v1.0.0 with these assets:
+   - mobile-easy-use-android-maven-1.0.0.tar.gz
+   - mobile-easy-use-ios-integration-1.0.0.tar.gz
+   - mobile-easy-use-ios-runner-1.0.0.tar.gz
    - SHA256SUMS
 6. Verify downloadable assets/checksums and npm availability. Commit the catalog update to the public master branch only after the combination is available.
 
