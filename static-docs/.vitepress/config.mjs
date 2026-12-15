@@ -9,7 +9,7 @@ const sections = [
   { text: 'CLI', link: '/cli/', pages: [
     ['session', 'session/', [['connect', 'connect'], ['list', 'list'], ['close', 'close']]],
     ['drive', 'drive/', [['click', 'click'], ['long-press', 'long-press'], ['input', 'input'], ['scroll', 'scroll'], ['wait', 'wait']]], ['inspect', 'inspect/', [['ui', 'ui'], ['log', 'log'], ['method', 'method'], ['source', 'source']]],
-    ['override', 'override/', [['method', 'method'], ['field', 'field'], ['source', 'source']]], ['exec', 'exec']
+    ['override', 'override/', [['method', 'method'], ['field', 'field'], ['source', 'source']]], ['exec', 'exec'], ['test', '/test/run']
   ] },
   { text: 'MCP', link: '/mcp/', pages: [
     ['配置客户端', 'setup'], ['使用已有会话', 'shared-session'],
@@ -39,7 +39,7 @@ export default defineConfig({
     sidebar: sections.map(({ text, link, pages }) => ({
       text, link, collapsed: false,
       items: pages.map(([text, slug, children]) => ({
-        text, link: link + slug,
+        text, link: slug.startsWith('/') ? slug : link + slug,
         ...(children && { collapsed: false, items: children.map(([text, page]) => ({ text, link: link + slug + page })) })
       }))
     })),

@@ -39,13 +39,15 @@ dependencies {
 
 如果只接入某个 flavor，例如 `internalDebug`，使用对应配置 `add("internalDebugImplementation", …)`。AAR 中的初始化 Provider 会在 `Application.onCreate()` 前启动运行时。
 
-**3. 安装并连接。** 在应用工程根目录执行实际变体的安装任务（例如 `./gradlew :app:installDebug`），在设备上打开应用。以下命令将本机 18484 转发到应用默认端口 8484；请替换设备和应用 ID：
+**3. 安装并连接。** 在应用工程根目录执行实际变体的安装任务（例如 `./gradlew :app:installDebug`），并确认调试 APK 的合并清单包含 MEU 集成库声明的 Instrumentation。用 `adb devices` 确认设备可访问，再将本机 18484 转发到应用端口 8484。两条命令使用同一设备 ID，连接端点填写转发后的本机地址：
 
 ```sh
 adb -s <设备ID> forward --no-rebind tcp:18484 tcp:8484
 meu session connect --platform android --device <设备ID> \
   --app <applicationId> --endpoint 127.0.0.1:18484
 ```
+
+连接时，MEU 会为尚未运行的应用启动 Instrumentation 并打开入口 Activity。应用已运行时，MEU 在现有主进程中复用或启用 Instrumentation，保留当前页面。
 
 ## iOS：把运行库嵌入 App target
 
