@@ -7,7 +7,6 @@ sdk/dist/*.js
 # Generated evidence and MCP logs
 .evidence/
 .logs/
-.meu/**/presets.dist.js
 
 # Android build output
 .cxx/

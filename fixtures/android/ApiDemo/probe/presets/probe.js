@@ -1,4 +1,6 @@
-import { inspectRuntime, inspectPageState, inspectElement } from '../../../../../.meu/presets/android/presets.entry.js';
+import { inspectRuntime } from '../../../../../.meu/presets/android/runtime/index.js';
+import { inspectPageState } from '../../../../../.meu/presets/android/page-state/index.js';
+import { inspectElement } from '../../../../../.meu/presets/android/element/index.js';
 
 export async function verifyPresets() {
   const runtime = inspectRuntime();

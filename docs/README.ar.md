@@ -147,9 +147,11 @@ npx skills add agent-easy-use/mobile-easy-use --skill '*'
 
 ### إعادة استخدام الإمكانات عبر Presets
 
-يجمع Presets التنقل وإجراءات الأعمال وقراءة الحالة والتغييرات المؤقتة للسلوك لخدمة Probe وTest. استخدم Skills الخاصة بـPresets على [Android](../skills/to-android-presets/SKILL.md) أو [iOS](../skills/to-ios-presets/SKILL.md).
+استخدم [meu-presets](../skills/meu-presets/SKILL.md) لكتابة دوال Android أو iOS. ضع الملفين `index.js` و`index.d.ts` في `.meu/presets/<platform>/<feature>/`. لاستدعاء الدالة من جذر المشروع:
 
-يحدد `presets.directory` في `.meu/config.json` المجلد الأساسي، وافتراضيًا هو `.meu/presets`، مع مجلدَي `android/` و`ios/`. تحتوي كل إمكانية على `index.js` و`index.d.ts`. يصدّر `presets.entry.js` الإمكانات العامة، وينتج البناء ملف `presets.dist.js`. استدعِ الدالة المصدّرة باستخدام أداة `exec` `script: "./presets.dist.js#exportName"`.
+```sh
+meu exec './.meu/presets/android/page-state/index.js#inspectPageState'
+```
 
 ## مصادر الإلهام
 

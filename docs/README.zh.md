@@ -173,7 +173,7 @@ Android 与 iOS 各有对应 Skill，覆盖接入、探查、测试和复用。
 | **Integrate** | 首次接入或维护调试集成，获取 Runtime 产物、配置工程，并确定兼容 MCP 版本；iOS 还包含 Runner 签名准备与修复 | [to-android-integrate](../skills/to-android-integrate/SKILL.md) / [to-ios-integrate](../skills/to-ios-integrate/SKILL.md) |
 | **Probe** | 用自然语言发起一次运行时调查，完成探查生成、执行及证据分析 | [to-android-probe](../skills/to-android-probe/SKILL.md) / [to-ios-probe](../skills/to-ios-probe/SKILL.md) |
 | **Test** | 根据明确预期生成测试文件；执行已有用例并汇总结果 | [生成 Android 测试](../skills/to-android-test-script/SKILL.md) / [iOS 测试](../skills/to-ios-test-script/SKILL.md)；[执行 Android 测试](../skills/to-android-test/SKILL.md) / [iOS 测试](../skills/to-ios-test/SKILL.md) |
-| **Presets** | 把常用页面导航、业务操作和状态读取沉淀为带类型声明的可复用能力，构建后供 Probe 和 Test 使用 | [to-android-presets](../skills/to-android-presets/SKILL.md) / [to-ios-presets](../skills/to-ios-presets/SKILL.md) |
+| **Presets** | 把常用页面导航、业务操作和状态读取沉淀为带类型声明的可复用能力，供 Probe 和 Test 使用 | [meu-presets](../skills/meu-presets/SKILL.md) |
 
 Probe 内部组合对应平台的 `to-*-probe-script` 和 `to-*-run`，分别负责生成与执行；日常使用从 Probe 入口提出问题即可。
 
@@ -191,12 +191,14 @@ When writing or modifying iOS App code, apply the ios-observable-code skill.
 ### 将探查沉淀为 Presets
 
 ```text
-使用 to-android-presets，把进入列表页、刷新内容和读取数据状态沉淀为可复用能力。
+使用 meu-presets，把进入列表页、刷新内容和读取数据状态沉淀为可复用能力。
 ```
 
-Presets 的基础目录由目标项目 `.meu/config.json` 中的 `presets.directory` 配置，默认 `.meu/presets`，下面按 `android/` 和 `ios/` 分开维护。每个能力目录包含 `index.js` 和 `index.d.ts`，由 `presets.entry.js` 导出公共能力，并构建为 `presets.dist.js`；使用 `meu exec ./presets.dist.js#exportName` 调用具名导出。
+默认按 `.meu/presets/<平台>/<功能>/` 存放源码和声明。其他脚本可以直接导入该功能的 `index.js`，也可以从项目根目录调用具名导出：
 
-修改后重新构建即可再次调用。有设备时会执行验证；没有设备时可以完成生成和构建，但会明确注明运行效果尚未验证。具体目录与构建约定见上表的 Presets Skill。
+```sh
+meu exec './.meu/presets/android/page-state/index.js#inspectPageState'
+```
 
 ## 灵感来源
 

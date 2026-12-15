@@ -1,0 +1,4 @@
+interface:
+  display_name: "MEU Presets"
+  short_description: "Author reusable Android and iOS project functions"
+  default_prompt: "Use $meu-presets to write a reusable MEU function for this app."

@@ -22,7 +22,7 @@ const sections = [
     ['override', 'override/', [['方法返回值', 'method'], ['字段与属性', 'field'], ['源码位置', 'source']]]
   ] },
   { text: 'Presets', link: '/presets/', pages: [
-    ['创建项目函数', 'create'], ['构建与调用', 'build']
+    ['创建项目函数', 'create'], ['调用项目函数', 'use']
   ] },
   { text: 'Test', link: '/test/', pages: [
     ['编写用例', 'write'], ['运行与重试', 'run']

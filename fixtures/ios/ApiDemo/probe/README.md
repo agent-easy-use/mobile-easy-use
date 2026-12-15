@@ -4,4 +4,4 @@ Ordinary SDK regression scripts have moved to [ApiDemo tests](../tests/), groupe
 
 `presets/` remains a separate real-App presets smoke check. This smoke check is not automatically run by the E2E suite; historical results do not establish current compatibility.
 
-Bundle `presets/probe.js` and its relative imports into a single ES module before passing the output to MCP `exec` with `method: "verifyPresets"`.
+From the repository root, run `meu exec './fixtures/ios/ApiDemo/probe/presets/probe.js#verifyPresets'` in a connected ApiDemo session.

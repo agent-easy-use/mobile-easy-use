@@ -69,7 +69,7 @@ npm run test:e2e -- --platform ios --suite all
 
 路径支持绝对路径或相对仓库根目录的路径。E2E 不编译原生集成库或 ApiDemo，不执行 Gradle / ApiDemo xcodebuild，直接安装指定 APK / 模拟器 `.app`；产物不存在或不能安装时直接失败。原生源码变更后，调用方需先自行构建产物。已移除 `--refresh-dependencies` 参数。
 
-运行时仍构建 SDK JS、presets、iOS Runner JS 并打包测试脚本。测试直接导入的新 SDK 模块会打包到测试 ESM 中，Frida bridge 使用 SDK 已安装的真实全局实例。产品连接流程仍负责 XCTest 执行端的准备。
+运行时仍构建 SDK JS、iOS Runner JS 并打包测试脚本。测试直接导入的新 SDK 模块会打包到测试 ESM 中，Frida bridge 使用 SDK 已安装的真实全局实例。产品连接流程仍负责 XCTest 执行端的准备。
 
 Android E2E 通过产品 connect 冷启动 ApiDemo，使用 Android 集成库声明的同包 Instrumentation，让 API 36 上的 `drive` 可以注入输入事件。测试结束时关闭 fixture 进程并结束 Instrumentation。更新旧 APK 的构建步骤见 [ApiDemo README](../../fixtures/android/ApiDemo/README.md)。
 
@@ -79,7 +79,7 @@ Android E2E 通过产品 connect 冷启动 ApiDemo，使用 Android 集成库声
 npm run test:e2e -- --platform android --reuse-app
 ```
 
-此模式仍构建 SDK、presets 和测试脚本，但不构建/安装原生 App；报告会注明已有安装未重建，不能据此宣称原生源码变更已验证。
+此模式仍构建 SDK 和测试脚本，但不构建/安装原生 App；报告会注明已有安装未重建，不能据此宣称原生源码变更已验证。
 
 ## 测试发现与结果
 
@@ -93,7 +93,7 @@ npm run test:e2e -- --platform android --reuse-app
 
 ## 当前边界
 
-壳目前用于 ApiDemo 的 App 内测试，不实现通用设备管理、自动失败重试或脚本卸载后的 Host 生命周期用例。打包使用与 presets 相同版本的 `esbuild-wasm@0.25.12`，首次使用需要可访问 npm registry。
+壳目前用于 ApiDemo 的 App 内测试，不实现通用设备管理、自动失败重试或脚本卸载后的 Host 生命周期用例。打包使用`esbuild-wasm@0.25.12`，首次使用需要可访问 npm registry。
 
 当前 Android 点击实现依赖原生输入注入；普通安装的 ApiDemo 可能没有 `INJECT_EVENTS` 权限。遇到此情况，用例会如实失败，壳不会用 adb 点击替代被测的 drive API。
 

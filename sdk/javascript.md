@@ -29,6 +29,32 @@ To continue across commands, return `{ watchId }` or `{ overrideId }` from your 
 
 For exact signatures, read the installed declaration file for your target platform: `sdk/android/index.d.ts` or `sdk/ios/index.d.ts`. For example, Android's `override.field` can identify a static field by class and field name. On iOS it takes an instance and a property name.
 
+## Presets
+
+A preset is a project JavaScript module that exposes reusable app-specific functions. Look in `.meu/presets/android/` or `.meu/presets/ios/` for the feature you need. Read its `index.d.ts` for the function signature, then import the function directly from `index.js` using a path relative to your script. MEU loads these imports without a build step.
+
+For example, if your Android checkout screen has a button with the resource ID `place_order`, you can expose that check in a preset.
+
+```js
+// .meu/presets/android/checkout/index.js
+export function isPlaceOrderVisible() {
+  return inspect.ui.isVisible('R.id.place_order')
+}
+```
+
+A script at your project root can then import and call the function:
+
+```js
+// check-checkout.js
+import { isPlaceOrderVisible } from './.meu/presets/android/checkout/index.js'
+
+export default async function () {
+  return { buttonVisible: await isPlaceOrderVisible() }
+}
+```
+
+With your app connected, run `meu exec ./check-checkout.js` from your project root.
+
 ## Frida APIs
 
 Scripts can use Frida's JavaScript APIs directly. This module returns the current app's process ID:

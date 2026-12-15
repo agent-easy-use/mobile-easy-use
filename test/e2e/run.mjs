@@ -96,10 +96,7 @@ try {
   report.deviceId = await ui.step('Prepare simulator', () => runtime.selectDevice(values.device, output));
   report.system = await runtime.readSystem(report.deviceId);
   ui.detail(`${report.deviceId} · ${platform === 'ios' ? 'iOS' : 'Android'} ${report.system}`);
-  await ui.step('Build SDK & presets', async () => {
-    await command('npm', ['run', `build:${platform}`]);
-    await command('node', [`skills/to-${platform}-presets/scripts/build-presets.mjs`]);
-  });
+  await ui.step('Build SDK', () => command('npm', ['run', `build:${platform}`]));
   stopApp = await ui.step(values['reuse-app'] ? 'Prepare installed ApiDemo' : 'Install prebuilt ApiDemo',
     () => runtime.prepareApp(report.deviceId, values['reuse-app'], artifact));
   report.revision = await command('git', ['rev-parse', 'HEAD']);
