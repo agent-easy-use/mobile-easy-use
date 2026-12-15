@@ -361,6 +361,7 @@ declare global {
   type AndroidScrollDirection = 'up' | 'down' | 'left' | 'right';
 
   type AndroidInputErrorCode =
+    | 'INPUT_CLEAR_FAILED'
     | 'INVALID_COORDINATES'
     | 'INVALID_ARGUMENT'
     | 'PERMISSION_DENIED'

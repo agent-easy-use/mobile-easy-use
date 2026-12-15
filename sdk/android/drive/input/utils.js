@@ -4,6 +4,7 @@ import { resolveView } from '../../element/target.js';
 
 function inputFailureCode(error) {
   const message = errorMessage(error);
+  if (message.startsWith('INPUT_CLEAR_FAILED:')) return 'INPUT_CLEAR_FAILED';
   if (message.includes('INVALID_COORDINATES')) return 'INVALID_COORDINATES';
   if (message.includes('INVALID_ARGUMENT')) return 'INVALID_ARGUMENT';
   if (message.includes('SecurityException') || message.toLowerCase().includes('permission')) {

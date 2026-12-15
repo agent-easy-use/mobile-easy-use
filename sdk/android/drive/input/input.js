@@ -1,5 +1,6 @@
 import Java from 'frida-java-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
+import { waitUntil } from '../wait.js';
 import { findFocusedRootView } from '../../element/query.js';
 import {
   delay,
@@ -17,7 +18,7 @@ function requireInputText(text) {
   }
 }
 
-function shouldClearText(resolved) {
+function focusedTextLength(resolved) {
   const focused = findFocusedRootView()?.findFocus();
   if (!focused) throw new Error('INVALID_TARGET: no focused view after tap');
   const { left, top, right, bottom } = resolveInputTarget(focused).bounds;
@@ -25,10 +26,9 @@ function shouldClearText(resolved) {
     throw new Error('INVALID_TARGET: focused field is outside the target point');
   }
   const TextView = Java.use('android.widget.TextView');
-  if (!TextView.class.isInstance(focused)) return true;
+  if (!TextView.class.isInstance(focused)) return null;
   const field = Java.cast(focused, TextView);
-  // Skip clearing only when the editor exposes an empty buffer.
-  return field.getEditableText() === null || field.length() !== 0;
+  return field.getEditableText() === null ? null : field.length();
 }
 
 function clearKeys() {
@@ -53,21 +53,36 @@ function textEvents(text) {
   return Array.from(events);
 }
 
+function injectKeys(events) {
+  for (const event of events) {
+    if (typeof event.setDisplayId === 'function') event.setDisplayId(0);
+    injectInputEvent(event);
+  }
+}
+
 function inputIntoTarget(target, text) {
   return runInputAction('input', async () => {
     requireInputText(text);
     const resolved = resolveInputTarget(target);
     const events = textEvents(text);
+    let clearing = [];
     try {
       const press = await performPress(resolved.x, resolved.y, 16);
       await delay(50);
-      if (await runOnMainThread(() => shouldClearText(resolved))) {
-        events.unshift(...clearKeys());
+      const length = await runOnMainThread(() => focusedTextLength(resolved));
+      if (length !== 0) {
+        clearing = clearKeys();
+        injectKeys(clearing);
+        // Android delivers keys asynchronously. Wait for an observable edit before typing.
+        if (length !== null && text.length > 0) {
+          const cleared = await waitUntil(
+            () => runOnMainThread(() => focusedTextLength(resolved) === 0),
+            { intervalMs: 200, timeoutMs: 2000 },
+          );
+          if (!cleared.ok) throw new Error('INPUT_CLEAR_FAILED: existing text did not clear within 2000 ms');
+        }
       }
-      for (const event of events) {
-        if (typeof event.setDisplayId === 'function') event.setDisplayId(0);
-        injectInputEvent(event);
-      }
+      injectKeys(events);
       return {
         x: resolved.x,
         y: resolved.y,
@@ -75,10 +90,10 @@ function inputIntoTarget(target, text) {
         targetType: resolved.targetType,
         resourceId: resolved.resourceId,
         textLength: text.length,
-        injectedEvents: press.injectedEvents + events.length,
+        injectedEvents: press.injectedEvents + clearing.length + events.length,
       };
     } finally {
-      for (const event of events) recycleInputEvent(event);
+      for (const event of [...clearing, ...events]) recycleInputEvent(event);
     }
   });
 }

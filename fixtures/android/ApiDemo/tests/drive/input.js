@@ -1,3 +1,4 @@
+import Java from 'frida-java-bridge';
 import { openScene, returnHome, readInputText, readLongPressCount, readOffset } from './helpers/input-scene.js';
 const { describe, test, afterEach, expect, run } = Test.create();
 export { run };
@@ -20,8 +21,31 @@ describe('drive input gestures', () => {
       expect(input.ok, input.error?.message).toBe(true);
       expect(input.textLength).toBe(text.length);
       expect(input.injectedEvents).toBe(2 + clearEvents + 2 * text.length);
-      expect((await drive.waitUntil(async () => (await readInputText()) === text)).ok).toBe(true);
+      await drive.waitUntil(async () => (await readInputText()) === text);
+      expect(await readInputText(), 'Native field after input').toBe(text);
     }
+  });
+  test('replacement reports a clear failure when the field consumes the delete key', async () => {
+    const target = R.id.api_input_text;
+    await openScene('text_input', target);
+    const field = await element.findUiView(target);
+    const blockDelete = Java.registerClass({
+      name: 'com.agenteasyuse.mobileeasyuse.apidemo.tests.BlockDelete' + Date.now(),
+      implements: [Java.use('android.view.View$OnKeyListener')],
+      methods: { onKey(_view, code, _event) { return code === 67; } }, // KEYCODE_DEL
+    });
+    await common.runOnMainThread(() => {
+      const editor = Java.cast(field, Java.use('android.widget.EditText'));
+      const editable = Java.use('android.widget.TextView$BufferType').EDITABLE.value;
+      editor.setText(Java.use('java.lang.String').$new('old'), editable);
+      editor.setOnKeyListener(blockDelete.$new());
+    });
+    const started = Date.now();
+    const result = await drive.input(target, 'new');
+    expect(result.ok).toBe(false);
+    expect(result.error.code).toBe('INPUT_CLEAR_FAILED');
+    expect(Date.now() - started).toBeGreaterThanOrEqual(2000);
+    expect(await readInputText()).toBe('old');
   });
   test('long press invokes the native gesture handler once', async () => {
     const target = R.id.api_input_long_press;
