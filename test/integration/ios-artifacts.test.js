@@ -43,7 +43,7 @@ test('iOS simulator runtime stays pinned before the iOS 26 unwind-broker regress
 
   assert.equal(
     digest,
-    '1655a0cdd0b2e84cbd8a5eb5cf20916af854212d495d1d3ce69e0050abad67c5',
+    '28c7eb31eb15774a0187e76c82c1b7e24d720fd6a224715f3d560d2bb55709b1',
   );
 });
 

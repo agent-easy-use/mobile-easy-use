@@ -36,10 +36,6 @@ build_platform() {
   temporary_dir="$(mktemp -d -t mobile-easy-use-ios-build)"
   trap 'rm -rf "${temporary_dir}"' RETURN
 
-  /usr/bin/install_name_tool -id \
-    "@loader_path/MobileEasyUseRuntime.dylib" \
-    "${runtime_path}"
-
   for architecture in $(/usr/bin/lipo -archs "${runtime_path}"); do
     local slice_path="${temporary_dir}/MobileEasyUse-${architecture}.dylib"
     xcrun --sdk "${sdk_name}" clang \
@@ -62,7 +58,6 @@ build_platform() {
   done
 
   /usr/bin/lipo -create "${slices[@]}" -output "${output_path}"
-  /usr/bin/codesign --force --sign - "${runtime_path}"
   /usr/bin/codesign --force --sign - "${output_path}"
 
   if /usr/bin/otool -L "${output_path}" \
