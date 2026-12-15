@@ -40,4 +40,3 @@ export async function prepare(target) {
     args: ['--device', udid, '--team', signing.teamId, '--bundle-id', signing.bundleId, '--port', '8485'],
   };
 }
-

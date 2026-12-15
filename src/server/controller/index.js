@@ -21,4 +21,3 @@ export function handleControllerRequest(session, request, data) {
   if (!action) throw new Error(`Host action is not configured: ${request.action}`);
   return action(request.payload, data, session);
 }
-
