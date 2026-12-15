@@ -1,6 +1,6 @@
 ---
 name: to-android-run
-description: Resolve one online USB Android device or running emulator, connect its App runtime, cold-start the App once only when the initial connection fails and it is not running, and execute exactly one supplied operation.
+description: Resolve one online USB Android device or running emulator, connect its App runtime, and execute exactly one supplied operation.
 ---
 
 # To Android Run
@@ -38,16 +38,7 @@ session.connect({ platform: "android", device: deviceId, app: appId, endpoint: `
 
 Use the returned `structuredContent.sessionId` as the `session` argument for execution.
 
-If this first `connect` succeeds, proceed directly to execution. If it fails because the runtime cannot be connected:
-
-- If the runtime reports that its `appId` differs from the requested `appId`, stop and return the original port-occupied error. Another App owns `runtimePort`; do not inspect, start, stop, or restart either App.
-
-1. Require the package to be installed and check whether its exact main process is running.
-2. If it is already running, stop and return the original connection failure. Do not force-stop, restart, or otherwise disturb it.
-3. If it is not running, resolve its exported MAIN/LAUNCHER activity, cold-start it once with `am start -W`, and wait for the exact main process to become live.
-4. Call the same complete `connect` once more. Stop if startup or this second connection fails.
-
-Do not cold-start for invalid arguments or an operation already in progress. Do not install Apps or close the shared session after success.
+The server reuses a running App process or starts an installed App through its MEU Instrumentation and launcher Activity. If connect fails, report the error. Keep the shared session open after successful execution.
 
 ## Execute
 

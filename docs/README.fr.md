@@ -147,9 +147,11 @@ Consultez les [Skills Android](../skills/to-android-probe/SKILL.md) et [iOS](../
 
 ### Réutiliser les capacités avec Presets
 
-Presets regroupe la navigation, les actions métier, la lecture d'état et les remplacements temporaires pour Probe et Test. Utilisez les Skills Presets pour [Android](../skills/to-android-presets/SKILL.md) ou [iOS](../skills/to-ios-presets/SKILL.md).
+Utilisez [meu-presets](../skills/meu-presets/SKILL.md) pour écrire des fonctions Android ou iOS. Placez `index.js` et `index.d.ts` dans `.meu/presets/<platform>/<feature>/`. Depuis la racine du projet :
 
-`presets.directory` dans `.meu/config.json` définit le répertoire de base, par défaut `.meu/presets`, avec des sous-répertoires `android/` et `ios/`. Chaque capacité contient `index.js` et `index.d.ts`. `presets.entry.js` expose les capacités publiques ; la compilation produit `presets.dist.js`. Appelez un export du bundle avec `exec` (`script: "./presets.dist.js#exportName"`).
+```sh
+meu exec './.meu/presets/android/page-state/index.js#inspectPageState'
+```
 
 ## Inspiration
 

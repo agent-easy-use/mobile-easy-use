@@ -8,7 +8,7 @@ Host 壳复用 独立随机端口上的 server，通过 client 调用 `session.c
 - `android.mjs`：Android 模拟器选择、预构建 App 安装启动、系统信息和端口转发清理。
 - `ios.mjs`：iOS 模拟器选择、预构建 App 安装、Runner JS 构建、系统信息和连接端口。
 - `command.mjs`：共用的子进程命令执行。
-- `output.mjs`：终端进度、阶段计时和结果汇总。
+- `report.mjs`：按展示条数输出纯文本报告摘要。
 
 ## 运行 click
 
@@ -26,13 +26,13 @@ Android 配置位于 `test/e2e/config.json`：
 ```json
 {
   "android": {
-    "avd": "ApiDemo_API_31",
-    "port": 5556
+    "avd": "Medium_Phone_API_36",
+    "port": 5558
   }
 }
 ```
 
-不传 `--device` 时固定使用配置的 AVD 和端口（此处为 `emulator-5556`），未启动则自动启动，最多等待 180 秒完成开机。端口必须为 5554～5682 的偶数；配置端口运行了其他 AVD 时直接报错。启动日志保存到本次报告目录的 `emulator.log`。运行结束后保留模拟器。
+不传 `--device` 时固定使用配置的 AVD 和端口（此处为 `emulator-5558`），未启动则自动启动，最多等待 180 秒完成开机。端口必须为 5554～5682 的偶数；配置端口运行了其他 AVD 时直接报错。启动日志保存到本次报告目录的 `emulator.log`。运行结束后保留模拟器。
 
 显式 `--device` 可选择其他已启动的模拟器；仅配置对应的设备支持自动启动。AVD 必须预先安装，不自动下载镜像或创建 AVD。iOS 使用配置的 UDID，显式 `--device` 可覆盖，未启动时自动启动。入口不会自动选中真机。
 
@@ -57,8 +57,8 @@ npm run test:e2e -- --platform ios --suite all
 
 ```json
 "android": {
-  "avd": "ApiDemo_API_31",
-  "port": 5556,
+  "avd": "Medium_Phone_API_36",
+  "port": 5558,
   "artifact": "fixtures/android/ApiDemo/app/build/outputs/apk/auto/debug/app-auto-debug.apk"
 },
 "ios": {
@@ -69,15 +69,17 @@ npm run test:e2e -- --platform ios --suite all
 
 路径支持绝对路径或相对仓库根目录的路径。E2E 不编译原生集成库或 ApiDemo，不执行 Gradle / ApiDemo xcodebuild，直接安装指定 APK / 模拟器 `.app`；产物不存在或不能安装时直接失败。原生源码变更后，调用方需先自行构建产物。已移除 `--refresh-dependencies` 参数。
 
-运行时仍构建 SDK JS、presets、iOS Runner JS 并打包测试脚本。测试直接导入的新 SDK 模块会打包到测试 ESM 中，Frida bridge 使用 SDK 已安装的真实全局实例。产品连接流程仍负责 XCTest 执行端的准备。
+运行时仍构建 SDK JS、iOS Runner JS 并打包测试脚本。测试直接导入的新 SDK 模块会打包到测试 ESM 中，Frida bridge 使用 SDK 已安装的真实全局实例。产品连接流程仍负责 XCTest 执行端的准备。
 
-已安装 App 时可显式复用：
+Android E2E 通过产品 connect 冷启动 ApiDemo，使用 Android 集成库声明的同包 Instrumentation，让 API 36 上的 `drive` 可以注入输入事件。测试结束时关闭 fixture 进程并结束 Instrumentation。更新旧 APK 的构建步骤见 [ApiDemo README](../../fixtures/android/ApiDemo/README.md)。
+
+已安装相同变体的 App 时可显式复用：
 
 ```bash
 npm run test:e2e -- --platform android --reuse-app
 ```
 
-此模式仍构建 SDK、presets 和测试脚本，但不构建/安装原生 App；报告会注明已有安装未重建，不能据此宣称原生源码变更已验证。
+此模式仍构建 SDK 和测试脚本，但不构建/安装原生 App；报告会注明已有安装未重建，不能据此宣称原生源码变更已验证。
 
 ## 测试发现与结果
 
@@ -91,7 +93,7 @@ npm run test:e2e -- --platform android --reuse-app
 
 ## 当前边界
 
-壳目前用于 ApiDemo 的 App 内测试，不实现通用设备管理、自动失败重试或脚本卸载后的 Host 生命周期用例。打包使用与 presets 相同版本的 `esbuild-wasm@0.25.12`，首次使用需要可访问 npm registry。
+壳目前用于 ApiDemo 的 App 内测试，不实现通用设备管理、自动失败重试或脚本卸载后的 Host 生命周期用例。打包使用`esbuild-wasm@0.25.12`，首次使用需要可访问 npm registry。
 
 当前 Android 点击实现依赖原生输入注入；普通安装的 ApiDemo 可能没有 `INJECT_EVENTS` 权限。遇到此情况，用例会如实失败，壳不会用 adb 点击替代被测的 drive API。
 
@@ -99,9 +101,7 @@ npm run test:e2e -- --platform android --reuse-app
 
 ## 终端输出
 
-交互式终端显示动态进度和实时耗时，通过为绿色、失败为红色；每阶段结束后保留耗时。最后汇总 test 的通过、失败、未执行数量及报告路径。未返回用例报告的文件单独提示。错误堆栈保留在 JSON 报告中，终端突出错误原因。
-
-输出重定向或在非交互环境运行时，自动使用无颜色、无动画的逐行文本；设置 `NO_COLOR` 可关闭终端颜色。
+E2E 使用普通文本输出执行阶段、用例统计、总耗时和报告路径。完整结果保存在 JSON 报告中。
 
 终端每个 `test()` 只展示一行名称和通过状态，失败时附上失败 expect 的 message（或运行 / hook 错误），通过时不展开断言。失败 test 排在通过 test 前，两类合计默认展示 10 条，通过 `--report-limit 20` 调整；0 关闭用例列表。未执行项单独统计，不归为失败。显示限制不影响 JSON 报告中的完整结果。
 

@@ -4,7 +4,6 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { command } from './command.mjs';
-import { progress } from './output.mjs';
 
 const adb = resolve(process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT ?? `${homedir()}/Library/Android/sdk`, 'platform-tools/adb');
 export const appId = 'com.agenteasyuse.mobileeasyuse.apidemo';
@@ -27,7 +26,7 @@ export async function selectDevice(requested, output) {
     if (!avds.includes(avd)) throw new Error(`AVD ${avd} is not installed. Available: ${avds.join(', ')}`);
     const logPath = resolve(output, 'emulator.log');
     const log = await open(logPath, 'a');
-    progress(`Starting ${avd} on ${deviceId}; log: ${logPath}`);
+    console.log(`Starting ${avd} on ${deviceId}; log: ${logPath}`);
     try {
       child = spawn(emulator, ['-avd', avd, '-port', String(port)], {
         detached: true, stdio: ['ignore', log.fd, log.fd],
@@ -36,7 +35,7 @@ export async function selectDevice(requested, output) {
       child.unref();
     } finally { await log.close(); }
   }
-  progress(`Waiting for ${deviceId} to finish booting...`);
+  console.log(`Waiting for ${deviceId} to finish booting...`);
   const deadline = Date.now() + 180000;
   while (Date.now() < deadline) {
     if (launchError) throw launchError;
@@ -63,8 +62,10 @@ export async function prepareApp(deviceId, reuseApp, artifact) {
   if (!reuseApp) {
     await command(adb, ['-s', deviceId, 'install', '-r', artifact]);
   }
-  await command(adb, ['-s', deviceId, 'shell', 'am', 'force-stop', appId]);
-  await command(adb, ['-s', deviceId, 'shell', 'am', 'start', '-W', '-n', `${appId}/.ui.MainActivity`]);
+  // Exercise the production cold-start path, including when reusing an installed APK.
+  const stop = () => command(adb, ['-s', deviceId, 'shell', 'am', 'force-stop', appId]);
+  await stop();
+  return stop;
 }
 
 export function readSystem(deviceId) {

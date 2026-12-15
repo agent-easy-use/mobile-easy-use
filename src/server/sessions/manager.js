@@ -93,11 +93,11 @@ export function listSessions() {
   });
 }
 
-export async function run(sessionId, operation) {
+export async function run(sessionId, operation, context) {
   requireRunning();
   const session = sessionId === undefined ? selectSession() : findRecord(sessionId)?.session;
   if (!session) throw sessionError('SESSION_NOT_FOUND', `Unknown session: ${sessionId}`);
-  return session.run(operation);
+  return session.run(operation, context);
 }
 
 /**

@@ -11,7 +11,7 @@ Generate the smallest script that answers the runtime question. Compose capabili
 
 Read sdk/ios/index.d.ts from the installed mobile-easy-use package for SDK signatures and the installed bridge and Gum type declarations for native APIs.
 
-Resolve `presets.directory` from project `.meu/config.json`, relative to the project root (default `.meu/presets`). If `ios/` contains `presets.dist.js`, read `presets.entry.js` and relevant feature declarations. Reuse compatible exports only; an older preset does not prove its APIs still exist. Import the required preset exports from their local JS entry.
+Look in `.meu/presets/ios/` for existing project functions. Read the relevant feature’s `index.d.ts` and import its `index.js` relative to your script.
 
 ## 1. drive — reach the scene
 

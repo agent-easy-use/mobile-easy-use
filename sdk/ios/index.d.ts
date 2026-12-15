@@ -552,7 +552,7 @@ declare global {
     /** List registered test names in declaration order. */
     list(): IOSTestReference[];
     /** Run all with no selection or {}; otherwise select a describe or a describe+test pair.
-     * Invalid selections or no matching tests reject. Runs serially; after failure, remaining tests are notRun.
+     * Invalid selections or no matching tests reject. Selected tests run serially. A hook or test failure is recorded on its test and execution continues.
      * While running, registration and concurrent/nested runs across collections are rejected.
      * Test failures resolve with a report; check report.ok. Collections can run again after completion.
      */

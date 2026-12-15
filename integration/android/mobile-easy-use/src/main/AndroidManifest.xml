@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <instrumentation
+        android:name="android.app.Instrumentation"
+        android:targetPackage="${applicationId}" />
+
     <application>
         <provider
             android:name="com.agenteasyuse.mobileeasyuse.internal.MobileEasyUseInitProvider"

@@ -9,7 +9,7 @@ function render(limit) {
     { test: 'not-executed', status: 'notRun', errors: [] },
   ] } }] };
   return execFileSync(process.execPath, ['--input-type=module', '-e',
-    `import { summary } from './test/e2e/output.mjs'; summary(${JSON.stringify(report)}, 'report.json', 100, ${limit});`],
+    `import { printReport } from './test/e2e/report.mjs'; printReport(${JSON.stringify(report)}, 'report.json', 100, ${limit});`],
   { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
 }
 

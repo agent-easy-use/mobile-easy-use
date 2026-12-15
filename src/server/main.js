@@ -32,7 +32,7 @@ export async function startServer({ port = DEFAULT_PORT } = {}) {
   const commands = new Map([
     ['server.info', () => ({ name: 'meu', version, protocolVersion: 1 })],
     ['server.stop', () => shutdown('server.stop')],
-    ['session.connect', sessions.connect],
+    ['session.connect', (params, { onProgress }) => sessions.connect(params, onProgress)],
     ['session.list', sessions.listSessions],
     ['session.close', sessions.close],
     ['exec', exec],

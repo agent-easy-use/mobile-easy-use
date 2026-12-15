@@ -1,3 +1,4 @@
+import { getProgressReporter } from '../progress.js';
 import { createExpect } from './expect.js';
 
 let activeRun = false;
@@ -79,10 +80,17 @@ export function create(screenshots) {
       && (selection.test === undefined || entry.test === selection.test)
     )).map(entry => ({ ...entry, status: 'notRun', durationMs: 0, errors: [] }));
     if (tests.length === 0) throw new Error('No tests matched the selection');
+    const emitProgress = getProgressReporter();
+    let startedGroup;
     activeRun = true;
     try {
       for (const result of tests) {
         const group = groups.get(result.describe);
+        if (group !== startedGroup) {
+          startedGroup = group;
+          const total = selection.test === undefined ? group.tests.size : 1;
+          emitProgress({ type: 'describe.start', describe: group.name, total });
+        }
         const startedAt = Date.now();
         let phase = 'beforeEach';
         try {
@@ -102,7 +110,7 @@ export function create(screenshots) {
         }
         result.durationMs = Date.now() - startedAt;
         result.status = result.errors.length === 0 ? 'passed' : 'failed';
-        if (result.status === 'failed') break;
+        emitProgress({ type: 'test.end', ...result });
       }
     } finally {
       activeRun = false;

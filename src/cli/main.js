@@ -10,6 +10,7 @@ import * as inspect from './inspect/index.js';
 import * as override from './override/index.js';
 import * as server from './server/index.js';
 import * as session from './session/index.js';
+import * as test from './test/index.js';
 
 const commands = new Map([
   ['session', session],
@@ -17,6 +18,7 @@ const commands = new Map([
   ['inspect', inspect],
   ['override', override],
   ['exec', exec],
+  ['test', test],
   ['server', server],
 ]);
 
@@ -76,6 +78,10 @@ async function main() {
     throw new Error('--port must be an integer between 1 and 65535');
   }
   const params = command.params(values, positionals);
+  if (command === test) {
+    process.exitCode = await test.run(port, params);
+    return;
+  }
   const response = command.run
     ? await command.run(port, params)
     : await requestWithServer(port, command.method, params, command.timeoutMs);
@@ -88,7 +94,8 @@ async function main() {
 }
 
 main().catch(error => {
-  console.log(JSON.stringify({ ok: false, result: null, error: {
+  if (process.argv[2] === 'test') console.error(error.message);
+  else console.log(JSON.stringify({ ok: false, result: null, error: {
     code: 'INVALID_ARGUMENT', message: error.message,
   } }));
   process.exitCode = 1;

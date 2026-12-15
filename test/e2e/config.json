@@ -1,7 +1,7 @@
 {
   "android": {
-    "avd": "ApiDemo_API_31",
-    "port": 5556,
+    "avd": "Medium_Phone_API_36",
+    "port": 5558,
     "artifact": "fixtures/android/ApiDemo/app/build/outputs/apk/auto/debug/app-auto-debug.apk"
   },
   "ios": {

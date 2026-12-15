@@ -19,6 +19,7 @@ async function loadModule(path, overrides) {
 
 export function loadSession(deviceManager = { async close() {} }, overrides = {}) {
   return loadModule('../../../src/server/sessions/session.js', {
+    '../android/app.js': { prepareAndroidApp: async () => {} },
     frida: { getDeviceManager: () => deviceManager },
     ...overrides,
   });

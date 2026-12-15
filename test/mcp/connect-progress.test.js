@@ -8,8 +8,8 @@ const execute = promisify(execFile);
 test('CLI progress stays on stderr, final success/failure stays single JSON', async t => {
   let fail = false;
   const server = await listenWebSocket({ port: 0, commands: new Map([
-    ['session.connect', async (params, progress) => {
-      progress?.({ stage: 'runner', message: '正在准备 XCTest Runner' });
+    ['session.connect', async (params, { onProgress }) => {
+      onProgress?.({ stage: 'runner', message: '正在准备 XCTest Runner' });
       if (fail) throw new Error('runner failed');
       return { sessionId: 'test', state: 'ready', busy: false };
     }],

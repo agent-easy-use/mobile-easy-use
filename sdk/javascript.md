@@ -1,8 +1,10 @@
 # MEU JavaScript Authoring Guide
 
-The MEU APIs cover most tasks. Use `drive` to interact with the UI, `inspect` to read UI state or observe method calls, and `override` to temporarily change a method's return value. For a custom step, you can also use Frida APIs in the same script. For example, click a button with MEU, then use Android's `Java` or iOS's `ObjC` bridge to call an existing app method and read the resulting state.
+MEU runs JavaScript inside the connected Android or iOS app. Its SDK provides `drive`, `inspect`, `override`, and `element` as globals. Scripts can also call native APIs through Android’s `Java` or iOS’s `ObjC` bridge.
 
-This script checks whether a control is visible. Pass `{"target":"R.id.api_menu_input"}` through the CLI or MCP to check the input-page button in the Android ApiDemo. On iOS, pass the control's accessibility identifier.
+## Run a first script
+
+Save this visibility check as `check-visible.js`. The exported function receives the JSON value from the caller as a single argument.
 
 ```js
 export default async function ({ target }) {
@@ -11,23 +13,120 @@ export default async function ({ target }) {
 }
 ```
 
+With your app connected, run this from the directory containing the script. Replace `R.id.sign_in` with an Android resource ID from your app, or use an accessibility identifier on iOS.
+
+```sh
+meu exec ./check-visible.js --args '{"target":"R.id.sign_in"}'
+```
+
+The script returns the target and a boolean indicating whether it is visible.
+
 ## Modules and functions
 
-Scripts run in Frida's JavaScript runtime and use ES6 module syntax (`import` and `export`). Node.js modules such as `node:fs` cannot be imported directly.
+- **Entry functions.** `exec` calls the default export and awaits its result. To call a named export from a file, use `./file.js#functionName`. Return JSON-compatible data to the caller.
+- **Imports.** Use static relative imports with explicit `.js` or `.mjs` extensions. Resolve paths relative to the importing file, or to the caller’s working directory for inline code. Dynamic imports, bare package names, Node built-ins, and circular imports are unsupported.
+- **Session lifetime.** Each execution loads a fresh entry module. Imported dependencies are shared within the session. After editing an imported module, use a new session to load its changes.
+- **Callbacks.** For a command’s `--xxx-js` option or corresponding MCP field, export a synchronous function. Inline source uses the default export. A file reference can select a named export with `#functionName`. Each callback receives the arguments defined by its option.
 
 ## MEU APIs
 
-| Task | JavaScript API | Usage |
-| --- | --- | --- |
-| Interact with the UI or wait for a page | `drive.click`, `drive.longPress`, `drive.input`, `drive.scroll`, `drive.wait`, `drive.waitUntil` | Await the operation and check the result's `ok` field. |
-| Read UI state or layout, or take a screenshot | `inspect.ui.isVisible(target)`, `inspect.ui.tree(target)`, `inspect.ui.layout(target)`, `inspect.ui.screenshotWindow()` | Await the call to get a boolean, node tree, layout, or screenshot result. |
-| Observe logs, method calls, or source locations | `inspect.log.watch`, `inspect.method.watch`, `inspect.source.watch` | Save the returned watchId. Read cumulative records with `await inspect.current(watchId)` and save the final snapshot from `await inspect.stop(watchId)`. |
-| Temporarily change a method result, field, or behavior at a source line | `override.method`, `override.field`, `override.source` | Save the returned overrideId. Call `await override.remove(overrideId)` in a `finally` block. Field and source arguments depend on the platform. |
-| Access a native view or run work on the UI thread | `element.findUiView(target)`, `common.runOnMainThread(fn)` | Use these when you need to call a native view method directly. |
+The examples below use a shopping app. Substitute identifiers and class names from your own app.
 
-To continue across commands, return `{ watchId }` or `{ overrideId }` from your script. Stop or remove the ID in the same session when finished, even if the operation fails.
+### drive — interact and wait
 
-For exact signatures, read the installed declaration file for your target platform: `sdk/android/index.d.ts` or `sdk/ios/index.d.ts`. For example, Android's `override.field` can identify a static field by class and field name. On iOS it takes an instance and a property name.
+Use `drive.click`, `drive.longPress`, `drive.input`, and `drive.scroll` to act on the UI. Use `drive.wait` for a target state or `drive.waitUntil` for a condition computed by your script. Await each result and check `ok` before continuing.
+
+To open checkout, tap the checkout button and wait for the order summary to appear. A successful tap confirms input delivery. The wait tells you whether the destination became visible.
+
+```js
+export default async function () {
+  const tap = await drive.click('R.id.checkout')
+  if (!tap.ok) return tap
+  return await drive.wait('R.id.order_summary', 'visible')
+}
+```
+
+On iOS, pass the corresponding accessibility identifiers to the same calls.
+
+### inspect — query state and observe activity
+
+Use `inspect.ui` for a snapshot of the current screen. State queries such as `isVisible` return a boolean. A valid query with no match returns `false` for a state check, while `tree` and `layout` reject. Use `screenshotWindow` to capture the whole window.
+
+To see which controls are inside the order summary, read its UI tree. A depth of one includes the target and its immediate children.
+
+```js
+export default async function () {
+  const summary = await inspect.ui.tree('R.id.order_summary', 1)
+  return summary.children.map(child => child.className)
+}
+```
+
+For observations that span an interaction, `inspect.log.watch`, `inspect.method.watch`, and `inspect.source.watch` resolve to a session-scoped watch ID. Return that ID if a later command will collect the results. Use `await inspect.current(watchId)` to read the records so far and `await inspect.stop(watchId)` to collect the final snapshot.
+
+### override — temporarily change app behavior
+
+Use `override.method` to replace a method result, `override.field` to set a field or property, or `override.source` to change a value at a source location. Successful installation returns an override ID. Keep it until you can call `override.remove(id)` in the same session. Removing the override ends the replacement. Business actions already triggered by it persist.
+
+Suppose refreshing the Android cart calls `Cart.getCount()`. To exercise the empty-cart screen, make that method return zero, refresh the cart, and wait for its empty-state view. The `finally` block removes the override even if the refresh or wait fails.
+
+```js
+export default async function () {
+  const overrideId = await override.method(
+    { className: 'com.example.Cart', method: 'getCount', argumentTypes: [] },
+    0
+  )
+  try {
+    const tap = await drive.click('R.id.refresh_cart')
+    if (!tap.ok) return tap
+    return await drive.wait('R.id.empty_cart', 'visible')
+  } finally {
+    await override.remove(overrideId)
+  }
+}
+```
+
+### element — access a native view
+
+Use `element.findUiView` when you need a platform-specific property or method. A valid query resolves to an Android view or an iOS UIView, or to `null` when nothing matches. Read UI properties inside a synchronous `common.runOnMainThread` callback and return plain values to the caller.
+
+For example, if the iOS order total is a UILabel with accessibility identifier `checkout.total`, this script returns its displayed text. A missing label or a label with no text yields `null`.
+
+```js
+export default async function () {
+  const label = await element.findUiView('checkout.total')
+  if (label === null) return null
+  return await common.runOnMainThread(() => {
+    const text = label.text()
+    return text === null ? null : text.toString()
+  })
+}
+```
+
+## Presets
+
+A preset is a project JavaScript module that exposes reusable app-specific functions. Look in `.meu/presets/android/` or `.meu/presets/ios/` for the feature you need. Read its `index.d.ts` for the function signature, then import the function directly from `index.js` using a path relative to your script. MEU loads these imports without a build step.
+
+For example, if your Android checkout screen has a button with the resource ID `place_order`, you can expose that check in a preset.
+
+```js
+// .meu/presets/android/checkout/index.js
+export function isPlaceOrderVisible() {
+  return inspect.ui.isVisible('R.id.place_order')
+}
+```
+
+A script at your project root can then import and call the function:
+
+```js
+// check-checkout.js
+import { isPlaceOrderVisible } from './.meu/presets/android/checkout/index.js'
+
+export default async function () {
+  return { buttonVisible: await isPlaceOrderVisible() }
+}
+```
+
+With your app connected, run `meu exec ./check-checkout.js` from your project root.
 
 ## Frida APIs
 

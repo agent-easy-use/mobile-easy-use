@@ -104,7 +104,7 @@
 | `beforeEach` | 按注册顺序运行；某个 setup 抛错时，本用例 body 和剩余 setup 被跳过 | 补一处失败路径，指向 afterEach 的部分初始化规则 |
 | `afterEach` | 按注册顺序逐个尝试，前一个失败也继续；错误与 body/setup 错误并存 | 强调顺序和 `errors[]`，尤其是使用者以为清理会逆序执行时 |
 | `list()` | 只返回注册名，保持注册顺序，适合在 run 前选择用例 | 现有签名可保留，无需增加状态字段 |
-| `run(selection?)` | 空选择跑全部；选 test 需同时指定 describe。无匹配或重入会 reject；测试断言失败则 resolve 报告，余下为 notRun | 在示例中读取 `report.ok` 与各项 status。为“框架拒绝运行”和“运行完成有失败”各留一句 |
+| `run(selection?)` | 空选择跑全部；选 test 需同时指定 describe。无匹配或重入会 reject；单条用例或钩子失败后继续执行，最终 resolve 报告 | 在示例中读取 `report.ok` 与各项 status。为“框架拒绝运行”和“运行完成有失败”各留一句 |
 | `expect(actual?, message?)` | 创建断言集合。actual 的宽类型使非法 matcher 组合暴露给调用者；message 作为断言失败上下文 | 优先解决窗口与元素截图的调用形状。其他通用 matcher 先保留，避免引入大型条件类型 |
 | `.not` | 每读取一次翻转比较结果。参数、采集和解码错误仍传播 | 保留一条总说明，删去各 matcher 中重复的通则 |
 | `toBe` | Object.is，能区分 -0/+0；原生包装对象比较 JS 引用 | 保留，跨桥对象比较建议先提取业务标识 |
