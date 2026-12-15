@@ -1,3 +1,4 @@
+import { withProgress } from './progress.js';
 import { execCommand } from './cli/index.js';
 import { filterUnloadedModules, loadModule, getModuleFunction } from './modules.js';
 
@@ -6,9 +7,9 @@ const sdkExports = Object.freeze({
   filterUnloadedModules,
   loadModule,
 
-  async callModule({ path, method, args }) {
+  async callModule({ path, method, args, progressId }) {
     const fn = getModuleFunction({ path, method });
-    return args === undefined ? fn() : fn(args);
+    return withProgress(progressId, () => args === undefined ? fn() : fn(args));
   },
 
   async evalScript(scriptName, source) {

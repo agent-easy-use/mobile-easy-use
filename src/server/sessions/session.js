@@ -32,6 +32,7 @@ export class Session {
     this.id = randomUUID();
     this.evidenceDirectory = join(tmpdir(), 'meu', this.id);
     this.activeCwd = null;
+    this.progressRequest = null;
     this.target = target;
     deviceManager ??= getDeviceManager();
     this.device = null;
@@ -153,17 +154,19 @@ export class Session {
    * 操作异常会向调用方传播并释放 busy，不因此自动关闭会话。
    * @template T
    * @param {(session: Session) => T | Promise<T>} operation 接收 Session 的宿主回调，不是设备端 JS 源码。
+   * @param {{requestId: string, onProgress?: Function}} [context] 当前请求的进度订阅。
    * @returns {Promise<T>} 操作结果；失联或强制关闭时提前 reject，但不保证取消或回滚底层操作。
    * @example
    * await session.run(current => current.sdkScript.exports.runtimeStatus());
    */
-  async run(operation) {
+  async run(operation, context) {
     if (this.state !== 'ready') {
       throw this.failure ?? sessionError('SESSION_NOT_READY', `Session ${this.id} is ${this.state}`);
     }
     if (this.busy) throw sessionError('SESSION_BUSY', `Session ${this.id} is executing an operation， try later！`);
     // 在让出执行权前占用会话，避免另一个请求同时开始操作。
     this.busy = true;
+    this.progressRequest = context?.onProgress ? context : null;
     const disconnected = new Promise((_resolve, reject) => { this.cancelOperation = reject; });
     try {
       const execution = Promise.resolve().then(() => {
@@ -175,6 +178,7 @@ export class Session {
       // invalidate/close 可主动结束等待，不必等一个失联后可能一直不返回的 RPC。
       return await Promise.race([execution, disconnected]);
     } finally {
+      this.progressRequest = null;
       this.busy = false;
       this.cancelOperation = null;
     }
@@ -220,7 +224,7 @@ export class Session {
   }
 
   /**
-   * 接收 SDK 通过 Frida send 发来的 Host 请求，其他类型或通道的消息直接忽略。
+   * 将 SDK 进度转发给对应请求，并处理 SDK 发来的 Host 请求。
    * 分发文件、截图、Runner 和当前 iOS 会话的 debugger 请求。
    * 响应类型携带 requestId，供 SDK 匹配请求，避免有效请求因无人响应而一直等待。
    * data 是 Frida 单独传递的二进制数据，用于文件和截图，不放入 JSON 消息。
@@ -228,7 +232,13 @@ export class Session {
    */
   async handleMessage(message, data) {
     const event = message?.payload;
-    if (message?.type !== 'send' || event?.source !== 'mobile-easy-use' || event.channel !== 'controller.request') return;
+    if (message?.type !== 'send' || event?.source !== 'mobile-easy-use') return;
+    if (event.channel === 'progress') {
+      const request = this.progressRequest;
+      if (request && request.requestId === event.requestId) request.onProgress(event.payload);
+      return;
+    }
+    if (event.channel !== 'controller.request') return;
     const request = event.payload;
     let response;
     try {

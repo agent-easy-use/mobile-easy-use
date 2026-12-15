@@ -289,9 +289,9 @@ test('process rejects invalid ports and host override before starting the listen
 
 test('progress is delivered before the final response when requested', async context => {
   const transport = await listenWebSocket({ port: 0, commands: new Map([
-    ['watch', (_params, progress) => {
-      progress?.({ stage: 'app' });
-      return Boolean(progress);
+    ['watch', (_params, { onProgress }) => {
+      onProgress?.({ stage: 'app' });
+      return Boolean(onProgress);
     }],
   ]) });
   context.after(() => transport.close());

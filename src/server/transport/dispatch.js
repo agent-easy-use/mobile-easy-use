@@ -25,7 +25,7 @@ export async function handleRequest(request, commands, onProgress) {
         code: 'METHOD_NOT_FOUND', message: `Unknown method: ${request.method}`,
       } };
     }
-    const result = await handler(params, onProgress);
+    const result = await handler(params, { requestId: id, onProgress });
     return { id, ok: true, result, error: null };
   } catch (error) {
     return { id, ok: false, result: null, error: {

@@ -1,7 +1,7 @@
 import * as sessions from '../sessions/manager.js';
 import { loadEntryModule } from './modules.js';
 
-export async function exec({ script, cwd, args, sessionId, ...other } = {}) {
+export async function exec({ script, cwd, args, sessionId, ...other } = {}, context) {
   const unexpected = Object.keys(other);
   if (unexpected.length) throw new Error('Unexpected exec parameters: ' + unexpected.join(', '));
   return sessions.run(sessionId, async session => {
@@ -9,11 +9,12 @@ export async function exec({ script, cwd, args, sessionId, ...other } = {}) {
     session.activeCwd = cwd;
     try {
       const { path, method } = await loadEntryModule(sdk, script, cwd);
-      return await sdk.callModule({ path, method, args });
+      const progressId = context?.onProgress ? context.requestId : undefined;
+      return await sdk.callModule({ path, method, args, progressId });
     } finally {
       session.activeCwd = null;
     }
-  });
+  }, context);
 }
 
 export async function execCommand({ command, sessionId, cwd }) {
