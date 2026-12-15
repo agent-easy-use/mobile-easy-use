@@ -13,10 +13,6 @@
 
 除 `help` 外的工具均可传整数 `port` 覆盖启动端口。会话操作可省略 `session`，仅有一个就绪会话时自动选择。省略 `session` 的 `close` 要求后台恰有一条会话记录。`connect` 接受 `progress` 和 `no-progress`，进度输出至 stderr。
 
-## 后台管理
-
-`server` 接受 `{"action":"status|start|stop|restart","port":48484}`（action 取其中一项）。停止或重启将关闭该端口上所有共享会话。
-
 ## 页面观察与操作
 
 这些工具均支持可选的 `session`，成功结果位于 `structuredContent.result`。
@@ -56,7 +52,7 @@ CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK �
 `override.list` 用于排查当前会话登记的覆盖，接收可选的 `session`，返回 `{overrides: [...]}`。
 `override.remove` 使用安装时保存的 `overrideId`，成功返回 `{overrideId}`。CLI 和 MCP 共享这些记录。
 
-MCP 的一级工具为 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / help / inspect.ui.state / inspect.ui.tree / inspect.ui.layout / inspect.ui.screenshot / inspect.log / inspect.method / inspect.source / inspect.current / inspect.stop / override.method / override.field / override.source / override.list / override.remove / server`。
+MCP 的一级工具为 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / help / inspect.ui.state / inspect.ui.tree / inspect.ui.layout / inspect.ui.screenshot / inspect.log / inspect.method / inspect.source / inspect.current / inspect.stop / override.method / override.field / override.source / override.list / override.remove`。
 Android 的 `condition` 使用与 `*-js` 相同的模块语法，谓词接收 `{ get }` 并同步返回布尔值。iOS 的 `condition` 接受 LLDB 表达式。
 
 所有 `*-js` 字段均接受导出同步 default 函数的模块源码或 `./file.js[#export]` 文件引用。

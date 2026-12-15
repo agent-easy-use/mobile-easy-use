@@ -14,7 +14,7 @@ const sections = [
   { text: 'MCP', link: '/mcp/', pages: [
     ['配置客户端', 'setup'], ['使用已有会话', 'shared-session'],
     ['session', 'session'], ['drive', 'drive'], ['inspect', 'inspect'],
-    ['override', 'override'], ['exec', 'exec'], ['server', 'server']
+    ['override', 'override'], ['exec', 'exec']
   ] },
   { text: 'SDK', link: '/sdk/', pages: [
     ['drive', 'drive/', [['输入手势', 'input'], ['等待条件', 'wait']]],
