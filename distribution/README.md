@@ -8,9 +8,13 @@
 - Keep integration/VERSION, GitHub tag and artifact filenames aligned. Package and integration versions are independent, though 0.2.0 intentionally aligns both.
 - Publish and verify all artifacts before exposing their combination in compatibility.json.
 
-## Preparing 1.0.0
+## Published release 1.0.0
 
-This release pairs npm 1.0.0 with integration 1.0.0. The CLI and MCP share a Host; rebuild Android debug Apps against the new AAR to include the Instrumentation declaration. The iOS App runtime uses Frida Gadget 17.20.0 on physical devices and 17.9.11 on the simulator. Distribute the XCTest Runner separately and keep its installation directory aligned with the version requested by the Host.
+Integration 1.0.0 is paired with npm 1.0.0 for both the CLI and MCP. The Android Maven repository, iOS integration and iOS Runner archives have been published and verified against the release checksums. The installation skills read this catalog from `master` to select the default for a new installation. [npm package](https://www.npmjs.com/package/@agent-easy-use/mobile-easy-use/v/1.0.0) · [GitHub Release and checksums](https://github.com/agent-easy-use/mobile-easy-use/releases/tag/v1.0.0)
+
+Rebuild Android debug apps with the 1.0.0 AAR to include the Instrumentation declaration. The iOS app uses Frida Gadget 17.20.0 on physical devices and 17.9.11 on the simulator. The Host expects iOS Runner 1.0.0.
+
+The 1.0.0 catalog entry includes two known simulator E2E failures. On Android API 36, a class-path button click reported success while the label still showed its original value. On iOS 27, a Swift early return produced an unexpected integer in the native caller. All 143 host and integration checks passed. Each simulator run stopped at its first failing suite.
 
 ## Release sequence
 
