@@ -24,7 +24,7 @@ Runtime observations guide the agent through the coding loop:
 For example, ask the agent to investigate a list that does not update:
 
 ```text
-Use to-android-probe to investigate why this list does not update after a successful request.
+Use MCP to investigate why this list does not update after a successful request.
 ```
 
 The agent can inspect the following information, depending on the platform and app implementation:
@@ -129,7 +129,7 @@ npx skills add agent-easy-use/mobile-easy-use --skill '*'
 
 This selects all Skills in the repository. Follow the prompts to choose your agent and installation scope. See the [Skills CLI documentation](https://github.com/vercel-labs/skills#options) for the command and options.
 
-**Install Skills and MCP separately**: Skills include Observable, Integrate, Probe, Test, Presets, and their supporting script generation and execution workflows. MCP provides tools to connect to the app and execute operations.
+**Install Skills and MCP separately**: Skills include Observable, Integrate, CLI, Test, and Presets. MCP provides tools to connect to the app and execute operations.
 
 ### 2. Integrate into the app
 
@@ -168,23 +168,21 @@ Reload the MCP configuration and check that `tools/list` returns `session.connec
 
 ### 4. Start a probe or test
 
-After integration, build the app debug version containing the Mobile Easy Use Runtime and install it on the target device or simulator before using Probe. Connect the device, identify the target app, and describe your question:
+After integration, build the app debug version containing the Mobile Easy Use Runtime and install it on the target device or simulator before investigating its behavior. Connect the device, identify the target app, and describe your question:
 
 ```text
-Use to-android-probe to investigate list refresh in com.example.app on the device.
+Use MCP to investigate list refresh in com.example.app on the device.
 Open the list page and refresh it. Check whether the request callback runs,
 the data state updates, and the list displays the new content.
 ```
 
 ```text
-Use to-ios-probe to investigate why tapping sign-in in com.example.app
+Use MCP to investigate why tapping sign-in in com.example.app
 does not open the home screen. Explain using relevant method calls,
 business state, and UI evidence.
 ```
 
-Probe uses source code and existing Presets to generate the investigation, connect to the app through MCP, drive the scenario, and return the observations needed to answer the question. It answers the original question without requiring you to write probe scripts, distinguishing observed facts, source-based explanations, and unverified behavior.
-
-Use the same skill to write Android and iOS test cases:
+Use the meu-test skill to write Android and iOS test cases:
 
 ```text
 Use meu-test to write a list-refresh test that verifies the updated item appears.
@@ -200,11 +198,9 @@ Each platform has Skills for integration, exploration, testing, and reuse.
 | --- | --- | --- |
 | **Observable** | Optional coding guidance with minimal intrusion: reuse or selectively add logs, UI identifiers, and runtime entry points so the app works better with Mobile Easy Use | [android-observable-code](./skills/android-observable-code/SKILL.md) / [ios-observable-code](./skills/ios-observable-code/SKILL.md) |
 | **Integrate** | Set up or maintain debug integration, acquire Runtime artifacts, configure the project, and select a compatible MCP version; also prepare or repair iOS Runner signing | [to-android-integrate](./skills/to-android-integrate/SKILL.md) / [to-ios-integrate](./skills/to-ios-integrate/SKILL.md) |
-| **Probe** | Start a runtime investigation in natural language, including script generation, execution, and interpretation of returned values | [to-android-probe](./skills/to-android-probe/SKILL.md) / [to-ios-probe](./skills/to-ios-probe/SKILL.md) |
+| **CLI** | Drive the app and observe its runtime behavior with the MEU CLI | [meu-cli](./skills/meu-cli/SKILL.md) |
 | **Test** | Write repeatable app tests and run them with `meu test` | [meu-test](./skills/meu-test/SKILL.md) |
 | **Presets** | Turn common navigation, business actions, and state queries into reusable capabilities with type declarations for probes and tests | [meu-presets](./skills/meu-presets/SKILL.md) |
-
-Probe composes the platform's `to-*-probe-script` and `to-*-run` Skills for generation and execution. For everyday use, start with Probe and describe your question.
 
 ### Observable: minimal changes for better integration (optional)
 

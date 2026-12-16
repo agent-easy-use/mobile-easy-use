@@ -24,7 +24,7 @@ Las observaciones guían al agente durante el ciclo de desarrollo:
 Por ejemplo, pide al agente que investigue una lista que no se actualiza:
 
 ```text
-Usa to-android-probe para investigar por qué esta lista no se actualiza tras una petición exitosa.
+Usa MCP para investigar por qué esta lista no se actualiza tras una petición exitosa.
 ```
 
 El agente puede inspeccionar la siguiente información, según la plataforma y la implementación de la aplicación:
@@ -124,7 +124,7 @@ Configura el directorio de trabajo de MCP en la raíz del proyecto objetivo, rec
 
 ### 4. Explorar o probar
 
-Después de compilar e instalar la aplicación integrada, pide al agente que use `to-android-probe` o `to-ios-probe` y describe el problema en lenguaje natural. Probe combina el código fuente, los Presets y las observaciones del runtime para ejecutar la investigación y analizar las evidencias.
+Después de instalar la aplicación, describe al agente el problema que debe investigar en el dispositivo con MCP.
 
 Escribe las pruebas de Android e iOS con [meu-test](../skills/meu-test/SKILL.md) y ejecútalas con `meu test`.
 
@@ -139,11 +139,9 @@ Ejecuta el directorio tests y resume los casos aprobados, fallidos y no ejecutad
 | --- | --- |
 | **Observable** | Mejorar opcionalmente la observabilidad con cambios locales y mínimamente invasivos |
 | **Integrate** | Configurar la integración de debug y seleccionar una versión MCP compatible |
-| **Probe** | Investigar el runtime en lenguaje natural, desde la generación del probe hasta el análisis |
+| [meu-cli](../skills/meu-cli/SKILL.md) | Explorar la aplicación y observar su comportamiento con la CLI de MEU |
 | **Test** | Generar archivos a partir de expectativas explícitas, ejecutar pruebas y resumir resultados |
-| **Presets** | Convertir acciones y consultas habituales en capacidades reutilizables para Probe y Test |
-
-Consulta los Skills de [Android](../skills/to-android-probe/SKILL.md) e [iOS](../skills/to-ios-probe/SKILL.md) para conocer los flujos completos.
+| **Presets** | Convertir acciones y consultas habituales en capacidades reutilizables en investigaciones y pruebas |
 
 ### Reutilizar capacidades con Presets
 

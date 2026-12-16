@@ -24,7 +24,7 @@ https://github.com/user-attachments/assets/e956fdbf-da6a-4608-a877-11a107f70760
 例如，让 Agent 排查列表未更新的问题：
 
 ```text
-使用 to-android-probe，查一下为什么请求成功了，列表却没更新。
+使用 MCP，查一下为什么请求成功了，列表却没更新。
 ```
 
 Agent 可探查以下信息，具体取决于平台和 App 实现：
@@ -140,19 +140,17 @@ Integrate 会获取并校验 Release 产物，修改目标工程配置，并返�
 
 ### 4. 开始探查或测试
 
-完成集成后，先编译并将包含 Mobile Easy Use Runtime 的 App 调试版本安装到目标设备或模拟器，再使用 Probe 探查。连接设备后，提供目标 App 和要调查的问题：
+完成集成后，先编译并将包含 Mobile Easy Use Runtime 的 App 调试版本安装到目标设备或模拟器，再使用 MCP 工具探查。连接设备后，提供目标 App 和要调查的问题：
 
 ```text
-使用 to-android-probe，探查设备上 com.example.app 的列表刷新流程：
+使用 MCP，探查设备上 com.example.app 的列表刷新流程：
 进入列表页并刷新，检查请求回调是否触发、数据状态是否更新、列表是否显示新内容。
 ```
 
 ```text
-使用 to-ios-probe，检查 com.example.app 点击登录后为什么没有进入首页。
+使用 MCP，检查 com.example.app 点击登录后为什么没有进入首页。
 结合相关方法调用、业务状态和 UI 证据解释原因。
 ```
-
-Probe 会结合源码和已有 Presets 生成探查逻辑，通过 MCP 连接 App、执行操作并收集相关证据，最后回答原始问题。你不需要手写探查脚本；结果会区分真实观测、源码推断和仍未验证的部分。
 
 Android 和 iOS 共用一个测试编写技能。
 
@@ -170,11 +168,9 @@ Android 与 iOS 各有对应 Skill，覆盖接入、探查、测试和复用。
 | --- | --- | --- |
 | **Observable** | 可选的编码辅助，以极低侵入性复用或按需补充日志、UI 标识与运行时入口，让 App 更好地配合 Mobile Easy Use | [android-observable-code](../skills/android-observable-code/SKILL.md) / [ios-observable-code](../skills/ios-observable-code/SKILL.md) |
 | **Integrate** | 首次接入或维护调试集成，获取 Runtime 产物、配置工程，并确定兼容 MCP 版本；iOS 还包含 Runner 签名准备与修复 | [to-android-integrate](../skills/to-android-integrate/SKILL.md) / [to-ios-integrate](../skills/to-ios-integrate/SKILL.md) |
-| **Probe** | 用自然语言发起一次运行时调查，完成探查生成、执行及证据分析 | [to-android-probe](../skills/to-android-probe/SKILL.md) / [to-ios-probe](../skills/to-ios-probe/SKILL.md) |
+| **CLI** | 通过命令行操作 App 并观测运行时行为 | [meu-cli](../skills/meu-cli/SKILL.md) |
 | **Test** | 编写可重复执行的用例，通过 `meu test` 运行 | [meu-test](../skills/meu-test/SKILL.md) |
-| **Presets** | 把常用页面导航、业务操作和状态读取沉淀为带类型声明的可复用能力，供 Probe 和 Test 使用 | [meu-presets](../skills/meu-presets/SKILL.md) |
-
-Probe 内部组合对应平台的 `to-*-probe-script` 和 `to-*-run`，分别负责生成与执行；日常使用从 Probe 入口提出问题即可。
+| **Presets** | 把常用页面导航、业务操作和状态读取沉淀为带类型声明的可复用能力，供运行时探查和测试使用 | [meu-presets](../skills/meu-presets/SKILL.md) |
 
 ### Observable：以极低侵入性改善配合（可选）
 

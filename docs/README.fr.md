@@ -24,7 +24,7 @@ Les observations guident l’agent tout au long du cycle de développement :
 Par exemple, demandez à l’agent d’examiner une liste qui ne se met pas à jour :
 
 ```text
-Utilise to-android-probe pour examiner pourquoi cette liste ne se met pas à jour après une requête réussie.
+Utilise MCP pour examiner pourquoi cette liste ne se met pas à jour après une requête réussie.
 ```
 
 L’agent peut examiner les informations suivantes, selon la plateforme et l’implémentation de l’application :
@@ -124,7 +124,7 @@ Définissez le répertoire de travail MCP sur la racine du projet cible, recharg
 
 ### 4. Explorer ou tester
 
-Après avoir compilé et installé l'application intégrée, demandez à l'agent d'utiliser `to-android-probe` ou `to-ios-probe` et décrivez le problème en langage naturel. Probe combine le code source, les Presets et les observations du runtime pour exécuter l'enquête et analyser les preuves.
+Une fois l’application installée, décrivez à l’agent le problème à examiner sur l’appareil avec MCP.
 
 Écrivez les tests Android et iOS avec [meu-test](../skills/meu-test/SKILL.md), puis exécutez-les avec `meu test`.
 
@@ -139,11 +139,9 @@ Exécute les tests du dossier tests et résume les réussites, échecs et cas no
 | --- | --- |
 | **Observable** | Améliorer facultativement l'observabilité avec des changements locaux et très peu intrusifs |
 | **Integrate** | Configurer l'intégration de debug et sélectionner une version MCP compatible |
-| **Probe** | Étudier le runtime en langage naturel, de la génération du probe à l'analyse des preuves |
+| [meu-cli](../skills/meu-cli/SKILL.md) | Explorer l’application et observer son comportement avec la CLI MEU |
 | **Test** | Générer des fichiers à partir d’attentes explicites, exécuter les tests et résumer les résultats |
-| **Presets** | Transformer les actions et requêtes courantes en capacités réutilisables pour Probe et Test |
-
-Consultez les [Skills Android](../skills/to-android-probe/SKILL.md) et [iOS](../skills/to-ios-probe/SKILL.md) pour les workflows complets.
+| **Presets** | Transformer les actions et requêtes courantes en capacités réutilisables pour les explorations et les tests |
 
 ### Réutiliser les capacités avec Presets
 
