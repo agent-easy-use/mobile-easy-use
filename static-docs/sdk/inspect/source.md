@@ -1,12 +1,12 @@
-# inspect.source · 源码位置观察
+# inspect.source · Watch source locations
 
-## 使用场景
+## When to use it
 
-要知道购物车刷新执行到某行时局部变量 count 的值，可以在该行建立观察点。
+Watch a line in the cart refresh code to capture the local count when execution reaches it.
 
-## 示例
+## Example
 
-Android 示例。将示例中的本机源码路径、行号、变量和控件替换为应用实际定义。
+Android example. Replace the local path, line, variable, and control with your own.
 
 ```js
 export default async function() {
@@ -28,29 +28,29 @@ export default async function() {
 }
 ```
 
-## 参数
+## Parameters
 
-| 参数 | Android | iOS |
+| Parameter | Android | iOS |
 | --- | --- | --- |
-| `definition` | file、line | file、line，或 SDK 形式 `{kind: 'address', address}` |
-| `condition`（definition 内） | 同步谓词，如 `({ get }) => get('count') > 0`；get 只在当前命中回调内有效 | 当前 LLDB 栈帧中的原生条件表达式 |
-| `options.capture` | 输出字段映射到局部变量名或同步函数 | 输出字段映射到原生表达式字符串 |
-| `options.stack` | 0–2147483647，默认 0 | 0–256，默认 0 |
+| `definition` | file、line | file and line, or SDK form `{kind: 'address', address}` |
+| `condition` in definition | Synchronous predicate such as `({ get }) => get('count') > 0`. Use get only inside the current hit callback | Native condition in the current LLDB frame |
+| `options.capture` | Map fields to local names or synchronous functions | Map fields to native expression strings |
+| `options.stack` | 0–2147483647, default 0 | 0–256, default 0 |
 
-## 返回值
+## Return value
 
-### watch 返回 watchId
+### watch returns a watchId
 
-`const watchId = await inspect.source.watch(definition, options)` 成功后得到会话内的字符串 ID。安装失败时 Promise 会拒绝。上面的示例调用 `inspect.stop(watchId)`，将最终快照作为脚本结果返回。
+`const watchId = await inspect.source.watch(definition, options)` returns a session-scoped string ID. The promise rejects on installation failure. The example returns the final snapshot from `inspect.stop(watchId)`.
 
-| 成员 | 类型 | 如何使用 |
+| Member | Type | Usage |
 | --- | --- | --- |
-| `inspect.current(watchId)` | Promise，解析为快照 | 读取累计记录，读取后继续采集。 |
-| `inspect.stop(watchId)` | Promise，解析为快照 | 停止观察并读取最终记录。 |
+| `inspect.current(watchId)` | Promise resolving to a snapshot | Read cumulative records and continue collecting. |
+| `inspect.stop(watchId)` | Promise resolving to a snapshot | Stop and read the final records. |
 
-### current 和 stop 返回快照
+### current and stop return snapshots
 
-下面是 Android 上一次源码行命中的示意快照。它对应上例的采集配置 `{ quantity: 'count' }`，从 `data[0].capture.quantity` 可以读到命中时局部变量 count 的值。
+This Android snapshot corresponds to `{ quantity: 'count' }`. Read the local count at the hit from `data[0].capture.quantity`.
 
 ```json
 {
@@ -73,43 +73,43 @@ export default async function() {
 }
 ```
 
-| 字段 | 类型 | 含义 |
+| Field | Type | Meaning |
 | --- | --- | --- |
-| `ok` | boolean | 本次采集或清理是否成功。 |
-| `data` | 记录数组 | 截至读取时已收集的记录，采集失败时也可能保留部分数据。 |
-| `error` | string 或 null | 成功时为 null，失败时说明原因。 |
-| `location.status` | `'waiting'` 或 `'bound'` | Android 可选。waiting 表示尚未绑定，例如目标类仍待加载；bound 表示断点已安装。 |
-| `location.method` | string 或 null | Android 可选。绑定时可核对实际方法签名；尚无匹配方法时为 null。 |
+| `ok` | boolean | Whether collection or cleanup succeeded. |
+| `data` | Record array | Records collected so far, possibly partial on failure. |
+| `error` | string or null | Null on success or a failure reason. |
+| `location.status` | `'waiting'` or `'bound'` | Optional on Android. waiting means pending binding, e.g. until class loading. bound means installed. |
+| `location.method` | string or null | Optional on Android. Check the resolved signature after binding. Null before a match. |
 
-在 Android 上，`bound` 且 `data: []` 表示断点已绑定，目前还没有记录到满足采集条件的命中。iOS 快照没有 location 字段；两端均可从 data 查看实际记录。
+On Android, `bound` with `data: []` means no matching hits yet. iOS omits location. Both platforms report records in data.
 
-### data 中的一次源码行命中
+### One source hit in data
 
-| 字段 | 类型 | 含义 |
+| Field | Type | Meaning |
 | --- | --- | --- |
-| `hitId` | string | 本观察任务中的命中编号。 |
-| `timestamp` | string | 命中时的采集时间。 |
-| `threadId`、`threadName` | number、string 或 null | 命中线程的 ID 与名称。 |
-| `capture` | object，可选 | 键来自 options.capture，值为命中时读取的变量或表达式结果。iOS 返回 JSON 值。 |
-| `stack` | 栈帧数组，可选 | 请求栈并采集成功时提供。Android 帧含 className、methodName；iOS 帧含 function、module。两端的 sourceFile、line 均可能为 null。 |
+| `hitId` | string | Hit ID within this watch. |
+| `timestamp` | string | Hit timestamp. |
+| `threadId`、`threadName` | number, string, or null | Thread ID and name at the hit. |
+| `capture` | optional object | Keys from options.capture and values from locals or expressions at the hit. iOS returns JSON values. |
+| `stack` | optional frame array | Present when requested and captured. Android frames include className and methodName, iOS frames include function and module. Both may have null sourceFile or line. |
 
-## 补充说明
+## Notes
 
-Android 的 bound 表示已按 APK 的行号表绑定，可核对实际方法签名。本地源码发生变化时，同一方法的行号也可能对应另一条语句。iOS 采集值为命中时的 JSON 快照，current() 读取已有记录。
+Android bound means binding used the APK line table. Verify the method signature and local source revision, since the same line can refer to another statement. On iOS, current() reads JSON snapshots captured at the hit.
 
-### Android 能读取哪些变量
+### Which Android variables are available?
 
-`get('count')` 先按名字查找当前命中帧中可见的参数和局部变量，再尝试同名实例字段。编译产物缺少局部变量调试信息、变量已离开作用域或已被优化时，读取可能失败。检查快照的 `ok`、`error` 和已有记录，避免把缺失值当作零。
+`get('count')` first looks for visible arguments and locals in the current frame, then an instance field of the same name. Missing debug information, scope, or optimization can prevent access. Check `ok`, `error`, and available records before interpreting missing values as zero.
 
-`get` 接受单个名字；要计算表达式，在同步回调中写 JavaScript，例如 `({ get }) => get('count') > 0`。在回调内提取需要留存的字段。保存原生对象的引用只能供以后访问该对象，无法固定命中时的字段值。
+`get` accepts one name. Compute expressions in synchronous JavaScript, e.g. `({ get }) => get('count') > 0`. Copy fields inside the callback. A native reference allows later access but does not preserve field values at the hit.
 
-### iOS 如何写采集表达式
+### Write iOS capture expressions
 
-表达式使用命中位置的源语言和当前栈帧。对于局部变量 `title` 和 `items`，下面分别是 Objective-C 和 Swift 的采集配置示例，实际名称和类型须与当前构建匹配。
+Use the language and frame at the hit. These Objective-C and Swift examples use `title` and `items`. Match names and types to the build.
 
-| 源语言 | options.capture 示例 |
+| Source language | Example options.capture |
 | --- | --- |
-| Objective-C，title 为 NSString 指针 | `{ hasTitle: 'title != nil', length: '[title length]' }` |
-| Swift，items 为数组 | `{ count: 'items.count', empty: 'items.isEmpty' }` |
+| Objective-C with title as an NSString pointer | `{ hasTitle: 'title != nil', length: '[title length]' }` |
+| Swift with items as an array | `{ count: 'items.count', empty: 'items.isEmpty' }` |
 
-LLDB 在命中时求值，SDK 在读取快照时返回已采集的数据。布尔值和字符串按相应 JSON 类型返回，超出 JavaScript 安全整数范围的整数用十进制字符串表示。复杂对象可能只提供调试器摘要；需要具体字段时直接在 capture 中选择该字段。Host 按需连接调试器，采集完成后调用 `inspect.stop(watchId)` 释放本次观察。
+LLDB evaluates expressions at the hit. The SDK returns stored values in snapshots. Booleans and strings retain their JSON types. Integers outside the JavaScript safe range become decimal strings. For complex objects the debugger may supply only a summary, so select individual fields in capture. The host connects on demand. Call `inspect.stop(watchId)` when done.

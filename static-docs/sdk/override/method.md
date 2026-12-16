@@ -1,10 +1,10 @@
-# override.method · 方法返回值
+# override.method · Method return values
 
-## 使用场景
+## When to use it
 
-临时指定方法返回值，验证依赖该值的业务分支。下面以 Android 购物车计数为例，展示刷新、等待空状态及移除覆盖的完整过程。
+Temporarily supply a method result to test dependent branches. This Android example overrides a cart count, refreshes, waits for the empty state, and removes the override.
 
-## 示例
+## Example
 
 ```js
 export default async function() {
@@ -22,35 +22,35 @@ export default async function() {
 }
 ```
 
-## 参数
+## Parameters
 
-| 参数 | Android | iOS |
+| Parameter | Android | iOS |
 | --- | --- | --- |
-| `definition` | className、method；可用 argumentTypes 区分重载 | className、selector，实例方法带 `- `，类方法带 `+ ` |
-| `definition.filter` | 可选同步谓词，接收原方法实参，返回 true 时执行替换 | 同左，实参为原生 ABI 值 |
-| `returnInstead` | Java bridge 可转换的值，或 `(...args) => value` | 匹配原方法返回 ABI 的值或同步函数，例如 BOOL 使用 0 / 1 |
+| `definition` | className and method, with argumentTypes for overloads | className and selector with `- ` for instance or `+ ` for class methods |
+| `definition.filter` | Optional synchronous predicate receiving original arguments. True activates replacement | Same as Android with native ABI arguments |
+| `returnInstead` | Java bridge compatible value or `(...args) => value` | Value or synchronous function matching the return ABI, e.g. 0 or 1 for BOOL |
 
-## 返回值
+## Return value
 
-### 安装后得到什么
+### Installation result
 
-`const overrideId = await override.method(definition, returnInstead)` 安装覆盖后，返回这次安装的覆盖 ID。上例的 `0` 是应用调用 `getCount()` 时收到的业务值；脚本持有的是 `overrideId`。
+`const overrideId = await override.method(definition, returnInstead)` returns the installation ID. The app receives `0` from `getCount()` while the script holds `overrideId`.
 
-| 调用 | 成功时得到 | 含义 |
+| Call | Success result | Meaning |
 | --- | --- | --- |
-| `await override.method(...)` | `string` | 替换已安装，之后匹配的调用使用指定的返回值或计算函数。 |
-| `await override.remove(overrideId)` | `undefined` | 该层替换已移除，之后的调用使用先前的方法实现。 |
+| `await override.method(...)` | `string` | Subsequent matching calls use the replacement value or function. |
+| `await override.remove(overrideId)` | `undefined` | This layer is removed. Subsequent calls use the previous implementation. |
 
-### 如何读取示例的结果
+### Read the example result
 
-上例中的 `main()` 返回 `drive.wait` 的结果，并在返回前执行 finally。若刷新后空购物车控件可见且清理成功，脚本返回：
+The example’s `main()` returns the `drive.wait` result after finally runs. When the empty state appears and cleanup succeeds, the script returns the following result.
 
 ```json
 { "ok": true }
 ```
 
-这个布尔值描述空状态是否出现。要确认移除后的界面表现，可以再次刷新，读取真实数量对应的页面。安装时找不到目标方法、Android 重载无法唯一确定，或清理时报错时，对应的 await 会抛出异常。
+The boolean indicates whether the empty state appeared. Refresh again after removal to check the actual count. Missing methods, ambiguous Android overloads, and cleanup failures throw at the corresponding await.
 
-## 补充说明
+## Notes
 
-筛选、计算返回值的回调都在调用现场运行，不能写成 async。筛选或回调抛错时实现会报告错误并回落到原方法。Android 会拒绝已有实现的目标，例如同一方法已有 watch；iOS SDK 的嵌套替换应按安装的相反顺序移除。
+Filters and return callbacks run synchronously at the call site. Errors are reported and execution falls back to the original method. Android rejects targets with existing implementations such as watches. Remove nested iOS overrides in reverse installation order.

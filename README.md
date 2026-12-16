@@ -1,6 +1,6 @@
 # Mobile Easy Use
 
-**English** · [简体中文](./docs/README.zh.md) · [Documentation (中文)](https://agent-easy-use.github.io/mobile-easy-use/)
+**English** · [简体中文](./docs/README.zh.md) · [Documentation](https://agent-easy-use.github.io/mobile-easy-use/)
 
 **Beyond UI control. Deep runtime exploration.**
 
@@ -14,7 +14,7 @@ https://github.com/user-attachments/assets/e956fdbf-da6a-4608-a877-11a107f70760
 
 ### 1. Integrate MEU into your app
 
-Follow the [Android and iOS integration guide](./static-docs/intro/integration.md) to add MEU to a debug build and install it on your device. You can also ask your coding agent to use [`meu-integrate`](./skills/meu-integrate/SKILL.md) for this step.
+Follow the [Android and iOS integration guide](https://agent-easy-use.github.io/mobile-easy-use/intro/integration.html) to add MEU to a debug build and install it on your device. You can also ask your coding agent to use [`meu-integrate`](./skills/meu-integrate/SKILL.md) for this step.
 
 ### 2. Install the MEU CLI with npm
 
@@ -101,8 +101,8 @@ The CLI and MCP share a local MEU service that connects to the app and manages t
 - **JVMTI** lets MEU observe Java code on Android when it reaches a selected source line and read local variables from the current stack frame.
 - **LLDB** helps load the runtime when connecting to an iOS app. It also handles source breakpoints and reads local variables when a breakpoint is hit.
 
-[Architecture details](./static-docs/intro/how-it-works.md)
+[Architecture details](https://agent-easy-use.github.io/mobile-easy-use/intro/how-it-works.html)
 
 ## Documentation
 
-[CLI](./static-docs/cli/index.md) · [MCP setup and tools](./static-docs/mcp/index.md) · [Scripting with the SDK](./sdk/javascript.md) · [Reusable presets](./static-docs/presets/index.md) · [Writing and running tests](./static-docs/test/index.md)
+[CLI](https://agent-easy-use.github.io/mobile-easy-use/cli/) · [MCP setup and tools](https://agent-easy-use.github.io/mobile-easy-use/mcp/) · [Scripting with the SDK](https://agent-easy-use.github.io/mobile-easy-use/sdk/) · [Reusable presets](https://agent-easy-use.github.io/mobile-easy-use/presets/) · [Writing and running tests](https://agent-easy-use.github.io/mobile-easy-use/test/)

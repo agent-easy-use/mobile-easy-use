@@ -1,6 +1,6 @@
-# 创建一个项目函数
+# Create a project function
 
-将可复用的业务操作写成 ES 模块，按平台和功能放在 `.meu/presets/<平台>/<功能>/` 下。也可以让 Agent 使用 `meu-presets` 创建。下面的 Android 示例把输入页的控件标识封装在一个函数里。
+Store reusable actions as ES modules under `.meu/presets/<platform>/<feature>/`. An agent can create them with `meu-presets`. This Android example keeps the input screen IDs in one function.
 
 ```js
 // .meu/presets/android/input-page/index.js
@@ -9,13 +9,13 @@ export function isInputPageVisible() {
 }
 ```
 
-同目录的 `index.d.ts` 描述调用契约：
+Declare the signature in `index.d.ts` alongside the module.
 
 ```ts
 export function isInputPageVisible(): Promise<boolean>
 ```
 
-在项目根目录新建 `check-input.js`，按相对于该脚本的路径导入函数：
+Create `check-input.js` at the project root and import the function relative to the script.
 
 ```js
 import { isInputPageVisible } from './.meu/presets/android/input-page/index.js'
@@ -25,4 +25,4 @@ export default async function () {
 }
 ```
 
-连接 Android ApiDemo 后，运行 `meu exec ./check-input.js`，从 `result.visible` 读取结果。也可以[直接执行 preset 的具名导出](./use.md)来验证函数。
+Connect to Android ApiDemo, run `meu exec ./check-input.js`, and read `result.visible`. You can also [run a named export directly](./use.md).

@@ -1,34 +1,34 @@
 # session
 
-连接已接入 MEU 的应用，并在后续调用中复用同一会话。
+Connect to an app with MEU integrated and reuse the session for subsequent calls.
 
-## 常见调用
+## Typical usage
 
-调用 `session.list` 查看已有应用会话，找到后续操作要使用的会话 ID。
+Call `session.list` to find the session ID for subsequent operations.
 
 ```json
 {}
 ```
 
-## 会话工具
+## Session tools
 
-| 工具 | 用途 |
+| Tool | Purpose |
 | --- | --- |
-| [session.connect](#connect) | 连接应用，或复用已有连接 |
-| [session.list](#list) | 查看会话状态和 ID |
-| [session.close](#close) | 关闭会话并释放资源 |
+| [session.connect](#connect) | Connect or reuse an existing connection |
+| [session.list](#list) | List session states and IDs |
+| [session.close](#close) | Close a session and release resources |
 
-三个工具都可传整数 `port` 选择后台。
+All three tools accept an integer `port` to select the service.
 
-下文返回值位于 `structuredContent`。业务调用失败时检查 `isError`。
+Read results from `structuredContent`. Check `isError` on failure.
 
 ## session.connect {#connect}
 
-连接已准备好的 App 端点。设备、应用和端点相同时，返回已有会话。
+Connect to a prepared app endpoint. Matching device, app, and endpoint reuse the existing session.
 
-Android 应用安装后，先确认 ADB 可访问设备，并准备端口转发。连接时 MEU 会启动应用或使用已运行的主进程。安装与转发示例见[双端集成指南](../intro/integration.md)。
+Check ADB access and port forwarding after Android installation. MEU launches the app or uses its running main process. See the [integration guide](../intro/integration.md).
 
-### 使用示例
+### Example
 
 ```json
 {
@@ -39,64 +39,64 @@ Android 应用安装后，先确认 ADB 可访问设备，并准备端口转发�
 }
 ```
 
-### 参数
+### Parameters
 
-| 参数 | 要求 | 说明 |
+| Parameter | Requirement | Description |
 | --- | --- | --- |
-| `platform` | 必填 | android 或 ios。 |
-| `device` | 必填 | 设备标识；iOS 使用 UDID。 |
-| `app` | 必填 | Android 应用 ID 或 iOS bundle ID。 |
-| `endpoint` | 必填 | App 端点，例如 `127.0.0.1:28484` 或 `[::1]:28484`。 也接受对象，例 `{"port":28484}`，默认 host 为 127.0.0.1。 |
-| `progress` | 可选 | 启用连接进度，写入 stderr。iOS 默认开启。 |
-| `no-progress` | 可选 | 关闭进度；同时指定两个进度选项时优先关闭。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
+| `platform` | Required | android or ios. |
+| `device` | Required | Device ID (UDID on iOS). |
+| `app` | Required | Android application ID or iOS bundle ID. |
+| `endpoint` | Required | App endpoint such as `127.0.0.1:28484`, `[::1]:28484`, or `{"port":28484}`. Host defaults to 127.0.0.1. |
+| `progress` | Optional | Print progress to stderr (default on iOS). |
+| `no-progress` | Optional | Disable progress. Takes precedence when both flags are set. |
+| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
-### 返回
+### Result
 
-| 返回字段 | 类型 | 说明 |
+| Field | Type | Description |
 | --- | --- | --- |
-| `structuredContent.sessionId` | string | 后续操作使用的会话 ID。 |
-| `structuredContent.platform` | string | android 或 ios。 |
-| `structuredContent.deviceId` | string | 连接的设备。 |
-| `structuredContent.appId` | string | 连接的应用。 |
-| `structuredContent.endpoint` | object | 应用端点，含 host 和 port。 |
-| `structuredContent.reused` | boolean | true 表示复用了同一目标的会话。 |
+| `structuredContent.sessionId` | string | Session ID for subsequent operations. |
+| `structuredContent.platform` | string | android or ios. |
+| `structuredContent.deviceId` | string | Connected device. |
+| `structuredContent.appId` | string | Connected app. |
+| `structuredContent.endpoint` | object | App endpoint with host and port. |
+| `structuredContent.reused` | boolean | True for a reused session. |
 
-已有会话使用不同端点时会收到 `TARGET_CONFLICT`；端点被另一目标占用时会收到 `ENDPOINT_IN_USE`。
+A different endpoint for an existing session produces `TARGET_CONFLICT`. An endpoint occupied by another target produces `ENDPOINT_IN_USE`.
 
 ## session.list {#list}
 
-列出该后台持有的会话，包括正在连接的记录。
+List all sessions on this service, including pending connections.
 
-### 使用示例
+### Example
 
 ```json
 {}
 ```
 
-### 参数
+### Parameters
 
-| 参数 | 要求 | 说明 |
+| Parameter | Requirement | Description |
 | --- | --- | --- |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
+| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
-### 返回
+### Result
 
-| 返回字段 | 类型 | 说明 |
+| Field | Type | Description |
 | --- | --- | --- |
-| `structuredContent.sessions` | array | 会话列表，每个元素是一条会话记录。 |
-| `structuredContent.sessions[].sessionId` | string | 会话 ID，连接中的记录可缺省。 |
-| `structuredContent.sessions[].state` | string | 会话状态，如 connecting、ready 或 closing。 |
-| `structuredContent.sessions[].platform` | string | 应用所在平台。 |
-| `structuredContent.sessions[].deviceId` | string | 设备标识。 |
-| `structuredContent.sessions[].appId` | string | 应用标识。 |
-| `structuredContent.sessions[].endpoint` | object | 应用端点，含 host 和 port。 |
+| `structuredContent.sessions` | array | Array of session records. |
+| `structuredContent.sessions[].sessionId` | string | Session ID, possibly absent while connecting. |
+| `structuredContent.sessions[].state` | string | Session state such as connecting, ready, or closing. |
+| `structuredContent.sessions[].platform` | string | App platform. |
+| `structuredContent.sessions[].deviceId` | string | Device ID. |
+| `structuredContent.sessions[].appId` | string | App ID. |
+| `structuredContent.sessions[].endpoint` | object | App endpoint with host and port. |
 
 ## session.close {#close}
 
-关闭指定会话，并释放该应用连接占用的资源。请将示例中的 ID 替换为 list 返回的会话 ID。
+Close a session and release its resources. Replace the sample ID with one from list.
 
-### 使用示例
+### Example
 
 ```json
 {
@@ -104,15 +104,15 @@ Android 应用安装后，先确认 ADB 可访问设备，并准备端口转发�
 }
 ```
 
-### 参数
+### Parameters
 
-| 参数 | 要求 | 说明 |
+| Parameter | Requirement | Description |
 | --- | --- | --- |
-| `session` | 可选 | 关闭的会话 ID。省略时后台必须恰有一条会话记录。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
+| `session` | Optional | Session ID. Omit only if the service has exactly one session record. |
+| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
-### 返回
+### Result
 
-| 返回字段 | 类型 | 说明 |
+| Field | Type | Description |
 | --- | --- | --- |
-| `structuredContent.closed` | boolean | 成功关闭为 true；显式指定的 ID 不存在时为 false。 |
+| `structuredContent.closed` | boolean | True on success, false if the specified ID does not exist. |

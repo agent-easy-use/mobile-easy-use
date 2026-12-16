@@ -1,53 +1,53 @@
 # meu inspect method
 
-记录指定方法的调用。
+Record calls to a method.
 
-## 示例
+## Example
 
-调用者保存启动响应中的 `result.watchId`。下面用 `jq` 提取 ID，后续命令使用同一会话。
+Save `result.watchId` from the initial response. The example extracts it with `jq`. Run subsequent commands in the same session.
 
 ```sh
 watch_id=$(meu inspect method --class CartViewController --selector='- refresh:' | jq -er '.result.watchId')
-# 在应用中触发目标方法
+# Trigger the target method in the app
 meu inspect current "$watch_id"
 meu inspect stop "$watch_id"
 ```
 
-需要中途查看时可多次调用 `current`，每次都返回从开始观察至今的累计记录。采集结束时调用 `stop`，它返回最后一次快照并释放该 ID。
+Call `current` repeatedly for cumulative snapshots. Call `stop` to get the final snapshot and release the ID.
 
-## Swift 方法没有观测记录
+## Missing Swift method calls
 
-先核对运行时类名（通常是 `ModuleName.ClassName`）、方法的 Objective-C selector，以及安装 watch 后是否实际触发了该方法。即使类继承自 `NSObject`，也要确认具体方法对 Objective-C 可见，且这次调用经过 Objective-C 消息派发。
+Check the runtime class name (usually `ModuleName.ClassName`), Objective-C selector, and whether the method ran after installation. Even for an `NSObject` subclass, the method must be visible to Objective-C and the call must use Objective-C message dispatch.
 
-确实需要从 Swift 调用处观察该方法时，可对签名兼容 Objective-C 的方法使用 `@objc dynamic`。`@objc` 暴露 selector，`dynamic` 让 Swift 调用通过动态派发。`@objcMembers` 本身不能保证这一点。若只需确认业务结果，也可以观察已有的完成日志。
+To observe calls from Swift, use `@objc dynamic` on compatible signatures. `@objc` exposes the selector and `dynamic` forces dynamic dispatch from Swift. `@objcMembers` alone does not guarantee this. Completion logs may suffice to verify the result.
 
-## 参数
+## Parameters
 
-表中的[回调模块](../exec.md#回调模块)可传同步函数的内联模块（如 `export default () => true`），也可传 `./hooks.js` 或 `./hooks.js#函数名`。
+[Callback modules](../exec.md#callback-modules) accept synchronous inline modules such as `export default () => true`, or paths such as `./hooks.js` and `./hooks.js#functionName`.
 
-| 参数 | 要求 | 说明 |
+| Parameter | Requirement | Description |
 | --- | --- | --- |
-| `--class` | 必填 | 目标类名。Android 使用完整 Java 类名，iOS 使用 Objective-C 类名。 |
-| `--method` | Android 必填 | Java 方法名，与 iOS selector 二选一。 |
-| `--argument-types` | 可选 | Android 参数类型数组，用于选定重载；空数组表示无参。 在 shell 中按 JSON 文本传入。 |
-| `--selector` | iOS 必填 | Objective-C selector，含实例或类方法前缀，例如 `- refresh:`。 |
-| `--stack` | 可选 | 采集调用栈的深度，非负整数，默认 0。 |
-| `--filter-js` | 可选 | 回调模块。函数接收原方法实参，返回 true 时处理该调用。 |
-| `--enter-js` | 可选 | 回调模块。函数接收 `{ receiver, args }`，返回要记录的 JSON 字段对象。 |
-| `--leave-js` | 可选 | 回调模块。函数接收 `{ receiver, args, result, exception }`，返回要记录的 JSON 字段对象。iOS 的 `exception` 为 `undefined`。 |
-| `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
+| `--class` | Required | Fully qualified Java class name on Android or Objective-C class name on iOS. |
+| `--method` | Required on Android | Java method name. Omit the iOS selector. |
+| `--argument-types` | Optional | Android overload argument types as a JSON array in the shell. Use an empty array for no arguments. |
+| `--selector` | Required on iOS | Objective-C selector with instance or class prefix, e.g. `- refresh:`. |
+| `--stack` | Optional | Stack depth to capture (nonnegative integer, default 0). |
+| `--filter-js` | Optional | Callback module receiving the original arguments. Return true to process the call. |
+| `--enter-js` | Optional | Callback module receiving `{ receiver, args }` and returning a JSON object of fields to record. |
+| `--leave-js` | Optional | Callback module receiving `{ receiver, args, result, exception }` and returning a JSON object of fields to record. On iOS, `exception` is `undefined`. |
+| `--session` | Optional | Session ID. Omit if exactly one session is ready. |
+| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
-## 返回值
+## Return value
 
-| 返回字段 | 类型 | 说明 |
+| Field | Type | Description |
 | --- | --- | --- |
-| `result.watchId` | string | 启动观察时返回的 ID，仅在创建它的会话内有效。 |
+| `result.watchId` | string | Watch ID valid only in the session that created it. |
 
-`current` 和 `stop` 返回相同结构的快照。
+`current` and `stop` return snapshots with the same structure.
 
-| 返回字段 | 类型 | 说明 |
+| Field | Type | Description |
 | --- | --- | --- |
-| `result.ok` | boolean | 本次采集是否成功。 |
-| `result.data` | array | 累计记录，采集失败时也可能包含部分数据。 |
-| `result.error` | string / null | 采集失败的原因，成功时为 null。 |
+| `result.ok` | boolean | Whether collection succeeded. |
+| `result.data` | array | Cumulative records. May contain partial data on failure. |
+| `result.error` | string / null | Failure reason, or null on success. |

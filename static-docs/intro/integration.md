@@ -1,33 +1,33 @@
-# Android 与 iOS 应用集成
+# Android and iOS integration
 
-安装 `meu` 后，还需要把 MEU 运行时加入要调试的应用，并将这个构建安装到设备上。Android 通过 Gradle 引入 AAR，iOS 通过 Xcode 构建阶段嵌入运行库。两端接入后都可以用 CLI 或 MCP 建立会话。
+After installing `meu`, add the runtime to your app and install that build on the device. Android uses a Gradle AAR dependency. iOS embeds libraries in an Xcode build phase. Connect with the CLI or MCP.
 
-如果由 Agent 操作，可以在应用工程中告诉它：「用 `meu-integrate` 接入 app 模块的 debug 变体」，或「用 `meu-integrate` 接入 MyApp target 的 InternalDebug 配置」。手动接入按下面对应平台的步骤进行。
+In your app project, ask your agent to use `meu-integrate` for the app module’s debug variant or the MyApp target’s InternalDebug configuration. For manual setup, follow the platform instructions below.
 
-## Android：在调试变体中引入 AAR
+## Android AAR setup for debug builds
 
-**1. 获取本地 Maven 仓库。** 在 MEU 源码仓库根目录运行：
+**1. Get the local Maven repository.** Run this from the MEU repository root.
 
 ```sh
 node skills/meu-integrate/scripts/ensure-artifacts.mjs android
 ```
 
-脚本下载并校验发布产物。记下输出中的 `releaseVersion` 和 `repositoryPath`。应用已有固定版本时，追加 `--version <已固定版本>` 获取同一版本。
+The script downloads and verifies release artifacts. Save `releaseVersion` and `repositoryPath`. For a pinned version, append `--version <pinnedVersion>`.
 
-**2. 添加仓库和依赖。** 以下以 Kotlin DSL 为例。在应用工程的 `settings.gradle.kts` 中，把本地仓库加入已有的 `dependencyResolutionManagement.repositories`：
+**2. Add the repository and dependency.** In your app’s `settings.gradle.kts`, add the local repository to `dependencyResolutionManagement.repositories` using Kotlin DSL.
 
 ```kotlin
 val meuHome = System.getenv("MEU_HOME") ?: "${System.getProperty("user.home")}/.meu"
 
 dependencyResolutionManagement {
     repositories {
-        // 保留项目已有的仓库
+        // Keep existing repositories
         maven { url = uri("$meuHome/android/maven") }
     }
 }
 ```
 
-在工程的 `gradle.properties` 中添加 `mobileEasyUseRelease=<releaseVersion>`，替换成脚本实际返回的版本。然后在 App 模块的 `build.gradle.kts` 中加入：
+Add `mobileEasyUseRelease=<releaseVersion>` to the project’s `gradle.properties` using the version from the script. Update the app module’s `build.gradle.kts` as follows.
 
 ```kotlin
 val mobileEasyUseRelease: String by project
@@ -37,36 +37,36 @@ dependencies {
 }
 ```
 
-如果只接入某个 flavor，例如 `internalDebug`，使用对应配置 `add("internalDebugImplementation", …)`。AAR 中的初始化 Provider 会在 `Application.onCreate()` 前启动运行时。
+For a specific variant such as `internalDebug`, use `add("internalDebugImplementation", …)`. The AAR initialization provider starts the runtime before `Application.onCreate()`.
 
-**3. 安装并连接。** 在应用工程根目录执行实际变体的安装任务（例如 `./gradlew :app:installDebug`），并确认调试 APK 的合并清单包含 MEU 集成库声明的 Instrumentation。用 `adb devices` 确认设备可访问，再将本机 18484 转发到应用端口 8484。两条命令使用同一设备 ID，连接端点填写转发后的本机地址：
+**3. Install and connect.** Run the variant’s install task (e.g. `./gradlew :app:installDebug`) from your app project root. Check that the merged debug APK manifest includes the integration library’s Instrumentation. Verify access with `adb devices`, then forward local port 18484 to app port 8484. Use the same device ID in both commands and connect to the forwarded address.
 
 ```sh
-adb -s <设备ID> forward --no-rebind tcp:18484 tcp:8484
-meu session connect --platform android --device <设备ID> \
+adb -s <deviceId> forward --no-rebind tcp:18484 tcp:8484
+meu session connect --platform android --device <deviceId> \
   --app <applicationId> --endpoint 127.0.0.1:18484
 ```
 
-连接时，MEU 会为尚未运行的应用启动 Instrumentation 并打开入口 Activity。应用已运行时，MEU 在现有主进程中复用或启用 Instrumentation，保留当前页面。
+For a stopped app, MEU starts Instrumentation and opens the launch Activity. For a running app, it reuses or enables Instrumentation in the main process and preserves the current screen.
 
-## iOS：把运行库嵌入 App target
+## Embed the iOS runtime in your app target
 
-**1. 准备产物。** 在 MEU 源码仓库根目录运行：
+**1. Prepare artifacts.** Run this from the MEU repository root.
 
 ```sh
 node skills/meu-integrate/scripts/ensure-artifacts.mjs ios
 ```
 
-记下输出中的 `releaseVersion`、`integrationPath` 和 `runnerPath`。integrationPath 指向用于构建 App 的集成目录，Runner 用于 XCTest 输入操作。在 macOS 上用 Xcode 构建、签名并安装应用。
+Save `releaseVersion`, `integrationPath`, and `runnerPath`. Use integrationPath for the app build and the Runner for XCTest input. Build, sign, and install with Xcode on macOS.
 
-**2. 配置 Xcode 构建阶段。** 在 App target 的 Build Settings 中添加 `MEU_HOME = $(HOME)/.meu`（自定义缓存目录时使用实际路径）和 `MEU_VERSION = <releaseVersion>`。在 Build Phases 中的 Compile Sources 之后添加 Run Script。将示例里的 `Debug` 替换为实际的内部调试配置名：
+**2. Configure the Xcode build phase.** Add `MEU_HOME = $(HOME)/.meu` (or your cache path) and `MEU_VERSION = <releaseVersion>` to the target’s Build Settings. Add a Run Script phase after Compile Sources. Replace `Debug` with your internal configuration name.
 
 ```sh
 "${MEU_HOME}/ios/${MEU_VERSION}/integration/Scripts/embed-mobile-easy-use.sh" \
   --configuration "Debug"
 ```
 
-在这个阶段填写以下 Input Files，每行一个：
+Add these Input Files, one per line.
 
 ```text
 ${MEU_HOME}/ios/${MEU_VERSION}/integration/Scripts/embed-mobile-easy-use.sh
@@ -75,7 +75,7 @@ ${MEU_HOME}/ios/${MEU_VERSION}/integration/Binaries/${PLATFORM_NAME}/MobileEasyU
 ${MEU_HOME}/ios/${MEU_VERSION}/integration/MobileEasyUseRuntime.config
 ```
 
-对应的 Output Files 为：
+Set the following Output Files.
 
 ```text
 ${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/MobileEasyUse.dylib
@@ -83,26 +83,26 @@ ${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/MobileEasyUseRuntime.dylib
 ${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/MobileEasyUseRuntime.config
 ```
 
-脚本根据构建目标选择模拟器或真机二进制，将两个动态库复制到 App 的 Frameworks 目录并签名。使用 CocoaPods 的项目也可用 Podfile 的 `script_phase` 添加同一个阶段，然后运行 `pod install`。[CocoaPods 配置示例](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/integration.md#cocoapods)
+The script selects simulator or device binaries, copies both libraries to Frameworks, and signs them. CocoaPods projects can add the same phase with `script_phase` in the Podfile and run `pod install`. See the [CocoaPods example](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/integration.md#cocoapods).
 
-**3. 安装并连接。** 用刚配置的 scheme 和构建配置安装 App。模拟器和 USB 真机的连接方式不同：
+**3. Install and connect.** Install the app with the configured scheme and build configuration. Choose the connection method for your device.
 
-| 目标 | 设备标识 | 端口准备 |
+| Target | Device ID | Port setup |
 | --- | --- | --- |
-| 已启动的模拟器 | Simulator UDID | 直接连接本机 8484 |
-| USB 真机 | connect 使用 CoreDevice ID，iproxy 使用硬件 UDID | 将相邻的两个本机端口分别转发给 App 和 XCTest Runner |
+| Running simulator | Simulator UDID | Connect directly to local port 8484 |
+| USB device | Use the CoreDevice ID for connect and hardware UDID for iproxy | Forward adjacent local ports to the app and XCTest Runner |
 
-模拟器：
+For a simulator, run the following command.
 
 ```sh
-meu session connect --platform ios --device <模拟器UDID> \
+meu session connect --platform ios --device <simulatorUDID> \
   --app <bundle-id> --endpoint 127.0.0.1:8484
 ```
 
-USB 真机先准备覆盖该设备的开发签名和 provisioning profile，以便安装独立的 XCTest Runner。然后在一个终端运行转发并保持它运行，在另一个终端连接。[Runner 签名步骤](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/references/signing.md#setup)
+For USB devices, prepare a development signing identity and provisioning profile covering the device to install the separate XCTest Runner. Keep forwarding active in one terminal and connect from another. See [Runner signing](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/references/signing.md#setup).
 
 ```sh
-iproxy -u <硬件UDID> 28484:8484 28485:8485
+iproxy -u <hardwareUDID> 28484:8484 28485:8485
 ```
 
 ```sh
@@ -110,12 +110,12 @@ meu session connect --platform ios --device <CoreDevice-ID> \
   --app <bundle-id> --endpoint 127.0.0.1:28484
 ```
 
-## 验证接入
+## Verify the integration
 
-`connect` 成功后，从 `result.sessionId` 取出会话 ID。执行一次只读检查，确认脚本在目标 App 内运行：
+After `connect` succeeds, get `result.sessionId`. Run a read-only check to confirm that scripts execute inside the target app.
 
 ```sh
 meu exec 'export default function () { return runtimeStatus(); }' --session <sessionId>
 ```
 
-检查命令返回 `ok: true`，并核对 `result` 中的 `platform`、`appId`、`releaseVersion` 与目标构建一致，且 `available` 为 `true`。验证完成后可在 [MCP 中复用会话](../mcp/shared-session.md)，或通过 [CLI 关闭会话](../cli/session/close.md)。
+Verify `ok: true`, check that `platform`, `appId`, and `releaseVersion` in `result` match the target build, and confirm `available` is `true`. Then [reuse the session in MCP](../mcp/shared-session.md) or [close it with the CLI](../cli/session/close.md).

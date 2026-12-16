@@ -35,7 +35,7 @@ UI 树内容与 CLI 相同，直接保留后台返回的节点字段。
 
 ## 观察任务
 
-工具 `inspect.log` 在指定会话内按标签观察日志。源码示例见[日志观察](../../static-docs/mcp/inspect.md#log)。
+工具 `inspect.log` 在指定会话内按标签观察日志。源码示例见[日志观察](../../static-docs/zh/mcp/inspect.md#log)。
 
 | 工具 | arguments 示例 | structuredContent |
 |---|---|---|

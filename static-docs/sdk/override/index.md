@@ -1,15 +1,15 @@
-# override · 临时改变运行条件
+# override · Change runtime behavior
 
-## 为什么需要 override
+## Why use override?
 
-有些场景很难按需复现。例如，想验证购物车空态，但测试账号里一直有商品。使用 `override`，可以让应用的商品计数方法暂时返回 0，再执行正常的刷新操作，观察页面是否正确渲染空态。这样可以单独验证“数量为零时页面怎么表现”，随后恢复原来的方法。
+To test an empty cart with a populated account, use `override` to make the count method return 0. Refresh normally, check the empty state, then restore the original method.
 
-选择覆盖位置取决于测试条件从哪里进入应用：页面每次刷新都会调用的方法，适合覆盖返回值；由实例属性或静态字段保存的配置，适合临时写入；只有执行到特定分支才出现的局部变量，可以在源码位置命中时调整。每次安装都会返回覆盖 ID，场景结束时应等待移除完成。此前已写入的业务数据或已渲染的页面仍按应用自身流程更新。
+Choose a method override for values queried on each refresh, a field or property for stored configuration, and a source location for locals in a specific branch. Save each override ID and await removal after testing. Previously written data and rendered screens still follow the app’s update cycle.
 
-## 已支持的 API
+## Supported APIs
 
-| API | 何时生效 | 典型用途 |
+| API | When it takes effect | Typical use |
 | --- | --- | --- |
-| [override.method](./method.md) | 匹配的方法被调用时 | 固定返回一个值，或按调用实参计算结果。 |
-| [override.field](./field.md) | 安装时写入一次，移除时恢复保存值 | 临时调整 Android 静态或实例字段，或 iOS 实例属性。 |
-| [override.source](./source.md) | 执行命中指定源码位置且满足条件时 | 改写当前栈帧中的局部变量，或按平台支持的方式提前返回。 |
+| [override.method](./method.md) | On matching calls | Supply a constant or compute a result from arguments. |
+| [override.field](./field.md) | Write once at installation and restore on removal | Adjust an Android static or instance field or an iOS instance property. |
+| [override.source](./source.md) | When execution reaches the location and the condition matches | Change frame locals or return early where supported. |

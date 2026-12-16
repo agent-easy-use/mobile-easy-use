@@ -1,12 +1,12 @@
-# inspect.method · 方法观察
+# inspect.method · Watch method calls
 
-## 使用场景
+## When to use it
 
-需要知道购物车刷新时 getCount 是否被调用、返回了多少、耗时多久时，观察业务方法。
+Watch getCount during a cart refresh to see whether it ran, what it returned, and how long it took.
 
-## 示例
+## Example
 
-Android 示例。将示例中的类名、方法和控件替换为应用实际定义。
+Android example. Replace the class, method, and control with your own.
 
 ```js
 export default async function() {
@@ -27,29 +27,29 @@ export default async function() {
 }
 ```
 
-## 参数
+## Parameters
 
-| 参数 | Android | iOS |
+| Parameter | Android | iOS |
 | --- | --- | --- |
-| `definition` | className、method，可用 argumentTypes 指定重载 | className、selector，如 `'- count'` 或 `'+ sharedCart'` |
-| `definition.filter` | 按原方法实参同步筛选 | 按原方法的 ABI 实参同步筛选 |
-| `options.enter / leave` | 回调接收 receiver、args；退出时还可读 result、exception | receiver 为 ObjC 对象，args 和 result 为原生 ABI 值，exception 为 undefined |
-| `options.stack` | 可选栈帧数，默认 0 | 同左 |
+| `definition` | className and method, with optional argumentTypes for overloads | className and selector such as `'- count'` or `'+ sharedCart'` |
+| `definition.filter` | Filter synchronously on original arguments | Filter synchronously on native ABI arguments |
+| `options.enter / leave` | Callbacks receive receiver and args, plus result and exception on exit | ObjC receiver, native ABI args and result, undefined exception |
+| `options.stack` | Optional frame count, default 0 | Same as Android |
 
-## 返回值
+## Return value
 
-### watch 返回 watchId
+### watch returns a watchId
 
-`const watchId = await inspect.method.watch(definition, options)` 成功后得到会话内的字符串 ID。安装失败时 Promise 会拒绝。上面的示例调用 `inspect.stop(watchId)`，将最终快照作为脚本结果返回。
+`const watchId = await inspect.method.watch(definition, options)` returns a session-scoped string ID. The promise rejects on installation failure. The example returns the final snapshot from `inspect.stop(watchId)`.
 
-| 成员 | 类型 | 如何使用 |
+| Member | Type | Usage |
 | --- | --- | --- |
-| `inspect.current(watchId)` | Promise，解析为快照 | 读取累计记录，读取后继续采集。 |
-| `inspect.stop(watchId)` | Promise，解析为快照 | 停止观察并读取最终记录。 |
+| `inspect.current(watchId)` | Promise resolving to a snapshot | Read cumulative records and continue collecting. |
+| `inspect.stop(watchId)` | Promise resolving to a snapshot | Stop and read the final records. |
 
-### current 和 stop 返回快照
+### current and stop return snapshots
 
-下面是 Android 上一次调用正常返回的示意快照。示例中的 `leave` 回调把业务方法的返回值提取为 `count`，因此从 `data[0].leave.count` 读到商品数量 3。
+In this Android snapshot, the method returned normally. The `leave` callback saved the return value as `count`, so `data[0].leave.count` contains 3.
 
 ```json
 {
@@ -74,26 +74,26 @@ export default async function() {
 }
 ```
 
-| 字段 | 类型 | 含义 |
+| Field | Type | Meaning |
 | --- | --- | --- |
-| `ok` | boolean | 本次采集或清理是否成功。 |
-| `data` | 记录数组 | 截至读取时已收集的记录，采集失败时也可能保留部分数据。 |
-| `error` | string 或 null | 成功时为 null，失败时说明原因。 |
+| `ok` | boolean | Whether collection or cleanup succeeded. |
+| `data` | Record array | Records collected so far, possibly partial on failure. |
+| `error` | string or null | Null on success or a failure reason. |
 
-### data 中的一次方法调用
+### One method call in data
 
-| 字段 | 类型 | 含义 |
+| Field | Type | Meaning |
 | --- | --- | --- |
-| `callId` | number | 本观察任务中的调用编号，可用来对照两次快照里的同一次调用。 |
-| `timestamp` | string | 进入方法的采集时间。 |
-| `threadId`、`threadName` | number、string 或 null | 执行调用的线程 ID 与名称。 |
-| `status` | string | running 表示仍在执行，returned 表示已返回；Android 还可记录 threw，表示原方法抛出异常。 |
-| `durationMs` | number 或 null | 调用耗时（毫秒）。尚在执行或未取得耗时时为 null。 |
-| `enter`、`leave` | object，可选 | 相应回调返回的命名字段。需要读取实参或业务返回值时，在回调中显式提取。 |
-| `stack` | 栈帧数组，可选 | 指定栈深并采集成功时提供。Android 帧包含类、方法及签名；iOS 帧包含地址、模块和符号名。源码文件或行号可能为 null。 |
+| `callId` | number | Call ID within this watch. Use it to correlate snapshots. |
+| `timestamp` | string | Method entry timestamp. |
+| `threadId`、`threadName` | number, string, or null | Calling thread ID and name. |
+| `status` | string | running indicates an active call, returned a completed call, and threw an Android exception from the original method. |
+| `durationMs` | number or null | Duration in milliseconds, null while running or unavailable. |
+| `enter`、`leave` | optional object | Named fields returned by the callback. Explicitly extract arguments or results in the callback. |
+| `stack` | optional frame array | Present when requested and captured. Android includes class, method, and signature. iOS includes address, module, and symbol. Source file or line may be null. |
 
-成功快照中 `data: []` 表示尚未记录匹配调用。已有 running 记录时，后续 current 可能看到同一 callId 变为 returned。stop 会结束观察，最终快照仍可能含有 running 记录。
+A successful `data: []` means no matching calls yet. Later snapshots may show the same callId changing from running to returned. A final snapshot may still include running calls.
 
-## 补充说明
+## Notes
 
-回调同步返回命名字段对象，宜在现场复制业务值。Android 目标方法已有观察或替换时，再次安装会失败。停止观察时，进行中的业务调用可能还没有结束。
+Return named fields synchronously and copy values during the callback. On Android, installation fails for an already watched or replaced method. Calls may outlive the watch.

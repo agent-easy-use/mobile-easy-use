@@ -1,26 +1,26 @@
 # meu drive click
 
-点击按钮或屏幕位置。
+Tap a control or screen position.
 
-## 示例
+## Example
 
 ```sh
 meu drive click --target R.id.api_menu_input
 ```
 
-## 参数
+## Parameters
 
-| 参数 | 要求 | 说明 |
+| Parameter | Requirement | Description |
 | --- | --- | --- |
-| `--target` | 必填 | 控件标识、逐层查找路径或屏幕坐标。参见[元素定位](../../intro/element.md)。 |
-| `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
+| `--target` | Required | Control ID, lookup path, or screen coordinates. See [Locating elements](../../intro/element.md). |
+| `--session` | Optional | Session ID. Omit if exactly one session is ready. |
+| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
-## 返回值
+## Return value
 
-| 返回字段 | 类型 | 说明 |
+| Field | Type | Description |
 | --- | --- | --- |
-| `result.ok` | boolean | 操作成功时为 true。 |
-| `result.action` | string | 本次手势类型 `click`。 |
+| `result.ok` | boolean | True on success. |
+| `result.action` | string | Gesture type, `click`. |
 
-Android 标识示例为 `R.id.search_button`，iOS 使用 accessibility identifier。目标也可为逐层查找路径，如 `["id::R.id.search_panel","text::Search"]`，或非负坐标 `{"x":180,"y":320}`。Android 的坐标单位为物理像素，iOS 为 points。命令行中用单引号包住 JSON 路径或坐标；标识本身是 `[search]` 时传 `--target '"[search]"'`。
+Use an Android ID such as `R.id.search_button` or an iOS accessibility identifier. You can also pass a lookup path such as `["id::R.id.search_panel","text::Search"]` or nonnegative coordinates such as `{"x":180,"y":320}`. Android uses physical pixels and iOS uses points. Single-quote JSON paths and coordinates in the shell. For the literal ID `[search]`, pass `--target '"[search]"'`.
