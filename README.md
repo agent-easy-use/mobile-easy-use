@@ -1,6 +1,6 @@
 # Mobile Easy Use
 
-**English** · [简体中文](./docs/README.zh.md)
+**English** · [简体中文](./docs/README.zh.md) · [Documentation (中文)](https://agent-easy-use.github.io/mobile-easy-use/)
 
 Mobile Easy Use (MEU) is a debugging and testing tool for Android and iOS. You can operate a debug build from your terminal, see which methods ran, and inspect the data they received. An agent can work with the same running app through MCP.
 

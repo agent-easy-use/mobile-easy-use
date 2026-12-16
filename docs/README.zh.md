@@ -1,6 +1,6 @@
 # Mobile Easy Use
 
-[English](../README.md) · **简体中文**
+[English](../README.md) · **简体中文** · [使用文档](https://agent-easy-use.github.io/mobile-easy-use/)
 
 Mobile Easy Use（MEU）是 Android 和 iOS 的调试与测试工具。你可以在终端里操作自己的调试版 App，同时看到一次点击调用了哪些方法、传进了什么数据。也可以通过 MCP 让 Agent 操作同一个 App。
 
