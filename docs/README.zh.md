@@ -1,6 +1,6 @@
 # Mobile Easy Use
 
-[English](../README.md) · **简体中文** · [使用文档](https://agent-easy-use.github.io/mobile-easy-use/)
+[English](../README.md) · **简体中文** · [使用文档](https://agent-easy-use.github.io/mobile-easy-use/zh/)
 
 **Beyond UI control. Deep runtime exploration.**
 
@@ -14,7 +14,7 @@ https://github.com/user-attachments/assets/e956fdbf-da6a-4608-a877-11a107f70760
 
 ### 1. 在 App 中集成 MEU
 
-按照 [Android 和 iOS 集成指南](../static-docs/intro/integration.md) 将 MEU 加入调试构建，并把该构建安装到设备上。也可以让编码 Agent 使用 [`meu-integrate`](../skills/meu-integrate/SKILL.md) 完成接入。
+按照 [Android 和 iOS 集成指南](https://agent-easy-use.github.io/mobile-easy-use/zh/intro/integration.html) 将 MEU 加入调试构建，并把该构建安装到设备上。也可以让编码 Agent 使用 [`meu-integrate`](../skills/meu-integrate/SKILL.md) 完成接入。
 
 ### 2. 通过 npm 安装 MEU CLI
 
@@ -99,8 +99,8 @@ CLI 和 MCP 共用本机的 MEU 服务，由它连接 App、管理会话。
 - **JVMTI** 用于 Android 的源码行观测。Java 代码执行到指定行时，MEU 可以通过它读取当前栈帧中的局部变量。
 - **LLDB** 在连接 iOS App 时协助加载运行时，也负责源码行调试，例如在指定行设置断点，命中时读取局部变量。
 
-[详细原理](../static-docs/intro/how-it-works.md)
+[详细原理](https://agent-easy-use.github.io/mobile-easy-use/zh/intro/how-it-works.html)
 
 ## 使用文档
 
-[CLI 命令](../static-docs/cli/index.md) · [MCP 配置与工具](../static-docs/mcp/index.md) · [SDK 脚本编写](../sdk/javascript.md) · [复用常用操作](../static-docs/presets/index.md) · [编写和运行测试](../static-docs/test/index.md)
+[CLI 命令](https://agent-easy-use.github.io/mobile-easy-use/zh/cli/) · [MCP 配置与工具](https://agent-easy-use.github.io/mobile-easy-use/zh/mcp/) · [SDK 脚本编写](https://agent-easy-use.github.io/mobile-easy-use/zh/sdk/) · [复用常用操作](https://agent-easy-use.github.io/mobile-easy-use/zh/presets/) · [编写和运行测试](https://agent-easy-use.github.io/mobile-easy-use/zh/test/)

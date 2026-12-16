@@ -1,70 +1,70 @@
-# 元素定位
+# Locating elements
 
-要点击搜索框旁边的「提交」按钮，先看它有没有稳定的控件标识。有标识就直接用；多个区域都有同名按钮时，先定位搜索框所在的容器，再在容器内找按钮。只有已知触点、又只需要执行手势时，才用屏幕坐标。
+To tap Submit next to a search field, prefer a stable ID. If multiple panels contain Submit, locate the search panel first and find the button inside it. Use coordinates only for gestures at known positions.
 
-## 三种目标怎么选
+## Choose a target
 
-| 目标形式 | Android 示例 | iOS 示例 | 可用于 |
+| Target | Android example | iOS example | Supported operations |
 | --- | --- | --- | --- |
-| 控件标识 | `R.id.search_submit` | `search.submit` | 手势、等待、UI 检查 |
-| 查找路径 | `["id::R.id.search_panel","text::提交"]` | `["identifier::search.panel","label::提交"]` | 手势、等待、UI 检查 |
-| 屏幕坐标 | `{"x":540,"y":900}`，物理像素 | `{"x":180,"y":320}`，points | 点击、长按、输入、滚动 |
+| Control ID | `R.id.search_submit` | `search.submit` | Gestures, waits, UI checks |
+| Lookup path | `["id::R.id.search_panel","text::Submit"]` | `["identifier::search.panel","label::Submit"]` | Gestures, waits, UI checks |
+| Screen coordinates | `{"x":540,"y":900}` in physical pixels | `{"x":180,"y":320}`，points | Tap, long press, input, scroll |
 
-Android 的标识是当前应用的资源名，例如布局中的 `@+id/search_submit` 写成 `R.id.search_submit`。iOS 的字符串标识匹配 UIView 的 `accessibilityIdentifier`；如果只知道读屏标签，使用路径里的 `label::`。
+On Android, write an app resource such as `@+id/search_submit` as `R.id.search_submit`. On iOS, string IDs match a UIView’s `accessibilityIdentifier`. Use `label::` in a path for screen reader labels.
 
-坐标描述的是屏幕位置。它无法回答“按钮是否存在”，因此 `drive wait`、`inspect ui` 的元素检查和元素截图都需要标识或路径。截取整个窗口可以省略目标。
+Coordinates identify a position. Checking existence requires an element, so use an ID or path for `drive wait`, `inspect ui` element checks, and element screenshots. Omit the target for a full-window screenshot.
 
-## 页面上可见，但找不到控件
+## A visible control cannot be found
 
-先检查目标在原生 View 或 UIView 层级中是否有对应节点。Compose 的 `testTag`、SwiftUI 的辅助功能元素和虚拟节点可能仅存在于各自的语义树中。可以先定位已有标识的原生父容器，读取其 UI 子树。
+Check the native View or UIView hierarchy. Compose `testTag` values, SwiftUI accessibility elements, and virtual nodes may exist only in semantic trees. Inspect the subtree of a native parent with a known ID.
 
-如果能找到原生控件但缺少稳定标识，Android 优先复用或补充资源 ID，保留业务逻辑使用的 View tag；iOS 可以设置 `accessibilityIdentifier`，保留面向用户的读屏标签。
+For native controls without stable IDs, reuse or add an Android resource ID while preserving app View tags. On iOS, set `accessibilityIdentifier` and keep the user-facing accessibility label.
 
-## 路径如何查找
+## How paths work
 
-路径是一个非空数组，按从外到内的顺序执行。以 `["identifier::search.panel","label::提交"]` 为例：
+A path is a nonempty array evaluated from outside in. Consider `["identifier::search.panel","label::Submit"]`.
 
-1. 在当前窗口查找第一个标识为 `search.panel` 的 UIView。
-2. 把这个面板作为新的查找起点，在它自身及其子树中寻找第一个标签为「提交」的 UIView。
-3. 如果选中的面板里没有匹配项，查找在这里结束。即使另一个面板有「提交」按钮，也不会回溯过去。
+1. Find the first UIView with ID `search.panel` in the current window.
+2. Search that panel and its descendants for the first UIView labeled Submit.
+3. If there is no match, stop. The search never backtracks to another panel.
 
-Android 从具有输入焦点的窗口根视图开始；iOS 优先从 key window 开始。路径可以跳过中间层级，因此通常只需写能区分目标的容器和控件。
+Android starts at the root view of the window with input focus. iOS prefers the key window. Paths can skip levels, so include just enough containers to identify the control.
 
-| 平台 | 路径步骤 | 匹配规则 |
+| Platform | Path step | Matching rule |
 | --- | --- | --- |
-| Android | `id::R.id.search_panel` | 按资源 ID 查找，也接受 `id::<正整数资源ID>` |
-| Android | `text::提交` | 使用 Android 的文本查找，可能匹配包含该文本的控件 |
-| Android | `tag::submit` | 匹配 View 上的字符串 tag |
-| Android | `class::android.widget.Button` | 按完整运行时类名查找，包含子类 |
-| iOS | `identifier::search.panel` | 精确匹配 accessibilityIdentifier，区分大小写 |
-| iOS | `label::提交` | 精确匹配 accessibilityLabel，区分大小写 |
-| iOS | `class::UIButton` | 按运行时类名查找，包含子类 |
+| Android | `id::R.id.search_panel` | Resource ID, also accepts `id::<positive integer resource ID>` |
+| Android | `text::Submit` | Android text search, which may match substrings |
+| Android | `tag::submit` | String tag on the View |
+| Android | `class::android.widget.Button` | Fully qualified runtime class name, including subclasses |
+| iOS | `identifier::search.panel` | Exact case-sensitive accessibilityIdentifier |
+| iOS | `label::Submit` | Exact case-sensitive accessibilityLabel |
+| iOS | `class::UIButton` | Runtime class name, including subclasses |
 
-iOS 路径遍历原生 UIView 层级。对于没有对应 UIView 的虚拟无障碍元素，仅有读屏标签也可能查不到。
+iOS searches native UIViews. A label alone may fail for a virtual accessibility element without a corresponding UIView.
 
-## 从确认目标到执行点击
+## Check a target and tap it
 
-下面以 Android 搜索面板为例，标识和文本请换成应用中的实际值。先查看面板的控件树，再用同一路径确认可见性并点击：
+Replace the Android panel ID and text below with your own. Inspect the panel tree, then use the same path to check visibility and tap.
 
 ```sh
 meu inspect ui tree --target R.id.search_panel --depth 3
-meu inspect ui visible --target '["id::R.id.search_panel","text::提交"]'
-meu drive click --target '["id::R.id.search_panel","text::提交"]'
+meu inspect ui visible --target '["id::R.id.search_panel","text::Submit"]'
+meu drive click --target '["id::R.id.search_panel","text::Submit"]'
 ```
 
-CLI 中数组和坐标对象都要作为一个参数传入，示例用 shell 单引号保护 JSON。MCP 直接传 JSON 值，例如用 `drive.click` 工具点击 iOS 上同一业务位置：
+Pass arrays and coordinate objects as single CLI arguments using single quotes around JSON. MCP accepts JSON directly. Here is the equivalent iOS target for `drive.click`.
 
 ```json
 {
-  "target": ["identifier::search.panel", "label::提交"]
+  "target": ["identifier::search.panel", "label::Submit"]
 }
 ```
 
-如果页面刚刚切换，先用 `drive wait --state visible` 等待目标出现。等待会在每次检查时重新定位控件。如果选中了另一个同名按钮，可用 `inspect ui screenshot --target … --in-window` 查看命中位置，再缩小父容器范围。
+After navigation, use `drive wait --state visible` to resolve the target on each check. If the wrong button matches, inspect its position with `inspect ui screenshot --target … --in-window` and narrow the parent scope.
 
-## 在 SDK 脚本中获取原生控件
+## Access native controls in SDK scripts
 
-只需点击或检查时，直接把标识或路径传给 `drive`、`inspect.ui`。如果还需要原生对象，可在应用内运行的脚本中调用 `element.findUiView`。例如，下面的函数接收参数 `{"target":"search.submit"}`，返回 iOS 控件是否存在：
+Pass IDs or paths directly to `drive` and `inspect.ui`. For native objects, use `element.findUiView` in an in-app script. This function accepts `{"target":"search.submit"}` and checks whether the iOS control exists.
 
 ```js
 export default async function({ target }) {
@@ -73,4 +73,4 @@ export default async function({ target }) {
 }
 ```
 
-找到时，Android 返回原生 View 的 Java 包装对象，iOS 返回 UIView 的 Objective-C 包装对象；有效查询未命中时返回 null。Android 脚本还接受数值资源 ID，并可在路径中放入同步 getter，由它根据当前 View 返回下一步的 View。通过 CLI 或 MCP 传定位参数时使用表中的字符串、路径或坐标，原生对象和 getter 留在脚本内使用。
+A match returns a Java wrapper for an Android View or an Objective-C wrapper for a UIView. A valid query with no match returns null. Android scripts also accept numeric resource IDs and synchronous path getters that return the next View from the current one. Keep native objects and getters inside scripts. Use strings, paths, or coordinates with CLI and MCP.

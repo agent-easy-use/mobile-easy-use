@@ -1,18 +1,18 @@
-# drive · 驱动应用
+# drive · Interact with the app
 
-## 为什么需要 drive
+## Why use drive?
 
-验证一次真实的用户操作，需要让应用经历相应的交互过程。例如，测试购物车刷新，先要点击「刷新」按钮，让应用处理触摸事件、请求数据并更新页面。`drive` 提供点击、长按、输入和滚动，让脚本可以重复走这条路径。
+To test a cart refresh, tap Refresh and let the app handle the touch, request data, and update the screen. Repeat these interactions in scripts with taps, long presses, text input, and scrolling.
 
-交互还有时间顺序：点击完成时，列表可能仍在加载。把“点击刷新”和“等待空状态出现”写成两个步骤，脚本就能在页面就绪后继续；失败时也能分清是点击没有完成，还是页面一直没有进入预期状态。
+The list may still be loading when the tap finishes. Separate the tap and the wait for an empty state to distinguish input failures from a screen that never becomes ready.
 
-## 已支持的 API
+## Supported APIs
 
-| API | 用途 |
+| API | Purpose |
 | --- | --- |
-| [drive.click](./input.md#click) | 点击控件或屏幕位置，例如打开购物车。 |
-| [drive.longPress](./input.md#longPress) | 长按目标，例如调出商品的操作菜单。 |
-| [drive.input](./input.md#input) | 定位输入框并输入文本。 |
-| [drive.scroll](./input.md#scroll) | 在指定区域向给定方向滑动。 |
-| [drive.wait](./wait.md#wait) | 等待一个控件存在、可见、隐藏、获得焦点或启用。 |
-| [drive.waitUntil](./wait.md#waitUntil) | 轮询自定义条件，例如等待加载提示消失且结算按钮可用。 |
+| [drive.click](./input.md#click) | Tap a control or position to open the cart, for example. |
+| [drive.longPress](./input.md#longPress) | Press and hold to open an item menu. |
+| [drive.input](./input.md#input) | Find a field and enter text. |
+| [drive.scroll](./input.md#scroll) | Swipe in a given direction within an area. |
+| [drive.wait](./wait.md#wait) | Wait for existence, visibility, hidden state, focus, or availability. |
+| [drive.waitUntil](./wait.md#waitUntil) | Poll a custom condition, such as loading finished and checkout enabled. |

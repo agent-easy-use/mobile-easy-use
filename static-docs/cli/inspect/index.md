@@ -1,41 +1,41 @@
 # meu inspect
 
-读取当前 UI，或创建持续观察任务，记录之后发生的日志、方法调用和源码行命中。
+Read the current UI or start a watch to record subsequent logs, method calls, and source line hits.
 
-在应用内脚本中使用这些能力，参见 [SDK · inspect](../../sdk/inspect/)。
+For in-app scripts, see [SDK · inspect](../../sdk/inspect/).
 
-## 常见调用
+## Typical usage
 
-读取页面状态、结构、布局或图片。
+Read UI state, hierarchy, layout, or screenshots.
 
 ```sh
 meu inspect ui visible --target R.id.api_input_root
 ```
 
-## 观察能力
+## Watches
 
-| 命令 | 作用 |
+| Command | Purpose |
 | --- | --- |
-| [ui](./ui.md) | 读取页面状态、结构、布局或图片。 |
-| [log](./log.md) | 按标签收集后续日志。 |
-| [method](./method.md) | 记录指定方法的调用。 |
-| [source](./source.md) | 观察源码行命中及局部值。 |
+| [ui](./ui.md) | Read UI state, hierarchy, layout, or screenshots. |
+| [log](./log.md) | Collect new logs by tag. |
+| [method](./method.md) | Record calls to a method. |
+| [source](./source.md) | Capture source line hits and local values. |
 
-## 读取记录与结束观察
+## Read records and stop a watch
 
-`ui` 直接返回当前界面的检查结果。`log`、`method` 和 `source` 会持续采集，启动成功后由调用者保存 `result.watchId`。以日志为例，先启动观察，再在应用中触发要检查的行为。
+`ui` returns the current result immediately. For ongoing `log`, `method`, and `source` watches, save `result.watchId`. Start the log watch before triggering the action.
 
 ```sh
 watch_id=$(meu inspect log --tag MEU.ApiDemo | jq -er '.result.watchId')
-# 在应用中触发会输出该标签日志的操作
+# Trigger an action that logs with this tag
 meu inspect current "$watch_id"
 meu inspect stop "$watch_id"
 ```
 
-采集期间可以随时用 `current` 查看从启动至今的累计记录，读取后仍会继续采集。完成时直接调用 `stop` 即可取得最终快照并释放观察。两者的记录都在 `result.data` 中。
+Use `current` at any time to read all records so far without interrupting collection. Use `stop` to get the final snapshot and release the watch. Both return records in `result.data`.
 
-## 会话与返回值
+## Sessions and results
 
-通用选项 `--port` 选择后台，默认 48484。可用 `--session` 指定会话；恰有一个就绪会话时可以省略。
+Use `--port` to select the service (default 48484). Specify `--session` unless exactly one session is ready.
 
-各子命令页的返回值指成功响应中的 `result`；失败时检查外层 `ok` 和 `error`。
+Each subcommand documents the `result` of a successful response. On failure, check the top-level `ok` and `error`.

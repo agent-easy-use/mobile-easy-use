@@ -1,28 +1,28 @@
 # meu drive
 
-在应用中执行手势、输入文字，或等待控件达到指定状态。首次使用请先通过 `meu session connect` 连接应用。
+Perform gestures, enter text, or wait for a control to reach a given state. Connect first with `meu session connect`.
 
-在应用内脚本中使用这些能力，参见 [SDK · drive](../../sdk/drive/)。
+For in-app scripts, see [SDK · drive](../../sdk/drive/).
 
-## 常见调用
+## Typical usage
 
-打开搜索页，再等待目标页的搜索框可见。将示例标识替换为你的应用中的控件标识。
+Open search and wait for the input field to appear. Replace the sample IDs with those from your app.
 
 ```sh
 meu drive click --target R.id.open_search
 meu drive wait --target R.id.search_field --state visible
 ```
 
-## 二级子命令
+## Subcommands
 
-| 命令 | 作用 |
+| Command | Purpose |
 | --- | --- |
-| [click](./click.md) | 打开搜索页，再等待目标页的搜索框可见。将示例标识替换为你的应用中的控件标识。 |
-| [long-press](./long-press.md) | 长按控件或位置。 |
-| [input](./input.md) | 向目标输入文本。 |
-| [scroll](./scroll.md) | 在目标区域滑动。 |
-| [wait](./wait.md) | 等待控件达到指定状态。 |
+| [click](./click.md) | Open search and wait for the input field to appear. Replace the sample IDs with those from your app. |
+| [long-press](./long-press.md) | Press and hold a control or position. |
+| [input](./input.md) | Enter text in a control. |
+| [scroll](./scroll.md) | Swipe within the target area. |
+| [wait](./wait.md) | Wait for a control to reach a given state. |
 
-通用选项`--port` 选择后台，默认 48484。可用 `--session` 指定会话；恰有一个就绪会话时可以省略。
+Use `--port` to select the service (default 48484). Specify `--session` unless exactly one session is ready.
 
-各子命令页的返回值指成功响应中的 `result`；失败时检查外层 `ok` 和 `error`。
+Each subcommand documents the `result` of a successful response. On failure, check the top-level `ok` and `error`.

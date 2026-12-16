@@ -1,108 +1,108 @@
-# drive · 输入手势
+# drive · Input gestures
 
-选择手势并等待它执行结束。要验证点击或输入之后的业务结果，可再[等待指定条件](./wait.md)。下面的控件名需要与当前页面对应。
+Wait for each gesture to finish. To verify its effect, [wait for a condition](./wait.md). Replace the control names with ones on your screen.
 
 ## drive.click {#click}
 
-点击目标，在 Android ApiDemo 首页可用它打开输入示例。
+Tap the target. On the Android ApiDemo home screen, this opens the input demo.
 
-### 示例
+### Example
 
 ```js
 const result = await drive.click('R.id.api_menu_input')
 if (!result.ok) throw new Error(result.error.message)
 ```
 
-### 参数
+### Parameters
 
-| 参数 | 说明 |
+| Parameter | Description |
 | --- | --- |
-| `target` | 必填。[控件标识、路径、原生对象或屏幕坐标](../../intro/element.md)。Android 坐标用物理像素，iOS 用 points。 |
+| `target` | Required. [Control ID, path, native object, or coordinates](../../intro/element.md). Android uses physical pixels and iOS uses points. |
 
-### 返回值
+### Return value
 
-| 值或字段 | 类型 | 说明 |
+| Value or field | Type | Description |
 | --- | --- | --- |
-| `ok` | boolean | 动作成功为 true。 |
-| `action` | string | 本次动作为 click。 |
-| `error` | object | 失败时含 code 和 message。重试前可先检查页面状态。 |
+| `ok` | boolean | True on success. |
+| `action` | string | Gesture type click. |
+| `error` | object | Failure code and message. Check the screen before retrying. |
 
 ## drive.longPress {#longPress}
 
-长按目标 600 毫秒，例如触发控件的长按菜单。
+Hold for 600 ms to trigger actions such as a context menu.
 
-### 示例
+### Example
 
 ```js
 const result = await drive.longPress('cart.item')
 if (!result.ok) throw new Error(result.error.message)
 ```
 
-### 参数
+### Parameters
 
-| 参数 | 说明 |
+| Parameter | Description |
 | --- | --- |
-| `target` | 必填。[控件标识、路径、原生对象或屏幕坐标](../../intro/element.md)。Android 坐标用物理像素，iOS 用 points。 |
+| `target` | Required. [Control ID, path, native object, or coordinates](../../intro/element.md). Android uses physical pixels and iOS uses points. |
 
-### 返回值
+### Return value
 
-| 值或字段 | 类型 | 说明 |
+| Value or field | Type | Description |
 | --- | --- | --- |
-| `ok` | boolean | 动作成功为 true。 |
-| `action` | string | 本次动作为 longPress。 |
-| `error` | object | 失败时含 code 和 message。重试前可先检查页面状态。 |
+| `ok` | boolean | True on success. |
+| `action` | string | Gesture type longPress. |
+| `error` | object | Failure code and message. Check the screen before retrying. |
 
 ## drive.input {#input}
 
-点击目标输入框，清空已有内容，再输入指定文本。传空字符串可清空输入框。Android 在能确认输入框为空时跳过清空；如果无法读取当前内容，会发送 Ctrl+A 和退格键，具体效果取决于控件对快捷键的处理。
+Tap the field, clear it, and type. Use an empty string to clear only. Android skips clearing known empty fields. If text is unreadable, it sends Ctrl+A and Backspace. Results depend on shortcut support.
 
-### 示例
+### Example
 
 ```js
 const result = await drive.input('form.text', 'hello')
 if (!result.ok) throw new Error(result.error.message)
 ```
 
-### 参数
+### Parameters
 
-| 参数 | 说明 |
+| Parameter | Description |
 | --- | --- |
-| `target` | 必填。[控件标识、路径、原生对象或屏幕坐标](../../intro/element.md)。Android 坐标用物理像素，iOS 用 points。 |
-| `text` | 必填字符串。Android 文本需能通过 KeyCharacterMap 表达。 |
+| `target` | Required. [Control ID, path, native object, or coordinates](../../intro/element.md). Android uses physical pixels and iOS uses points. |
+| `text` | Required string. Android text must be representable by KeyCharacterMap. |
 
-### 返回值
+### Return value
 
-| 值或字段 | 类型 | 说明 |
+| Value or field | Type | Description |
 | --- | --- | --- |
-| `ok` | boolean | 动作成功为 true。 |
-| `action` | string | 本次动作为 input。 |
-| `textLength` | number | 输入文本的长度。 |
-| `error` | object | 失败时含 code 和 message。重试前可先检查页面状态。 |
+| `ok` | boolean | True on success. |
+| `action` | string | Gesture type input. |
+| `textLength` | number | Length of the input text. |
+| `error` | object | Failure code and message. Check the screen before retrying. |
 
 ## drive.scroll {#scroll}
 
-在指定区域按手指移动方向滑动。返回后惯性滚动可能仍在继续。
+Swipe in the specified direction. Momentum scrolling may continue after return.
 
-### 示例
+### Example
 
 ```js
 const result = await drive.scroll('form.results', 'up')
 if (!result.ok) throw new Error(result.error.message)
 ```
 
-### 参数
+### Parameters
 
-| 参数 | 说明 |
+| Parameter | Description |
 | --- | --- |
-| `target` | 必填。[控件标识、路径、原生对象或屏幕坐标](../../intro/element.md)。Android 坐标用物理像素，iOS 用 points。 |
-| `direction` | 必填，up、down、left 或 right。 |
+| `target` | Required. [Control ID, path, native object, or coordinates](../../intro/element.md). Android uses physical pixels and iOS uses points. |
+| `direction` | Required. Choose up, down, left, or right. |
 
-### 返回值
+### Return value
 
-| 值或字段 | 类型 | 说明 |
+| Value or field | Type | Description |
 | --- | --- | --- |
-| `ok` | boolean | 动作成功为 true。 |
-| `action` | string | 本次动作为 scroll。 |
-| `direction` | string | 本次手指移动方向。 |
-| `startX`、`startY`、`endX`、`endY` | number | 实际滑动的起点与终点坐标。 |
-| `error` | object | 失败时含 code 和 message。重试前可先检查页面状态。 |
+| `ok` | boolean | True on success. |
+| `action` | string | Gesture type scroll. |
+| `direction` | string | Direction of finger movement. |
+| `startX`、`startY`、`endX`、`endY` | number | Actual start and end coordinates. |
+| `error` | object | Failure code and message. Check the screen before retrying. |

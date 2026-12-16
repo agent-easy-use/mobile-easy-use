@@ -1,33 +1,33 @@
-# MEU 的工作原理
+# How MEU works
 
-MEU 通过 **Frida** 在运行中的应用里执行 SDK。SDK 可以直接读取原生控件、观察或替换方法；需要模拟用户输入时，使用 **InputManager / XCTest**；需要在指定源码行读取或修改局部变量时，使用 **JVMTI / LLDB**。一次操作会走哪条路径，取决于它要处理的是界面、方法调用，还是某一行代码执行时的现场。
+MEU runs the SDK inside the app using **Frida**. The SDK reads native controls and watches or replaces method calls. **InputManager and XCTest** deliver input, while **JVMTI and LLDB** read and change locals at specific source lines.
 
-![MEU 架构图：CLI 和 MCP 共享后台与 Frida 会话，下方按 Android、iOS 对照原生对象访问、输入执行和源码行调试的实现。](./images/meu-architecture.svg)
+![MEU architecture showing shared CLI and MCP sessions, native access, input, and source debugging on Android and iOS.](./images/meu-architecture.svg)
 
-## Frida：把命令送到应用里
+## Frida delivers commands to the app
 
-以 `inspect ui visible` 为例。CLI 将目标标识交给本机 MEU 后台，后台找到对应的应用会话，通过 Frida RPC 调用已加载的 SDK。SDK 在应用中找到 Android View 或 iOS UIView，读取它此刻的可见状态，再把结果沿原路返回。MCP 复用同一个后台和会话，也能检查刚才那个页面。[元素定位](./element.md)
+For `inspect ui visible`, the CLI sends a target ID to the local service. The service selects the app session and invokes the SDK via Frida RPC. The SDK locates the Android View or iOS UIView and returns its visibility through the same channels. MCP can check the same screen through the shared service and session. See [Locating elements](./element.md).
 
-方法级的 `inspect` 和 `override` 也走这条路径。假设购物车页面调用 `getCount()` 获取商品数量：观察这个方法时，SDK 让原方法继续执行，并记录调用及其返回值；为它设置固定返回值时，匹配的调用会收到指定值。两端分别通过 Frida 的 Java 和 Objective-C 桥接访问对应的方法。[观察命令](../cli/inspect/method.md) · [覆盖命令](../cli/override/method.md)
+Method-level `inspect` and `override` follow the same path. When a cart calls `getCount()`, a watch records the original call and result. A fixed override supplies the specified value for matching calls. Frida’s Java and Objective-C bridges provide method access. See [Inspect methods](../cli/inspect/method.md) and [Override methods](../cli/override/method.md).
 
-## InputManager / XCTest：让输入经过平台事件系统
+## InputManager and XCTest deliver input
 
-要验证购物车空状态，可以先让 `getCount()` 临时返回 0，再点击「刷新」。两端都由应用进程内的 SDK [定位按钮](./element.md)，得到触点后，输入的执行位置不同：
+To test an empty cart, temporarily make `getCount()` return 0 and tap Refresh. The SDK [locates the button](./element.md) inside the app on both platforms. Input delivery differs by platform.
 
-- **Android** 通过系统的 InputManager 发送按下和抬起事件，由 Android 将触摸分发给目标 View。
-- **iOS** 在应用主队列上定位按钮并计算屏幕触点，再由 MEU 后台把输入请求转交给设备上的独立 XCTest Runner 执行。
+- **Android** sends down and up events through InputManager. Android dispatches the touch to the target View.
+- **iOS** locates the button and computes screen coordinates on the main queue. The service forwards the request to a separate XCTest Runner on the device.
 
-点击成功说明输入动作完成。刷新可能仍在进行，所以测试通常再用 `drive wait` 反复检查空状态提示是否可见，随后读取页面结果。[drive 命令参考](../cli/drive/)
+A successful tap confirms input delivery. The refresh may still be running. Use `drive wait` to poll for the empty state before reading the screen. See [drive](../cli/drive/).
 
-## JVMTI / LLDB：观察某行代码执行时的现场
+## JVMTI and LLDB inspect execution at a source line
 
-如果要回答「刷新函数执行到这一行时，局部变量 `count` 是多少」，只看方法返回值就缺少了中间状态。`inspect source` 按源码文件和行号建立观察点；执行命中后，再从当时的栈帧采集变量。`override source` 则可以在命中时改写局部值或让方法提前返回。
+To see the intermediate value of `count` during refresh, use `inspect source` with a file and line number. Each hit captures variables from the active frame. With `override source` you can change locals or return early.
 
-| 平台 | 源码行请求如何执行 |
+| Platform | How source requests work |
 | --- | --- |
-| Android | SDK 调用应用内的原生调试组件，通过 ART 提供的 JVMTI 接口将源码行映射到执行位置，在断点命中时访问 Java 栈帧。 |
-| iOS | SDK 将请求交给宿主机上的 MEU 调试服务。该服务通过 LLDB 在目标应用设置源码断点，在命中的栈帧读取变量或计算表达式。 |
+| Android | The SDK calls an in-app native debugger that maps source lines to execution locations via ART’s JVMTI interface and accesses Java frames on breakpoint hits. |
+| iOS | The SDK contacts the host MEU debugging service. LLDB sets a source breakpoint in the app and reads variables or evaluates expressions in the matching frame. |
 
-LLDB 在 iOS 上还有一项独立职责：建立会话时，loader 会使用它准备应用运行时。会话就绪后，普通的 UI 检查通过 Frida 执行；只有请求源码行调试时才走上表中的断点路径。[源码行观察](../cli/inspect/source.md) · [源码行覆盖](../cli/override/source.md)
+The iOS loader also uses LLDB to prepare the runtime during connection. After setup, Frida handles regular UI checks. Only source debugging uses the breakpoint path above. See [Watch source lines](../cli/inspect/source.md) and [Override source lines](../cli/override/source.md).
 
-观察任务和临时覆盖属于创建它们的会话。验证完成后，用 `watchId` 停止观察，用 `overrideId` 移除覆盖；已经渲染出来的页面按应用自己的刷新流程更新。
+Watches and overrides belong to their original session. Stop watches with `watchId` and remove overrides with `overrideId`. Existing screens update through the app’s normal refresh cycle.

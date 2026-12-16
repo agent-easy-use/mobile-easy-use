@@ -1,34 +1,34 @@
 ---
 layout: home
-title: 介绍
+title: Introduction
 hero:
   name: Mobile Easy Use
-  text: 操作和验证移动应用
-  tagline: 用命令行或 AI Agent 连接运行中的 Android 和 iOS 应用。点击一个控件、查看界面状态，再把可重复验证的行为写成测试。
+  text: Debug and test mobile apps
+  tagline: Connect to a running Android or iOS app from your terminal or with an AI agent. Tap a control, inspect the result, and turn repeatable checks into tests.
   actions:
     - theme: brand
-      text: 用 CLI 建立会话
+      text: Connect with the CLI
       link: /cli/
     - theme: alt
-      text: 为 Agent 配置 MCP
+      text: Set up MCP for agents
       link: /mcp/
 features:
   - title: SDK
-    details: 在脚本中组合界面操作、运行时观察和临时覆盖。
+    details: Combine UI actions, runtime inspection, and temporary overrides in a script.
     link: /sdk/
   - title: Presets
-    details: 将打开业务页面、等待内容出现等重复操作封装为项目自己的函数。
+    details: Turn repeated steps like opening a screen and waiting for content into reusable project functions.
     link: /presets/
   - title: Test
-    details: 为应用编写 JavaScript 测试，运行用例并查看每条断言的结果。
+    details: Write JavaScript tests, run them against your app, and review each assertion.
     link: /test/
 ---
 
-## 开始之前
+## Before you start
 
-首次使用时，先按 [Android 与 iOS 应用集成](./intro/integration.md) 将 MEU 加入应用的调试构建，在设备或模拟器上安装后再建立会话。
+Follow the [Android and iOS integration guide](./intro/integration.md) to add MEU to a debug build. Install it on a device or simulator before connecting.
 
-本文档对应提供 `meu` 和 `mobile-easy-use` 两个命令的版本。在当前源码仓库根目录使用 Node.js 20 或更高版本安装：
+This guide covers the release with both `meu` and `mobile-easy-use`. To install from source, run these commands at the repository root with Node.js 20 or later.
 
 ```sh
 npm ci
@@ -37,6 +37,6 @@ npm link
 meu --help
 ```
 
-`meu` 供终端和脚本调用，`mobile-easy-use` 供 MCP 客户端启动。两种入口可以使用同一个应用会话。
+Use `meu` in terminals and scripts. MCP clients launch `mobile-easy-use`. Both can share one app session.
 
-了解一次点击如何到达应用，以及如何观察和临时改变运行结果，可阅读 [MEU 的工作原理](./intro/how-it-works.md)。
+See [How MEU works](./intro/how-it-works.md) to follow a tap through the app and learn how to inspect or temporarily change the result.

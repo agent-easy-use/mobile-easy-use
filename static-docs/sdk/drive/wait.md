@@ -1,40 +1,40 @@
-# drive · 等待条件
+# drive · Wait for conditions
 
-等待页面就绪时，`wait` 适合单个控件，`waitUntil` 适合组合多个检查或读取业务状态。两者都会先立即检查一次。
+Use `wait` for a single control and `waitUntil` for combined checks or app state. Both check immediately.
 
 ## drive.wait {#wait}
 
-轮询一个控件的指定状态。标识和路径会在每次检查时重新定位。
+Poll a control’s state. IDs and paths resolve on every check.
 
-### 示例
+### Example
 
 ```js
 const ready = await drive.wait('R.id.api_input_root', 'visible', { timeoutMs: 3000 })
 if (!ready.ok) throw new Error(ready.error.message)
 ```
 
-### 参数
+### Parameters
 
-| 参数 | 说明 |
+| Parameter | Description |
 | --- | --- |
-| `target` | 必填。控件标识、路径或原生 View / UIView，见[元素定位](../../intro/element.md)。 |
-| `state` | 必填：exists、visible、hidden、focused 或 enabled。hidden 要求目标存在且不可见。 |
-| `options.timeoutMs` | 可选正有限数，默认 5000 毫秒。 |
-| `options.intervalMs` | 可选正有限数，默认 100 毫秒。 |
+| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
+| `state` | Required. Choose exists, visible, hidden, focused, or enabled. Hidden requires an existing invisible target. |
+| `options.timeoutMs` | Optional finite positive number (default 5000 ms). |
+| `options.intervalMs` | Optional finite positive number (default 100 ms). |
 
-### 返回值
+### Return value
 
-| 值或字段 | 类型 | 说明 |
+| Value or field | Type | Description |
 | --- | --- | --- |
-| `ok` | boolean | 满足条件时返回 {ok: true}。 |
-| `error.code`、`error.message` | string | 失败时返回错误码和说明，例如 TIMEOUT 或 INVALID_ARGUMENT。 |
-| `error.lastCheckError` | string，可选 | 超时之前检查曾抛错时，可包含最近的错误。 |
+| `ok` | boolean | Returns {ok: true} when satisfied. |
+| `error.code`、`error.message` | string | Error code such as TIMEOUT or INVALID_ARGUMENT and a description. |
+| `error.lastCheckError` | optional string | May include the last error thrown by a check before timeout. |
 
 ## drive.waitUntil {#waitUntil}
 
-逐次执行自定义谓词，直到返回 true。例如等待加载指示器从层级中移除。
+Run a predicate until true, for example until the loading indicator leaves the hierarchy.
 
-### 示例
+### Example
 
 ```js
 const gone = await drive.waitUntil(async () =>
@@ -43,22 +43,22 @@ const gone = await drive.waitUntil(async () =>
 if (!gone.ok) throw new Error(gone.error.message)
 ```
 
-### 参数
+### Parameters
 
-| 参数 | 说明 |
+| Parameter | Description |
 | --- | --- |
-| `predicate` | 必填函数，返回 boolean 或 `Promise<boolean>`。每次等待上一次检查结束再继续。 |
-| `options.timeoutMs` | 可选正有限数，默认 5000 毫秒。 |
-| `options.intervalMs` | 可选正有限数，默认 100 毫秒。 |
+| `predicate` | Required function returning boolean or `Promise<boolean>`. Each check finishes before the next starts. |
+| `options.timeoutMs` | Optional finite positive number (default 5000 ms). |
+| `options.intervalMs` | Optional finite positive number (default 100 ms). |
 
-### 返回值
+### Return value
 
-| 值或字段 | 类型 | 说明 |
+| Value or field | Type | Description |
 | --- | --- | --- |
-| `ok` | boolean | 满足条件时返回 {ok: true}。 |
-| `error.code`、`error.message` | string | 失败时返回错误码和说明，例如 TIMEOUT 或 INVALID_ARGUMENT。 |
-| `error.lastCheckError` | string，可选 | 超时之前检查曾抛错时，可包含最近的错误。 |
+| `ok` | boolean | Returns {ok: true} when satisfied. |
+| `error.code`、`error.message` | string | Error code such as TIMEOUT or INVALID_ARGUMENT and a description. |
+| `error.lastCheckError` | optional string | May include the last error thrown by a check before timeout. |
 
-超时期限不能中断一次仍在进行的检查。
+A timeout cannot interrupt a check in progress.
 
-输入手势由 SDK 调度到所需线程。`waitUntil` 在每次轮询时调用你的谓词；如果谓词直接读取原生 UI 属性，用 `common.runOnMainThread` 包住这次读取。
+The SDK schedules gestures on the appropriate thread. `waitUntil` invokes your predicate on each poll. Wrap direct native UI reads in `common.runOnMainThread`.

@@ -1,9 +1,9 @@
 # Test
 
-可以把一次手动检查写成 JavaScript 测试，再选择如何运行：
+Turn a manual check into a JavaScript test and choose how to run it.
 
-- 需要 CLI 管理会话时，用 `meu test` 连接应用、运行一个文件或整个目录，结束后关闭会话。
-- 需要保留已有会话时，用 `meu exec ./input-page.test.js#run` 在该会话内运行测试。
+- Use `meu test` to connect, run one file or a directory, and close the session.
+- Use `meu exec ./input-page.test.js#run` to keep an existing session open.
 
-- [编写用例](./write.md)
-- [运行与重试](./run.md)
+- [Write tests](./write.md)
+- [Run and retry](./run.md)

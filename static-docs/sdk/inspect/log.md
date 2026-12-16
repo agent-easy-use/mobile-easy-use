@@ -1,12 +1,12 @@
-# inspect.log · 日志观察
+# inspect.log · Watch logs
 
-`inspect.log.watch(tags)` 创建日志订阅。先安装订阅，再触发应用操作，最后用 watchId 取回这段时间的日志。
+Subscribe with `inspect.log.watch(tags)`, trigger an action, then retrieve logs with the watchId.
 
-## 使用场景
+## When to use it
 
-在操作应用之前开始采集指定标签的日志。下面记录 Android ApiDemo 从点击菜单到进入输入页期间发出的日志。
+Start collecting tagged logs before interacting. This example follows Android ApiDemo from a menu tap to the input screen.
 
-## 示例
+## Example
 
 ```js
 export default async function() {
@@ -24,34 +24,34 @@ export default async function() {
 }
 ```
 
-## 参数
+## Parameters
 
-| 参数 | 类型 | 说明 |
+| Parameter | Type | Description |
 | --- | --- | --- |
-| `tags` | string[]，必填 | 非空标签数组。Android 精确匹配日志的 tag，iOS 匹配 NSLog 消息开头的 `[tag]`。 |
+| `tags` | required string[] | Nonempty tag array. Android matches tags exactly. iOS matches leading `[tag]` in NSLog messages. |
 
-| 平台与语言 | 应用源码 | 标签取自 |
+| Platform and language | App source | Tag source |
 | --- | --- | --- |
-| Android · Java | `Log.d("Checkout", "started");` | `Log.d` 的第一个参数 |
-| iOS · Objective-C | `NSLog(@"[Checkout] started");` | 消息开头的 `[Checkout]` |
-| iOS · Swift | `NSLog("[Checkout] started")` | 消息开头的 `[Checkout]` |
+| Android · Java | `Log.d("Checkout", "started");` | First argument to `Log.d` |
+| iOS · Objective-C | `NSLog(@"[Checkout] started");` | Leading `[Checkout]` in the message |
+| iOS · Swift | `NSLog("[Checkout] started")` | Leading `[Checkout]` in the message |
 
-以上三例都用 `await inspect.log.watch(['Checkout'])` 开始观察。
+Use `await inspect.log.watch(['Checkout'])` in all three cases.
 
-## 返回值
+## Return value
 
-### watch 返回 watchId
+### watch returns a watchId
 
-`const watchId = await inspect.log.watch(tags)` 成功后得到会话内的字符串 ID。参数无效或安装失败时，watch 返回的 Promise 会拒绝。
+`const watchId = await inspect.log.watch(tags)` returns a session-scoped string ID. The promise rejects for invalid arguments or installation failure.
 
-| 成员 | 类型 | 如何使用 |
+| Member | Type | Usage |
 | --- | --- | --- |
-| `inspect.current(watchId)` | Promise，解析为快照 | 查看从订阅开始到现在的累计记录。读取后仍继续采集。 |
-| `inspect.stop(watchId)` | Promise，解析为快照 | 结束采集，返回最终累计记录。上面的示例把这份快照返回给调用方。 |
+| `inspect.current(watchId)` | Promise resolving to a snapshot | Read all records so far and continue collecting. |
+| `inspect.stop(watchId)` | Promise resolving to a snapshot | Stop collection and return all records. The example returns this snapshot to the caller. |
 
-### current 和 stop 返回快照
+### current and stop return snapshots
 
-以下是 Android 上收到一条日志时的示意结果，字段值仅用于说明格式：
+Example Android snapshot with one log entry and illustrative values.
 
 ```json
 {
@@ -68,20 +68,20 @@ export default async function() {
 }
 ```
 
-| 字段 | 类型 | 含义 |
+| Field | Type | Meaning |
 | --- | --- | --- |
-| `ok` | boolean | 本次读取或停止是否成功。成功且尚无匹配日志时，data 为空数组。 |
-| `data` | 日志记录数组 | 到本次读取为止已经采集的日志；采集出错时仍可能有部分记录。 |
-| `error` | string 或 null | 成功时为 null；失败时说明采集或清理错误。 |
-| `data[].timestamp` | string | 记录采集时间。 |
-| `data[].threadId` | number | 发出日志的线程 ID。 |
-| `data[].threadName` | string 或 null | 能够取得时记录线程名。 |
-| `data[].tag` | string | 匹配到的标签。 |
-| `data[].level` | string 或 null | Android 记录日志级别；iOS 此字段可以为 null。 |
-| `data[].message` | string | 采集到的消息正文。 |
+| `ok` | boolean | Whether reading or stopping succeeded. A successful read with no matches has an empty data array. |
+| `data` | Array of log records | Logs collected so far. Partial records may survive a failure. |
+| `error` | string or null | Null on success or a collection or cleanup error. |
+| `data[].timestamp` | string | Collection timestamp. |
+| `data[].threadId` | number | Logging thread ID. |
+| `data[].threadName` | string or null | Thread name when available. |
+| `data[].tag` | string | Matched tag. |
+| `data[].level` | string or null | Android log level. May be null on iOS. |
+| `data[].message` | string | Message body. |
 
-## 补充说明
+## Notes
 
-Android 支持观察当前应用的 Java/Kotlin 代码通过 `android.util.Log.d/i/w/e` 写入的文本日志。采集发生在系统日志级别过滤之前，因此订阅可能收到 logcat 中看不到的记录。
+Android captures text from `android.util.Log.d/i/w/e` in the current app’s Java or Kotlin code before system log filtering. Some records may be absent from logcat.
 
-按场景限定采集时间。单个订阅最多保留 10000 条记录，并有 2 × 1024 × 1024 个 UTF-16 单元的文本预算。达到容量限制后，快照会携带错误及部分记录，仍需停止观察。
+Keep watches short. Each subscription holds up to 10,000 records and 2 × 1024 × 1024 UTF-16 code units. At capacity, snapshots contain an error and partial data. Stop the watch even then.

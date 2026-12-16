@@ -1,24 +1,24 @@
 # MCP
 
-让支持 MCP 的 Agent 通过标准输入输出调用 MEU。先完成[安装](../index.md#开始之前)，并确认 Agent 的运行环境可以找到 `mobile-easy-use` 命令。
+MCP agents call MEU over stdio. Complete [installation](../index.md#before-you-start) and ensure the agent can find `mobile-easy-use`.
 
-- [配置客户端](./setup.md)
-- [使用已有会话](./shared-session.md)
+- [Configure a client](./setup.md)
+- [Reuse a session](./shared-session.md)
 
-## 工具索引
+## Tool index
 
-| 工具 | 何时使用 | 成功时读取 |
+| Tool | When to use it | Success fields |
 | --- | --- | --- |
-| [session.connect、session.list、session.close](./session.md) | 连接目标、查找已有会话、释放连接 | `sessionId`、`sessions` 或 `closed` |
-| [drive.click 等五个工具](./drive.md) | 点击、输入、滚动、等待控件 | `result` |
-| [inspect 系列工具](./inspect.md) | 读取 UI 或持续观察日志、方法、源码行 | UI 的 `result`、观察的 `watchId` 或快照 |
-| [override.method 等五个工具](./override.md) | 安装、列举或移除临时覆盖 | `overrideId` 或 `overrides` |
-| [exec](./exec.md) | 执行文件中的导出函数或一段源码 | `result` |
+| [session.connect、session.list、session.close](./session.md) | Connect, find sessions, or disconnect | `sessionId`, `sessions`, or `closed` |
+| [Five drive tools](./drive.md) | Tap, type, scroll, or wait | `result` |
+| [Inspect tools](./inspect.md) | Read the UI or watch logs, methods, and source lines | UI `result`, `watchId`, or snapshot |
+| [Five override tools](./override.md) | Install, list, or remove overrides | `overrideId` or `overrides` |
+| [exec](./exec.md) | Run an exported function or inline source | `result` |
 
-表中字段均位于工具响应的 `structuredContent`。下文各工具页的 JSON 示例都是 `tools/call` 的 `arguments` 对象。例如，列出已有会话的完整请求参数如下：
+All fields are in `structuredContent`. JSON examples on tool pages show the `arguments` object for `tools/call`. Here are the complete request parameters for listing sessions.
 
 ```json
 {"name":"session.list","arguments":{}}
 ```
 
-除 `help` 外的工具都接受可选的整数 `port`（1–65535），默认使用 MCP 启动时选择的后台端口。工具参数不符合 schema 时会收到 JSON-RPC 错误 `-32602`；请求进入工具后，业务错误通常由 `isError: true` 和 `structuredContent` 返回。客户端可用 `tools/list` 读取当前版本的完整 schema。
+All tools except `help` accept an optional integer `port` (1–65535), defaulting to the service port selected at MCP startup. Schema violations return JSON-RPC error `-32602`. Tool failures usually return `isError: true` and `structuredContent`. Call `tools/list` for current schemas.

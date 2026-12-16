@@ -1,12 +1,12 @@
-# SDK：在应用中编写脚本
+# SDK · In-app scripts
 
-## 使用场景
+## When to use it
 
-需要从同一个应用会话中点击按钮、检查页面并返回业务结果时，可以把这些步骤写进一个 ES 模块。通过 [CLI exec](../cli/exec.md) 或 [MCP exec](../mcp/exec.md) 执行。
+Combine taps, UI checks, and app results in an ES module using one session. Run it with [CLI exec](../cli/exec.md) or [MCP exec](../mcp/exec.md).
 
-## 示例
+## Example
 
-在 Android ApiDemo 首页，将以下内容保存为 `open-input.js`，运行 `meu exec ./open-input.js`。
+Open the Android ApiDemo home screen, save this as `open-input.js`, and run `meu exec ./open-input.js`.
 
 ```js
 export default async function() {
@@ -16,22 +16,22 @@ export default async function() {
 }
 ```
 
-## 参数
+## Parameters
 
-| 入口 | 输入 |
+| Entry point | Input |
 | --- | --- |
-| [drive](./drive/) | 控件与手势参数，或要等待的条件 |
-| [inspect](./inspect/) | UI 目标，或标签、方法、源码位置 |
-| [override](./override/) | 方法、字段或源码位置及替换值 |
+| [drive](./drive/) | Control and gesture parameters or wait condition |
+| [inspect](./inspect/) | UI target, tag, method, or source location |
+| [override](./override/) | Method, field, or source location and replacement |
 
-## 返回值
+## Return value
 
-| 入口 | 返回值 |
+| Entry point | Result |
 | --- | --- |
-| [drive](./drive/) | 动作结果，先检查 `ok`。 |
-| [inspect](./inspect/) | UI 查询直接返回值；watch 返回会话内的 watchId。 |
-| [override](./override/) | 返回 overrideId，通过 override.remove(overrideId) 移除。 |
+| [drive](./drive/) | Action result. Check `ok` first. |
+| [inspect](./inspect/) | UI queries return values directly. Watches return a session-scoped watchId. |
+| [override](./override/) | Returns overrideId. Remove with override.remove(overrideId). |
 
-## 补充说明
+## Notes
 
-API 名称采用 JavaScript 写法，例如 `drive.longPress`。原生对象留在应用内，watchId 和 overrideId 可以跨命令传递；返回给调用方的结果宜提取为布尔值、计数、字符串或普通对象。编写脚本时可在安装包中查阅对应平台的 `sdk/android/index.d.ts` 或 `sdk/ios/index.d.ts`，每个脚本使用其运行平台的声明。
+Use JavaScript names such as `drive.longPress`. Keep native objects inside the app. Pass watchId and overrideId across commands and return booleans, counts, strings, or plain objects. Use the installed package’s platform declarations in `sdk/android/index.d.ts` or `sdk/ios/index.d.ts`.

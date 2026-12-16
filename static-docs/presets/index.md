@@ -1,6 +1,6 @@
 # Presets
 
-当多条脚本都依赖同一个业务操作时，可以把它保存为 preset。例如，为 Android ApiDemo 写一个“输入页是否可见”的函数，调用方只需要函数名，页面控件的资源名只维护一次。
+Save actions shared by scripts as presets. For example, an Android ApiDemo function that checks input screen visibility lets callers use one name while keeping resource IDs in one place.
 
-- [创建一个项目函数](./create.md)
-- [调用项目函数](./use.md)
+- [Create a project function](./create.md)
+- [Call a project function](./use.md)
