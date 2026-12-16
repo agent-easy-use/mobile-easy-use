@@ -49,10 +49,10 @@ Mobile Easy Use peut aussi servir d’outil de tests UI automatisés enrichis. S
 ### Exemple : un clic, trois niveaux de vérification
 
 ```text
-Utilise to-android-test-script pour générer un test ApiDemo : cliquer sur FIRST, vérifier que le compteur vaut 1, que le bouton affiche FIRST:1 et que sa capture correspond à la référence.
+Utilise meu-test pour générer un test ApiDemo : cliquer sur FIRST, vérifier que le compteur vaut 1, que le bouton affiche FIRST:1 et que sa capture correspond à la référence.
 ```
 
-Cela génère un fichier de test JavaScript, que vous pouvez ensuite exécuter avec `to-android-test`.
+Cela génère un fichier de test JavaScript, que vous pouvez ensuite exécuter avec `meu test`.
 
 Exécutez depuis la page **UI → Class names and subclasses** dans son état initial, avec une capture de référence après clic vérifiée à `baselines/first-clicked.jpg`, relative au fichier de test.
 
@@ -126,7 +126,7 @@ Définissez le répertoire de travail MCP sur la racine du projet cible, recharg
 
 Après avoir compilé et installé l'application intégrée, demandez à l'agent d'utiliser `to-android-probe` ou `to-ios-probe` et décrivez le problème en langage naturel. Probe combine le code source, les Presets et les observations du runtime pour exécuter l'enquête et analyser les preuves.
 
-Pour générer des tests, utilisez [to-android-test-script](../skills/to-android-test-script/SKILL.md) ou [to-ios-test-script](../skills/to-ios-test-script/SKILL.md). Pour exécuter les fichiers existants et résumer les résultats, utilisez [to-android-test](../skills/to-android-test/SKILL.md) ou [to-ios-test](../skills/to-ios-test/SKILL.md).
+Écrivez les tests Android et iOS avec [meu-test](../skills/meu-test/SKILL.md), puis exécutez-les avec `meu test`.
 
 ```text
 Génère des tests pour l'actualisation de la liste : interface, captures et données internes.

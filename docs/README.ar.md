@@ -49,10 +49,10 @@ https://github.com/user-attachments/assets/e956fdbf-da6a-4608-a877-11a107f70760
 ### مثال: نقرة واحدة وثلاثة مستويات من التحقق
 
 ```text
-استخدم to-android-test-script لإنشاء اختبار ApiDemo: انقر FIRST وتحقّق من أن العداد يساوي 1 وأن الزر يعرض FIRST:1 وأن لقطته تطابق الصورة المرجعية.
+استخدم meu-test لإنشاء اختبار ApiDemo: انقر FIRST وتحقّق من أن العداد يساوي 1 وأن الزر يعرض FIRST:1 وأن لقطته تطابق الصورة المرجعية.
 ```
 
-سيُنشئ ذلك ملف اختبار JavaScript، ويمكن تشغيله بعد ذلك باستخدام `to-android-test`.
+سيُنشئ ذلك ملف اختبار JavaScript، ويمكن تشغيله بعد ذلك باستخدام `meu test`.
 
 شغّل من صفحة **UI → Class names and subclasses** بحالتها الأولية، مع صورة مرجعية مراجَعة لما بعد النقرة في `baselines/first-clicked.jpg`، بمسار نسبي إلى ملف الاختبار.
 
@@ -126,7 +126,7 @@ npx skills add agent-easy-use/mobile-easy-use --skill '*'
 
 بعد بناء التطبيق المدمج وتثبيته، اطلب من الوكيل استخدام `to-android-probe` أو `to-ios-probe` واشرح المشكلة بلغة طبيعية. يجمع Probe بين الشفرة المصدرية وPresets وملاحظات وقت التشغيل لتنفيذ الاستقصاء وتحليل الأدلة.
 
-أنشئ الاختبارات باستخدام [to-android-test-script](../skills/to-android-test-script/SKILL.md) أو [to-ios-test-script](../skills/to-ios-test-script/SKILL.md). شغّل الملفات الموجودة ولخّص النتائج باستخدام [to-android-test](../skills/to-android-test/SKILL.md) أو [to-ios-test](../skills/to-ios-test/SKILL.md).
+اكتب اختبارات Android وiOS باستخدام [meu-test](../skills/meu-test/SKILL.md)، ثم شغّلها بالأمر `meu test`.
 
 ```text
 أنشئ اختبارات لتحديث القائمة تتحقق من الواجهة واللقطات والبيانات الداخلية.

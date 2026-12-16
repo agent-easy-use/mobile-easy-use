@@ -49,10 +49,10 @@ Mobile Easy Use 也可以用作增强版 UI 自动化测试工具。基于对 Ap
 ### 示例：一次点击，验证业务状态、UI 和截图
 
 ```text
-使用 to-android-test-script 生成 ApiDemo 测试：点击 FIRST，验证计数为 1、按钮显示 FIRST:1，截图符合基准。
+使用 meu-test 生成 ApiDemo 测试：点击 FIRST，验证计数为 1、按钮显示 FIRST:1，截图符合基准。
 ```
 
-这会生成一个 JS 测试文件，随后可通过 `to-android-test` 运行。
+这会生成一个 JS 测试文件，随后可通过 `meu test` 运行。
 
 从 **UI → Class names and subclasses** 初始页面运行；准备已审核的点击后基准图 `baselines/first-clicked.jpg`，路径相对于用例文件。
 
@@ -154,14 +154,13 @@ Integrate 会获取并校验 Release 产物，修改目标工程配置，并返�
 
 Probe 会结合源码和已有 Presets 生成探查逻辑，通过 MCP 连接 App、执行操作并收集相关证据，最后回答原始问题。你不需要手写探查脚本；结果会区分真实观测、源码推断和仍未验证的部分。
 
-生成测试与执行测试分别使用对应 Skill：
+Android 和 iOS 共用一个测试编写技能。
 
 ```text
-使用 to-android-test-script，为列表刷新流程生成测试，验证 UI、截图和内部数据状态。
-使用 to-android-test，执行这个 App 的 tests 目录下的用例，汇总通过、失败和未执行结果。
+使用 meu-test 为列表刷新流程编写测试，验证刷新后的条目出现在页面上。
 ```
 
-iOS 对应使用 `to-ios-test-script` 和 `to-ios-test`。
+使用 `meu test` 可运行生成的文件或整个测试目录。
 
 ## Skills 导航
 
@@ -172,7 +171,7 @@ Android 与 iOS 各有对应 Skill，覆盖接入、探查、测试和复用。
 | **Observable** | 可选的编码辅助，以极低侵入性复用或按需补充日志、UI 标识与运行时入口，让 App 更好地配合 Mobile Easy Use | [android-observable-code](../skills/android-observable-code/SKILL.md) / [ios-observable-code](../skills/ios-observable-code/SKILL.md) |
 | **Integrate** | 首次接入或维护调试集成，获取 Runtime 产物、配置工程，并确定兼容 MCP 版本；iOS 还包含 Runner 签名准备与修复 | [to-android-integrate](../skills/to-android-integrate/SKILL.md) / [to-ios-integrate](../skills/to-ios-integrate/SKILL.md) |
 | **Probe** | 用自然语言发起一次运行时调查，完成探查生成、执行及证据分析 | [to-android-probe](../skills/to-android-probe/SKILL.md) / [to-ios-probe](../skills/to-ios-probe/SKILL.md) |
-| **Test** | 根据明确预期生成测试文件；执行已有用例并汇总结果 | [生成 Android 测试](../skills/to-android-test-script/SKILL.md) / [iOS 测试](../skills/to-ios-test-script/SKILL.md)；[执行 Android 测试](../skills/to-android-test/SKILL.md) / [iOS 测试](../skills/to-ios-test/SKILL.md) |
+| **Test** | 编写可重复执行的用例，通过 `meu test` 运行 | [meu-test](../skills/meu-test/SKILL.md) |
 | **Presets** | 把常用页面导航、业务操作和状态读取沉淀为带类型声明的可复用能力，供 Probe 和 Test 使用 | [meu-presets](../skills/meu-presets/SKILL.md) |
 
 Probe 内部组合对应平台的 `to-*-probe-script` 和 `to-*-run`，分别负责生成与执行；日常使用从 Probe 入口提出问题即可。

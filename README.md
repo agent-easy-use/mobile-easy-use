@@ -49,10 +49,10 @@ Mobile Easy Use can also serve as an enhanced UI automation testing tool. Its ac
 ### Example: one click, business state, UI, and screenshot checks
 
 ```text
-Use to-android-test-script to generate an ApiDemo test: click FIRST and verify that the counter is 1, the button shows FIRST:1, and its screenshot matches the baseline.
+Use meu-test to generate an ApiDemo test: click FIRST and verify that the counter is 1, the button shows FIRST:1, and its screenshot matches the baseline.
 ```
 
-This generates a JavaScript test file, which you can then run with `to-android-test`.
+This generates a JavaScript test file, which you can then run with `meu test`.
 
 Run from the initial **UI → Class names and subclasses** page, with a reviewed post-click baseline at `baselines/first-clicked.jpg`, relative to the test file.
 
@@ -184,16 +184,13 @@ business state, and UI evidence.
 
 Probe uses source code and existing Presets to generate the investigation, connect to the app through MCP, drive the scenario, and return the observations needed to answer the question. It answers the original question without requiring you to write probe scripts, distinguishing observed facts, source-based explanations, and unverified behavior.
 
-Use separate Skills to generate and run tests:
+Use the same skill to write Android and iOS test cases:
 
 ```text
-Use to-android-test-script to generate list-refresh tests that verify UI,
-screenshots, and internal data state.
-Use to-android-test to run this app's tests directory and summarize
-passed, failed, and unrun cases.
+Use meu-test to write a list-refresh test that verifies the updated item appears.
 ```
 
-For iOS, use `to-ios-test-script` and `to-ios-test`.
+Run the generated file or directory with `meu test`.
 
 ## Skills directory
 
@@ -204,7 +201,7 @@ Each platform has Skills for integration, exploration, testing, and reuse.
 | **Observable** | Optional coding guidance with minimal intrusion: reuse or selectively add logs, UI identifiers, and runtime entry points so the app works better with Mobile Easy Use | [android-observable-code](./skills/android-observable-code/SKILL.md) / [ios-observable-code](./skills/ios-observable-code/SKILL.md) |
 | **Integrate** | Set up or maintain debug integration, acquire Runtime artifacts, configure the project, and select a compatible MCP version; also prepare or repair iOS Runner signing | [to-android-integrate](./skills/to-android-integrate/SKILL.md) / [to-ios-integrate](./skills/to-ios-integrate/SKILL.md) |
 | **Probe** | Start a runtime investigation in natural language, including script generation, execution, and interpretation of returned values | [to-android-probe](./skills/to-android-probe/SKILL.md) / [to-ios-probe](./skills/to-ios-probe/SKILL.md) |
-| **Test** | Generate test files from explicit expectations; run existing tests and summarize results | Generate: [Android](./skills/to-android-test-script/SKILL.md) / [iOS](./skills/to-ios-test-script/SKILL.md); run: [Android](./skills/to-android-test/SKILL.md) / [iOS](./skills/to-ios-test/SKILL.md) |
+| **Test** | Write repeatable app tests and run them with `meu test` | [meu-test](./skills/meu-test/SKILL.md) |
 | **Presets** | Turn common navigation, business actions, and state queries into reusable capabilities with type declarations for probes and tests | [meu-presets](./skills/meu-presets/SKILL.md) |
 
 Probe composes the platform's `to-*-probe-script` and `to-*-run` Skills for generation and execution. For everyday use, start with Probe and describe your question.

@@ -49,10 +49,10 @@ Mobile Easy Use также можно использовать как инстр
 ### Пример: одно нажатие, три уровня проверки
 
 ```text
-Используй to-android-test-script для создания теста ApiDemo: нажми FIRST и проверь, что счётчик равен 1, кнопка показывает FIRST:1, а её снимок соответствует эталону.
+Используй meu-test для создания теста ApiDemo: нажми FIRST и проверь, что счётчик равен 1, кнопка показывает FIRST:1, а её снимок соответствует эталону.
 ```
 
-Будет создан файл теста на JavaScript, который затем можно запустить через `to-android-test`.
+Будет создан файл теста на JavaScript, который затем можно запустить через `meu test`.
 
 Запускайте со страницы **UI → Class names and subclasses** в исходном состоянии; подготовьте проверенный эталонный снимок после нажатия в `baselines/first-clicked.jpg` относительно файла теста.
 
@@ -126,7 +126,7 @@ npx skills add agent-easy-use/mobile-easy-use --skill '*'
 
 После сборки и установки интегрированного приложения попросите агента использовать `to-android-probe` или `to-ios-probe` и опишите задачу обычным языком. Probe объединит исходный код, Presets и наблюдения runtime, выполнит исследование и проанализирует доказательства.
 
-Генерируйте тесты через [to-android-test-script](../skills/to-android-test-script/SKILL.md) или [to-ios-test-script](../skills/to-ios-test-script/SKILL.md). Запускайте существующие файлы и получайте сводку через [to-android-test](../skills/to-android-test/SKILL.md) или [to-ios-test](../skills/to-ios-test/SKILL.md).
+Создавайте тесты Android и iOS с помощью [meu-test](../skills/meu-test/SKILL.md) и запускайте их командой `meu test`.
 
 ```text
 Создай тесты обновления списка с проверкой UI, снимков и внутренних данных.

@@ -49,10 +49,10 @@ Mobile Easy Use también puede utilizarse como una herramienta de pruebas UI aut
 ### Ejemplo: un clic, tres niveles de verificación
 
 ```text
-Usa to-android-test-script para generar una prueba de ApiDemo: pulsa FIRST y verifica que el contador sea 1, el botón muestre FIRST:1 y su captura coincida con la referencia.
+Usa meu-test para generar una prueba de ApiDemo: pulsa FIRST y verifica que el contador sea 1, el botón muestre FIRST:1 y su captura coincida con la referencia.
 ```
 
-Esto genera un archivo de prueba JavaScript, que luego puedes ejecutar con `to-android-test`.
+Esto genera un archivo de prueba JavaScript, que luego puedes ejecutar con `meu test`.
 
 Ejecuta desde la página **UI → Class names and subclasses** en su estado inicial, con una captura de referencia revisada posterior al clic en `baselines/first-clicked.jpg`, relativa al archivo de prueba.
 
@@ -126,7 +126,7 @@ Configura el directorio de trabajo de MCP en la raíz del proyecto objetivo, rec
 
 Después de compilar e instalar la aplicación integrada, pide al agente que use `to-android-probe` o `to-ios-probe` y describe el problema en lenguaje natural. Probe combina el código fuente, los Presets y las observaciones del runtime para ejecutar la investigación y analizar las evidencias.
 
-Genera pruebas con [to-android-test-script](../skills/to-android-test-script/SKILL.md) o [to-ios-test-script](../skills/to-ios-test-script/SKILL.md). Ejecuta archivos existentes y resume los resultados con [to-android-test](../skills/to-android-test/SKILL.md) o [to-ios-test](../skills/to-ios-test/SKILL.md).
+Escribe las pruebas de Android e iOS con [meu-test](../skills/meu-test/SKILL.md) y ejecútalas con `meu test`.
 
 ```text
 Genera pruebas de actualización de la lista que verifiquen UI, capturas y datos internos.

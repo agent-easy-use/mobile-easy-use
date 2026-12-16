@@ -1,0 +1,4 @@
+interface:
+  display_name: "MEU Test"
+  short_description: "Write Android and iOS app tests for MEU"
+  default_prompt: "Use $meu-test to write a repeatable test for this app behavior."
