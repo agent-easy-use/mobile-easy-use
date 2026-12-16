@@ -1,6 +1,6 @@
 {
   "name": "@agent-easy-use/mobile-easy-use",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Agent-oriented Android and iOS runtime automation through MCP.",
   "license": "MIT",
   "repository": {
