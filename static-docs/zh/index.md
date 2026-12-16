@@ -4,7 +4,7 @@ title: 介绍
 hero:
   name: Mobile Easy Use
   text: Beyond UI control. Deep runtime exploration.
-  tagline: MEU 是一款面向 Android 和 iOS 的运行时调试与测试工具。你可以在终端里操控界面、追踪方法调用，甚至在代码执行到指定行时查看和修改局部变量。
+  tagline: MEU 是一款面向 Android 和 iOS 的运行时探查与自动化测试工具。你可以在终端里操控界面、追踪方法调用，甚至在代码执行到指定行时查看和修改局部变量。
   actions:
     - theme: brand
       text: 快速上手

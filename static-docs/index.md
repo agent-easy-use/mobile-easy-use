@@ -4,7 +4,7 @@ title: Introduction
 hero:
   name: Mobile Easy Use
   text: Beyond UI control. Deep runtime exploration.
-  tagline: MEU brings runtime debugging and testing for Android and iOS to your terminal. Control the UI, trace method calls, and even read or change local variables at a specific line of code.
+  tagline: MEU is a runtime exploration and test automation tool for Android and iOS. From your terminal, control the UI, trace method calls, and even read or change local variables at a specific line of code.
   actions:
     - theme: brand
       text: Get started

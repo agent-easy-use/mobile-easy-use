@@ -4,7 +4,7 @@
 
 **Beyond UI control. Deep runtime exploration.**
 
-Mobile Easy Use（MEU）是一款面向 Android 和 iOS 的运行时调试与测试工具。你可以用 MEU 操控界面、查看对象状态、追踪方法调用、临时改写返回值，甚至在代码执行到指定行时查看和修改局部变量。
+Mobile Easy Use（MEU）是一款面向 Android 和 iOS 的运行时探查与自动化测试工具。你可以用 MEU 操控界面、查看对象状态、追踪方法调用、临时改写返回值，甚至在代码执行到指定行时查看和修改局部变量。
 
 你可以通过 CLI 完成大部分操作，也可以让 AI Agent 通过 MCP 调试和测试你的 App。
 

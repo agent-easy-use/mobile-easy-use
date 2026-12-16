@@ -4,7 +4,7 @@
 
 **Beyond UI control. Deep runtime exploration.**
 
-Mobile Easy Use (MEU) is a runtime debugging and testing tool for Android and iOS. You can use MEU to control the UI, inspect object state, trace method calls, temporarily override return values, and even read or change local variables when execution reaches a specific line of code.
+Mobile Easy Use (MEU) is a runtime exploration and test automation tool for Android and iOS. You can use MEU to control the UI, inspect object state, trace method calls, temporarily override return values, and even read or change local variables when execution reaches a specific line of code.
 
 You can do most of this directly from the CLI or have an AI agent debug and test your app through MCP.
 
