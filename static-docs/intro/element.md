@@ -14,6 +14,12 @@ Android 的标识是当前应用的资源名，例如布局中的 `@+id/search_s
 
 坐标描述的是屏幕位置。它无法回答“按钮是否存在”，因此 `drive wait`、`inspect ui` 的元素检查和元素截图都需要标识或路径。截取整个窗口可以省略目标。
 
+## 页面上可见，但找不到控件
+
+先检查目标在原生 View 或 UIView 层级中是否有对应节点。Compose 的 `testTag`、SwiftUI 的辅助功能元素和虚拟节点可能仅存在于各自的语义树中。可以先定位已有标识的原生父容器，读取其 UI 子树。
+
+如果能找到原生控件但缺少稳定标识，Android 优先复用或补充资源 ID，保留业务逻辑使用的 View tag；iOS 可以设置 `accessibilityIdentifier`，保留面向用户的读屏标签。
+
 ## 路径如何查找
 
 路径是一个非空数组，按从外到内的顺序执行。以 `["identifier::search.panel","label::提交"]` 为例：

@@ -2,14 +2,14 @@
 
 安装 `meu` 后，还需要把 MEU 运行时加入要调试的应用，并将这个构建安装到设备上。Android 通过 Gradle 引入 AAR，iOS 通过 Xcode 构建阶段嵌入运行库。两端接入后都可以用 CLI 或 MCP 建立会话。
 
-如果由 Agent 操作，可以在应用工程中告诉它：「用 `to-android-integrate` 接入 app 模块的 debug 变体」，或「用 `to-ios-integrate` 接入 MyApp target 的 InternalDebug 配置」。手动接入按下面对应平台的步骤进行。
+如果由 Agent 操作，可以在应用工程中告诉它：「用 `meu-integrate` 接入 app 模块的 debug 变体」，或「用 `meu-integrate` 接入 MyApp target 的 InternalDebug 配置」。手动接入按下面对应平台的步骤进行。
 
 ## Android：在调试变体中引入 AAR
 
 **1. 获取本地 Maven 仓库。** 在 MEU 源码仓库根目录运行：
 
 ```sh
-node skills/to-android-integrate/scripts/ensure-artifacts.mjs
+node skills/meu-integrate/scripts/ensure-artifacts.mjs android
 ```
 
 脚本下载并校验发布产物。记下输出中的 `releaseVersion` 和 `repositoryPath`。应用已有固定版本时，追加 `--version <已固定版本>` 获取同一版本。
@@ -54,7 +54,7 @@ meu session connect --platform android --device <设备ID> \
 **1. 准备产物。** 在 MEU 源码仓库根目录运行：
 
 ```sh
-node skills/to-ios-integrate/scripts/ensure-artifacts.mjs
+node skills/meu-integrate/scripts/ensure-artifacts.mjs ios
 ```
 
 记下输出中的 `releaseVersion`、`integrationPath` 和 `runnerPath`。integrationPath 指向用于构建 App 的集成目录，Runner 用于 XCTest 输入操作。在 macOS 上用 Xcode 构建、签名并安装应用。
@@ -83,7 +83,7 @@ ${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/MobileEasyUseRuntime.dylib
 ${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/MobileEasyUseRuntime.config
 ```
 
-脚本根据构建目标选择模拟器或真机二进制，将两个动态库复制到 App 的 Frameworks 目录并签名。使用 CocoaPods 的项目也可用 Podfile 的 `script_phase` 添加同一个阶段，然后运行 `pod install`。[CocoaPods 配置示例](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/to-ios-integrate/SKILL.md#cocoapods)
+脚本根据构建目标选择模拟器或真机二进制，将两个动态库复制到 App 的 Frameworks 目录并签名。使用 CocoaPods 的项目也可用 Podfile 的 `script_phase` 添加同一个阶段，然后运行 `pod install`。[CocoaPods 配置示例](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/integration.md#cocoapods)
 
 **3. 安装并连接。** 用刚配置的 scheme 和构建配置安装 App。模拟器和 USB 真机的连接方式不同：
 
@@ -99,7 +99,7 @@ meu session connect --platform ios --device <模拟器UDID> \
   --app <bundle-id> --endpoint 127.0.0.1:8484
 ```
 
-USB 真机先准备覆盖该设备的开发签名和 provisioning profile，以便安装独立的 XCTest Runner。然后在一个终端运行转发并保持它运行，在另一个终端连接。[Runner 签名步骤](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/to-ios-integrate/references/signing.md#setup)
+USB 真机先准备覆盖该设备的开发签名和 provisioning profile，以便安装独立的 XCTest Runner。然后在一个终端运行转发并保持它运行，在另一个终端连接。[Runner 签名步骤](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/references/signing.md#setup)
 
 ```sh
 iproxy -u <硬件UDID> 28484:8484 28485:8485
@@ -112,14 +112,10 @@ meu session connect --platform ios --device <CoreDevice-ID> \
 
 ## 验证接入
 
-`connect` 成功后，从 `result.sessionId` 取出会话 ID。执行一次只读检查，确认命令能够到达应用；把目标替换为当前页面上已知存在的按钮。
+`connect` 成功后，从 `result.sessionId` 取出会话 ID。执行一次只读检查，确认脚本在目标 App 内运行：
 
 ```sh
-# Android 使用资源名
-meu inspect ui exists --target R.id.submit_button --session <sessionId>
-
-# iOS 使用 accessibilityIdentifier
-meu inspect ui exists --target submitButton --session <sessionId>
+meu exec 'export default function () { return runtimeStatus(); }' --session <sessionId>
 ```
 
-返回 `ok: true` 且 `result: true` 表示找到了控件。`ok: true` 且 `result: false` 表示检查已完成，可以核对当前页面和控件标识。验证完成后可在 [MCP 中复用会话](../mcp/shared-session.md)，或通过 [CLI 关闭会话](../cli/session/close.md)。
+检查命令返回 `ok: true`，并核对 `result` 中的 `platform`、`appId`、`releaseVersion` 与目标构建一致，且 `available` 为 `true`。验证完成后可在 [MCP 中复用会话](../mcp/shared-session.md)，或通过 [CLI 关闭会话](../cli/session/close.md)。

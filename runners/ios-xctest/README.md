@@ -26,8 +26,8 @@ signed Runner is cached, then runs `testServeInputCommands` until the command is
 Runner is reused when its static inputs, destination, listen port, Xcode version, Team, signature,
 and provisioning remain valid.
 
-Physical-device signing is prepared by `to-ios-integrate` using its standalone
-`node scripts/prepare-signing.mjs --device <CoreDevice-ID> --app <App-Bundle-ID> --runner <runnerPath>` script.
+Physical-device signing is prepared by `meu-integrate` using its standalone
+`node ios/scripts/prepare-signing.mjs --device <CoreDevice-ID> --app <App-Bundle-ID> --runner <runnerPath>` script.
 It requires Node.js, Python 3, Xcode and the downloaded Runner, with no Host/MCP or npm package dependency.
 It prefers a saved team, then the selected project's team when backed by a valid local identity,
 then Keychain/profile discovery. Ambiguous teams require a user selection via `--team`.
@@ -40,7 +40,7 @@ No passwords or private keys are stored.
 
 MCP `connect` reads the saved configuration without team discovery or selection. It reuses valid
 Runner artifacts and automatically reprovisions expired ones with the same team. Missing configuration
-or account/keychain/permission failures route to the signing setup/repair path in `to-ios-integrate`.
+or account/keychain/permission failures route to the signing setup/repair path in `meu-integrate`.
 Disconnect an active device connection before repairing or changing its signing configuration.
 For a USB device, the Host Controller also owns an
 `iproxy` from a reserved local port to device port 8485 for the Runner Session; callers only maintain

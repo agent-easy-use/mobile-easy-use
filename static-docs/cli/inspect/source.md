@@ -43,3 +43,19 @@ meu inspect stop "$watch_id"
 | `result.ok` | boolean | 本次采集是否成功。 |
 | `result.data` | array | 累计记录，采集失败时也可能包含部分数据。 |
 | `result.error` | string / null | 采集失败的原因，成功时为 null。 |
+
+## iOS 构建的调试符号
+
+本机 Xcode 构建通常由 LLDB 自动发现符号。如果使用 CI 生成的 dSYM，可在目标工程的 `.meu/config.json` 指定与已安装构建 UUID 匹配的 dSYM 包或 DWARF 文件。此配置也用于 `override.source`。
+
+```json
+{
+  "ios": {
+    "debugger": {
+      "dsymPaths": ["./symbols/App.app.dSYM"]
+    }
+  }
+}
+```
+
+相对路径从配置文件所在目录解析，所以上例指向工程内的 `.meu/symbols/App.app.dSYM`。省略或留空数组时，使用 LLDB 默认的符号发现机制。

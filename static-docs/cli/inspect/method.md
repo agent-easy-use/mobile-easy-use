@@ -15,6 +15,12 @@ meu inspect stop "$watch_id"
 
 需要中途查看时可多次调用 `current`，每次都返回从开始观察至今的累计记录。采集结束时调用 `stop`，它返回最后一次快照并释放该 ID。
 
+## Swift 方法没有观测记录
+
+先核对运行时类名（通常是 `ModuleName.ClassName`）、方法的 Objective-C selector，以及安装 watch 后是否实际触发了该方法。即使类继承自 `NSObject`，也要确认具体方法对 Objective-C 可见，且这次调用经过 Objective-C 消息派发。
+
+确实需要从 Swift 调用处观察该方法时，可对签名兼容 Objective-C 的方法使用 `@objc dynamic`。`@objc` 暴露 selector，`dynamic` 让 Swift 调用通过动态派发。`@objcMembers` 本身不能保证这一点。若只需确认业务结果，也可以观察已有的完成日志。
+
 ## 参数
 
 表中的[回调模块](../exec.md#回调模块)可传同步函数的内联模块（如 `export default () => true`），也可传 `./hooks.js` 或 `./hooks.js#函数名`。
