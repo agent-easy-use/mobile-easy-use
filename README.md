@@ -2,23 +2,22 @@
 
 **English** · [简体中文](./docs/README.zh.md) · [Documentation (中文)](https://agent-easy-use.github.io/mobile-easy-use/)
 
-Mobile Easy Use (MEU) is a debugging and testing tool for Android and iOS. You can operate a debug build from your terminal, see which methods ran, and inspect the data they received. An agent can work with the same running app through MCP.
-
-Suppose you tap **Refresh** and the list stays empty. With `inspect`, you can watch the refresh callback. Tap the button with `drive` and check what the callback received and what appeared on screen. To try the empty state deliberately, use `override` to make the data source return an empty list, then remove the override when you’re done. Once you know what the screen should show, you can save that interaction as a regression test.
+Mobile Easy Use (MEU) is a debugging and testing tool for Android and iOS. You can operate your app from your terminal, see which methods ran, and inspect the data they received. An agent can work with the same running app through MCP.
 
 https://github.com/user-attachments/assets/e956fdbf-da6a-4608-a877-11a107f70760
 
 ## Try it with your app
 
-Start with an app you can build and install on a device or simulator. Follow the [Android and iOS integration guide](./static-docs/intro/integration.md) to add the MEU runtime to your debug build and connect to it. If you use a coding agent, [meu-integrate](./skills/meu-integrate/SKILL.md) can do the setup in your app project.
-
-With a session open, try tapping a control and reading the resulting screen. This Android example uses resource IDs from a hypothetical feed. Substitute IDs from your app. On iOS, use the controls’ accessibility identifiers.
+Connect to your app, tap **Refresh**, wait for the list to be ready, then inspect its contents. This example uses an Android emulator. Substitute your device, app ID, endpoint, and control IDs.
 
 ```sh
+meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484
 meu drive click --target R.id.refresh
 meu drive wait --target R.id.feed_ready --state visible
 meu inspect ui tree --target R.id.feed_list
 ```
+
+`meu session connect` requires an app build with MEU integrated. If your app isn’t set up yet, follow the [Android and iOS integration guide](./static-docs/intro/integration.md) or ask your coding agent to use [`meu-integrate`](./skills/meu-integrate/SKILL.md).
 
 ## Common commands
 

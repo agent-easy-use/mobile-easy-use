@@ -36,6 +36,7 @@ export async function prepare(target) {
   }));
   return {
     address,
+    runnerId: signing.bundleId + '.xctrunner',
     destination: { physical: true, destinationId: udid },
     args: ['--device', udid, '--team', signing.teamId, '--bundle-id', signing.bundleId, '--port', '8485'],
   };

@@ -2,23 +2,22 @@
 
 [English](../README.md) · **简体中文** · [使用文档](https://agent-easy-use.github.io/mobile-easy-use/)
 
-Mobile Easy Use（MEU）是 Android 和 iOS 的调试与测试工具。你可以在终端里操作自己的调试版 App，同时看到一次点击调用了哪些方法、传进了什么数据。也可以通过 MCP 让 Agent 操作同一个 App。
-
-比如，点了「刷新」，列表还是空的。可以先用 `inspect` 观察刷新回调，再用 `drive` 点击按钮，看看回调收到了什么、页面上显示了什么。如果想专门检查空列表的样式，可以用 `override` 让数据源临时返回空列表，看完再移除覆盖。确认了页面应该怎样表现，这段操作就可以写成回归用例。
+Mobile Easy Use（MEU）是 Android 和 iOS 的调试与测试工具。你可以在终端里操作自己的 App，同时看到一次点击调用了哪些方法、传进了什么数据。也可以通过 MCP 让 Agent 操作同一个 App。
 
 https://github.com/user-attachments/assets/e956fdbf-da6a-4608-a877-11a107f70760
 
 ## 在自己的 App 上试一下
 
-准备一个能在设备或模拟器上安装的调试构建。按[双端接入指南](../static-docs/intro/integration.md)将 MEU 运行时加入 App，安装后建立连接。如果平时用编码 Agent，可以让它在 App 工程里用 [meu-integrate](../skills/meu-integrate/SKILL.md) 完成接入。
-
-连上后，可以先点一个按钮，再看看页面上有哪些控件。下面以 Android 为例，把资源 ID 换成自己 App 里的值即可。iOS 对应使用控件的 `accessibilityIdentifier`。
+先连接自己的 App，再点击「刷新」、等待列表就绪并查看列表内容。下面以 Android 模拟器为例，请把设备、应用 ID、端点和控件 ID 换成项目里的实际值。
 
 ```sh
+meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484
 meu drive click --target R.id.refresh
 meu drive wait --target R.id.feed_ready --state visible
 meu inspect ui tree --target R.id.feed_list
 ```
+
+`meu session connect` 要求设备上安装的 App 已接入 MEU。如果尚未接入，请参阅[双端集成指南](../static-docs/intro/integration.md)，或让编码 Agent 使用 [`meu-integrate`](../skills/meu-integrate/SKILL.md) 完成接入。
 
 ## 常用命令
 
