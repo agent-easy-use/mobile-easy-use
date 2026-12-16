@@ -25,24 +25,28 @@ describe('drive input gestures', () => {
       expect(await readInputText(), 'Native field after input').toBe(text);
     }
   });
-  test('replacement reports a clear failure when the field consumes the delete key', async () => {
+  test('replacement reports a clear failure when the field rejects deletion', async () => {
     const target = R.id.api_input_text;
     await openScene('text_input', target);
     const field = await element.findUiView(target);
     const blockDelete = Java.registerClass({
       name: 'com.agenteasyuse.mobileeasyuse.apidemo.tests.BlockDelete' + Date.now(),
-      implements: [Java.use('android.view.View$OnKeyListener')],
-      methods: { onKey(_view, code, _event) { return code === 67; } }, // KEYCODE_DEL
+      implements: [Java.use('android.text.InputFilter')],
+      methods: {
+        filter(_source, start, end, dest, from, to) {
+          return start === end && from < to ? Java.use('java.lang.String').$new('old') : null;
+        },
+      },
     });
     await common.runOnMainThread(() => {
       const editor = Java.cast(field, Java.use('android.widget.EditText'));
       const editable = Java.use('android.widget.TextView$BufferType').EDITABLE.value;
       editor.setText(Java.use('java.lang.String').$new('old'), editable);
-      editor.setOnKeyListener(blockDelete.$new());
+      editor.setFilters(Java.array('android.text.InputFilter', [blockDelete.$new()]));
     });
     const started = Date.now();
     const result = await drive.input(target, 'new');
-    expect(result.ok).toBe(false);
+    expect(result.ok, JSON.stringify({result, actual: await readInputText()})).toBe(false);
     expect(result.error.code).toBe('INPUT_CLEAR_FAILED');
     expect(Date.now() - started).toBeGreaterThanOrEqual(2000);
     expect(await readInputText()).toBe('old');
