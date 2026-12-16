@@ -31,6 +31,11 @@ This example assumes an Android emulator with port forwarding set up as describe
 
 Use `meu session connect` to connect to the app, `meu drive` to tap **Refresh** and wait for the list to load, then `meu inspect` to read the list’s view hierarchy.
 
+```sh
+meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484
+meu drive click --target R.id.refresh
+meu drive wait --target R.id.feed_ready --state visible
+meu inspect ui tree --target R.id.feed_list
 ```
 
 ## Common commands

@@ -29,6 +29,11 @@ meu --help
 
 下面以 Android 模拟器为例。按集成指南配置好端口转发后，用 `meu session connect` 连接 App，用 `meu drive` 点击「刷新」并等待列表就绪，再用 `meu inspect` 查看列表的视图树。请替换示例中的设备 ID、应用 ID、转发端点和控件 ID。
 
+```sh
+meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484
+meu drive click --target R.id.refresh
+meu drive wait --target R.id.feed_ready --state visible
+meu inspect ui tree --target R.id.feed_list
 ```
 
 ## 常用命令
