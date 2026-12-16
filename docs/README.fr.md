@@ -137,7 +137,6 @@ Exécute les tests du dossier tests et résume les réussites, échecs et cas no
 
 | Capacité | Utilisation |
 | --- | --- |
-| **Observable** | Améliorer facultativement l'observabilité avec des changements locaux et très peu intrusifs |
 | **Integrate** | Configurer l'intégration de debug et sélectionner une version MCP compatible |
 | [meu-cli](../skills/meu-cli/SKILL.md) | Explorer l’application et observer son comportement avec la CLI MEU |
 | **Test** | Générer des fichiers à partir d’attentes explicites, exécuter les tests et résumer les résultats |

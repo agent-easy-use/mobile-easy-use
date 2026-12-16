@@ -137,7 +137,6 @@ Ejecuta el directorio tests y resume los casos aprobados, fallidos y no ejecutad
 
 | Capacidad | Cuándo usarla |
 | --- | --- |
-| **Observable** | Mejorar opcionalmente la observabilidad con cambios locales y mínimamente invasivos |
 | **Integrate** | Configurar la integración de debug y seleccionar una versión MCP compatible |
 | [meu-cli](../skills/meu-cli/SKILL.md) | Explorar la aplicación y observar su comportamiento con la CLI de MEU |
 | **Test** | Generar archivos a partir de expectativas explícitas, ejecutar pruebas y resumir resultados |

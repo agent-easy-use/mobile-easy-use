@@ -166,22 +166,10 @@ Android 与 iOS 各有对应 Skill，覆盖接入、探查、测试和复用。
 
 | 能力 | 何时使用 | Android / iOS Skill |
 | --- | --- | --- |
-| **Observable** | 可选的编码辅助，以极低侵入性复用或按需补充日志、UI 标识与运行时入口，让 App 更好地配合 Mobile Easy Use | [android-observable-code](../skills/android-observable-code/SKILL.md) / [ios-observable-code](../skills/ios-observable-code/SKILL.md) |
 | **Integrate** | 首次接入或维护调试集成，获取 Runtime 产物、配置工程，并确定兼容 MCP 版本；iOS 还包含 Runner 签名准备与修复 | [meu-integrate](../skills/meu-integrate/SKILL.md) |
 | **CLI** | 通过命令行操作 App 并观测运行时行为 | [meu-cli](../skills/meu-cli/SKILL.md) |
 | **Test** | 编写可重复执行的用例，通过 `meu test` 运行 | [meu-test](../skills/meu-test/SKILL.md) |
 | **Presets** | 把常用页面导航、业务操作和状态读取沉淀为带类型声明的可复用能力，供运行时探查和测试使用 | [meu-presets](../skills/meu-presets/SKILL.md) |
-
-### Observable：以极低侵入性改善配合（可选）
-
-Observable 不是使用 Mobile Easy Use 的强制前置条件。它优先复用现有日志、UI 标识和运行时入口，只在当前开发任务需要时做少量局部补充，保持业务行为不变，让控件定位、链路观测和状态验证更顺畅。
-
-可按需调用 Observable Skill；如果希望在日常编码中持续使用，也可以在安装后将以下规则加入目标工程的 `AGENTS.md` 或 Agent 编码规则，单端项目只保留对应行：
-
-```markdown
-When writing or modifying Android App code, apply the android-observable-code skill.
-When writing or modifying iOS App code, apply the ios-observable-code skill.
-```
 
 ### 将探查沉淀为 Presets
 

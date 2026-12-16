@@ -40,6 +40,10 @@ ${surface === 'cli' ? 'Pass one --target value. In the shell, wrap JSON arrays a
    Android uses physical pixels. iOS uses points.
      ${example({"x": 180, "y": 320})}
 
+If a visible control cannot be found, check the native View or UIView hierarchy.
+A Compose testTag or a SwiftUI accessibility element alone may have no matching native view.
+Prefer an existing stable ID. When adding one, preserve tags used by app logic and accessibility labels.
+
 Click, long-press, input, and scroll accept all three forms.
 For ${surface === 'cli' ? 'drive wait' : 'drive.wait'} and inspect ui element queries, use an identifier or path:
   ${example("R.id.search_panel", true)}`;

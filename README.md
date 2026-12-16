@@ -129,7 +129,7 @@ npx skills add agent-easy-use/mobile-easy-use --skill '*'
 
 This selects all Skills in the repository. Follow the prompts to choose your agent and installation scope. See the [Skills CLI documentation](https://github.com/vercel-labs/skills#options) for the command and options.
 
-**Install Skills and MCP separately**: Skills include Observable, Integrate, CLI, Test, and Presets. MCP provides tools to connect to the app and execute operations.
+**Install Skills and MCP separately**: Skills include Integrate, CLI, Test, and Presets. MCP provides tools to connect to the app and execute operations.
 
 ### 2. Integrate into the app
 
@@ -196,22 +196,10 @@ Each platform has Skills for integration, exploration, testing, and reuse.
 
 | Capability | When to use it | Android / iOS Skill |
 | --- | --- | --- |
-| **Observable** | Optional coding guidance with minimal intrusion: reuse or selectively add logs, UI identifiers, and runtime entry points so the app works better with Mobile Easy Use | [android-observable-code](./skills/android-observable-code/SKILL.md) / [ios-observable-code](./skills/ios-observable-code/SKILL.md) |
 | **Integrate** | Set up or maintain debug integration, acquire Runtime artifacts, configure the project, and select a compatible MCP version; also prepare or repair iOS Runner signing | [meu-integrate](./skills/meu-integrate/SKILL.md) |
 | **CLI** | Drive the app and observe its runtime behavior with the MEU CLI | [meu-cli](./skills/meu-cli/SKILL.md) |
 | **Test** | Write repeatable app tests and run them with `meu test` | [meu-test](./skills/meu-test/SKILL.md) |
 | **Presets** | Turn common navigation, business actions, and state queries into reusable capabilities with type declarations for probes and tests | [meu-presets](./skills/meu-presets/SKILL.md) |
-
-### Observable: minimal changes for better integration (optional)
-
-Observable is not a prerequisite for using Mobile Easy Use. It prioritizes existing logs, UI identifiers, and runtime entry points, making only small, local additions when the current development task calls for them. These changes preserve business behavior while making control lookup, call observation, and state verification easier.
-
-Invoke Observable as needed. If you want it applied during everyday coding, you can add the following rules to the target project's `AGENTS.md` or agent coding rules after installing the Skills. Keep only your platform's line if appropriate:
-
-```markdown
-When writing or modifying Android App code, apply the android-observable-code skill.
-When writing or modifying iOS App code, apply the ios-observable-code skill.
-```
 
 ### Turn discoveries into Presets
 
