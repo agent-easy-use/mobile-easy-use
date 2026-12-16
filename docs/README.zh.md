@@ -2,30 +2,42 @@
 
 [English](../README.md) · **简体中文** · [使用文档](https://agent-easy-use.github.io/mobile-easy-use/)
 
-Mobile Easy Use（MEU）是 Android 和 iOS 的调试与测试工具。你可以在终端里操作自己的 App，同时看到一次点击调用了哪些方法、传进了什么数据。也可以通过 MCP 让 Agent 操作同一个 App。
+**Beyond UI control. Deep runtime exploration.**
+
+Mobile Easy Use（MEU）是一款面向 Android 和 iOS 的运行时调试与测试工具。你可以用 MEU 操控界面、查看对象状态、追踪方法调用、临时改写返回值，甚至在代码执行到指定行时查看和修改局部变量。
+
+你可以通过 CLI 完成大部分操作，也可以让 AI Agent 通过 MCP 调试和测试你的 App。
 
 https://github.com/user-attachments/assets/e956fdbf-da6a-4608-a877-11a107f70760
 
 ## 在自己的 App 上试一下
 
-先连接自己的 App，再点击「刷新」、等待列表就绪并查看列表内容。下面以 Android 模拟器为例，请把设备、应用 ID、端点和控件 ID 换成项目里的实际值。
+### 1. 在 App 中集成 MEU
+
+按照 [Android 和 iOS 集成指南](../static-docs/intro/integration.md) 将 MEU 加入调试构建，并把该构建安装到设备上。也可以让编码 Agent 使用 [`meu-integrate`](../skills/meu-integrate/SKILL.md) 完成接入。
+
+### 2. 通过 npm 安装 MEU CLI
+
+在开发机上使用 Node.js 20 或更高版本，运行以下命令。
 
 ```sh
-meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484
-meu drive click --target R.id.refresh
-meu drive wait --target R.id.feed_ready --state visible
-meu inspect ui tree --target R.id.feed_list
+npm install -g @agent-easy-use/mobile-easy-use
+meu --help
 ```
 
-`meu session connect` 要求设备上安装的 App 已接入 MEU。如果尚未接入，请参阅[双端集成指南](../static-docs/intro/integration.md)，或让编码 Agent 使用 [`meu-integrate`](../skills/meu-integrate/SKILL.md) 完成接入。
+### 3. 连接 App、操作界面并查看结果
+
+下面以 Android 模拟器为例。按集成指南配置好端口转发后，用 `meu session connect` 连接 App，用 `meu drive` 点击「刷新」并等待列表就绪，再用 `meu inspect` 查看列表的视图树。请替换示例中的设备 ID、应用 ID、转发端点和控件 ID。
+
+```
 
 ## 常用命令
 
-先用 `meu session connect` 连接自己的 App，再用 `drive` 操作界面，进入要测试的页面。`inspect` 用于观测 App 的运行时信息：既可以查看当前界面，也可以在操作前开始观察，看看这次操作产生了哪些日志、执行了哪些代码。如果需要验证另一种结果，用 `override` 临时覆盖 App 的行为。
+要查看一次操作产生了哪些日志或调用了哪些方法，先用 `meu inspect log` 或 `meu inspect method` 开始监听，再用 `meu drive` 触发操作。要测试不同的结果，可以用 `meu override` 临时改变 App 的行为。
 
 每一级命令都可以加 `--help` 查看帮助：`meu --help` → `meu inspect --help` → `meu inspect ui --help` → `meu inspect ui tree --help`。
 
-下表以 Android 模拟器上的信息流 App 为例。请把设备、应用 ID、转发端点以及控件和方法名换成自己项目的值。
+下面是常用命令和示例。
 
 | 命令 | 作用 | 示例 |
 | --- | --- | --- |

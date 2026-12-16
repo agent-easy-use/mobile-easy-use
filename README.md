@@ -2,30 +2,44 @@
 
 **English** · [简体中文](./docs/README.zh.md) · [Documentation (中文)](https://agent-easy-use.github.io/mobile-easy-use/)
 
-Mobile Easy Use (MEU) is a debugging and testing tool for Android and iOS. You can operate your app from your terminal, see which methods ran, and inspect the data they received. An agent can work with the same running app through MCP.
+**Beyond UI control. Deep runtime exploration.**
+
+Mobile Easy Use (MEU) is a runtime debugging and testing tool for Android and iOS. You can use MEU to control the UI, inspect object state, trace method calls, temporarily override return values, and even read or change local variables when execution reaches a specific line of code.
+
+You can do most of this directly from the CLI or have an AI agent debug and test your app through MCP.
 
 https://github.com/user-attachments/assets/e956fdbf-da6a-4608-a877-11a107f70760
 
 ## Try it with your app
 
-Connect to your app, tap **Refresh**, wait for the list to be ready, then inspect its contents. This example uses an Android emulator. Substitute your device, app ID, endpoint, and control IDs.
+### 1. Integrate MEU into your app
+
+Follow the [Android and iOS integration guide](./static-docs/intro/integration.md) to add MEU to a debug build and install it on your device. You can also ask your coding agent to use [`meu-integrate`](./skills/meu-integrate/SKILL.md) for this step.
+
+### 2. Install the MEU CLI with npm
+
+On your development machine, use Node.js 20 or later to run these commands.
 
 ```sh
-meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484
-meu drive click --target R.id.refresh
-meu drive wait --target R.id.feed_ready --state visible
-meu inspect ui tree --target R.id.feed_list
+npm install -g @agent-easy-use/mobile-easy-use
+meu --help
 ```
 
-`meu session connect` requires an app build with MEU integrated. If your app isn’t set up yet, follow the [Android and iOS integration guide](./static-docs/intro/integration.md) or ask your coding agent to use [`meu-integrate`](./skills/meu-integrate/SKILL.md).
+### 3. Connect to your app, drive the UI, and inspect the result
+
+This example assumes an Android emulator with port forwarding set up as described in the integration guide. Replace the device ID, app ID, forwarded endpoint, and control IDs with your own.
+
+Use `meu session connect` to connect to the app, `meu drive` to tap **Refresh** and wait for the list to load, then `meu inspect` to read the list’s view hierarchy.
+
+```
 
 ## Common commands
 
-Start with `meu session connect` to connect to your app. Use `drive` to interact with the UI and reach the screen you want to test. Use `inspect` to observe the app at runtime: read the current UI, or start a watch before an action to see what it logs or which code runs. When you need to test a different outcome, use `override` to temporarily change the app’s behavior.
+To see what an action logs or which methods it calls, start a watch with `meu inspect log` or `meu inspect method` before triggering the action with `meu drive`. To test a different outcome, use `meu override` to temporarily change the app’s behavior.
 
 You can ask for help at any level: `meu --help` → `meu inspect --help` → `meu inspect ui --help` → `meu inspect ui tree --help`.
 
-The examples below use an Android emulator and a sample feed app. Substitute your own device, app ID, forwarded endpoint, and app-specific names.
+Here are some common commands and examples.
 
 | Command | What it does | Example |
 | --- | --- | --- |
