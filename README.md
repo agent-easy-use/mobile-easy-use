@@ -20,6 +20,59 @@ meu drive wait --target R.id.feed_ready --state visible
 meu inspect ui tree --target R.id.feed_list
 ```
 
+## Common commands
+
+Start with `meu session connect` to connect to your app. Use `drive` to interact with the UI and reach the screen you want to test. Use `inspect` to observe the app at runtime: read the current UI, or start a watch before an action to see what it logs or which code runs. When you need to test a different outcome, use `override` to temporarily change the app’s behavior.
+
+You can ask for help at any level: `meu --help` → `meu inspect --help` → `meu inspect ui --help` → `meu inspect ui tree --help`.
+
+The examples below use an Android emulator and a sample feed app. Substitute your own device, app ID, forwarded endpoint, and app-specific names.
+
+| Command | What it does | Example |
+| --- | --- | --- |
+| `session connect` | Open a session with your app, or reuse its existing session. | `meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484` |
+| `drive click` | Tap a control. | `meu drive click --target R.id.refresh` |
+| `drive long-press` | Press and hold a control. | `meu drive long-press --target R.id.feed_item` |
+| `drive input` | Replace the text in an input field. | `meu drive input --target R.id.search_input --text 'MEU'` |
+| `drive scroll` | Swipe within the feed list. | `meu drive scroll --target R.id.feed_list --direction up` |
+| `drive wait` | Wait for a control to become visible before continuing. | `meu drive wait --target R.id.feed_ready --state visible` |
+| `inspect ui` · state checks | Check whether a control exists (`exists`), is visible (`visible`), exists but is not visible (`hidden`), has focus (`focused`), or is enabled (`enabled`). | `meu inspect ui visible --target R.id.refresh` |
+| `inspect ui tree` | Read the view hierarchy rooted at a control. | `meu inspect ui tree --target R.id.feed_list` |
+| `inspect ui layout` | Read a control’s position and size. | `meu inspect ui layout --target R.id.refresh` |
+| `inspect ui screenshot` | Save a screenshot of the current window. | `meu inspect ui screenshot` |
+| `inspect log` | Watch new log messages with this tag. | `meu inspect log --tag Feed` |
+| `inspect method` | Watch calls to a method. | `meu inspect method --class com.example.feed.Feed --method getItemCount --argument-types '[]'` |
+| `inspect source` | Record a local variable when execution reaches a source line. | `meu inspect source --file ./Feed.java --line 42 --capture '{"count":"count"}'` |
+| `override method` | Temporarily make a method return a fixed value. | `meu override method --class com.example.feed.Feed --method getItemCount --argument-types '[]' --return 0` |
+| `override field` | Temporarily set an Android static field. | `meu override field --class com.example.feed.FeedSettings --field itemLimit --value 5` |
+| `override source` | Set the local variable `count` to zero each time execution reaches this line. | `meu override source --file ./Feed.java --line 42 --values '{"count":0}'` |
+| `test` | Run the test cases in a directory on the specified device. | `meu test --dir ./tests --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484` |
+
+After checking the app, stop each watch with `meu inspect stop <watchId>` and remove each override with `meu override remove <overrideId>`. Use the IDs returned when you started them.
+
+## MCP setup
+
+If your MCP client uses `mcpServers`, add this entry and reload its tools. The `mobile-easy-use` command must be on the client’s `PATH`.
+
+```json
+{
+  "mcpServers": {
+    "meu": {
+      "command": "mobile-easy-use"
+    }
+  }
+}
+```
+
+## Agent skills
+
+Each skill guides a coding agent through a specific task:
+
+- [`meu-cli`](./skills/meu-cli/SKILL.md) — Use the `meu` commands above to operate the app from a terminal. No MCP setup is needed.
+- [`meu-presets`](./skills/meu-presets/SKILL.md) — Turn repeated app actions, such as opening the feed, into JavaScript functions that other scripts and tests can reuse.
+- [`meu-test`](./skills/meu-test/SKILL.md) — Write a test that performs an action and checks the result, then run it with `meu test`.
+- [`meu-integrate`](./skills/meu-integrate/SKILL.md) — Add MEU to an Android or iOS debug build and verify that the installed app can run a script.
+
 ## How it works
 
 The CLI and MCP share a local MEU service that connects to the app and manages the session.

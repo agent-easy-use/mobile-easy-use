@@ -20,6 +20,59 @@ meu drive wait --target R.id.feed_ready --state visible
 meu inspect ui tree --target R.id.feed_list
 ```
 
+## 常用命令
+
+先用 `meu session connect` 连接自己的 App，再用 `drive` 操作界面，进入要测试的页面。`inspect` 用于观测 App 的运行时信息：既可以查看当前界面，也可以在操作前开始观察，看看这次操作产生了哪些日志、执行了哪些代码。如果需要验证另一种结果，用 `override` 临时覆盖 App 的行为。
+
+每一级命令都可以加 `--help` 查看帮助：`meu --help` → `meu inspect --help` → `meu inspect ui --help` → `meu inspect ui tree --help`。
+
+下表以 Android 模拟器上的信息流 App 为例。请把设备、应用 ID、转发端点以及控件和方法名换成自己项目的值。
+
+| 命令 | 作用 | 示例 |
+| --- | --- | --- |
+| `session connect` | 连接 App；如果已有对应会话，则复用它。 | `meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484` |
+| `drive click` | 点击指定控件。 | `meu drive click --target R.id.refresh` |
+| `drive long-press` | 长按控件。 | `meu drive long-press --target R.id.feed_item` |
+| `drive input` | 替换输入框里的文字。 | `meu drive input --target R.id.search_input --text 'MEU'` |
+| `drive scroll` | 在列表内滑动。 | `meu drive scroll --target R.id.feed_list --direction up` |
+| `drive wait` | 等到控件可见，再进行下一步。 | `meu drive wait --target R.id.feed_ready --state visible` |
+| `inspect ui` · 状态检查 | 检查控件是否存在（`exists`）、可见（`visible`）、存在但不可见（`hidden`）、有焦点（`focused`）或可用（`enabled`）。 | `meu inspect ui visible --target R.id.refresh` |
+| `inspect ui tree` | 查看指定控件及其子控件的层级。 | `meu inspect ui tree --target R.id.feed_list` |
+| `inspect ui layout` | 读取控件的位置和尺寸。 | `meu inspect ui layout --target R.id.refresh` |
+| `inspect ui screenshot` | 保存当前窗口的截图。 | `meu inspect ui screenshot` |
+| `inspect log` | 观察指定标签的新日志。 | `meu inspect log --tag Feed` |
+| `inspect method` | 观察指定方法的调用。 | `meu inspect method --class com.example.feed.Feed --method getItemCount --argument-types '[]'` |
+| `inspect source` | 记录执行到指定源码行时的局部变量。 | `meu inspect source --file ./Feed.java --line 42 --capture '{"count":"count"}'` |
+| `override method` | 临时让方法返回固定值。 | `meu override method --class com.example.feed.Feed --method getItemCount --argument-types '[]' --return 0` |
+| `override field` | 临时修改 Android 静态字段。 | `meu override field --class com.example.feed.FeedSettings --field itemLimit --value 5` |
+| `override source` | 每次执行到该行时，把局部变量 `count` 改为 0。 | `meu override source --file ./Feed.java --line 42 --values '{"count":0}'` |
+| `test` | 在指定设备上运行目录中的测试用例。 | `meu test --dir ./tests --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484` |
+
+验证完成后，用 `meu inspect stop <watchId>` 停止观察，用 `meu override remove <overrideId>` 移除覆盖。ID 来自创建观察或覆盖时的返回值。
+
+## MCP 配置
+
+如果你的 MCP 客户端使用 `mcpServers` 格式，添加以下配置后重新加载工具列表。请确保客户端能在 `PATH` 中找到 `mobile-easy-use`。
+
+```json
+{
+  "mcpServers": {
+    "meu": {
+      "command": "mobile-easy-use"
+    }
+  }
+}
+```
+
+## Agent Skills
+
+这四份 Skill 分别指导编码 Agent 完成不同任务：
+
+- [`meu-cli`](../skills/meu-cli/SKILL.md) — 让 Agent 直接在终端使用上面的 `meu` 命令操作 App，不需要配置 MCP。
+- [`meu-presets`](../skills/meu-presets/SKILL.md) — 把项目里反复用到的操作（如打开信息流页面）写成 JavaScript 函数，供其他脚本和测试复用。
+- [`meu-test`](../skills/meu-test/SKILL.md) — 编写测试脚本，执行操作并验证预期结果，再用 `meu test` 运行。
+- [`meu-integrate`](../skills/meu-integrate/SKILL.md) — 指导 Agent 将 MEU 接入 Android 或 iOS 调试构建，并验证安装后的 App 可以运行脚本。
+
 ## 工作原理
 
 CLI 和 MCP 共用本机的 MEU 服务，由它连接 App、管理会话。
