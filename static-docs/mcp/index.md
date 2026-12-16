@@ -1,6 +1,6 @@
 # MCP
 
-MCP agents call MEU over stdio. Complete [installation](../index.md#before-you-start) and ensure the agent can find `mobile-easy-use`.
+MCP agents call MEU over stdio. Complete [installation](../index.md#quick-start) and ensure the agent can find `mobile-easy-use`.
 
 - [Configure a client](./setup.md)
 - [Reuse a session](./shared-session.md)
