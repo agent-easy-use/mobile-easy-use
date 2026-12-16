@@ -110,11 +110,11 @@ npx skills add agent-easy-use/mobile-easy-use --skill '*'
 在目标 App 工程中，让 Agent 使用对应的 Integrate Skill：
 
 ```text
-使用 to-android-integrate，将 Mobile Easy Use 集成到这个 App 的 debug variant。
+使用 meu-integrate，将 Mobile Easy Use 集成到这个 App 的 debug variant。
 ```
 
 ```text
-使用 to-ios-integrate，将 Mobile Easy Use 集成到这个 App 的内部调试配置。
+使用 meu-integrate，将 Mobile Easy Use 集成到这个 App 的内部调试配置。
 ```
 
 Integrate 会获取并校验 Release 产物，修改目标工程配置，并返回兼容的 **MCP 固定版本启动命令**。Android 通过 AAR 接入并自动启动 Runtime；iOS 嵌入桥接库和 Runtime，由 MCP 连接时加载。将集成限定在内部调试构建，随后构建并安装到目标设备。
@@ -167,7 +167,7 @@ Android 与 iOS 各有对应 Skill，覆盖接入、探查、测试和复用。
 | 能力 | 何时使用 | Android / iOS Skill |
 | --- | --- | --- |
 | **Observable** | 可选的编码辅助，以极低侵入性复用或按需补充日志、UI 标识与运行时入口，让 App 更好地配合 Mobile Easy Use | [android-observable-code](../skills/android-observable-code/SKILL.md) / [ios-observable-code](../skills/ios-observable-code/SKILL.md) |
-| **Integrate** | 首次接入或维护调试集成，获取 Runtime 产物、配置工程，并确定兼容 MCP 版本；iOS 还包含 Runner 签名准备与修复 | [to-android-integrate](../skills/to-android-integrate/SKILL.md) / [to-ios-integrate](../skills/to-ios-integrate/SKILL.md) |
+| **Integrate** | 首次接入或维护调试集成，获取 Runtime 产物、配置工程，并确定兼容 MCP 版本；iOS 还包含 Runner 签名准备与修复 | [meu-integrate](../skills/meu-integrate/SKILL.md) |
 | **CLI** | 通过命令行操作 App 并观测运行时行为 | [meu-cli](../skills/meu-cli/SKILL.md) |
 | **Test** | 编写可重复执行的用例，通过 `meu test` 运行 | [meu-test](../skills/meu-test/SKILL.md) |
 | **Presets** | 把常用页面导航、业务操作和状态读取沉淀为带类型声明的可复用能力，供运行时探查和测试使用 | [meu-presets](../skills/meu-presets/SKILL.md) |

@@ -3,8 +3,8 @@ import test from 'node:test';
 import { mkdtemp, rm, mkdir, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { configureSigning } from '../../skills/to-ios-integrate/scripts/prepare-signing.mjs';
-import { resolveIOSSigning } from '../../skills/to-ios-integrate/scripts/signing.mjs';
+import { configureSigning } from '../../skills/meu-integrate/ios/scripts/prepare-signing.mjs';
+import { resolveIOSSigning } from '../../skills/meu-integrate/ios/scripts/signing.mjs';
 import { createHash } from 'node:crypto';
 
 async function readSavedSigning({ hardwareUdid }, { directory }) {
@@ -49,7 +49,7 @@ test('skill scripts run outside the repository without npm or Host modules', asy
   const directory = await mkdtemp(join(tmpdir(), 'meu-standalone-skill-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const scripts = join(directory, 'scripts');
-  await cp('skills/to-ios-integrate/scripts', scripts, { recursive: true });
+  await cp('skills/meu-integrate/ios/scripts', scripts, { recursive: true });
   const entry = join(scripts, 'prepare-signing.mjs');
   assert.match(execFileSync(process.execPath, [entry, '--help'], { cwd: directory, encoding: 'utf8' }), /--runner PATH/);
   const standalone = await import(pathToFileURL(entry).href);

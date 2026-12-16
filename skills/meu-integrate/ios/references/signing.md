@@ -1,13 +1,13 @@
 # Runner signing
 
-Use for initial setup or repair without repeating App integration. Require macOS, Node.js 20+, Python 3, Xcode, and an available physical device. Acquire missing artifacts using `scripts/ensure-artifacts.mjs` relative to the skill directory; retain `runnerPath`. Disconnect any active MCP connection for this device first.
+Use for initial setup or repair without repeating App integration. Require macOS, Node.js 20+, Python 3, Xcode, and an available physical device. Run the commands below from the directory containing `SKILL.md`.
 
 ## Setup
 
-Run the skill script (paths relative to this skill’s directory):
+Use the `runnerPath` returned during integration. If the Runner artifacts are missing, follow [Release selection](../../SKILL.md#select-the-target-and-release): run `node scripts/ensure-artifacts.mjs ios --version <pinned-version>` for a pinned app, or omit `--version` for a new integration. Use the resulting path when preparing the device:
 
 ```bash
-node scripts/prepare-signing.mjs --device '<CoreDevice-ID>' --app '<App-Bundle-ID>' \
+node ios/scripts/prepare-signing.mjs --device '<CoreDevice-ID>' --app '<App-Bundle-ID>' \
   --runner '<runnerPath>'
 ```
 

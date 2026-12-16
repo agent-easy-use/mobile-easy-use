@@ -2,7 +2,7 @@
 
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { access, cp, mkdir, readdir, rename, rm } from "node:fs/promises";
+import { access, cp, mkdir, rename, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -112,21 +112,6 @@ async function extractTarGz(archive, destination) {
   }
 }
 
-function parseArguments(argv) {
-  const options = { update: false, useCached: false, version: null };
-  for (let index = 0; index < argv.length; index += 1) {
-    const argument = argv[index];
-    if (argument === "--update") options.update = true;
-    else if (argument === "--use-cached") options.useCached = true;
-    else if (argument === "--version" && argv[index + 1]) options.version = argv[++index];
-    else throw new Error(`Unknown argument: ${argument}`);
-  }
-  if ([options.update, options.useCached, options.version !== null].filter(Boolean).length > 1) {
-    throw new Error("Use only one of --update, --use-cached, or --version.");
-  }
-  return options;
-}
-
 function compareVersions(left, right) {
   const parse = (value) => {
     const withoutBuild = value.split("+")[0];
@@ -172,37 +157,40 @@ function validateCatalog(value) {
   return value;
 }
 
-async function cachedVersions(catalog) {
-  const root = join(meuHome, "ios");
-  let entries = [];
-  try { entries = await readdir(root, { withFileTypes: true }); } catch (error) {
-    if (error.code !== "ENOENT") throw error;
+const platform = process.argv[2];
+const repositoryPath = join(meuHome, "android", "maven");
+const androidVersions = join(repositoryPath, "com", "agenteasyuse", "mobile-easy-use");
+const iosVersions = join(meuHome, "ios");
+
+function artifacts(version) {
+  if (platform === "android") {
+    const base = join(androidVersions, version, `mobile-easy-use-${version}`);
+    const artifactPath = base + ".aar";
+    return {
+      paths: { repositoryPath, artifactPath },
+      assets: [{ kind: "maven", destination: repositoryPath, required: [artifactPath, base + ".pom"] }],
+    };
   }
-  const versions = [];
-  for (const entry of entries) {
-    if (!entry.isDirectory() || !(entry.name in catalog.releases)) continue;
-    if (await cachedArtifact(entry.name) !== null) versions.push(entry.name);
-  }
-  return versions.sort(compareVersions).reverse();
+  const integrationPath = join(iosVersions, version, "integration");
+  const runnerPath = join(iosVersions, version, "runner");
+  return {
+    paths: { integrationPath, runnerPath },
+    assets: [
+      { kind: "integration", destination: integrationPath, required: integrationRequiredPaths.map(parts => join(integrationPath, ...parts)) },
+      { kind: "runner", destination: runnerPath, required: runnerRequiredPaths.map(parts => join(runnerPath, ...parts)) },
+    ],
+  };
 }
 
-async function cachedArtifact(version) {
-  const base = join(meuHome, "ios", version);
-  const integrationPath = join(base, "integration");
-  const runnerPath = join(base, "runner");
-  const requiredPaths = [
-    ...integrationRequiredPaths.map((parts) => join(integrationPath, ...parts)),
-    ...runnerRequiredPaths.map((parts) => join(runnerPath, ...parts)),
-  ];
-  return (await Promise.all(requiredPaths.map(exists))).every(Boolean)
-    ? { integrationPath, runnerPath }
-    : null;
+async function isComplete(assets) {
+  const files = assets.flatMap(asset => asset.required);
+  return (await Promise.all(files.map(exists))).every(Boolean);
 }
 
 function resultFor(version, catalog, paths, cacheHit, tag = `v${version}`) {
   return {
-    platform: "ios", version, releaseVersion: version, tag, meuHome,
-    integrationPath: paths.integrationPath, runnerPath: paths.runnerPath, cacheHit,
+    platform, version, releaseVersion: version, tag, meuHome,
+    ...paths, cacheHit,
     latestReleaseVersion: catalog.latestReleaseVersion,
     minimumMcpVersion: catalog.releases[version].minimumMcpVersion,
     maximumMcpVersion: catalog.releases[version].maximumMcpVersion,
@@ -210,13 +198,11 @@ function resultFor(version, catalog, paths, cacheHit, tag = `v${version}`) {
   };
 }
 
-async function installAsset({ releaseUrl, checksums, tag, version, kind, requiredRelativePaths }) {
-  const assetName = `mobile-easy-use-ios-${kind}-${version}.tar.gz`;
+async function installAsset({ kind, destination, required }, version, releaseUrl, checksums) {
+  const assetName = `mobile-easy-use-${platform}-${kind}-${version}.tar.gz`;
   const expectedSha = checksums.get(assetName);
-  if (!expectedSha) throw new Error(`Release ${tag} is missing the checksum for ${assetName}.`);
+  if (!expectedSha) throw new Error(`Release v${version} is missing the checksum for ${assetName}.`);
 
-  const destination = join(meuHome, "ios", version, kind);
-  const requiredPaths = requiredRelativePaths.map((path) => join(destination, ...path));
   const downloads = join(meuHome, "downloads");
   const archive = join(downloads, assetName);
   await mkdir(downloads, { recursive: true });
@@ -230,40 +216,25 @@ async function installAsset({ releaseUrl, checksums, tag, version, kind, require
   }
 
   await extractTarGz(archive, destination);
-  if (!(await Promise.all(requiredPaths.map(exists))).every(Boolean)) {
-    throw new Error(`The extracted iOS ${kind} artifact is incomplete: ${destination}`);
+  if (!(await Promise.all(required.map(exists))).every(Boolean)) {
+    throw new Error(`The extracted ${platform} ${kind} artifact is incomplete: ${destination}`);
   }
-  return { path: destination, cacheHit: false };
 }
 
 async function main() {
-  const options = parseArguments(process.argv.slice(2));
+  const args = process.argv.slice(3);
+  const hasPin = args.length === 2 && args[0] === "--version" && versionPattern.test(args[1]);
+  if ((platform !== "android" && platform !== "ios") || (args.length && !hasPin)) {
+    throw new Error("Usage: ensure-artifacts.mjs <android|ios> [--version <version>]");
+  }
   const catalog = await loadCatalog();
-  const cached = await cachedVersions(catalog);
-  const latest = catalog.latestReleaseVersion;
-  let version = options.version;
-  if (version !== null && !(version in catalog.releases)) {
+  const version = args[1] ?? catalog.latestReleaseVersion;
+  if (!Object.hasOwn(catalog.releases, version)) {
     throw new Error(`Release ${version} is not present in the compatibility catalog.`);
   }
-  if (version === null && options.update) version = latest;
-  if (version === null && options.useCached) {
-    if (cached.length === 0) throw new Error("No cached iOS Release is available.");
-    [version] = cached;
-  }
-  if (version === null && cached.includes(latest)) version = latest;
-  if (version === null && cached.length === 0) version = latest;
-  if (version === null) {
-    const [cachedVersion] = cached;
-    process.stdout.write(`${JSON.stringify({
-      platform: "ios", actionRequired: "confirm-update", cachedVersion,
-      latestReleaseVersion: latest, meuHome,
-    })}\n`);
-    return;
-  }
-
-  const existing = await cachedArtifact(version);
-  if (existing !== null) {
-    process.stdout.write(`${JSON.stringify(resultFor(version, catalog, existing, true))}\n`);
+  const { paths, assets } = artifacts(version);
+  if (await isComplete(assets)) {
+    process.stdout.write(`${JSON.stringify(resultFor(version, catalog, paths, true))}\n`);
     return;
   }
 
@@ -271,26 +242,10 @@ async function main() {
   const releaseUrl = `https://github.com/${repository}/releases/download/${encodeURIComponent(tag)}`;
   const checksums = parseChecksums(await (await fetchChecked(`${releaseUrl}/SHA256SUMS`)).text());
 
-  const integration = await installAsset({
-    releaseUrl,
-    checksums,
-    tag,
-    version,
-    kind: "integration",
-    requiredRelativePaths: integrationRequiredPaths,
-  });
-  const runner = await installAsset({
-    releaseUrl,
-    checksums,
-    tag,
-    version,
-    kind: "runner",
-    requiredRelativePaths: runnerRequiredPaths,
-  });
-
-  process.stdout.write(`${JSON.stringify(resultFor(version, catalog, {
-    integrationPath: integration.path, runnerPath: runner.path,
-  }, integration.cacheHit && runner.cacheHit, tag))}\n`);
+  for (const asset of assets) {
+    await installAsset(asset, version, releaseUrl, checksums);
+  }
+  process.stdout.write(`${JSON.stringify(resultFor(version, catalog, paths, false, tag))}\n`);
 }
 
 main().catch((error) => {

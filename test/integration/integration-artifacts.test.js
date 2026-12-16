@@ -51,7 +51,10 @@ function fixture(t, platform, failure = null) {
   }
   routes[catalogUrl] = { body: Buffer.from(JSON.stringify({
     schemaVersion: 1, latestReleaseVersion: '0.1.0',
-    releases: { '0.1.0': { minimumMcpVersion: '0.1.0', maximumMcpVersion: '0.1.0' } },
+    releases: {
+      '0.0.9': { minimumMcpVersion: '0.0.9', maximumMcpVersion: '0.0.9' },
+      '0.1.0': { minimumMcpVersion: '0.1.0', maximumMcpVersion: '0.1.1' },
+    },
   })).toString('base64') };
   routes[`${releaseUrl}/SHA256SUMS`] = {
     status: failure === 'missing' ? 404 : 200,
@@ -72,9 +75,10 @@ globalThis.fetch = async (url, options) => {
 };
 `);
   return {
-    run: () => spawnSync(process.execPath, [
-      '--import', preload, resolve(`skills/to-${platform}-integrate/scripts/ensure-artifacts.mjs`),
-      '--version', '0.1.0',
+    cache: join(directory, 'cache'),
+    run: (...args) => spawnSync(process.execPath, [
+      '--import', preload, resolve("skills/meu-integrate/scripts/ensure-artifacts.mjs"), platform,
+      ...args,
     ], {
       encoding: 'utf8', timeout: 15000,
       env: { ...process.env, MEU_HOME: join(directory, 'cache'), GITHUB_TOKEN: 'unused-test-token' },
@@ -91,7 +95,7 @@ for (const platform of ['android', 'ios']) {
     const installed = JSON.parse(result.stdout);
     assert.equal(installed.releaseVersion, '0.1.0');
     assert.equal(installed.cacheHit, false);
-    assert.equal(installed.mcpCommand, 'npx -y @agent-easy-use/mobile-easy-use@0.1.0');
+    assert.equal(installed.mcpCommand, 'npx -y @agent-easy-use/mobile-easy-use@0.1.1');
     assert.deepEqual(setup.requests().map(url => basename(url)), [
       'compatibility.json', 'SHA256SUMS',
       ...(platform === 'android' ? ['android-maven'] : ['ios-integration', 'ios-runner'])
@@ -102,6 +106,29 @@ for (const platform of ['android', 'ios']) {
     assert.equal(cached.status, 0, cached.stderr);
     assert.equal(JSON.parse(cached.stdout).cacheHit, true);
     assert.deepEqual(setup.requests().slice(requestCount), [catalogUrl]);
+  });
+
+  test(`${platform}: an older cached release is used only when pinned`, t => {
+    const setup = fixture(t, platform);
+    for (const [kind, files] of Object.entries(artifactFiles)) {
+      if (!kind.startsWith(platform)) continue;
+      const root = platform === 'android'
+        ? join(setup.cache, 'android', 'maven')
+        : join(setup.cache, 'ios', '0.0.9', kind.slice('ios-'.length));
+      for (const file of files) {
+        const path = join(root, file.replaceAll('0.1.0', '0.0.9'));
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, 'cached fixture');
+      }
+    }
+    const pinned = setup.run('--version', '0.0.9');
+    assert.equal(pinned.status, 0, pinned.stderr);
+    assert.equal(JSON.parse(pinned.stdout).releaseVersion, '0.0.9');
+    assert.equal(JSON.parse(pinned.stdout).cacheHit, true);
+    const latest = setup.run();
+    assert.equal(latest.status, 0, latest.stderr);
+    assert.equal(JSON.parse(latest.stdout).releaseVersion, '0.1.0');
+    assert.equal(JSON.parse(latest.stdout).cacheHit, false);
   });
 
   for (const failure of ['corrupt', 'missing']) {

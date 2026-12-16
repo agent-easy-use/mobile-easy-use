@@ -26,14 +26,14 @@ export function validateDevelopmentTeam(value) {
 
 export function signingFailureFromOutput(output) {
   if (/No Accounts:|Add a new account in Accounts settings|Your session has expired|Unable to log in with account/i.test(output)) {
-    return new IOSSigningError('IOS_SIGNING_SETUP_REQUIRED', 'Xcode could not use an Apple Account to sign the Runner. Open Xcode > Settings > Apple Accounts and sign in to, or refresh, the account you use for iOS development. Then rerun signing repair in to-ios-integrate. If that account cannot use the previously selected signing team, select an available team during repair.');
+    return new IOSSigningError('IOS_SIGNING_SETUP_REQUIRED', 'Xcode could not use an Apple Account to sign the Runner. Open Xcode > Settings > Apple Accounts and sign in to, or refresh, the account you use for iOS development. Then rerun signing repair in meu-integrate. If that account cannot use the previously selected signing team, select an available team during repair.');
   }
   if (/errSecInteractionNotAllowed|User interaction is not allowed|errSecInternalComponent/i.test(output)) {
-    return new IOSSigningError('IOS_SIGNING_KEYCHAIN_ERROR', 'Xcode could not access the signing key. Unlock the signing Keychain and allow codesign access, then rerun the to-ios-integrate signing repair path.');
+    return new IOSSigningError('IOS_SIGNING_KEYCHAIN_ERROR', 'Xcode could not access the signing key. Unlock the signing Keychain and allow codesign access, then rerun the meu-integrate signing repair path.');
   }
   const lines = output.split(/\r?\n/).filter(line => /error:.*(?:provision|signing|certificate|register|App ID|development team|No profiles)/i.test(line));
   if (lines.length > 0) {
-    return new IOSSigningError('IOS_SIGNING_PROVISIONING_FAILED', `Xcode could not sign the Runner for the selected team. Use the to-ios-integrate signing repair path to check account permissions, device registration, and provisioning: ${lines.slice(0, 3).join('\n')}`);
+    return new IOSSigningError('IOS_SIGNING_PROVISIONING_FAILED', `Xcode could not sign the Runner for the selected team. Use the meu-integrate signing repair path to check account permissions, device registration, and provisioning: ${lines.slice(0, 3).join('\n')}`);
   }
   return null;
 }
@@ -144,7 +144,7 @@ export async function resolveIOSSigning({ hardwareUdid, appId, developmentTeam, 
       teamId = projectTeam;
       source = 'project';
     } else if (teams.length === 0) {
-      throw new IOSSigningError('IOS_SIGNING_SETUP_REQUIRED', 'No usable Apple Development signing identity was found. Sign in to Xcode > Settings > Apple Accounts and initialize development signing, then rerun the to-ios-integrate signing repair path. In to-ios-integrate, select a team and use --team to let Xcode provision it.');
+      throw new IOSSigningError('IOS_SIGNING_SETUP_REQUIRED', 'No usable Apple Development signing identity was found. Sign in to Xcode > Settings > Apple Accounts and initialize development signing, then rerun the meu-integrate signing repair path. In meu-integrate, select a team and use --team to let Xcode provision it.');
     }
     else if (teams.length === 1) {
       teamId = teams[0].teamId;
@@ -153,7 +153,7 @@ export async function resolveIOSSigning({ hardwareUdid, appId, developmentTeam, 
       const matching = await discoverProfileTeams({ appId, hardwareUdid, teams });
       const candidates = teams.filter(team => matching.includes(team.teamId));
       if (candidates.length !== 1) {
-        throw new IOSSigningError('IOS_SIGNING_TEAM_REQUIRED', 'Multiple development teams are available. Select a team in to-ios-integrate and rerun the signing command with --team; the choice is saved after signing verification.', teams);
+        throw new IOSSigningError('IOS_SIGNING_TEAM_REQUIRED', 'Multiple development teams are available. Select a team in meu-integrate and rerun the signing command with --team; the choice is saved after signing verification.', teams);
       }
       teamId = candidates[0].teamId;
       source = 'app-profile';

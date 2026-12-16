@@ -136,16 +136,16 @@ This selects all Skills in the repository. Follow the prompts to choose your age
 In the target app project, ask the agent to use the platform's Integrate Skill:
 
 ```text
-Use to-android-integrate to integrate Mobile Easy Use into this app's debug variant.
+Use meu-integrate to integrate Mobile Easy Use into this app's debug variant.
 ```
 
 ```text
-Use to-ios-integrate to integrate Mobile Easy Use into this app's internal debug configuration.
+Use meu-integrate to integrate Mobile Easy Use into this app's internal debug configuration.
 ```
 
 Integrate acquires and verifies Release artifacts, updates the project configuration, and returns an **exact compatible MCP launch command**. Android integrates an AAR that starts the Runtime automatically. iOS embeds the bridge and Runtime, which MCP loads when connecting. Scope integration to internal debug builds, then build and install the app on the target device.
 
-Complete integration workflows: [Android Integrate Skill](./skills/to-android-integrate/SKILL.md) · [iOS Integrate Skill](./skills/to-ios-integrate/SKILL.md).
+Complete integration workflows: [meu-integrate](./skills/meu-integrate/SKILL.md).
 
 ### 3. Install and configure MCP
 
@@ -197,7 +197,7 @@ Each platform has Skills for integration, exploration, testing, and reuse.
 | Capability | When to use it | Android / iOS Skill |
 | --- | --- | --- |
 | **Observable** | Optional coding guidance with minimal intrusion: reuse or selectively add logs, UI identifiers, and runtime entry points so the app works better with Mobile Easy Use | [android-observable-code](./skills/android-observable-code/SKILL.md) / [ios-observable-code](./skills/ios-observable-code/SKILL.md) |
-| **Integrate** | Set up or maintain debug integration, acquire Runtime artifacts, configure the project, and select a compatible MCP version; also prepare or repair iOS Runner signing | [to-android-integrate](./skills/to-android-integrate/SKILL.md) / [to-ios-integrate](./skills/to-ios-integrate/SKILL.md) |
+| **Integrate** | Set up or maintain debug integration, acquire Runtime artifacts, configure the project, and select a compatible MCP version; also prepare or repair iOS Runner signing | [meu-integrate](./skills/meu-integrate/SKILL.md) |
 | **CLI** | Drive the app and observe its runtime behavior with the MEU CLI | [meu-cli](./skills/meu-cli/SKILL.md) |
 | **Test** | Write repeatable app tests and run them with `meu test` | [meu-test](./skills/meu-test/SKILL.md) |
 | **Presets** | Turn common navigation, business actions, and state queries into reusable capabilities with type declarations for probes and tests | [meu-presets](./skills/meu-presets/SKILL.md) |

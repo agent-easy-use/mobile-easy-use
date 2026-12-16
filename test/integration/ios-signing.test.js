@@ -5,7 +5,7 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { discoverAppTeams, discoverSigningTeams, matchingAppTeams, resolveIOSSigning, signingFailureFromOutput, teamsFromCertificates, validateDevelopmentTeam } from '../../skills/to-ios-integrate/scripts/signing.mjs';
+import { discoverAppTeams, discoverSigningTeams, matchingAppTeams, resolveIOSSigning, signingFailureFromOutput, teamsFromCertificates, validateDevelopmentTeam } from '../../skills/meu-integrate/ios/scripts/signing.mjs';
 
 const teamA = { teamId: 'AAAAAAAAAA', name: 'Team A', fingerprints: ['A'] };
 const teamB = { teamId: 'BBBBBBBBBB', name: 'Team B', fingerprints: ['B'] };

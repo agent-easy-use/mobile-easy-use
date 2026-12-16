@@ -103,7 +103,7 @@ npx skills add agent-easy-use/mobile-easy-use --skill '*'
 
 ### 2. Intégrer Mobile Easy Use
 
-Demandez à l'agent d'utiliser `to-android-integrate` ou `to-ios-integrate`. Le Skill télécharge et vérifie les artefacts, configure le projet de debug et fournit la version MCP compatible. Compilez ensuite cette version et installez-la sur l'appareil cible.
+Demandez à l'agent d'utiliser `meu-integrate`. Le Skill télécharge et vérifie les artefacts, configure le projet de debug et fournit la version MCP compatible. Compilez ensuite cette version et installez-la sur l'appareil cible.
 
 ### 3. Configurer MCP
 
