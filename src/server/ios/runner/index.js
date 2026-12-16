@@ -1,11 +1,13 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readFile, access } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { getDeviceManager } from 'frida';
 import { prepare, meuHome } from './environment.js';
+import { installedRunnerArgs } from './installed-runner.js';
 import { log } from '../../log.js';
 
 const version = (await readFile(new URL('./version', import.meta.url), 'utf8')).trim();
@@ -37,13 +39,17 @@ export class IOSRunner {
     try {
       // Runner assets use the independently maintained version in this directory.
       const root = join(meuHome(), 'ios', version, 'runner');
-      await access(root);
       const source = await readFile(new URL('../../../../sdk/dist/ios-xctest-driver.js', import.meta.url), 'utf8');
-      const { address, args, destination } = await prepare(this.target);
+      const { address, args, destination, runnerId } = await prepare(this.target);
       this.destination = destination;
       this.address = address;
       const launcher = fileURLToPath(new URL('./serve-runner.sh', import.meta.url));
-      this.child = spawn('bash', [launcher, ...args, '--runner-root', root], {
+      let installedArgs;
+      if (destination.physical) {
+        this.runDirectory = await mkdtemp(join(tmpdir(), 'meu-xctest-'));
+        installedArgs = await installedRunnerArgs(destination.destinationId, runnerId, this.target.appId, this.runDirectory);
+      }
+      this.child = spawn(installedArgs ? 'xcodebuild' : 'bash', installedArgs ?? [launcher, ...args, '--runner-root', root], {
         detached: true, stdio: ['ignore', 'pipe', 'pipe'],
       });
       const collect = chunk => { this.output = (this.output + chunk.toString()).slice(-16384); };
@@ -51,7 +57,7 @@ export class IOSRunner {
       this.child.stderr.on('data', collect);
       this.child.on('exit', () => this.disconnected('Runner process exited'));
       await once(this.child, 'spawn');
-      log('runner', `starting version=${version} device=${this.target.deviceId} endpoint=${address}`);
+      log('runner', `starting ${installedArgs ? 'installed Runner' : 'version=' + version} device=${this.target.deviceId} endpoint=${address}`);
       this.device = await this.manager.addRemoteDevice(address);
       const deadline = Date.now() + 180000;
       let lastError;
@@ -124,6 +130,7 @@ export class IOSRunner {
       this.device = null;
     });
     await attempt(() => this.stopProcess());
+    if (this.runDirectory) await attempt(() => rm(this.runDirectory, { recursive: true, force: true }));
     if (errors.length) throw new AggregateError(errors, 'Failed to release iOS Runner');
     if (this.reserved) activeDevices.delete(this.target.deviceId);
     this.reserved = false;

@@ -207,7 +207,9 @@ try {
 
 loader 的 Shell/Python 实现沿用原 MCP 加载流程，独立放在 server 下，不依赖 src。加载任务结束即释放 LLDB，App 原生库保留到 App 进程退出；Session.close 不执行 dlclose。已加载的 runtime 可复用。加载失败直接使 connect 失败，不继续连接 Frida。
 
-Runner 作为 iOS 专属宿主能力位于 ios/runner/。serve-runner.sh 沿用已有构建和签名缓存逻辑；Runner 从 App endpoint 推导地址，host 相同、端口 + 1。模拟器使用该端口启动，真机由调用方将该端口转发到设备 8485，不创建 iproxy。Runner 按 src/server/ios/runner/version 文件记录的独立版本从 MEU_HOME/ios/<version>/runner 加载，该版本与 npm 包版本、App runtime releaseVersion 独立维护，不扫描最新版本，真机使用既有 ios/signing/devices 配置。每台设备只允许一个绑定 App 的 Runner；重复 connect 复用 Session，不重复创建 Runner。
+真机连接先按设备签名配置中的 bundle ID 查询已安装的 Runner。找到时用 `UseDestinationArtifacts` 直接启动设备上的 XCTest，不检查构建版本、不重新签名或安装；driver 加载并绑定目标 App 成功才算就绪。查询、启动或握手失败直接报错，不因超时或权限问题覆盖安装。只有确认未安装时才走 `serve-runner.sh` 的部署流程。模拟器仍使用原启动流程。
+
+部署使用 `MEU_HOME/ios/<version>/runner` 下的资源，版本由 `src/server/ios/runner/version` 独立维护。Runner 端点与 App 使用相同主机、端口加一。真机设备端口为 8485，可以直接访问，也可以由调用方转发；服务不创建 iproxy。每台设备只允许一个绑定 App 的 Runner，已有就绪会话会直接复用。
 
 当前不保留未使用的 prepareHost、handleMessage、onError 构造注入接口。后续平台能力直接接入 Session 的初始化和消息处理流程，不引入资源插件注册系统。
 
