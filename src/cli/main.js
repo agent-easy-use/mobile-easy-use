@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import { javascriptHelp, formatJavascriptHelp } from '../help/javascript.js';
 import { formatTargetHelp } from '../help/target.js';
 import { formatWorkflow } from '../help/workflow.js';
@@ -24,11 +25,17 @@ const commands = new Map([
 
 async function main() {
   const [name, ...args] = process.argv.slice(2);
+  if (name === '--version' || name === '-v') {
+    const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+    console.log(version);
+    return;
+  }
   if (!name || name === '--help' || name === '-h') {
     const entries = [...commands].map(([name, command]) => '  ' + name.padEnd(10) + command.summary);
     console.log([
       'MEU controls and inspects Android and iOS apps on devices and simulators.',
       'Usage: meu <command> [options]',
+      '       meu --version | -v',
       '',
       'Commands',
       ...entries,
