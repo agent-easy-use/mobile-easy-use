@@ -1,6 +1,6 @@
 {
   "name": "@agent-easy-use/mobile-easy-use",
-  "version": "0.3.0",
+  "version": "1.0.1",
   "description": "Agent-oriented Android and iOS runtime automation through MCP.",
   "license": "MIT",
   "repository": {
@@ -12,12 +12,14 @@
   "files": [
     "src",
     "sdk/dist",
+    "sdk/javascript.md",
     "sdk/android/index.d.ts",
     "sdk/ios/index.d.ts",
     "README.md"
   ],
   "bin": {
-    "mobile-easy-use": "src/index.js"
+    "meu": "src/cli/main.js",
+    "mobile-easy-use": "src/mcp/main.js"
   },
   "scripts": {
     "build": "npm run build:android && npm run build:ios && npm run build:ios-runner",
@@ -26,7 +28,8 @@
     "build:ios-runner": "frida-compile sdk/runners/ios-xctest-driver.js -o sdk/dist/ios-xctest-driver.js -S",
     "prepack": "npm run build",
     "prestart": "npm run build",
-    "start": "node src/index.js",
+    "start": "node src/mcp/main.js",
+    "start:server": "node src/server/main.js",
     "pretest": "npm run build",
     "test": "node --experimental-vm-modules --test test/framework/*.test.js test/mcp/*.test.js test/integration/*.test.js test/e2e/*.test.js",
     "test:framework": "node --test test/framework/*.test.js",
@@ -35,12 +38,15 @@
   },
   "dependencies": {
     "@types/frida-gum": "18.7.2",
-    "frida": "17.16.4",
+    "ajv": "^8.20.0",
+    "es-module-lexer": "1.7.0",
+    "frida": "17.20.0",
     "frida-java-bridge": "^7.0.12",
     "frida-objc-bridge": "8.0.6",
     "jpeg-js": "0.4.4",
     "pixelmatch": "7.2.0",
-    "pngjs": "7.0.0"
+    "pngjs": "7.0.0",
+    "ws": "8.23.0"
   },
   "engines": {
     "node": ">=20"

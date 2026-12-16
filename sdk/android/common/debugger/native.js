@@ -7,6 +7,7 @@ const errors = {
   '-3': 'Ambiguous local variable at the current location',
   '-4': 'The current Java frame is no longer the breakpoint frame',
   '-5': 'earlyReturn was already requested for this hit',
+  '-7': 'Source line matches multiple methods',
   '-6': 'Debugger callbacks are still active',
   13: 'Thread is not suspended/current', 20: 'Invalid Java object', 23: 'Invalid method',
   24: 'Invalid VM location', 31: 'No stack frame', 32: 'Opaque frame',
@@ -15,14 +16,18 @@ const errors = {
   99: 'Required JVMTI capability is missing', 101: 'Debug information is absent',
   103: 'Invalid JVMTI argument', 104: 'Native method is unsupported', 110: 'Out of memory',
 };
+export function formatDebuggerError(code, operation) {
+  return `${operation}: ${errors[code] ?? 'JVMTI failure'} (${code})`;
+}
+
 export function check(code, operation) {
-  if (code !== 0) throw new Error(`${operation}: ${errors[code] ?? 'JVMTI failure'} (${code})`);
+  if (code !== 0) throw new Error(formatDebuggerError(code, operation));
 }
 
 /**
  * ABI adapter between index.js and debugger.cpp; this is not RPC.
  * bind('local_read', ...) wraps the exported meu_debug_local_read address as a callable JS function.
- * index.js uses NativeCallback to wrap JS onHit/onFinish as function pointers passed to api.open.
+ * index.js uses NativeCallback to wrap JS onHit/onFinish as function pointers passed to api.sourceOpen.
  * Calls flow both ways: JS → NativeFunction → C++, and C++ → NativeCallback → JS.
  * The type arrays below must match the native parameter types and order exactly.
  */
@@ -32,9 +37,11 @@ export function backend() {
   const module = Process.getModuleByName('libmobile_easy_use_native.so');
   const bind = (name, result, args = []) => new NativeFunction(module.getExportByName(`meu_debug_${name}`), result, args);
   api = {
-    // vm, method, returnType, line, onHit, onFinish, output
-    open: bind('open', 'int', ['pointer', 'pointer', 'pointer', 'int', 'pointer', 'pointer', 'pointer']),
-    close: bind('close', 'int', ['pointer']),
+    sourceOpen: bind('source_open', 'int', ['pointer', 'pointer', 'int', 'pointer', 'pointer', 'pointer']),
+    hitReturnType: bind('hit_return_type', 'pointer', ['pointer']),
+    sourceInfo: bind('source_info', 'int', ['pointer', 'pointer', 'pointer']),
+    sourceStop: bind('source_stop', 'int', ['pointer', 'pointer', 'pointer', 'pointer']),
+    hitOwner: bind('hit_owner', 'pointer', ['pointer']),
     active: bind('active', 'int', ['pointer']), reentrant: bind('reentrant', 'int', ['pointer']),
     dispose: bind('dispose', 'int', ['pointer']), free: bind('free', 'void', ['pointer']),
     resolve: bind('resolve', 'int', ['pointer', 'pointer', 'pointer', 'pointer', 'pointer']),
@@ -49,6 +56,11 @@ export function backend() {
     stack: bind('stack', 'int', ['pointer', 'int', 'pointer']),
   };
   return api;
+}
+
+export function hitFactory(api, hit) {
+  const owner = Java.cast(api.hitOwner(hit), Java.use('java.lang.Class'));
+  try { return Java.ClassFactory.get(owner.getClassLoader()); } finally { owner.$dispose(); }
 }
 
 export function takeString(api, pointer) {

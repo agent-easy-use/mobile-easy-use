@@ -123,6 +123,7 @@ async function watch(definition, options = {}) {
     error,
   });
   return {
+    get status() { return finished ? 'removed' : 'registered'; },
     async current() {
       return closed ? { ok: false, data: [], error: 'Method watcher has stopped' } : snapshot();
     },

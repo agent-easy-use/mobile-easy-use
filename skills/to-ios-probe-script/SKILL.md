@@ -9,9 +9,9 @@ Generate the smallest script that answers the runtime question. Compose capabili
 
 ## Read the contracts
 
-Call `get_sdk_declarations({"platform":"ios"})` and read relevant returned `files[].path`: `sdk` for public APIs, `bridge` for Objective-C, and `gum` for native Frida APIs. Declarations govern signatures; use public globals rather than SDK internal imports.
+Read sdk/ios/index.d.ts from the installed mobile-easy-use package for SDK signatures and the installed bridge and Gum type declarations for native APIs.
 
-Resolve `presets.directory` from project `.meu/config.json`, relative to the project root (default `.meu/presets`). If `ios/` contains `presets.dist.js`, read `presets.entry.js` and relevant feature declarations. Reuse compatible exports only; an older preset does not prove its APIs still exist. Module code imports declared exports from `/meu/presets.js`; connect loads presets.
+Look in `.meu/presets/ios/` for existing project functions. Read the relevant feature’s `index.d.ts` and import its `index.js` relative to your script.
 
 ## 1. drive — reach the scene
 
@@ -33,7 +33,7 @@ Native object fields and accessors can complement these observations through dir
 
 Temporarily change a method result, field/property value or code behavior to establish a condition needed by the scenario. Combine that condition with drive navigation or direct App calls. For example, override a dependency's availability result, then drive to the page whose behavior depends on it.
 
-Read [override generation](references/override.md). Install before the dependent operation, keep the override active through its completion, and await the returned removal closure afterward. Inspect the resulting behavior independently; overriding an expected outcome does not demonstrate that the App produced it correctly.
+Read [override generation](references/override.md). Install before the dependent operation, keep the override active through its completion, and call `await override.remove(overrideId)` afterward. Inspect the resulting behavior independently; overriding an expected outcome does not demonstrate that the App produced it correctly.
 
 ## 4. direct-frida — execute functions and read variables
 
@@ -49,25 +49,25 @@ A typical exploration establishes required overrides and watchers, drives to the
 
 ## Output mode
 
-For small temporary exploration, return a self-contained async IIFE without files, imports or exports:
+For small temporary exploration, return an inline ES module with a default function:
 
 ```js
-(async () => {
+export default function() {
   return runtimeStatus();
-})()
+}
 ```
 
 For repeated operations, imports or larger exploration, write `probe.js` and `probe.d.ts` in the requested artifact directory. Use named ESM exports; declarations describe only those exports with JSDoc for parameters and results. Never assign rpc.exports, exports or module.exports; the SDK owns RPC. Module top level defines helpers and exports without App actions or installed hooks.
 
-Generated code runs in Frida, without Node.js built-ins or npm resolution. Adjacent Host files are not automatically available to runtime imports. Relative source imports require a bundling workflow.
+Generated code runs in Frida, without Node.js built-ins or npm resolution. Exec resolves relative static imports and re-exports of .js and .mjs files from the importing file. Imported modules are shared across calls in the same session.
 
 ## Results and cleanup
 
 Watcher current returns cumulative records; stop ends observation and returns final records. Results are `{ok, data, error}`, with an array and string/null error. A failed or truncated capture is incomplete evidence, not proof that an event did not occur.
 
-Use try/finally to stop watchers and await override removal closures. Keep them active through dependent actions and waits. Clean up each acquired resource even if later installation or another cleanup fails; preserve the primary failure and cleanup diagnostics. Unload is a fallback, not normal cleanup.
+Use try/finally to stop watches and remove overrides by ID. Keep them active through dependent actions and waits. Clean up each acquired resource even if later installation or another cleanup fails; preserve the primary failure and cleanup diagnostics. Unload is a fallback, not normal cleanup.
 
-Default to bounded exports that clean up before settling. If explicitly requested to observe across calls, a module may own its watcher and export start/current/stop operations. Return plain results, not handles or removal functions. Use the same session and module version; stop before replacing the module or disconnecting. Loading changed content does not unload older module versions.
+Default to bounded exports that clean up before settling. For an observation or override spanning calls, return the watchId or overrideId. Read, stop or remove it in the same session. Loading changed content does not unload older module versions.
 
 Return values are serialized by the transport layer and delivered to Host/Agent; do not stringify ordinary objects yourself. For native objects, prefer extracting the needed JSON-compatible values before returning: their default serialization may provide only a description, not business state. Include screenshot filePath values in results when needed. Select before/after checkpoints explicitly; no action wrapper automatically captures or aggregates them. Do not imitate an internal Host evidence transport protocol.
 

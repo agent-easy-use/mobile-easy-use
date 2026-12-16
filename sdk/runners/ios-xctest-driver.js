@@ -6,6 +6,8 @@ import { requirePoint } from '../ios/drive/input/input-geometry.js';
 const XCUI_APPLICATION_STATE_UNKNOWN = 0;
 const XCUI_APPLICATION_STATE_NOT_RUNNING = 1;
 const XCUI_APPLICATION_STATE_RUNNING_FOREGROUND = 4;
+const XCUI_KEY_MODIFIER_COMMAND = 1 << 4;
+const XCUI_KEY_DELETE = '\u007f';
 const ACTIONS = new Set(['click', 'input', 'scroll', 'longPress']);
 let operationTail = Promise.resolve();
 let boundBundleId = null;
@@ -101,8 +103,8 @@ function requireForeground(app, bundleId) {
 
 function validateCommand(request) {
   events.assertReady(request.expiresAt);
-  if (request.action === 'input' && (typeof request.text !== 'string' || request.text.length === 0)) {
-    throw new Error('INVALID_ARGUMENT: text must be a non-empty string');
+  if (request.action === 'input' && typeof request.text !== 'string') {
+    throw new Error('INVALID_ARGUMENT: text must be a string');
   }
   if (request.action === 'longPress' && (!Number.isFinite(request.duration) || request.duration <= 0)) {
     throw new Error('INVALID_ARGUMENT: duration must be a positive finite number');
@@ -135,15 +137,27 @@ async function perform(rawRequest) {
     await runOnMainThread(() => {
       app = ObjC.classes.XCUIApplication.alloc().initWithBundleIdentifier_(bundleId);
     });
-    await events.perform(request, {
-      expiresAt: request.expiresAt,
-      beforeSubmit() {
-        requireForeground(app, bundleId);
-        if (Number(app.interfaceOrientation()) !== request.orientation) {
-          throw new Error('INVALID_COORDINATES: interface orientation changed before dispatch');
-        }
-      },
-    });
+    function beforeSubmit() {
+      requireForeground(app, bundleId);
+      if (Number(app.interfaceOrientation()) !== request.orientation) {
+        throw new Error('INVALID_COORDINATES: interface orientation changed before dispatch');
+      }
+      events.assertReady(request.expiresAt);
+    }
+    if (request.action === 'input' && request.clearFirst) {
+      await runOnMainThread(() => {
+        beforeSubmit();
+        app.typeKey_modifierFlags_('a', XCUI_KEY_MODIFIER_COMMAND);
+      });
+      // Dispatch Delete in a separate main-queue turn so selection can take effect.
+      await runOnMainThread(() => {
+        beforeSubmit();
+        app.typeText_(XCUI_KEY_DELETE);
+      });
+    }
+    if (request.action !== 'input' || request.text.length > 0) {
+      await events.perform(request, { expiresAt: request.expiresAt, beforeSubmit });
+    }
     if (request.action === 'input') return success('input', { textLength: request.text.length });
     if (request.action === 'scroll') return success('scroll', {
       direction: request.direction, distance: request.distance, ...request.gesture,

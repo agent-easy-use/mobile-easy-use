@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PNG } from 'pngjs';
-import { annotateScreenshot } from '../../src/mcp-api/annotate-screenshot.js';
+import { annotateScreenshot } from '../../src/server/controller/annotate-screenshot.js';
 
 function original() {
   const image = new PNG({ width: 40, height: 30 });

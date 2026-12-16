@@ -121,22 +121,22 @@ Integrate 会获取并校验 Release 产物，修改目标工程配置，并返�
 
 ### 3. 安装并配置 MCP
 
-在 Agent 的 MCP 配置中添加 `mobile-easy-use`。**MCP 版本必须使用前一步 Integrate Skill 返回的兼容版本。** 以下配置中的 `0.1.0` 仅为示例，请根据 Skill 返回的 MCP 启动命令替换版本号：
+在 Agent 的 MCP 配置中添加 `mobile-easy-use`。**MCP 版本必须使用前一步 Integrate Skill 返回的兼容版本。** 以下配置中的 `1.0.0` 仅为示例，请根据 Skill 返回的 MCP 启动命令替换版本号：
 
 ```json
 {
   "mcpServers": {
     "mobile-easy-use": {
       "command": "npx",
-      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.1.0"]
+      "args": ["-y", "@agent-easy-use/mobile-easy-use@1.0.0"]
     }
   }
 }
 ```
 
-`npx` 会获取并启动指定版本，无需先全局安装。按所用客户端的配置方式设置工作目录为**目标 App 项目根目录**，以便读取项目 Presets；Agent 与 MCP 需要共享本地文件系统，用于读取 SDK 声明、探查和测试文件。
+`npx` 会获取并启动指定版本，无需先全局安装。按所用客户端的配置方式设置工作目录为**目标 App 项目根目录**，以便解析脚本的相对路径；Agent 与 MCP 需要共享本地文件系统，用于读取 SDK 声明、探查和测试文件。
 
-重新加载 MCP 配置后，确认 Agent 能看到 `get_sdk_declarations`、`connect` 等工具。新建连接时，MCP 会检查 App Runtime Release 与 MCP 版本的兼容性；不匹配时会给出调整建议。
+重新加载 MCP 配置后，确认可见 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / help / inspect / override.method / override.field / override.source / override.list / override.remove / server` 十七个工具。参数见 [MCP 使用说明](../src/mcp/README.md)。
 
 ### 4. 开始探查或测试
 
@@ -173,7 +173,7 @@ Android 与 iOS 各有对应 Skill，覆盖接入、探查、测试和复用。
 | **Integrate** | 首次接入或维护调试集成，获取 Runtime 产物、配置工程，并确定兼容 MCP 版本；iOS 还包含 Runner 签名准备与修复 | [to-android-integrate](../skills/to-android-integrate/SKILL.md) / [to-ios-integrate](../skills/to-ios-integrate/SKILL.md) |
 | **Probe** | 用自然语言发起一次运行时调查，完成探查生成、执行及证据分析 | [to-android-probe](../skills/to-android-probe/SKILL.md) / [to-ios-probe](../skills/to-ios-probe/SKILL.md) |
 | **Test** | 根据明确预期生成测试文件；执行已有用例并汇总结果 | [生成 Android 测试](../skills/to-android-test-script/SKILL.md) / [iOS 测试](../skills/to-ios-test-script/SKILL.md)；[执行 Android 测试](../skills/to-android-test/SKILL.md) / [iOS 测试](../skills/to-ios-test/SKILL.md) |
-| **Presets** | 把常用页面导航、业务操作和状态读取沉淀为带类型声明的可复用能力，构建后供 Probe 和 Test 使用 | [to-android-presets](../skills/to-android-presets/SKILL.md) / [to-ios-presets](../skills/to-ios-presets/SKILL.md) |
+| **Presets** | 把常用页面导航、业务操作和状态读取沉淀为带类型声明的可复用能力，供 Probe 和 Test 使用 | [meu-presets](../skills/meu-presets/SKILL.md) |
 
 Probe 内部组合对应平台的 `to-*-probe-script` 和 `to-*-run`，分别负责生成与执行；日常使用从 Probe 入口提出问题即可。
 
@@ -191,12 +191,14 @@ When writing or modifying iOS App code, apply the ios-observable-code skill.
 ### 将探查沉淀为 Presets
 
 ```text
-使用 to-android-presets，把进入列表页、刷新内容和读取数据状态沉淀为可复用能力。
+使用 meu-presets，把进入列表页、刷新内容和读取数据状态沉淀为可复用能力。
 ```
 
-Presets 的基础目录由目标项目 `.meu/config.json` 中的 `presets.directory` 配置，默认 `.meu/presets`，下面按 `android/` 和 `ios/` 分开维护。每个能力目录包含 `index.js` 和 `index.d.ts`，由 `presets.entry.js` 导出公共能力，并构建为 `presets.dist.js`；MCP 在连接时加载对应平台的产物。
+默认按 `.meu/presets/<平台>/<功能>/` 存放源码和声明。其他脚本可以直接导入该功能的 `index.js`，也可以从项目根目录调用具名导出：
 
-更新后需要断开并重新连接才能加载新产物。有设备时会执行验证；没有设备时可以完成生成和构建，但会明确注明运行效果尚未验证。具体目录与构建约定见上表的 Presets Skill。
+```sh
+meu exec './.meu/presets/android/page-state/index.js#inspectPageState'
+```
 
 ## 灵感来源
 

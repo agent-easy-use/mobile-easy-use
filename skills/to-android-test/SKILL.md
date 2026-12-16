@@ -11,7 +11,7 @@ Accept a natural-language request such as “run the click tests under this dire
 
 1. Resolve the App, directory, and requested behavior from the request and session. Default to the App's `tests/`; clarify only material ambiguity.
 2. Recursively discover files with `rg --files`. Read test modules to identify relevant tests and starting/cleanup conditions. Exclude helpers, deduplicate paths, and sort by path. State the selected files, then proceed; report no matches without claiming success.
-3. Read and follow `to-android-run`, using its `scriptPath + functionName` form: pass each module's absolute `scriptPath`, `functionName: "run"`, and `args: []`. Reuse the same target and MCP session; invoke each file once and await completion before the next file. No `.d.ts` is needed.
+3. Read and follow `to-android-run`, using its `scriptPath + functionName` form: pass each module's absolute `scriptPath` and `functionName: "run"`; omit `args` for an unfiltered run. Reuse the same target and MCP session; invoke each file once and await completion before the next file. No `.d.ts` is needed.
 4. Continue after assertion failures when cleanup succeeded and the next starting conditions are established. Stop on cleanup failure, disconnect, operation timeout, or uncertain App state; mark remaining files unrun. Do not automatically retry or modify tests.
 
 ## Result

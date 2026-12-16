@@ -1,18 +1,19 @@
+import { watchCleanup } from '../common/helpers/cleanup.js';
 import Java from 'frida-java-bridge';
 const { describe, test, beforeEach, afterEach, expect, run } = Test.create();
 export { run };
 const className = 'com.agenteasyuse.mobileeasyuse.apidemo.state.ChainCaptureFixture';
 let state, watchers;
 describe('inspect.method boundaries', () => {
-  beforeEach(() => { state = Java.use('com.agenteasyuse.mobileeasyuse.apidemo.state.ChainCaptureFixture').getInstance(); state.reset(); watchers = []; });
-  afterEach(async () => { for (const watcher of watchers.reverse()) await watcher.stop(); });
+  beforeEach(() => { state = Java.use('com.agenteasyuse.mobileeasyuse.apidemo.state.ChainCaptureFixture').getInstance(); state.reset(); watchers = watchCleanup(); });
+  afterEach(async () => { await watchers.clear(); });
   test('business recursion records each native call once', async () => {
-    const watcher = await inspect.method.watch({ className, method: 'recursive' }, {
+    const watchId = await inspect.method.watch({ className, method: 'recursive' }, {
       enter: ({ args }) => ({ depth: args[0] }), leave: ({ result }) => ({ value: result }),
     });
-    watchers.push(watcher);
+    watchers.add(watchId);
     expect(state.recursive(3)).toBe(4);
-    const result = await watcher.stop();
+    const result = await watchers.stop(watchId);
     expect(result.ok, result.error).toBe(true);
     expect(result.data.map(record => record.enter.depth)).toEqual([3, 2, 1, 0]);
     expect(result.data.map(record => record.leave.value)).toEqual([4, 3, 2, 1]);
@@ -20,25 +21,25 @@ describe('inspect.method boundaries', () => {
   });
   test('capture errors preserve native results and permit a fresh watcher', async () => {
     const definition = { className, method: 'plain' };
-    const watcher = await inspect.method.watch(definition, { enter: () => { throw new Error('capture failure'); } });
-    watchers.push(watcher);
+    const watchId = await inspect.method.watch(definition, { enter: () => { throw new Error('capture failure'); } });
+    watchers.add(watchId);
     expect(String(state.plain('value'))).toBe('plain:value');
-    const failed = await watcher.stop();
+    const failed = await watchers.stop(watchId, /capture failure/);
     expect(failed.ok).toBe(false);
     expect(failed.error).toContain('capture failure');
     expect(failed.data[0].status).toBe('returned');
     const next = await inspect.method.watch(definition);
-    watchers.push(next);
+    watchers.add(next);
     expect(String(state.plain('value'))).toBe('plain:value');
-    expect((await next.stop()).data.length).toBe(1);
+    expect((await watchers.stop(next)).data.length).toBe(1);
     expect(Number(state.getCalls())).toBe(2);
   });
   test('capacity rejects evidence while native calls keep completing', async () => {
-    const watcher = await inspect.method.watch({ className, method: 'plain' });
-    watchers.push(watcher);
+    const watchId = await inspect.method.watch({ className, method: 'plain' });
+    watchers.add(watchId);
     let last;
     for (let i = 0; i < 10001; i++) last = String(state.plain('value'));
-    const result = await watcher.stop();
+    const result = await watchers.stop(watchId, /limit/);
     expect(result.ok).toBe(false);
     expect(result.error).toContain('limit');
     expect(result.data.length).toBe(10000);
@@ -46,15 +47,15 @@ describe('inspect.method boundaries', () => {
     expect(Number(state.getCalls())).toBe(10001);
   });
   test('native workers preserve arguments, return values and thread names', async () => {
-    const watcher = await inspect.method.watch({ className, method: 'worker' }, {
+    const watchId = await inspect.method.watch({ className, method: 'worker' }, {
       enter: ({ args }) => ({ id: args[0], thread: common.currentThreadName() }),
       leave: ({ result }) => ({ value: result }),
     });
-    watchers.push(watcher);
+    watchers.add(watchId);
     state.startWorkers();
     const ready = await drive.waitUntil(() => Number(state.getWorkersDone()) === 2);
     expect(ready.ok, 'Both native workers finish').toBe(true);
-    const result = await watcher.stop();
+    const result = await watchers.stop(watchId);
     expect(result.ok, result.error).toBe(true);
     expect(result.data.length).toBe(2);
     const records = result.data.sort((left, right) => left.enter.id - right.enter.id);
@@ -64,16 +65,16 @@ describe('inspect.method boundaries', () => {
   });
   test('stop from capture freezes the running record without changing the native result', async () => {
     let stopping;
-    const watcher = await inspect.method.watch({ className, method: 'plain' }, {
-      enter: () => { stopping = watcher.stop(); return {}; },
+    const watchId = await inspect.method.watch({ className, method: 'plain' }, {
+      enter: () => { stopping = watchers.stop(watchId); return {}; },
     });
-    watchers.push(watcher);
+    watchers.add(watchId);
     expect(String(state.plain('value'))).toBe('plain:value');
     const stopped = await stopping;
     expect(stopped.ok, stopped.error).toBe(true);
     expect(stopped.data[0].status).toBe('running');
     expect(String(state.plain('value'))).toBe('plain:value');
-    expect(await watcher.stop()).toEqual(stopped);
+    expect(await inspect.stop(watchId).catch(error => error.message)).toContain('Unknown watch ID');
     expect(Number(state.getCalls())).toBe(2);
   });
 });

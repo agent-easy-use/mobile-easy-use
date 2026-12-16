@@ -107,20 +107,20 @@ Demandez à l'agent d'utiliser `to-android-integrate` ou `to-ios-integrate`. Le 
 
 ### 3. Configurer MCP
 
-Utilisez exactement la version retournée par le Skill Integrate (`0.1.0` n'est ici qu'un exemple) :
+Utilisez exactement la version retournée par le Skill Integrate (`1.0.0` n'est ici qu'un exemple) :
 
 ```json
 {
   "mcpServers": {
     "mobile-easy-use": {
       "command": "npx",
-      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.1.0"]
+      "args": ["-y", "@agent-easy-use/mobile-easy-use@1.0.0"]
     }
   }
 }
 ```
 
-Définissez le répertoire de travail MCP sur la racine du projet cible, rechargez la configuration et vérifiez que `get_sdk_declarations` et `connect` sont disponibles.
+Définissez le répertoire de travail MCP sur la racine du projet cible, rechargez la configuration et vérifiez que `exec` et `connect` sont disponibles.
 
 ### 4. Explorer ou tester
 
@@ -147,11 +147,11 @@ Consultez les [Skills Android](../skills/to-android-probe/SKILL.md) et [iOS](../
 
 ### Réutiliser les capacités avec Presets
 
-Presets regroupe la navigation, les actions métier, la lecture d'état et les remplacements temporaires pour Probe et Test. Utilisez les Skills Presets pour [Android](../skills/to-android-presets/SKILL.md) ou [iOS](../skills/to-ios-presets/SKILL.md).
+Utilisez [meu-presets](../skills/meu-presets/SKILL.md) pour écrire des fonctions Android ou iOS. Placez `index.js` et `index.d.ts` dans `.meu/presets/<platform>/<feature>/`. Depuis la racine du projet :
 
-`presets.directory` dans `.meu/config.json` définit le répertoire de base, par défaut `.meu/presets`, avec des sous-répertoires `android/` et `ios/`. Chaque capacité contient `index.js` et `index.d.ts`. `presets.entry.js` expose les capacités publiques ; la compilation produit `presets.dist.js`, chargé par MCP sous `/meu/presets.js` à la connexion.
-
-Après une modification, reconstruisez le bundle et reconnectez-vous. Avec un appareil disponible, le Skill vérifie les capacités à l'exécution ; sinon, il signale que leur comportement reste à vérifier.
+```sh
+meu exec './.meu/presets/android/page-state/index.js#inspectPageState'
+```
 
 ## Inspiration
 

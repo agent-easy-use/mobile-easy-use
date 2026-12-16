@@ -1,4 +1,5 @@
 import Java from 'frida-java-bridge';
+import { resolveResourceName } from './resources.js';
 
 function getRootViews() {
   let rootViews = [];
@@ -65,18 +66,19 @@ function parseUiPathStep(step) {
   if (!['id', 'text', 'tag', 'class'].includes(type) || value.length === 0) {
     throw new Error(`Invalid UI path step: ${step}`);
   }
-  if (type === 'id' && (!Number.isInteger(Number(value)) || Number(value) <= 0)) {
-    throw new Error(`Invalid UI resource ID path step: ${step}`);
+  if (type === 'id') {
+    const id = value.startsWith('R.id.') ? resolveResourceName(value) : Number(value);
+    if (!Number.isInteger(id) || id <= 0) throw new Error(`Invalid UI resource ID path step: ${step}`);
+    return { type, value: id };
   }
   return { type, value };
 }
 
-function requireUiPath(path) {
+function parseUiPath(path) {
   if (!Array.isArray(path) || path.length === 0) {
     throw new Error('UI path must be a non-empty array');
   }
-  path.forEach(parseUiPathStep);
-  return path;
+  return path.map(parseUiPathStep);
 }
 
 /**
@@ -86,13 +88,15 @@ function requireUiPath(path) {
  * The final result and each getter input are wrapped as their actual runtime classes.
  */
 function findUiView(target) {
+  if (typeof target === 'string') target = resolveResourceName(target);
   const isResourceId = typeof target === 'number';
+  let path;
   if (isResourceId) {
     if (!Number.isInteger(target) || target <= 0) {
       throw new Error('UI resource ID must be a positive integer');
     }
   } else {
-    requireUiPath(target);
+    path = parseUiPath(target);
   }
   let result = null;
   Java.performNow(() => {
@@ -111,12 +115,11 @@ function findUiView(target) {
     const ArrayList = Java.use('java.util.ArrayList');
     const StringClass = Java.use('java.lang.String');
     let root = focusedRoot;
-    for (const rawStep of target) {
-      const step = parseUiPathStep(rawStep);
+    for (const step of path) {
       let match = null;
       if (step.type === 'id') {
         const viewRoot = Java.cast(root, View);
-        match = viewRoot.findViewById(Number(step.value));
+        match = viewRoot.findViewById(step.value);
       } else if (step.type === 'text') {
         const viewRoot = Java.cast(root, View);
         const candidates = ArrayList.$new();

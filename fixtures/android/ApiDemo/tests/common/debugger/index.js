@@ -1,21 +1,25 @@
 import Java from 'frida-java-bridge';
 import { registerBreakpoint } from '../../../../../../sdk/android/common/debugger/index.js';
 import { backend, check, readVariable } from '../../../../../../sdk/android/common/debugger/native.js';
-import { breakpoint, className, reset, runNative } from './helpers/fixture.js';
+import { sourceLocation, className, reset, runNative } from './helpers/fixture.js';
 
 const { describe, test, beforeEach, afterEach, expect, run } = Test.create();
 export { run };
 const removals = [];
 
 // This suite tests the resource layer directly; public capture/write behavior lives in inspect/override suites.
-function register(onHit, onFinish) {
-  let remove;
+function registerSource(marker, onHit, onFinish) {
+  let breakpoint;
   Java.performNow(() => {
-    const method = Java.use(className).sequence.overload('int');
-    remove = registerBreakpoint(method, breakpoint().fileLine, { onHit, onFinish });
+    const target = { file: 'DebuggerMvpFixture.java', packageName: 'com.agenteasyuse.mobileeasyuse.apidemo.state' };
+    breakpoint = registerBreakpoint(target, sourceLocation(marker).line, { onHit, onFinish });
   });
-  removals.push(remove);
-  return remove;
+  removals.push(breakpoint.remove);
+  return breakpoint;
+}
+
+function register(onHit, onFinish) {
+  return registerSource('BP_SEQUENCE', onHit, onFinish).remove;
 }
 
 describe('JVMTI breakpoint resources', () => {
@@ -81,15 +85,35 @@ describe('JVMTI breakpoint resources', () => {
     expect(finished).toBe(20);
   });
 
-  test('a failed registration does not prevent a later valid breakpoint', async () => {
-    let message;
-    Java.performNow(() => {
-      try {
-        registerBreakpoint(Java.use(className).sequence.overload('int'), 2147483647,
-          { onHit() {}, onFinish() {} });
-      } catch (error) { message = error.message; }
-    });
-    expect(message).toMatch(/executable location/);
+  test('a source breakpoint binds when its class loads and catches the first execution', async () => {
+    const workerClass = className + '$LateWorker';
+    const loaded = () => Java.enumerateLoadedClassesSync().includes(workerClass);
+    expect(loaded()).toBe(false);
+    let hits = 0;
+    const errors = [];
+    const breakpoint = registerSource('BP_LATE_WORKER', () => hits++, (_hit, error) => errors.push(error));
+    expect(breakpoint.getLocationResult().location).toEqual({ status: 'waiting', method: null });
+    expect(loaded()).toBe(false);
+
+    const worker = Java.use(workerClass).$new();
+    worker.start();
+    const deadline = Date.now() + 15000;
+    while (worker.isAlive() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20));
+    expect(worker.isAlive()).toBe(false);
+    expect(worker.result.value).toBe(42);
+    const { location } = breakpoint.getLocationResult();
+    expect(location.status).toBe('bound');
+    expect(location.method).toMatch(/LateWorker;\.run\(\)V$/);
+    expect(hits).toBe(1);
+    expect(errors).toEqual([0]);
+  });
+
+  test('an ambiguous source line reports its error and permits a later valid breakpoint', async () => {
+    const failed = registerSource('BP_AMBIGUOUS', () => {}, () => {});
+    const error = failed.getLocationResult().error;
+    expect(error).toMatch(/Source line matches multiple methods/);
+    await failed.remove();
+    expect(failed.getLocationResult().error).toBe(error);
     let hits = 0;
     const remove = register(() => hits++, (_hit, error) => check(error, 'Finish test breakpoint'));
     expect((await runNative()).values).toEqual(['12']);

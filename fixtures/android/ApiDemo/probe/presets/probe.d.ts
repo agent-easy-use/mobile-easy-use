@@ -1,4 +1,4 @@
-/** Verify all three android ApiDemo presets through the connect-loaded bundle.
+/** Verify all three android ApiDemo presets via direct module imports.
  * Requires ApiDemo on its home page and presets from this repository's .meu config.
  * Checks a present element, missing element and rejected invalid input; throws on failure.
  * Read-only: no navigation, state changes or hooks. Returns transportable diagnostic snapshots.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latestReleaseVersion": "0.3.0",
+  "latestReleaseVersion": "1.0.0",
   "releases": {
     "0.1.0": {
       "minimumMcpVersion": "0.1.0",
@@ -13,6 +13,10 @@
     "0.3.0": {
       "minimumMcpVersion": "0.3.0",
       "maximumMcpVersion": "0.3.0"
+    },
+    "1.0.0": {
+      "minimumMcpVersion": "1.0.0",
+      "maximumMcpVersion": "1.0.1"
     }
   }
 }

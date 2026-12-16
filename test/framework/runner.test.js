@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { withProgress } from '../../sdk/common/progress.js';
 import { create } from '../../sdk/common/test/index.js';
 
 test('Test registers isolated groups in declaration order and rejects invalid registration', () => {
@@ -26,6 +27,26 @@ test('Test registers isolated groups in declaration order and rejects invalid re
   suite.list()[0].test = 'changed';
   assert.deepEqual(suite.list(), expected);
   assert.deepEqual(create().list(), []);
+});
+
+test('describe rejects asynchronous registration and discards the partial group', async () => {
+  const suite = create();
+  let entered = false;
+  assert.throws(() => suite.describe('group', async () => {
+    entered = true;
+    await Promise.resolve();
+    suite.test('late', () => {});
+  }), /registration must be synchronous/);
+  assert.equal(entered, false);
+
+  assert.throws(() => suite.describe('group', () => {
+    suite.test('partial', () => {});
+    return Promise.resolve().then(() => suite.test('late', () => {}));
+  }), /registration must be synchronous/);
+  await Promise.resolve();
+  assert.deepEqual(suite.list(), []);
+  suite.describe('group', () => suite.test('valid', () => {}));
+  assert.equal((await suite.run()).passed, 1);
 });
 
 test('Test selects all, a group or an exact case and can run repeatedly', async () => {
@@ -66,7 +87,7 @@ test('Test selects all, a group or an exact case and can run repeatedly', async 
   await assert.rejects(create().run(), /No tests matched/);
 });
 
-test('Test awaits group-local hooks in order and stops after failure', async () => {
+test('Test awaits group-local hooks in order and continues after failure', async () => {
   const suite = create();
   const calls = [];
   suite.describe('first', () => {
@@ -76,18 +97,19 @@ test('Test awaits group-local hooks in order and stops after failure', async () 
     suite.afterEach(() => calls.push('after-two'));
     suite.test('pass', () => calls.push('pass'));
     suite.test('fail', () => suite.expect(1, 'count').toBe(2));
-    suite.test('skipped', () => calls.push('skipped'));
+    suite.test('next', () => calls.push('next'));
   });
   suite.describe('second', () => {
     suite.beforeEach(() => calls.push('other-hook'));
-    suite.test('skipped', () => calls.push('other-test'));
+    suite.test('next', () => calls.push('other-test'));
   });
   const report = await suite.run();
   assert.deepEqual(calls, ['before-one', 'before-two', 'pass', 'after-one', 'after-two',
-    'before-one', 'before-two', 'after-one', 'after-two']);
+    'before-one', 'before-two', 'after-one', 'after-two',
+    'before-one', 'before-two', 'next', 'after-one', 'after-two', 'other-hook', 'other-test']);
   assert.deepEqual([report.ok, report.total, report.passed, report.failed, report.notRun],
-    [false, 4, 1, 1, 2]);
-  assert.deepEqual(report.tests.map(result => result.status), ['passed', 'failed', 'notRun', 'notRun']);
+    [false, 4, 3, 1, 0]);
+  assert.deepEqual(report.tests.map(result => result.status), ['passed', 'failed', 'passed', 'passed']);
   const failure = report.tests[1].errors[0];
   assert.equal(failure.phase, 'test');
   assert.equal(failure.name, 'AssertionError');
@@ -170,4 +192,56 @@ test('Test reports nested runs and assertions after asynchronous observations wi
   const report = await suite.run({ describe: 'group', test: 'observation' });
   assert.equal(report.ok, false);
   assert.equal(report.tests[0].errors[0].name, 'AssertionError');
+});
+
+test('Test streams selected group starts and final case results after cleanup', async t => {
+  const suite = create();
+  const events = [];
+  const order = [];
+  globalThis.send = ({ payload }) => {
+    events.push(payload);
+    order.push(payload.type);
+  };
+  t.after(() => { delete globalThis.send; });
+
+  let attempt = 0;
+  suite.describe('empty', () => {});
+  suite.describe('cart', () => {
+    suite.beforeEach(() => {
+      order.push('setup');
+      if (++attempt === 1) throw new Error('setup failed');
+    });
+    suite.afterEach(async () => {
+      await Promise.resolve();
+      order.push('cleanup');
+      if (attempt === 2) throw new Error('cleanup failed');
+    });
+    suite.test('missing setup', () => assert.fail('body should be skipped'));
+    suite.test('failed cleanup', () => order.push('body'));
+    suite.test('passes', () => order.push('body'));
+  });
+  suite.describe('account', () => suite.test('opens', () => order.push('body')));
+
+  const report = await withProgress('one', () => suite.run());
+  assert.deepEqual(order, [
+    'describe.start', 'setup', 'cleanup', 'test.end',
+    'setup', 'body', 'cleanup', 'test.end',
+    'setup', 'body', 'cleanup', 'test.end',
+    'describe.start', 'body', 'test.end',
+  ]);
+  assert.deepEqual(events.filter(event => event.type === 'describe.start'), [
+    { type: 'describe.start', describe: 'cart', total: 3 },
+    { type: 'describe.start', describe: 'account', total: 1 },
+  ]);
+  assert.deepEqual(events.filter(event => event.type === 'test.end'),
+    report.tests.map(result => ({ type: 'test.end', ...result })));
+  assert.deepEqual(report.tests.map(result => result.errors.map(error => error.phase)),
+    [['beforeEach'], ['afterEach'], [], []]);
+
+  events.length = 0;
+  const selected = await withProgress('two', () => suite.run({ describe: 'cart', test: 'passes' }));
+  assert.deepEqual(events, [
+    { type: 'describe.start', describe: 'cart', total: 1 },
+    { type: 'test.end', ...selected.tests[0] },
+  ]);
 });

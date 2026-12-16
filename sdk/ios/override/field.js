@@ -26,7 +26,17 @@ function accessors(instance, name) {
   return { getter, setter };
 }
 
-const fields = new Set();
+const fields = new Map();
+
+Script.bindWeak(fields, () => {
+  Script.pin();
+  Promise.allSettled([...fields.values()].map(entry => entry.restoreOnUnload()))
+    .then(results => {
+      for (const result of results) {
+        if (result.status === 'rejected') console.error('Field restore failed:', result.reason);
+      }
+    }).finally(() => Script.unpin());
+});
 
 export async function field(definition, value) {
   requireObjCRuntime();
@@ -39,7 +49,8 @@ export async function field(definition, value) {
   const key = `${instance.handle}:${setter}`;
   if (fields.has(key)) throw new Error('Property already has an override');
   instance.retain();
-  fields.add(key);
+  const entry = {};
+  fields.set(key, entry);
   let original, savedObject;
   try {
     original = instance[getter]();
@@ -55,7 +66,7 @@ export async function field(definition, value) {
     throw error;
   }
   let removed = false;
-  return async () => {
+  const remove = async () => {
     if (removed) return;
     removed = true;
     try { instance[setter](original); }
@@ -65,4 +76,6 @@ export async function field(definition, value) {
       fields.delete(key);
     }
   };
+  entry.restoreOnUnload = remove;
+  return remove;
 }

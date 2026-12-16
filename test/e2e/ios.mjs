@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises';
 import { command } from './command.mjs';
-import { progress } from './output.mjs';
 
 export const appId = 'com.agenteasyuse.mobileeasyuse.apidemo.ios';
 
@@ -11,10 +10,10 @@ export async function selectDevice(requested) {
   const device = Object.values(list.devices).flat().find(d => d.isAvailable && d.udid === deviceId);
   if (!device) throw new Error(`iOS simulator ${deviceId} is unavailable; check config.json or --device`);
   if (device.state === 'Shutdown') {
-    progress(`Starting ${device.name} (${deviceId})...`);
+    console.log(`Starting ${device.name} (${deviceId})...`);
     await command('xcrun', ['simctl', 'boot', deviceId]);
   }
-  progress(`Waiting for ${device.name} to finish booting...`);
+  console.log(`Waiting for ${device.name} to finish booting...`);
   await command('xcrun', ['simctl', 'bootstatus', deviceId, '-b'], { timeout: 180000 });
   return deviceId;
 }

@@ -107,20 +107,20 @@ npx skills add agent-easy-use/mobile-easy-use --skill '*'
 
 ### 3. إعداد MCP
 
-استخدم الإصدار نفسه الذي أعاده Integrate؛ الإصدار `0.1.0` أدناه مجرد مثال:
+استخدم الإصدار نفسه الذي أعاده Integrate؛ الإصدار `1.0.0` أدناه مجرد مثال:
 
 ```json
 {
   "mcpServers": {
     "mobile-easy-use": {
       "command": "npx",
-      "args": ["-y", "@agent-easy-use/mobile-easy-use@0.1.0"]
+      "args": ["-y", "@agent-easy-use/mobile-easy-use@1.0.0"]
     }
   }
 }
 ```
 
-اضبط مجلد عمل MCP على جذر المشروع المستهدف، ثم أعد تحميل الإعدادات وتحقق من ظهور `get_sdk_declarations` و`connect`.
+اضبط مجلد عمل MCP على جذر المشروع المستهدف، ثم أعد تحميل الإعدادات وتحقق من ظهور `exec` و`session`.
 
 ### 4. الاستكشاف أو الاختبار
 
@@ -147,11 +147,11 @@ npx skills add agent-easy-use/mobile-easy-use --skill '*'
 
 ### إعادة استخدام الإمكانات عبر Presets
 
-يجمع Presets التنقل وإجراءات الأعمال وقراءة الحالة والتغييرات المؤقتة للسلوك لخدمة Probe وTest. استخدم Skills الخاصة بـPresets على [Android](../skills/to-android-presets/SKILL.md) أو [iOS](../skills/to-ios-presets/SKILL.md).
+استخدم [meu-presets](../skills/meu-presets/SKILL.md) لكتابة دوال Android أو iOS. ضع الملفين `index.js` و`index.d.ts` في `.meu/presets/<platform>/<feature>/`. لاستدعاء الدالة من جذر المشروع:
 
-يحدد `presets.directory` في `.meu/config.json` المجلد الأساسي، وافتراضيًا هو `.meu/presets`، مع مجلدَي `android/` و`ios/`. تحتوي كل إمكانية على `index.js` و`index.d.ts`. يصدّر `presets.entry.js` الإمكانات العامة، وينتج البناء ملف `presets.dist.js` الذي يحمّله MCP باسم `/meu/presets.js` عند الاتصال.
-
-بعد التعديل، أعد البناء ثم الاتصال. عند توفر جهاز، يتحقق Skill من الإمكانات بتشغيلها؛ وإلا يوضح أن سلوكها لم يُتحقق منه بعد.
+```sh
+meu exec './.meu/presets/android/page-state/index.js#inspectPageState'
+```
 
 ## مصادر الإلهام
 

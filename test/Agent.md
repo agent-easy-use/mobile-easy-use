@@ -22,14 +22,14 @@
 fixtures/android/ApiDemo/tests/   Android App 内的 SDK 测试脚本
 fixtures/ios/ApiDemo/tests/       iOS App 内的 SDK 测试脚本
 test/integration/                产物分发、打包、签名与接入脚本测试
-test/mcp/                        src/ 下 MCP/Host 能力的无设备测试
+test/mcp/                        src/mcp/ 与 src/server/ 的 MCP/Host 能力的无设备测试
 test/framework/                  test/expect 框架单元测试（mock 外部依赖，无设备）
 test/e2e/                        Host E2E 入口和必要的执行编排（按需建设）
 ```
 
 - 双端测试脚本分开，靠近各自依赖的原生场景，核心场景名称和验收标准对齐。
 - `ApiDemo/tests/` 必须按能力划分子目录，子目录名与对应平台 `sdk/{platform}/` 的实际子目录名保持一致，不使用 API 别名替代。例如当前覆盖能力的目录名是 `override`。
-- 测试文件放入对应子目录，例如 `tests/drive/input.js`、`tests/inspect/code.js`、`tests/override/method.js`；新增或迁移用例不得继续平铺在 `tests/` 根目录。
+- 测试文件放入对应子目录，例如 `tests/drive/input.js`、`tests/inspect/source.js`、`tests/override/method.js`；新增或迁移用例不得继续平铺在 `tests/` 根目录。
 - 能力专属辅助脚本按需放入对应能力目录的 `helpers/`，测试发现必须排除辅助文件。执行入口应支持发现能力子目录中的测试文件。
 - 允许少量双端重复；只有出现稳定、真正一致的逻辑时才提取公共代码，不预建跨平台适配框架。
 - 不为了此次设计批量移动旧测试或新建 `test/unit/`。迁移应伴随具体能力的实现和验证。
@@ -53,7 +53,7 @@ Host 选择平台、设备和测试文件
 - Host 只负责选择、编排、超时、崩溃/断连处理、报告和最终连接清理，不理解具体 API 的业务预期，不复制 App 内断言。
 - 双端共享执行流程，保留必要的平台差异；不预建插件机制、通用执行器或复杂配置系统。
 - 优先按目录发现脚本，不额外维护重复的用例注册表。
-- 原生安装产物由调用方预先构建；报告记录产物路径并标明未重建，不将其描述为当前原生源码已通过。SDK JS、presets 和测试脚本仍使用当前源码构建。
+- 原生安装产物由调用方预先构建；报告记录产物路径并标明未重建，不将其描述为当前原生源码已通过。SDK JS 和测试脚本仍使用当前源码构建。
 - 不将仅验证测试模块注册或加载的 Host mock 测试，标记为 ApiDemo E2E 已通过。
 
 ## 4. App 内测试脚本契约
@@ -151,9 +151,9 @@ iOS 生命周期用例重连前由 Host 显式恢复 App 前台状态，使用 s
 - 独立的结果处理逻辑。
 - 少量难以在真实环境中稳定制造的通信失败、重试和请求并发行为。
 
-SDK（包括内部 JVMTI / LLDB 封装）的行为验证统一迁入双端 ApiDemo E2E，不再维护本机原生宿主或 SDK mock 测试。`src/` 的 MCP/Host 编排、通信与故障处理测试统一放在 `test/mcp/`；同时包含 SDK、原生产物或 skill 等其他能力的混合文件，先保留原位，评估拆分后再迁移。test/expect 自身使用下述 framework 单元测试。
+SDK（包括内部 JVMTI / LLDB 封装）的行为验证统一迁入双端 ApiDemo E2E，不再维护本机原生宿主或 SDK mock 测试。`src/mcp/` 和 `src/server/` 的 MCP/Host 编排、通信与故障处理测试统一放在 `test/mcp/`；同时包含 SDK、原生产物或 skill 等其他能力的混合文件，先保留原位，评估拆分后再迁移。test/expect 自身使用下述 framework 单元测试。
 
-Debugger 内部用例放在 `ApiDemo/tests/common/debugger/`，可直接导入内部实现，不加入公开 common；公开契约分别放在 `tests/inspect/code.js`、`tests/override/code.js`。真实命中、条件、读写、提前返回及清理必须通过原生结果验证，不能仅断言安装成功或 LLDB 返回成功。迁移清单与执行约定见 [debugger E2E migration](../docs/testing/debugger-e2e-migration.md)。
+Debugger 内部用例放在 `ApiDemo/tests/common/debugger/`，可直接导入内部实现，不加入公开 common；公开契约分别放在 `tests/inspect/source.js`、`tests/override/source.js`。真实命中、条件、读写、提前返回及清理必须通过原生结果验证，不能仅断言安装成功或 LLDB 返回成功。运行方式见 [Debugger E2E](e2e/README.md#debugger-e2e)。
 
 对紧贴实现的断言进行价值评估：仅断言调用了某个内部方法，不能承担对应原生行为的保障。已有稳定 E2E 覆盖后，不重复维护同一行为的低价值 mock 用例；删除前确认它没有额外保护独立的故障或时序场景。
 
@@ -187,4 +187,4 @@ Debugger 内部用例放在 `ApiDemo/tests/common/debugger/`，可直接导入�
 
 ### 剩余 SDK 测试迁移
 
-已移除的 SDK mock/本机宿主测试与真实环境入口、覆盖边界见 [迁移清单](../docs/testing/sdk-test-migration.md)。根目录只保留本约定，不新增 SDK mock 或本机原生宿主测试。报告输出测试放在 `test/e2e/*.test.js` 并纳入 `npm test`；类型声明的编译检查放在 `test/integration/`，使用新公开 API，运行时 E2E 不替代类型检查。
+根目录只保留本约定，不新增 SDK mock 或本机原生宿主测试。报告输出测试放在 `test/e2e/*.test.js` 并纳入 `npm test`；类型声明的编译检查放在 `test/integration/`，使用新公开 API，运行时 E2E 不替代类型检查。

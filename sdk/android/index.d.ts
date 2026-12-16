@@ -11,6 +11,10 @@
  * Probe modules should export functions and perform actions when called, not at module load.
  * Await asynchronous SDK calls and check result.ok before relying on an action or wait.
  * Return values are serialized by the transport for Host/Agent; ordinary objects need no manual stringify.
+ * MEU CLI exec loads a fresh ES Module per invocation, calls the default export (or the function named by #export) with --args as one JSON argument,
+ * and Frida RPC serializes the awaited result before the server returns it through WebSocket.
+ * Exec supports relative static imports and re-exports of .js and .mjs files. Imported modules are shared
+ * within the session; inline code resolves imports from the caller’s working directory.
  * Prefer extracting JSON-compatible business values from native objects before returning them:
  * default serialization may provide only an object description, not business state.
  *
@@ -28,95 +32,70 @@ declare global {
   const common: Readonly<AndroidCommonApi>;
 
   /** Input operations: IDs/paths resolve in the focused Window; View targets must be attached, shown, and non-empty.
-   * Presses use the View center. Coordinates bypass lookup. All events target display 0.
+   * Presses use the View center without checking which view receives the touch. Coordinates bypass lookup. All events target display 0.
    * drive schedules target resolution on the main thread; callers need no additional dispatch.
-   * Failures resolve with ok:false, possibly after partial injection; success means injection accepted,
-   * not business completion. The 2000 ms settle delay applies only on success; use wait for readiness.
+   * Input failures return ok:false, possibly after partial injection. Main-thread dispatch can throw or reject.
+   * On success the events were accepted. Use drive.wait to check the resulting UI state.
    */
   interface AndroidDriveApi {
     /**
      * Resolve the target and inject one touchscreen DOWN/UP sequence with a fixed 16 ms press.
-     * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
-     * @example const result = await drive.click(R.id.submit_button);
+     * @example
+     * const tap = await drive.click(R.id.submit_button);
+     * if (tap.ok) await drive.wait(R.id.receipt, 'visible');
      */
-    click(resourceId: number): Promise<AndroidClickResult>;
-    click(path: AndroidUiPath): Promise<AndroidClickResult>;
-    click(view: Java.Wrapper): Promise<AndroidClickResult>;
-    click(location: AndroidScreenLocation): Promise<AndroidClickResult>;
+    click(target: AndroidInputTarget): Promise<AndroidClickResult>;
 
     /**
      * Resolve the target and inject a fixed 600 ms touchscreen press; no duration parameter.
-     * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.longPress({ x: 120, y: 360 });
      */
-    longPress(resourceId: number): Promise<AndroidLongPressResult>;
-    longPress(path: AndroidUiPath): Promise<AndroidLongPressResult>;
-    longPress(view: Java.Wrapper): Promise<AndroidLongPressResult>;
-    longPress(location: AndroidScreenLocation): Promise<AndroidLongPressResult>;
+    longPress(target: AndroidInputTarget): Promise<AndroidLongPressResult>;
 
     /**
-     * Click the target (16 ms), wait 50 ms, then inject KeyCharacterMap text events through InputManager.
-     * text must be non-empty and representable by KeyCharacterMap (arbitrary Unicode may fail).
-     * Types into the focused field without clearing its current contents.
-     * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
+     * Tap the field, clear existing text, then type using InputManager key events.
+     * Editors with unreadable contents receive Ctrl+A and Backspace even when empty.
+     * Pass an empty string to clear. Input must be representable by KeyCharacterMap.
      * @example const result = await drive.input(R.id.form_input, "hello");
      */
-    input(resourceId: number, text: string): Promise<AndroidTargetInputResult>;
-    input(path: AndroidUiPath, text: string): Promise<AndroidTargetInputResult>;
-    input(view: Java.Wrapper, text: string): Promise<AndroidTargetInputResult>;
-    input(location: AndroidScreenLocation, text: string): Promise<AndroidTargetInputResult>;
+    input(target: AndroidInputTarget, text: string): Promise<AndroidTargetInputResult>;
 
     /**
-     * Inject a fixed 300 ms finger gesture spanning 60% of the target's visible axis, clamped to display 0.
+     * Drag for 300 ms. Request 60% of the target span along the gesture axis after intersecting
+     * its bounds with display 0. Clamping the endpoints can shorten the gesture.
      * Coordinate targets use the whole display as bounds, centered on the supplied point.
      * direction describes finger movement, not the direction of newly revealed content.
-     * Injects asynchronously, then waits a fixed 2000 ms after the terminal event before resolving.
      * @example const result = await drive.scroll(R.id.list, "up");
      */
-    scroll(
-      resourceId: number,
-      direction: AndroidScrollDirection,
-    ): Promise<AndroidScrollResult>;
-    scroll(
-      path: AndroidUiPath,
-      direction: AndroidScrollDirection,
-    ): Promise<AndroidScrollResult>;
-    scroll(
-      view: Java.Wrapper,
-      direction: AndroidScrollDirection,
-    ): Promise<AndroidScrollResult>;
-    scroll(
-      location: AndroidScreenLocation,
-      direction: AndroidScrollDirection,
-    ): Promise<AndroidScrollResult>;
+    scroll(target: AndroidInputTarget, direction: AndroidScrollDirection): Promise<AndroidScrollResult>;
 
-    /** Drive UI wait contract.
+    /** Re-resolve the query on each poll, or check the same native instance when given a view.
+     * A missing match satisfies none of the states, including hidden. Lookup errors are retried.
      * @example const ready = await drive.wait(R.id.submit_button, 'visible');
-     * @example const hidden = await drive.wait(['text::Loading'], 'hidden', { timeoutMs: 10000 });
-     * IDs/paths are resolved each poll; native Views are checked directly on the main thread.
-     * A valid native View satisfies exists even when detached. Coordinates are not accepted.
      */
     wait(
-      target: number | AndroidUiPath | Java.Wrapper,
+      target: AndroidResourceId | AndroidUiPath | Java.Wrapper,
       state: AndroidUiWaitState,
       options?: AndroidWaitOptions,
     ): Promise<AndroidWaitResult>;
 
-    /** Poll a sync/async boolean predicate sequentially until true. Errors retry until timeout.
-     * Invalid return types fail with INVALID_ARGUMENT. Timeout does not cancel an in-flight predicate.
-     * @example const ready = await drive.waitUntil(() => cacheReady, { timeoutMs: 10000 });
+    /** Poll one boolean predicate at a time. Exceptions retry; a non-boolean result yields INVALID_ARGUMENT.
+     * The polling budget is checked after a false result or an exception. A late true succeeds;
+     * a pending predicate can keep the wait open even after the caller's request times out.
+     * @example const gone = await drive.waitUntil(async () => !(await inspect.ui.isExisting(['text::Loading'])));
      */
     waitUntil(predicate: () => boolean | Promise<boolean>, options?: AndroidWaitOptions): Promise<AndroidWaitResult>;
   }
   interface AndroidElementApi {
     /** Resolve an ID or a non-empty path from the focused window on main.
      * Each path step searches the preceding View and its descendants, without backtracking.
-     * Missing focus/match returns null; invalid targets throw. Matching does not require visibility.
+     * No focused window or matching View returns null. An unknown resource name or invalid ID rejects.
+     * A matched View may be hidden.
      * Returns the actual runtime-class Frida wrapper; raw operations retain native thread requirements.
      * @example const view = await element.findUiView(R.id.submit_button);
-     * @example const view = await element.findUiView([`id::${R.id.form}`, 'text::Submit']);
+     * @example const view = await element.findUiView(['id::R.id.form', 'text::Submit']);
      */
-    findUiView(target: number | AndroidUiPath): Promise<Java.Wrapper | null>;
+    findUiView(target: AndroidResourceId | AndroidUiPath): Promise<Java.Wrapper | null>;
   }
   interface AndroidCommonApi {
     /** Schedule work on main; only execution before the first await is guaranteed on main.
@@ -130,29 +109,30 @@ declare global {
   }
   /** Class-wide method selection; constructors unsupported. Supply argumentTypes for ambiguous overloads. */
   interface AndroidMethodDefinition { className: string; method: string; argumentTypes?: readonly string[]; filter?: (...args: any[]) => boolean }
+  /** Save the returned ID and await override.remove(id) when finished. */
   interface AndroidOverrideRuntimeApi {
-    /** Async installation and removal; filter and returnInstead callbacks remain synchronous. When supplied, only literal true passes filter;
+    remove(overrideId: string): Promise<void>;
+    list(): { overrideId: string; definition: object; error?: string }[];
+    /** Return a fixed value or compute it synchronously from the method arguments.
+     * When supplied, the synchronous filter selects the replacement only on literal true;
      * callback/filter errors are reported and fall back to the original method. Values use Java bridge conversions.
      * Rejects a method with an existing implementation, including an active method watch/override. */
-    method(definition: AndroidMethodDefinition, returnInstead: any | ((...args: any[]) => any)): Promise<() => Promise<void>>;
-    /** Async installation and removal. Write through Frida Java fields; remove restores the saved value. */
-    field(definition: { field: string } & ({ className: string; instance?: never } | { instance: Java.Wrapper; className?: never }), value: any): Promise<() => Promise<void>>;
-    /** Async installation; invoke and await the returned closure to remove. */
-    code(definition: AndroidCodeDefinition, overrides?: Record<string, any>, earlyReturn?: any): Promise<() => Promise<void>>;
+    method(definition: AndroidMethodDefinition, returnInstead: any | ((...args: any[]) => any)): Promise<string>;
+    /** Write a direct value to a static field (className) or instance field (instance).
+     * Removal restores the value saved at installation, overwriting any intervening app write.
+     * Installation and removal have no thread guarantee. The caller must meet any thread requirements of the target. */
+    field(definition: { field: string } & ({ className: string; instance?: never } | { instance: Java.Wrapper; className?: never }), value: any): Promise<string>;
+    /** At matching source hits, apply the named variable changes and then any earlyReturn.
+     * Supply at least one change. Values may be constants or synchronous functions of the hit context.
+     * Removing the breakpoint stops future changes. A failed removal can be retried. */
+    source(definition: AndroidSourceDefinition, overrides: Record<string, any>, earlyReturn?: any): Promise<string>;
+    source(definition: AndroidSourceDefinition, overrides: Record<string, any> | undefined, earlyReturn: NonNullable<unknown> | null): Promise<string>;
   }
   /** A failed capture may still contain partial data; do not infer absence from incomplete records.
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
    */
   type AndroidInspectResult<T> = { ok: true; data: T[]; error: null } | { ok: false; data: T[]; error: string };
-  interface AndroidWatcher<T> {
-    /** Cumulative records without draining. After stop, returns ok:false with empty data. */
-    current(): Promise<AndroidInspectResult<T>>;
-    /** Remove observation and return final cumulative records; repeated calls are supported.
-     * Check ok/error for collection or cleanup failures. Does not release caller-owned native values.
-     * Method observation does not wait for running business calls to finish.
-     */
-    stop(): Promise<AndroidInspectResult<T>>;
-  }
+  type AndroidWatchId<T> = string & { readonly __snapshot: T };
   interface AndroidLogRecord { timestamp: string; threadId: number; threadName: string | null; tag: string; level: string; message: string }
   interface AndroidMethodEnter { receiver: Java.Wrapper; args: any[] }
   interface AndroidMethodLeave extends AndroidMethodEnter { result: any; exception: any }
@@ -162,80 +142,110 @@ declare global {
    * Java.retain(wrapper) reference and call $dispose() when finished. stop() does not dispose it.
    */
   interface AndroidMethodOptions {
+    /** Fields to store at entry. Return a plain record synchronously. */
     enter?: (context: AndroidMethodEnter) => Record<string, any>;
+    /** Fields to add at exit. A callback error is reported with partial data. */
     leave?: (context: AndroidMethodLeave) => Record<string, any>;
     /** Non-negative safe integer frame limit; omitted or zero disables stack capture. */
     stack?: number;
   }
   interface AndroidMethodFrame { className: string; methodName: string; signature: string; fileName: string | null; lineNumber: number | null }
+  /** callId identifies a call within this watch. timestamp is recorded at entry.
+   * durationMs is null while running or if timing was unavailable. */
   interface AndroidMethodRecord {
     callId: number; timestamp: string; threadId: number; threadName: string | null;
     status: "running" | "returned" | "threw"; durationMs: number | null;
     enter?: Record<string, any>; leave?: Record<string, any>; stack?: AndroidMethodFrame[];
   }
-  interface AndroidCodeContext { get(name: string): any }
-  interface AndroidCodeDefinition { className: string; method: string; argumentTypes?: readonly string[]; fileLine: number; condition?: (context: AndroidCodeContext) => boolean }
-  type AndroidCodeCapture = Record<string, string | ((context: AndroidCodeContext) => any)>;
-  interface AndroidCodeFrame { className: string; methodName: string; sourceFile: string | null; line: number | null }
-  interface AndroidCodeOptions {
-    capture?: AndroidCodeCapture;
+  interface AndroidSourceContext {
+    /** Read a variable during this hit. Calls after the synchronous hit callback finishes throw. */
+    get(name: string): any;
+  }
+  interface AndroidSourceDefinition { file: string; line: number; condition?: (context: AndroidSourceContext) => boolean }
+  type AndroidSourceResult = AndroidInspectResult<AndroidSourceRecord> & {
+    /** waiting means no executable method is bound yet. A bound location can still have zero hits. */
+    location?: { status: 'waiting' | 'bound'; method: string | null };
+  };
+  /** Map output fields to variable names or synchronous callbacks that read the hit context. */
+  type AndroidSourceCapture = Record<string, string | ((context: AndroidSourceContext) => any)>;
+  interface AndroidSourceFrame { className: string; methodName: string; sourceFile: string | null; line: number | null }
+  interface AndroidSourceOptions {
+    capture?: AndroidSourceCapture;
     /** Integer frame limit in [0, 2147483647]; omitted or zero disables stack capture. */
     stack?: number;
   }
-  interface AndroidCodeRecord {
+  interface AndroidSourceRecord {
     hitId: string; timestamp: string; threadId: number; threadName: string | null;
-    capture?: Record<string, any>; stack?: AndroidCodeFrame[];
+    capture?: Record<string, any>; stack?: AndroidSourceFrame[];
   }
   interface AndroidInspectApi {
+    /** Read cumulative records. A successful removal expires the watch ID. */
+    current<T>(id: AndroidWatchId<T>): Promise<T>;
+    stop<T>(id: AndroidWatchId<T>): Promise<T>;
+    current(id: string): Promise<AndroidInspectResult<unknown>>;
+    stop(id: string): Promise<AndroidInspectResult<unknown>>;
     ui: AndroidInspectUiApi;
-    /** Independent exact TAG subscriptions; no regex. Installation rejects invalid tags.
-     * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
-     * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
-     */
-    log: { watch(tags: string[]): Promise<AndroidWatcher<AndroidLogRecord>> };
-    /** Java bridge values; original exceptions are preserved. Rejects an existing implementation,
-     * including an active method watch/override. At most 10000 calls; excess calls report a capture error.
-     */
-    method: { watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidWatcher<AndroidMethodRecord>> };
-    code: { watch(definition: AndroidCodeDefinition, options?: AndroidCodeOptions): Promise<AndroidWatcher<AndroidCodeRecord>> };
+    log: {
+      /** Observe Java/Kotlin android.util.Log.d/i/w/e calls by tag.
+       * Independent exact TAG subscriptions; no regex. Supply a nonempty array of nonempty strings without NUL.
+       * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
+       * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
+       */
+      watch(tags: string[]): Promise<AndroidWatchId<AndroidInspectResult<AndroidLogRecord>>>;
+    };
+    method: {
+      /** Java bridge values; original exceptions are preserved. Rejects an existing implementation,
+       * including an active method watch/override. At most 10000 calls; excess calls report a capture error.
+       * When supplied, filter receives the method arguments and must return true to record a call.
+       */
+      watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidWatchId<AndroidInspectResult<AndroidMethodRecord>>>;
+    };
+    source: {
+      /** Read a Host source file and match its declared package, basename and executable line, including classes prepared later. */
+      watch(definition: AndroidSourceDefinition, options?: AndroidSourceOptions): Promise<AndroidWatchId<AndroidSourceResult>>;
+    };
   }
 
-  /** UI inspection. All UI methods schedule native access on the main thread.
+  /** Native UI reads run on the main thread. For a valid query with no match, all five state
+   * checks return false; tree, layout and targeted screenshots reject. Invalid queries can reject.
    */
   interface AndroidInspectUiApi {
-    /** Missing target returns false. Native objects refer to the supplied instance. */
+    /** True when the query resolves. A supplied View still exists when detached. */
     isExisting(target: AndroidInspectUiTarget): Promise<boolean>;
-    /** Existing geometric visibility semantics; excludes occlusion. */
+    /** Requires a shown, attached View with effective alpha > 0.01 and a global visible rect intersecting the visible display frame. Overlap by other views is ignored. */
     isVisible(target: AndroidInspectUiTarget): Promise<boolean>;
-    /** Existing but geometrically invisible; missing targets return false. */
+    /** True when the target exists and fails the visibility check. */
     isHidden(target: AndroidInspectUiTarget): Promise<boolean>;
-    /** Target's native input focus, not accessibility focus. */
+    /** Reads View.isFocused(). */
     isFocused(target: AndroidInspectUiTarget): Promise<boolean>;
     /** Own isEnabled() flag. */
     isEnabled(target: AndroidInspectUiTarget): Promise<boolean>;
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
      * Node targets are Java.cast wrappers managed by bridge GC; optional $dispose() releases them early.
-     * @example const root = await inspect.ui.tree(target, 2);
+     * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
+     * @example const { className, bounds } = await inspect.ui.tree(R.id.form, 0);
      */
     tree(target: AndroidInspectUiTarget, depth?: number): Promise<AndroidUITreeNode>;
     /** Local bounds in px. Local origin is (0,0). */
     layout(target: AndroidInspectUiTarget): Promise<AndroidUILocalLayout>;
-    /** Reference bounds and transformed target AABB in the same coordinate space; no clipping. */
+    /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a View parent. */
     layoutInParent(target: AndroidInspectUiTarget): Promise<AndroidUIRelativeLayout>;
+    /** Root View bounds and target box in window pixels, including the root's window offset. Requires an attached window. */
     layoutInWindow(target: AndroidInspectUiTarget): Promise<AndroidUIRelativeLayout>;
+    /** Display bounds and the target's unclipped box in screen pixels. Requires an attached View with a display. */
     layoutInScreen(target: AndroidInspectUiTarget): Promise<AndroidUIRelativeLayout>;
-    /** Current App window image. Uses the platform window hierarchy renderer. */
+    /** Render the focused app window and save the image on the host. */
     screenshotWindow(): Promise<AndroidUIScreenshot>;
-    /** Element image using the existing native window-render-and-crop implementation; no highlight. */
+    /** Crop the target from its rendered window. Rejects if the target yields no image. */
     screenshotElement(target: AndroidInspectUiTarget): Promise<AndroidUIScreenshot>;
-    /** Required target; capture its owning window and draw an inward border on Host.
-     * Rejects missing targets, missing windows and empty intersection. Preserves App hierarchy.
+    /** Capture the target's owning window. By default the host draws a dashed 2 dp border
+     * inside the target rectangle; an empty intersection rejects. Pass false for the original
+     * window image with highlight set to null. Both modes require a target with a window.
      */
-    /** Dashed stroke: 2 dp using window density. */
-    /** highlight defaults to true; false returns the target owning window original. */
     screenshotElementInWindow(target: AndroidInspectUiTarget, highlight?: boolean): Promise<AndroidUIScreenshot>;
   }
-  type AndroidInspectUiTarget = number | AndroidUiPath | Java.Wrapper;
+  type AndroidInputTarget = AndroidInspectUiTarget | AndroidScreenLocation;
+  type AndroidInspectUiTarget = AndroidResourceId | AndroidUiPath | Java.Wrapper;
   interface AndroidUITreeNode {
     className: string;
     target: Java.Wrapper;
@@ -252,16 +262,17 @@ declare global {
   }
   interface AndroidUIRelativeLayout extends AndroidUILocalLayout { targetBounds: AndroidUIRect }
   interface AndroidUIScreenshot {
+    /** Absolute path to the saved image on the host filesystem. */
     filePath: string;
     width: number;
     height: number;
     format: 'png' | 'jpeg';
     unit: 'px';
-    /** Captured window or element region in screen coordinates. */
+    /** Captured region in screen pixels. */
     region: AndroidUIRect;
-    /** Captured rectangle in window/root coordinates, used for image mapping. */
+    /** Captured rectangle in root View pixels. */
     sourceBounds: AndroidUIRect;
-    /** Actual highlighted rectangle in output image pixels; null for window originals. */
+    /** Border rectangle in output image pixels, or null when no border was drawn. */
     highlight: AndroidUIRect | null;
     capturedAt: string;
     captureMethod: 'view-draw';
@@ -319,13 +330,15 @@ declare global {
     readonly [resourceType: string]: AndroidResourceClass;
   }
 
-  /** id:: requires a positive integer ID; text::, tag:: and class:: require non-empty values.
+  type AndroidResourceId = number | `R.id.${string}`;
+
+  /** id:: accepts a positive integer ID or R.id.name; text::, tag:: and class:: require non-empty values.
    * text:: uses Android's text search (may match substrings); tag:: matches a String tag.
    * class:: matches a full runtime class name case-sensitively, including subclasses.
    * Getters must synchronously return a View or null/undefined; Promises are unsupported.
    */
   type AndroidUiPathStep =
-    | `id::${number}`
+    | `id::${AndroidResourceId}`
     | `text::${string}`
     | `tag::${string}`
     | `class::${string}`
@@ -348,6 +361,7 @@ declare global {
   type AndroidScrollDirection = 'up' | 'down' | 'left' | 'right';
 
   type AndroidInputErrorCode =
+    | 'INPUT_CLEAR_FAILED'
     | 'INVALID_COORDINATES'
     | 'INVALID_ARGUMENT'
     | 'PERMISSION_DENIED'
@@ -391,6 +405,7 @@ declare global {
     y: number;
     displayId: number;
     pressDurationMs: number;
+    /** Same fixed 600 ms hold as pressDurationMs. */
     durationMs: number;
     targetType: AndroidInputTargetType;
     resourceId?: number;
@@ -404,6 +419,7 @@ declare global {
     startY: number;
     endX: number;
     endY: number;
+    /** Requested gesture duration in milliseconds. */
     durationMillis: number;
     displayId: number;
     injectedEvents: number;
@@ -420,6 +436,7 @@ declare global {
     displayId: number;
     targetType: AndroidInputTargetType;
     resourceId?: number;
+    /** Length of the supplied string in UTF-16 code units. */
     textLength: number;
     injectedEvents: number;
   }
@@ -430,7 +447,7 @@ declare global {
   type AndroidTargetInputResult = AndroidTargetInputSuccess | AndroidInputFailure<'input'>;
 
   interface AndroidWaitOptions {
-    /** Positive finite timeout in milliseconds, default 5000. Cannot preempt a blocked check. */
+    /** Polling budget in milliseconds. Must be positive and finite; defaults to 5000. */
     timeoutMs?: number;
     /** Positive finite delay between checks in milliseconds, default 100. First check is immediate. */
     intervalMs?: number;
@@ -442,6 +459,7 @@ declare global {
   interface AndroidWaitError {
     code: AndroidWaitErrorCode;
     message: string;
+    /** Most recent check error, when available on TIMEOUT. */
     lastCheckError?: string;
   }
 
@@ -472,10 +490,11 @@ declare global {
    *   then use general-purpose matchers.
    *
    * Mismatches throw or reject with AssertionError.
-   * Await async matchers; none poll. .not inverts comparison results, never input or observation errors.
+   * Each matcher checks once. Await screenshot comparisons.
    */
   interface AndroidTestMatchers {
-    readonly not: AndroidTestMatchers;
+    /** Each .not flips the expected comparison result. Input and capture errors still propagate. */
+    readonly not: this;
     /** Compare using Object.is; native wrappers use JavaScript reference identity. */
     toBe(expected: unknown): void;
     /** Structural comparison for acyclic plain JSON objects, arrays and primitive values.
@@ -488,30 +507,34 @@ declare global {
     toBeGreaterThanOrEqual(expected: number): void;
     toBeLessThan(expected: number): void;
     toBeLessThanOrEqual(expected: number): void;
-    /** Requires a string observation; matching never changes the supplied RegExp.lastIndex. */
+    /** Match a string with a fresh copy of the RegExp starting at index zero. The supplied lastIndex is preserved. */
     toMatch(expected: RegExp): void;
-    /** String substring or array membership (not deep equality). */
+    /** For two strings, check for a substring. For an array, use includes; object elements compare by reference. */
     toContain(expected: unknown): void;
+  }
+
+  interface AndroidTestElementMatchers extends AndroidTestMatchers {
     /** Capture the current element through inspect.ui.screenshotElement, then compare on Host.
      * Use expect(target); baselinePath points to an existing Host PNG/JPEG.
-     * Relative paths resolve against the call_function entry module directory; Inline requires an absolute path.
+     * CLI exec resolves relative paths against the CLI working directory, for both files and inline code.
+     * MCP exec resolves them against the MCP process working directory.
      * Handles platform thread dispatch internally. No baseline updates or diff images.
      * Color threshold is 0.2; anti-alias differences are ignored. Size mismatch fails.
      * On mismatch, AssertionError actual/expected contain the captured/baseline Host paths.
      * Capture, missing-image, file/decoding/transport errors propagate, including under .not.
-     * @example await Test.create().expect(123).toMatchElementScreenshot('/absolute/baseline.png');
+     * @example await Test.create().expect(R.id.submit_button).toMatchElementScreenshot('/absolute/baseline.png');
      */
     toMatchElementScreenshot(baselinePath: string, options?: {
       /** Allowed differing pixel ratio in [0, 1], inclusive. Defaults to 0. */
       maxDiffPixelRatio?: number;
     }): Promise<void>;
+  }
+
+  interface AndroidTestWindowMatchers extends AndroidTestMatchers {
     /** Capture the current window through inspect.ui.screenshotWindow, then compare on Host.
      * Use expect(); baselinePath points to an existing Host PNG/JPEG.
-     * Relative paths resolve against the call_function entry module directory; Inline requires an absolute path.
-     * Handles platform thread dispatch internally. No baseline updates or diff images.
-     * Color threshold is 0.2; anti-alias differences are ignored. Size mismatch fails.
-     * On mismatch, AssertionError actual/expected contain the captured/baseline Host paths.
-     * Capture, missing-image, file/decoding/transport errors propagate, including under .not.
+     * Uses the same path resolution, pixel thresholds and error handling as toMatchElementScreenshot.
+     * A size mismatch fails the comparison. A missing baseline or failed capture rejects even under .not.
      * @example await Test.create().expect().toMatchWindowScreenshot('/absolute/baseline.png');
      */
     toMatchWindowScreenshot(baselinePath: string, options?: {
@@ -522,7 +545,9 @@ declare global {
 
   interface AndroidTestExpect {
     /** Create matchers for an actual value or UI target; message prefixes assertion failures. */
-    (actual?: unknown, message?: string): AndroidTestMatchers;
+    (actual?: undefined, message?: string): AndroidTestWindowMatchers;
+    (actual: AndroidInspectUiTarget, message?: string): AndroidTestElementMatchers;
+    (actual: unknown, message?: string): AndroidTestMatchers;
   }
 
   type AndroidTestSelection = { describe?: undefined; test?: undefined }
@@ -561,24 +586,25 @@ declare global {
 
   interface AndroidTestCollection {
     /** Register a non-nested group with a unique name; callback must be synchronous registration only.
-     * An uncaught registration error discards the group.
+     * An async callback or a returned thenable causes a synchronous TypeError.
+     * Failed registration discards the group.
      */
-    describe(name: string, register: () => void): void;
+    describe<T>(name: string, register: () => T extends PromiseLike<unknown> ? never : T): void;
     /** Register inside describe with a unique name; return or await all asynchronous work.
-     * Return values do not determine success. Throw, reject or use expect to fail.
+     * Returning false still passes. A thrown error or rejected promise fails the test.
      */
     test(name: string, callback: AndroidTestCallback): void;
-    /** Group-local hooks run in declaration order before every selected test. */
+    /** Await setup hooks in declaration order. A failure skips the remaining setup and the test body. */
     beforeEach(callback: AndroidTestCallback): void;
     /** All cleanup hooks are attempted in declaration order, even after setup/body failure.
-     * Cleanup must tolerate partial setup. Cleanup failures fail the test without replacing earlier errors.
+     * Cleanup must tolerate partial setup. The test records each failure and its phase in errors[].
      */
     afterEach(callback: AndroidTestCallback): void;
     readonly expect: AndroidTestExpect;
     /** List registered test names in declaration order. */
     list(): AndroidTestReference[];
     /** Run all with no selection or {}; otherwise select a describe or a describe+test pair.
-     * Invalid selections or no matching tests reject. Runs serially; after failure, remaining tests are notRun.
+     * Invalid selections or no matching tests reject. Selected tests run serially. A hook or test failure is recorded on its test and execution continues.
      * While running, registration and concurrent/nested runs across collections are rejected.
      * Test failures resolve with a report; check report.ok. Collections can run again after completion.
      */
@@ -586,8 +612,13 @@ declare global {
   }
 
   interface AndroidTestApi {
-    /** Create an independent test collection.
-     * @example const { describe, test, beforeEach, afterEach, expect, run } = Test.create();
+    /** Create a collection with its own groups. Collections share one active run per SDK runtime.
+     * @example
+     * const { describe, test, expect, run } = Test.create();
+     * describe('app', () => {
+     *   test('runtime available', () => expect(runtimeStatus().available).toBe(true));
+     * });
+     * const report = await run();
      */
     create(): AndroidTestCollection;
   }

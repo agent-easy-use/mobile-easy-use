@@ -4,12 +4,12 @@ Observe current UI state or events during a scenario. Select only evidence that 
 
 Examples use illustrative App symbols and targets. Resolve them from the actual App before generating code. Use the SDK globals; do not import SDK internals. The [public declarations](../../../sdk/android/index.d.ts) are authoritative. Code snippets belong inside an async IIFE or exported function, not module initialization.
 
-## log, method and code: shared lifecycle
+## log, method and source: shared lifecycle
 
-`await inspect.log.watch(tags)`, `await inspect.method.watch(definition, options?)` and `await inspect.code.watch(definition, options?)` return a watcher containing only async current/stop methods.
+`await inspect.log.watch(tags)`, `await inspect.method.watch(definition, options?)` and `await inspect.source.watch(definition, options?)` return a session-scoped string watch ID.
 
-- `await watcher.current()` returns cumulative records without clearing them.
-- `await watcher.stop()` removes the observation and returns final cumulative records. Repeated stop is supported; current after stop fails.
+- `await inspect.current(watchId)` returns cumulative records without clearing them.
+- `await inspect.stop(watchId)` removes the observation and returns final cumulative records. Once removed, the ID expires. Save the final snapshot.
 - Both return `{ok, data, error}`: data is a record array, error is null on success or a string on failure. Installation can reject.
 
 Install before the trigger and use bounded business completion. Stop in finally, including when driving fails. Check capture errors: capacity exhaustion or partial evidence cannot prove absence. Keep cleanup diagnostics alongside the primary error.
@@ -17,17 +17,17 @@ Install before the trigger and use bounded business completion. Stop in finally,
 ## Logs
 
 ```js
-const watcher = await inspect.log.watch(['Checkout', 'Network']);
+const watchId = await inspect.log.watch(['Checkout', 'Network']);
 let final;
 try {
   const clicked = await drive.click(R.id.submit);
   if (!clicked.ok) throw new Error(clicked.error.message);
   const ready = await drive.wait(R.id.result, 'visible');
   if (!ready.ok) throw new Error(ready.error.message);
-  const progress = await watcher.current();
+  const progress = await inspect.current(watchId);
   if (!progress.ok) throw new Error(progress.error);
 } finally {
-  final = await watcher.stop();
+  final = await inspect.stop(watchId);
   if (!final.ok) console.error(final.error);
 }
 if (!final.ok) throw new Error(final.error);
@@ -45,7 +45,7 @@ const definition = {
   argumentTypes: ['int'],
   filter: quantity => quantity > 0,
 };
-const watcher = await inspect.method.watch(definition, {
+const watchId = await inspect.method.watch(definition, {
   enter: ({args}) => ({quantity: Number(args[0])}),
   leave: ({result, exception}) => ({
     price: exception ? null : Number(result),
@@ -62,20 +62,21 @@ Java arguments/results use bridge conversion. Original Java exceptions are prese
 
 ## Local variables and expressions
 
+For `--file`, file modules, and inline modules, use an absolute Host source path or a path relative to the directory where you run `meu`.
+
 ```js
 const definition = {
-  className: 'com.example.Checkout', method: 'calculate',
-  argumentTypes: ['int'], fileLine: 42,
+  file: './Checkout.java', line: 42,
   condition: context => context.get('quantity') > 0,
 };
-const watcher = await inspect.code.watch(definition, {
+const watchId = await inspect.source.watch(definition, {
   capture: { quantity: 'quantity', next: context => context.get('quantity') + 1 },
   stack: 5,
 });
 // Trigger and wait, then use current/stop with the lifecycle above.
 ```
 
-Definitions identify className/method/argumentTypes/fileLine; conditions are synchronous JS functions receiving context.get(name). Capture maps labels to local names or synchronous context functions. Captures can contain Frida values; project them before Host transport.
+Source watches use the server controller to read the Host file. current().location reports waiting or bound and the resolved method signature; conditions are synchronous JS functions receiving context.get(name). Capture maps labels to local names or synchronous context functions. Captures can contain Frida values; project them before Host transport.
 
 Conditions are evaluated before recording. Resolve executable lines and available locals from actual debug information. Without options, records contain hitId, timestamp, threadId/threadName; capture and stack are optional. Code frames use sourceFile/line plus platform-specific method/function information. Stacks describe synchronous ancestry, not complete causal chains.
 

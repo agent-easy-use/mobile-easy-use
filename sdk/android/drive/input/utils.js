@@ -4,6 +4,7 @@ import { resolveView } from '../../element/target.js';
 
 function inputFailureCode(error) {
   const message = errorMessage(error);
+  if (message.startsWith('INPUT_CLEAR_FAILED:')) return 'INPUT_CLEAR_FAILED';
   if (message.includes('INVALID_COORDINATES')) return 'INVALID_COORDINATES';
   if (message.includes('INVALID_ARGUMENT')) return 'INVALID_ARGUMENT';
   if (message.includes('SecurityException') || message.toLowerCase().includes('permission')) {
@@ -70,6 +71,7 @@ function resolveInputTarget(target) {
   if (view === null) throw new Error('VIEW_NOT_FOUND: UI target was not found');
   const result = resolveViewTarget(view);
   if (typeof target === 'number') return { ...result, targetType: 'id', resourceId: target };
+  if (typeof target === 'string') return { ...result, targetType: 'id', resourceId: view.getId() };
   if (Array.isArray(target)) return { ...result, targetType: 'path' };
   return result;
 }
@@ -169,7 +171,6 @@ function uptimeMillis() {
 async function runInputAction(action, operation) {
   try {
     const result = await operation();
-    await delay(2000);
     return { ok: true, action, ...result };
   } catch (error) {
     return {

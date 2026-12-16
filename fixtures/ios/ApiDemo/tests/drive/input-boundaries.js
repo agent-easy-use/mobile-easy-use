@@ -16,12 +16,12 @@ function center(identifier) {
 }
 describe('drive native input boundaries', () => {
   afterEach(returnHome);
-  test('Unicode input appends and switching fields preserves text and exclusive focus', async () => {
+  test('Unicode input replaces existing text and switching fields preserves text and exclusive focus', async () => {
     await openScene('focus_switch', 'api.input.text');
     for (const step of [
       { target: 'api.input.text', text: 'A-', a: 'A-', b: '', focusA: true },
       { target: 'api.input.text-second', text: 'B-中文🙂', a: 'A-', b: 'B-中文🙂', focusA: false },
-      { target: 'api.input.text', text: '回A🙂', a: 'A-回A🙂', b: 'B-中文🙂', focusA: true },
+      { target: 'api.input.text', text: '回A🙂', a: '回A🙂', b: 'B-中文🙂', focusA: true },
     ]) {
       const result = await drive.input(step.target, step.text);
       expect(result.ok, JSON.stringify(result)).toBe(true);
