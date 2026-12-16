@@ -1,6 +1,6 @@
 # MCP
 
-让支持 MCP 的 Agent 通过标准输入输出调用 MEU。先完成[安装](../index.md#开始之前)，并确认 Agent 的运行环境可以找到 `mobile-easy-use` 命令。
+让支持 MCP 的 Agent 通过标准输入输出调用 MEU。先完成[安装](../index.md#quick-start)，并确认 Agent 的运行环境可以找到 `mobile-easy-use` 命令。
 
 - [配置客户端](./setup.md)
 - [使用已有会话](./shared-session.md)

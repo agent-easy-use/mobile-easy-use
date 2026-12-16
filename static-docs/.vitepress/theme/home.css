@@ -1,0 +1,29 @@
+.VPHomeHero .heading,
+.VPHomeHero .actions {
+  justify-content: center;
+  align-items: center;
+}
+
+.VPHomeHero .heading,
+.VPHomeHero .tagline {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.VPHomeHero .heading .text {
+  max-width: none;
+  margin-top: 12px;
+  font-size: clamp(20px, 3vw, 32px);
+  line-height: 1.25;
+}
+
+.VPHomeHero .main .tagline {
+  max-width: 760px;
+  margin: 6px auto 0;
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.VPHome .vp-doc.container {
+  max-width: 960px;
+}

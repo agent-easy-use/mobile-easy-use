@@ -3,40 +3,60 @@ layout: home
 title: 介绍
 hero:
   name: Mobile Easy Use
-  text: 操作和验证移动应用
-  tagline: 用命令行或 AI Agent 连接运行中的 Android 和 iOS 应用。点击一个控件、查看界面状态，再把可重复验证的行为写成测试。
+  text: Beyond UI control. Deep runtime exploration.
+  tagline: MEU 是一款面向 Android 和 iOS 的运行时探查与自动化测试工具。你可以在终端里操控界面、追踪方法调用，甚至在代码执行到指定行时查看和修改局部变量。
   actions:
     - theme: brand
-      text: 用 CLI 建立会话
-      link: /zh/cli/
+      text: 快速上手
+      link: '#quick-start'
     - theme: alt
-      text: 为 Agent 配置 MCP
-      link: /zh/mcp/
+      text: 通过 MCP 接入 AI Agent
+      link: /zh/mcp/setup
 features:
-  - title: SDK
-    details: 在脚本中组合界面操作、运行时观察和临时覆盖。
-    link: /zh/sdk/
-  - title: Presets
-    details: 将打开业务页面、等待内容出现等重复操作封装为项目自己的函数。
-    link: /zh/presets/
-  - title: Test
-    details: 为应用编写 JavaScript 测试，运行用例并查看每条断言的结果。
-    link: /zh/test/
+  - title: Drive · 操控界面
+    details: 点击「刷新」，等待列表加载完成，再滑动到下一屏。用命令复现用户的操作。
+    link: /zh/cli/drive/
+  - title: Inspect · 追踪执行过程
+    details: 刷新后列表还是空的？追踪加载方法，查看它收到了哪些参数、返回了多少条数据。
+    link: /zh/cli/inspect/
+  - title: Override · 模拟测试场景
+    details: 临时让列表计数方法返回 0，检查空状态提示。验证后移除覆盖，恢复原来的方法。
+    link: /zh/cli/override/
 ---
 
-## 开始之前
+## 快速上手 {#quick-start}
 
-首次使用时，先按 [Android 与 iOS 应用集成](./intro/integration.md) 将 MEU 加入应用的调试构建，在设备或模拟器上安装后再建立会话。
+### 1. 集成 MEU
 
-本文档对应提供 `meu` 和 `mobile-easy-use` 两个命令的版本。在当前源码仓库根目录使用 Node.js 20 或更高版本安装：
+按 [Android 与 iOS 集成指南](./intro/integration.md) 将 MEU 加入 App 的调试构建，安装到设备或模拟器上，并按平台配置好连接端口。
+
+### 2. 安装 CLI
+
+在开发机上使用 Node.js 20 或更高版本，通过 npm 安装 MEU。
 
 ```sh
-npm ci
-npm run build
-npm link
+npm install -g @agent-easy-use/mobile-easy-use
 meu --help
 ```
 
-`meu` 供终端和脚本调用，`mobile-easy-use` 供 MCP 客户端启动。两种入口可以使用同一个应用会话。
+### 3. 连接 App 并截取当前窗口
 
-了解一次点击如何到达应用，以及如何观察和临时改变运行结果，可阅读 [MEU 的工作原理](./intro/how-it-works.md)。
+下面以 Android 模拟器为例。将设备 ID、应用 ID 和转发端口换成你的实际值。截图无需指定控件 ID。
+
+```sh
+meu session connect --platform android \
+  --device emulator-5554 \
+  --app com.example.feed \
+  --endpoint 127.0.0.1:18484
+
+meu inspect ui screenshot
+```
+
+打开返回结果中 `result.filePath` 指向的图片，确认它显示的是目标 App 的当前窗口。
+
+## 接下来可以做什么
+
+- [定位界面元素](./intro/element.md)，用控件 ID 或查找路径操作页面。
+- [让 AI Agent 复用当前会话](./mcp/shared-session.md)，继续调试同一个 App。
+- [编写回归测试](./test/write.md)，把重复的操作和检查写成 JavaScript 用例。
+- [了解 MEU 的工作原理](./intro/how-it-works.md)，看看一次点击如何触发应用代码。
