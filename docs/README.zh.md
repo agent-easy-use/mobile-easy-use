@@ -27,14 +27,37 @@ meu --help
 
 ### 3. 连接 App、操作界面并查看结果
 
-下面以 Android 模拟器为例。按集成指南配置好端口转发后，用 `meu session connect` 连接 App，用 `meu drive` 点击「刷新」并等待列表就绪，再用 `meu inspect` 查看列表的视图树。请替换示例中的设备 ID、应用 ID、转发端点和控件 ID。
+连接 App，点击「刷新」，等待列表加载完成后查看视图树。请按实际情况替换设备 ID、应用 ID、连接端点和控件 ID。
+
+<details>
+<summary><strong>Android 模拟器</strong></summary>
+
+按集成指南配置端口转发。`--target` 使用 Android 资源 ID。
 
 ```sh
-meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484
+meu session connect --platform android --device emulator-5554 \
+  --app com.example.feed --endpoint 127.0.0.1:18484
 meu drive click --target R.id.refresh
 meu drive wait --target R.id.feed_ready --state visible
 meu inspect ui tree --target R.id.feed_list
 ```
+
+</details>
+
+<details>
+<summary><strong>iOS 模拟器</strong></summary>
+
+运行 `xcrun simctl list devices booted` 获取模拟器 UDID，替换 `YOUR_SIMULATOR_UDID`。`--target` 使用控件的 `accessibilityIdentifier`。
+
+```sh
+meu session connect --platform ios --device "YOUR_SIMULATOR_UDID" \
+  --app com.example.feed --endpoint 127.0.0.1:8484
+meu drive click --target refresh
+meu drive wait --target feed_ready --state visible
+meu inspect ui tree --target feed_list
+```
+
+</details>
 
 ## 常用命令
 
@@ -42,27 +65,112 @@ meu inspect ui tree --target R.id.feed_list
 
 每一级命令都可以加 `--help` 查看帮助：`meu --help` → `meu inspect --help` → `meu inspect ui --help` → `meu inspect ui tree --help`。
 
-下面是常用命令和示例。
+| 命令 | 作用 |
+| --- | --- |
+| `session connect` | 连接 App；如果已有对应会话，则复用它。 |
+| `drive click` | 点击指定控件。 |
+| `drive long-press` | 长按控件。 |
+| `drive input` | 替换输入框里的文字。 |
+| `drive scroll` | 在列表内滑动。 |
+| `drive wait` | 等到控件可见，再进行下一步。 |
+| `inspect ui` · 状态检查 | 检查控件状态（`exists`、`visible`、`hidden`、`focused`、`enabled`）。 |
+| `inspect ui tree` | 查看指定控件及其子控件的层级。 |
+| `inspect ui layout` | 读取控件的位置和尺寸。 |
+| `inspect ui screenshot` | 保存当前窗口的截图。 |
+| `inspect log` | 观察指定标签的新日志。 |
+| `inspect method` | 观察指定方法的调用。 |
+| `inspect source` | 记录执行到指定源码行时的局部变量。 |
+| `override method` | 临时让方法返回固定值。 |
+| `override field` | 临时修改 静态字段（仅 Android）。 |
+| `override source` | 每次执行到该行时，把局部变量 `count` 改为 0。 |
+| `test` | 在指定设备上运行目录中的测试用例。 |
 
-| 命令 | 作用 | 示例 |
-| --- | --- | --- |
-| `session connect` | 连接 App；如果已有对应会话，则复用它。 | `meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484` |
-| `drive click` | 点击指定控件。 | `meu drive click --target R.id.refresh` |
-| `drive long-press` | 长按控件。 | `meu drive long-press --target R.id.feed_item` |
-| `drive input` | 替换输入框里的文字。 | `meu drive input --target R.id.search_input --text 'MEU'` |
-| `drive scroll` | 在列表内滑动。 | `meu drive scroll --target R.id.feed_list --direction up` |
-| `drive wait` | 等到控件可见，再进行下一步。 | `meu drive wait --target R.id.feed_ready --state visible` |
-| `inspect ui` · 状态检查 | 检查控件是否存在（`exists`）、可见（`visible`）、存在但不可见（`hidden`）、有焦点（`focused`）或可用（`enabled`）。 | `meu inspect ui visible --target R.id.refresh` |
-| `inspect ui tree` | 查看指定控件及其子控件的层级。 | `meu inspect ui tree --target R.id.feed_list` |
-| `inspect ui layout` | 读取控件的位置和尺寸。 | `meu inspect ui layout --target R.id.refresh` |
-| `inspect ui screenshot` | 保存当前窗口的截图。 | `meu inspect ui screenshot` |
-| `inspect log` | 观察指定标签的新日志。 | `meu inspect log --tag Feed` |
-| `inspect method` | 观察指定方法的调用。 | `meu inspect method --class com.example.feed.Feed --method getItemCount --argument-types '[]'` |
-| `inspect source` | 记录执行到指定源码行时的局部变量。 | `meu inspect source --file ./Feed.java --line 42 --capture '{"count":"count"}'` |
-| `override method` | 临时让方法返回固定值。 | `meu override method --class com.example.feed.Feed --method getItemCount --argument-types '[]' --return 0` |
-| `override field` | 临时修改 Android 静态字段。 | `meu override field --class com.example.feed.FeedSettings --field itemLimit --value 5` |
-| `override source` | 每次执行到该行时，把局部变量 `count` 改为 0。 | `meu override source --file ./Feed.java --line 42 --values '{"count":0}'` |
-| `test` | 在指定设备上运行目录中的测试用例。 | `meu test --dir ./tests --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484` |
+点击、长按、输入和滑动都支持用[控件 ID、查找路径或屏幕坐标](../static-docs/zh/intro/element.md)指定 `--target`。输入示例中的路径由外向内查找，每一步都在上一步匹配的控件及其子控件中继续查找。请按需逐条执行。
+
+<details>
+<summary><strong>Android 示例</strong></summary>
+
+按集成指南配置端口转发。Android 坐标单位为物理像素（px）。
+
+```sh
+# Session
+meu session connect --platform android --device emulator-5554 \
+  --app com.example.feed --endpoint 127.0.0.1:18484
+
+# Drive
+meu drive click --target R.id.refresh
+meu drive long-press --target '["text::More"]'
+meu drive input --target '[
+  "id::R.id.search_panel",
+  "tag::search_box",
+  "class::android.widget.EditText"
+]' --text 'MEU'
+meu drive scroll --target '{"x":540,"y":900}' --direction up
+meu drive wait --target R.id.feed_ready --state visible
+
+# Inspect
+meu inspect ui visible --target R.id.refresh
+meu inspect ui tree --target R.id.feed_list
+meu inspect ui layout --target R.id.refresh
+meu inspect ui screenshot
+meu inspect log --tag Feed
+meu inspect method --class com.example.feed.Feed --method getItemCount \
+  --argument-types '[]'
+meu inspect source --file ./Feed.java --line 42 --capture '{"count":"count"}'
+
+# Override
+meu override method --class com.example.feed.Feed --method getItemCount \
+  --argument-types '[]' --return 0
+meu override field --class com.example.feed.FeedSettings --field itemLimit --value 5
+meu override source --file ./Feed.java --line 42 --values '{"count":0}'
+
+# Test
+meu test --dir ./tests --platform android --device emulator-5554 \
+  --app com.example.feed --endpoint 127.0.0.1:18484
+```
+
+</details>
+
+<details>
+<summary><strong>iOS 示例</strong></summary>
+
+运行 `xcrun simctl list devices booted` 获取模拟器 UDID，替换 `YOUR_SIMULATOR_UDID`。iOS 坐标单位为点（pt）。
+
+```sh
+# Session
+meu session connect --platform ios --device "YOUR_SIMULATOR_UDID" \
+  --app com.example.feed --endpoint 127.0.0.1:8484
+
+# Drive
+meu drive click --target refresh
+meu drive long-press --target '["label::More"]'
+meu drive input --target '[
+  "identifier::search_panel",
+  "label::Search",
+  "class::UITextField"
+]' --text 'MEU'
+meu drive scroll --target '{"x":180,"y":320}' --direction up
+meu drive wait --target feed_ready --state visible
+
+# Inspect
+meu inspect ui visible --target refresh
+meu inspect ui tree --target feed_list
+meu inspect ui layout --target refresh
+meu inspect ui screenshot
+meu inspect log --tag Feed
+meu inspect method --class Feed --selector='- itemCount'
+meu inspect source --file ./Feed.m --line 42 --capture '{"count":"count"}'
+
+# Override
+meu override method --class Feed --selector='- itemCount' --return 0
+meu override source --file ./Feed.m --line 42 --values '{"count":0}'
+
+# Test
+meu test --dir ./tests --platform ios --device "YOUR_SIMULATOR_UDID" \
+  --app com.example.feed --endpoint 127.0.0.1:8484
+```
+
+</details>
 
 验证完成后，用 `meu inspect stop <watchId>` 停止观察，用 `meu override remove <overrideId>` 移除覆盖。ID 来自创建观察或覆盖时的返回值。
 
