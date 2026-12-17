@@ -25,4 +25,4 @@ meu drive wait --target R.id.search_field --state visible
 
 通用选项`--port` 选择后台，默认 48484。可用 `--session` 指定会话；恰有一个就绪会话时可以省略。
 
-各子命令页的返回值指成功响应中的 `result`；失败时检查外层 `ok` 和 `error`。
+退出码非零时，读取 `error.code` 和 `error.message`。

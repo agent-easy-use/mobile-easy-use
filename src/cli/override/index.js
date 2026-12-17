@@ -25,3 +25,9 @@ export function params(values, positionals) {
   }
   return buildCommand(input);
 }
+
+export function output(result, { command }) {
+  if (command.action === 'list') return { overrides: result };
+  if (command.action === 'remove') return { ok: true };
+  return result;
+}

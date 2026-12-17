@@ -18,10 +18,10 @@ meu session list
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result` | array | Array of session records. |
-| `result[].sessionId` | string | Session ID, possibly absent while connecting. |
-| `result[].state` | string | Session state such as connecting, ready, or closing. |
-| `result[].platform` | string | App platform. |
-| `result[].deviceId` | string | Device ID. |
-| `result[].appId` | string | App ID. |
-| `result[].endpoint` | object | App endpoint with host and port. |
+| `sessions` | array | Array of session records. |
+| `sessions[].sessionId` | string | Session ID, possibly absent while connecting. |
+| `sessions[].state` | string | Session state such as connecting, ready, or closing. |
+| `sessions[].platform` | string | App platform. |
+| `sessions[].deviceId` | string | Device ID. |
+| `sessions[].appId` | string | App ID. |
+| `sessions[].endpoint` | object | App endpoint with host and port. |

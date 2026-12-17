@@ -29,3 +29,13 @@ export function params(values, positionals) {
   if (values['capture'] !== undefined) input['capture'] = JSON.parse(values['capture']);
   return buildCommand(input);
 }
+
+export function output(result, { command }) {
+  const { action, operation } = command;
+  if (action === 'ui' && typeof result === 'boolean') return { [operation]: result };
+  if ((action === 'current' || action === 'stop') && result.error !== undefined) {
+    // Preserve partial records and any source binding information.
+    return { ...result, error: { code: 'CAPTURE_FAILED', message: result.error } };
+  }
+  return result;
+}

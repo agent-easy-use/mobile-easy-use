@@ -112,10 +112,10 @@ meu session connect --platform ios --device <CoreDevice-ID> \
 
 ## Verify the integration
 
-After `connect` succeeds, get `result.sessionId`. Run a read-only check to confirm that scripts execute inside the target app.
+After `connect` succeeds, get `sessionId`. Run a read-only check to confirm that scripts execute inside the target app.
 
 ```sh
 meu exec 'export default function () { return runtimeStatus(); }' --session <sessionId>
 ```
 
-Verify `ok: true`, check that `platform`, `appId`, and `releaseVersion` in `result` match the target build, and confirm `available` is `true`. Then [reuse the session in MCP](../mcp/shared-session.md) or [close it with the CLI](../cli/session/close.md).
+After a successful exit, check that `platform`, `appId`, and `releaseVersion` in `result` match the target build, and confirm `available` is `true`. Then [reuse the session in MCP](../mcp/shared-session.md) or [close it with the CLI](../cli/session/close.md).

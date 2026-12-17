@@ -26,7 +26,7 @@ const steps = [
       'meu inspect ui tree --target <screen-root-id>',
       'To capture logs, start the watch before the action and stop it afterward:',
       'meu inspect log --tag <app-log-tag>',
-      'meu inspect stop <watchId>    # use result.watchId to retrieve the captured logs',
+      'meu inspect stop <watchId>    # use watchId to retrieve the captured logs',
     ],
     mcp: 'Use inspect.ui.tree to read the UI tree, or call inspect.log before an action and inspect.stop afterward to retrieve the logs.',
   },

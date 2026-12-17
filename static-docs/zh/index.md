@@ -52,7 +52,7 @@ meu session connect --platform android \
 meu inspect ui screenshot
 ```
 
-打开返回结果中 `result.filePath` 指向的图片，确认它显示的是目标 App 的当前窗口。
+打开返回结果中 `filePath` 指向的图片，确认它显示的是目标 App 的当前窗口。
 
 ## 接下来可以做什么
 

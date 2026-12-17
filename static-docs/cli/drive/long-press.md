@@ -18,4 +18,4 @@ meu drive long-press --target '{"x":180,"y":320}'
 
 ## Return value
 
-On success, `ok` is true and `result` is null. On failure, read the code and message in `error`.
+Success returns `{"ok":true}`. On failure, read the code and message in `error`.

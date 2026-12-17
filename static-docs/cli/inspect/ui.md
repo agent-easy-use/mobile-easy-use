@@ -24,7 +24,7 @@ meu inspect ui visible --target R.id.api_input_root
 
 | Operation | Field | Type | Description |
 | --- | --- | --- | --- |
-| exists / visible / hidden / focused / enabled | `result` | boolean | Whether the target meets the condition. |
-| tree | `result` | object | Node tree rooted at the target. |
-| layout | `result` | object | Size and position in the selected coordinate system. |
-| screenshot | `result` | object | Screenshot metadata including filePath, width, and height. |
+| exists / visible / hidden / focused / enabled | Operation name, e.g. `visible` | boolean | Whether the target meets the condition. |
+| tree | Top-level object | object | Node tree rooted at the target. |
+| layout | Top-level object | object | Size and position in the selected coordinate system. |
+| screenshot | Top-level object | object | Screenshot metadata including filePath, width, and height. |

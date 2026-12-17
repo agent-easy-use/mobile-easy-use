@@ -4,10 +4,10 @@ Record calls to a method.
 
 ## Example
 
-Save `result.watchId` from the initial response. The example extracts it with `jq`. Run subsequent commands in the same session.
+Save `watchId` from the initial response. The example extracts it with `jq`. Run subsequent commands in the same session.
 
 ```sh
-watch_id=$(meu inspect method --class CartViewController --selector='- refresh:' | jq -er '.result.watchId')
+watch_id=$(meu inspect method --class CartViewController --selector='- refresh:' | jq -er '.watchId')
 # Trigger the target method in the app
 meu inspect current "$watch_id"
 meu inspect stop "$watch_id"
@@ -42,11 +42,11 @@ To observe calls from Swift, use `@objc dynamic` on compatible signatures. `@obj
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.watchId` | string | Watch ID valid only in the session that created it. |
+| `watchId` | string | Watch ID valid only in the session that created it. |
 
 `current` and `stop` return snapshots with the same structure.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.data` | array | Cumulative records. May contain partial data on failure. |
-| `result.error` | string | Present only when collection fails. |
+| `data` | array | Cumulative records. May contain partial data on failure. |
+| `error` | object | On capture failure, `code` is `CAPTURE_FAILED` and `message` explains why. The command keeps partial `data` and exits with 1. |

@@ -21,7 +21,7 @@ test('CLI progress stays on stderr, final success/failure stays single JSON', as
   const quiet = await execute(process.execPath, [...args, '--no-progress']);
   assert.equal(quiet.stderr, '');
   assert.deepEqual(JSON.parse(quiet.stdout), JSON.parse(normal.stdout));
-  assert.deepEqual(JSON.parse(normal.stdout), { ok: true, result: { sessionId: 'test' }, error: null });
+  assert.deepEqual(JSON.parse(normal.stdout), { sessionId: 'test' });
   fail = true;
   await assert.rejects(execute(process.execPath, args, { timeout: 3000 }), error => {
     assert.equal(error.code, 1);

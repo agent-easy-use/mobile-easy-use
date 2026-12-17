@@ -4,10 +4,10 @@
 
 ## 示例
 
-调用者保存启动响应中的 `result.watchId`。下面用 `jq` 提取 ID，后续命令使用同一会话。
+调用者保存启动响应中的 `watchId`。下面用 `jq` 提取 ID，后续命令使用同一会话。
 
 ```sh
-watch_id=$(meu inspect source --file ./Cart.java --line 42 --capture '{"quantity":"count"}' | jq -er '.result.watchId')
+watch_id=$(meu inspect source --file ./Cart.java --line 42 --capture '{"quantity":"count"}' | jq -er '.watchId')
 # 在应用中执行经过目标源码行的操作
 meu inspect current "$watch_id"
 meu inspect stop "$watch_id"
@@ -34,14 +34,14 @@ meu inspect stop "$watch_id"
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `result.watchId` | string | 启动观察时返回的 ID，仅在创建它的会话内有效。 |
+| `watchId` | string | 启动观察时返回的 ID，仅在创建它的会话内有效。 |
 
 `current` 和 `stop` 返回相同结构的快照。
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `result.data` | array | 累计记录，采集失败时也可能包含部分数据。 |
-| `result.error` | string | 仅在采集失败时出现，说明失败原因。 |
+| `data` | array | 累计记录，采集失败时也可能包含部分数据。 |
+| `error` | object | 采集失败时，`code` 为 `CAPTURE_FAILED`，`message` 说明原因。命令保留已采集的 `data`，退出码为 1。 |
 
 ## iOS 构建的调试符号
 

@@ -24,7 +24,7 @@ meu inspect ui visible --target R.id.api_input_root
 
 | 操作 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- | --- |
-| exists / visible / hidden / focused / enabled | `result` | boolean | 目标当前是否满足相应状态。 |
-| tree | `result` | object | 以目标元素为根的节点树。 |
-| layout | `result` | object | 所选坐标系下的尺寸和位置。 |
-| screenshot | `result` | object | 截图文件信息，含 filePath、width 和 height。 |
+| exists / visible / hidden / focused / enabled | 与操作同名，如 `visible` | boolean | 目标当前是否满足相应状态。 |
+| tree | 顶层对象 | object | 以目标元素为根的节点树。 |
+| layout | 顶层对象 | object | 所选坐标系下的尺寸和位置。 |
+| screenshot | 顶层对象 | object | 截图文件信息，含 filePath、width 和 height。 |

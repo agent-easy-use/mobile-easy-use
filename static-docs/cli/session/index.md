@@ -20,4 +20,4 @@ meu session list
 
 Use `--port` to select the service (default 48484).
 
-Each subcommand documents the `result` of a successful response. On failure, check the top-level `ok` and `error`.
+On a nonzero exit, read `error.code` and `error.message`.

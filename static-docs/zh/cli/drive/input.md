@@ -19,4 +19,4 @@ meu drive input --target R.id.search_input --text 'Mobile Easy Use'
 
 ## 返回值
 
-成功时 `ok` 为 true，`result` 为 null。失败时从 `error` 读取错误码和原因。
+成功时返回 `{"ok":true}`。失败时从 `error` 读取错误码和原因。

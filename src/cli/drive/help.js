@@ -5,7 +5,7 @@ const targetHint = `For target syntax and examples, run:
 
 export const help = `Usage: meu drive <action> --target <target> [options]
 
-Operate the UI in a connected app. For connection help, run:
+Operate the UI in a connected app. Success returns {"ok":true}. For connection help, run:
   meu session connect --help
 
   click       ${drive.click.summary}
@@ -63,6 +63,7 @@ export function actionHelp(action) {
   return `Usage: ${command} --target <target>${flags} [--session <id>] [--port <port>]
 
 ${description}
+Success returns {"ok":true}.
 
 Example: ${command} ${example}${extra ? '\n' + extra : ''}
 

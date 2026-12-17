@@ -43,7 +43,7 @@ async function main() {
       formatWorkflow('cli'),
       '',
       'App commands use the only ready session. With multiple ready sessions, get an ID from meu session list and pass --session <id>.',
-      'App commands write JSON to stdout: check ok, then read result or error.',
+      'App commands write one JSON object to stdout. Check the exit code. On failure, read error.code and error.message.',
       'Use --port <port> to select the local backend (default: 48484).',
       'For action-specific help, try: meu inspect ui tree --help',
     ].join('\n'));
@@ -92,18 +92,28 @@ async function main() {
   const response = command.run
     ? await command.run(port, params)
     : await requestWithServer(port, command.method, params, command.timeoutMs);
-  const { id, ...output } = response;
-  if (output.error?.code === 'SESSION_REQUIRED') {
-    output.error = { ...output.error, message: output.error.message + ' To select a session, pass --session <id> from meu session list.' };
-  }
+  if (!response.ok) return writeError(response.error);
+  const output = command.output ? command.output(response.result, params) : response.result;
+  writeJson(output);
+}
+
+function writeJson(output) {
   console.log(JSON.stringify(output));
-  process.exitCode = response.ok ? 0 : 1;
+  process.exitCode = output.error ? 1 : 0;
+}
+
+function writeError(error) {
+  if (error.code === 'SESSION_REQUIRED') {
+    error = { ...error, message: error.message + ' To select a session, pass --session <id> from meu session list.' };
+  }
+  writeJson({ error });
 }
 
 main().catch(error => {
-  if (process.argv[2] === 'test') console.error(error.message);
-  else console.log(JSON.stringify({ ok: false, result: null, error: {
-    code: 'INVALID_ARGUMENT', message: error.message,
-  } }));
-  process.exitCode = 1;
+  if (process.argv[2] === 'test') {
+    console.error(error.message);
+    process.exitCode = 1;
+  } else {
+    writeError({ code: 'INVALID_ARGUMENT', message: error.message });
+  }
 });

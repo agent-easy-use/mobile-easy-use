@@ -112,10 +112,10 @@ meu session connect --platform ios --device <CoreDevice-ID> \
 
 ## 验证接入
 
-`connect` 成功后，从 `result.sessionId` 取出会话 ID。执行一次只读检查，确认脚本在目标 App 内运行：
+`connect` 成功后，从 `sessionId` 取出会话 ID。执行一次只读检查，确认脚本在目标 App 内运行：
 
 ```sh
 meu exec 'export default function () { return runtimeStatus(); }' --session <sessionId>
 ```
 
-检查命令返回 `ok: true`，并核对 `result` 中的 `platform`、`appId`、`releaseVersion` 与目标构建一致，且 `available` 为 `true`。验证完成后可在 [MCP 中复用会话](../mcp/shared-session.md)，或通过 [CLI 关闭会话](../cli/session/close.md)。
+确认命令成功退出，再核对 `result` 中的 `platform`、`appId`、`releaseVersion` 与目标构建一致，且 `available` 为 `true`。验证完成后可在 [MCP 中复用会话](../mcp/shared-session.md)，或通过 [CLI 关闭会话](../cli/session/close.md)。

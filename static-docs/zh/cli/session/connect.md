@@ -29,11 +29,11 @@ meu session connect --platform android \
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `result.sessionId` | string | 后续操作使用的会话 ID。 |
-| `result.platform` | string | android 或 ios。 |
-| `result.deviceId` | string | 连接的设备。 |
-| `result.appId` | string | 连接的应用。 |
-| `result.endpoint` | object | 应用端点，含 host 和 port。 |
-| `result.reused` | boolean | true 表示复用了同一目标的会话。 |
+| `sessionId` | string | 后续操作使用的会话 ID。 |
+| `platform` | string | android 或 ios。 |
+| `deviceId` | string | 连接的设备。 |
+| `appId` | string | 连接的应用。 |
+| `endpoint` | object | 应用端点，含 host 和 port。 |
+| `reused` | boolean | true 表示复用了同一目标的会话。 |
 
 App 的 `--endpoint` 与本机后台的 `--port` 分别配置。已有会话使用不同端点时会收到 `TARGET_CONFLICT`；端点被另一目标占用时会收到 `ENDPOINT_IN_USE`。

@@ -19,4 +19,4 @@ meu session close --session SESSION_ID
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `result` | boolean | 成功关闭为 true；显式指定的 ID 不存在时为 false。 |
+| `closed` | boolean | 成功关闭为 true；显式指定的 ID 不存在时为 false。 |

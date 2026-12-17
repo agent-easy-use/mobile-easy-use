@@ -22,6 +22,6 @@ In a [connected session](../cli/session/connect.md), open the required starting 
 meu exec ./input-page.test.js#run
 ```
 
-Check the report in `result` for case and assertion outcomes. Top-level `ok` confirms script execution. Each case has its own setup and cleanup. Failed setup skips the body. All cleanup hooks run, errors appear by phase in `errors`, and subsequent cases continue. Return to the home screen before retrying.
+Check the report in `result` for case and assertion outcomes. Exit code 0 confirms that the script ran successfully. Each case has its own setup and cleanup. Failed setup skips the body. All cleanup hooks run, errors appear by phase in `errors`, and subsequent cases continue. Return to the home screen before retrying.
 
 For iOS, use the same structure with accessibility identifiers. Extract shared actions into a [preset](../presets/).

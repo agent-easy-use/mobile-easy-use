@@ -19,13 +19,13 @@ test('CLI auto-starts a detached server and restarts it across invocations', { t
   context.after(() => stop(port));
   async function cli(...args) {
     const { stdout } = await exec(process.execPath, [entry, ...args, '--port', String(port)], { timeout: 10000 });
-    return JSON.parse(stdout).result;
+    return JSON.parse(stdout);
   }
   assert.equal((await cli('server', 'status')).running, false);
-  assert.deepEqual(await cli('session', 'list'), []);
+  assert.deepEqual(await cli('session', 'list'), { sessions: [] });
   assert.equal((await cli('server', 'status')).running, false);
-  assert.equal(await cli('session', 'close', '--session', 'missing'), false);
-  assert.deepEqual(await cli('session', 'list'), []);
+  assert.deepEqual(await cli('session', 'close', '--session', 'missing'), { closed: false });
+  assert.deepEqual(await cli('session', 'list'), { sessions: [] });
 
   const peer = new WebSocket(`ws://127.0.0.1:${port}`);
   context.after(() => peer.terminate());
@@ -33,7 +33,7 @@ test('CLI auto-starts a detached server and restarts it across invocations', { t
   const closed = once(peer, 'close');
   assert.equal((await cli('server', 'restart')).running, true);
   await closed;
-  assert.deepEqual(await cli('session', 'list'), []);
+  assert.deepEqual(await cli('session', 'list'), { sessions: [] });
   assert.equal((await cli('server', 'stop')).running, false);
   assert.equal((await cli('server', 'status')).running, false);
 });

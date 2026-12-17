@@ -26,16 +26,16 @@ opened by other clients. To close one session, use meu session close.
 ${portHelp}`;
 
 const details = {
-  status: `Check the server without starting it. When it is running, read result.version.
-If it is stopped, the query succeeds with ok: true and result.running: false.`,
+  status: `Check the server without starting it. When it is running, read version.
+If it is stopped, the query succeeds with running: false.`,
   start: `Start the server in the background. You can close the terminal after startup.
-If already running, the server is reused. Success returns result.running: true.`,
+If already running, the server is reused. Success returns running: true.`,
   stop: `Shut down the server. ${allSessions}
 To close one session, use meu session close.
-Success returns result.running: false, including when the server was already stopped.`,
+Success returns running: false, including when the server was already stopped.`,
   restart: `Restart the local MEU server.
 ${allSessions}
-When result.running is true, reconnect your app with meu session connect.`,
+When running is true, reconnect your app with meu session connect.`,
 };
 
 export function helpFor(positionals) {

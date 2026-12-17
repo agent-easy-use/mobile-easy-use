@@ -11,4 +11,17 @@ Run `meu --help` to list commands. Start by [connecting to your app](./session/c
 | [exec](./exec.md) | Run JavaScript files or inline source |
 | [test](../test/run.md) | Connect, run tests, and close the session |
 
-The test command prints a one-line summary. Other operations write JSON to stdout. Check `ok` first, then read `result` or `error`. If multiple sessions exist, specify `--session <sessionId>` for app operations.
+With multiple sessions, select one with `--session <sessionId>`.
+
+## Reading command output
+
+`meu test` prints a one-line summary. Other operations write one JSON object to stdout. Check the exit code first. A successful command exits with 0 and a failed command exits with 1.
+
+- `drive click` and `override remove` return `{"ok":true}` on success.
+- `inspect ui visible` returns `{"visible":true}` or `{"visible":false}`. Both indicate a successful query.
+- `session list` and `override list` return arrays under `sessions` and `overrides`, respectively.
+- `exec` puts the script’s return value in `result`, so scripts can safely return an `error` field.
+
+On failure, read `error.code` and `error.message`. For example, an unknown command returns `{"error":{"code":"INVALID_ARGUMENT","message":"Unknown command: --verion"}}`.
+
+When migrating from CLI 1.1.0, update paths such as `.result.watchId` to `.watchId` and use the exit code to check for success.

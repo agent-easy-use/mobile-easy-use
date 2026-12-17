@@ -25,4 +25,4 @@ meu drive wait --target R.id.search_field --state visible
 
 Use `--port` to select the service (default 48484). Specify `--session` unless exactly one session is ready.
 
-Each subcommand documents the `result` of a successful response. On failure, check the top-level `ok` and `error`.
+On a nonzero exit, read `error.code` and `error.message`.

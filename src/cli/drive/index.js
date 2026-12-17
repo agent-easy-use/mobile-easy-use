@@ -37,3 +37,7 @@ export function params(values, positionals) {
 export async function run(port, params) {
   return requestWithServer(port, 'execCommand', params, params.command.timeoutMs);
 }
+
+export function output() {
+  return { ok: true };
+}

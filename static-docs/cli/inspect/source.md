@@ -4,10 +4,10 @@ Capture source line hits and local values.
 
 ## Example
 
-Save `result.watchId` from the initial response. The example extracts it with `jq`. Run subsequent commands in the same session.
+Save `watchId` from the initial response. The example extracts it with `jq`. Run subsequent commands in the same session.
 
 ```sh
-watch_id=$(meu inspect source --file ./Cart.java --line 42 --capture '{"quantity":"count"}' | jq -er '.result.watchId')
+watch_id=$(meu inspect source --file ./Cart.java --line 42 --capture '{"quantity":"count"}' | jq -er '.watchId')
 # Trigger the target line in the app
 meu inspect current "$watch_id"
 meu inspect stop "$watch_id"
@@ -34,14 +34,14 @@ Call `current` repeatedly for cumulative snapshots. Call `stop` to get the final
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.watchId` | string | Watch ID valid only in the session that created it. |
+| `watchId` | string | Watch ID valid only in the session that created it. |
 
 `current` and `stop` return snapshots with the same structure.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.data` | array | Cumulative records. May contain partial data on failure. |
-| `result.error` | string | Present only when collection fails. |
+| `data` | array | Cumulative records. May contain partial data on failure. |
+| `error` | object | On capture failure, `code` is `CAPTURE_FAILED` and `message` explains why. The command keeps partial `data` and exits with 1. |
 
 ## Debug symbols for iOS builds
 

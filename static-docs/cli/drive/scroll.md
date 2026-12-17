@@ -19,4 +19,4 @@ meu drive scroll --target '{"x":180,"y":320}' --direction up
 
 ## Return value
 
-On success, `ok` is true and `result` is null. On failure, read the code and message in `error`.
+Success returns `{"ok":true}`. On failure, read the code and message in `error`.

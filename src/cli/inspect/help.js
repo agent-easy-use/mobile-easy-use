@@ -5,9 +5,9 @@ const session = 'Use --session <id> when multiple sessions are ready. Use --port
 const target = 'For element identifiers and paths, run: meu help target';
 const js = callbackSyntax + '\nFor the JavaScript guide, run: meu help js';
 const cleanup = 'Stop the watch as soon as you finish observing, even if the app action fails.\nAn active watch keeps collecting events from later actions and can affect app timing.';
-const watch = `Save result.watchId, then trigger the app behavior. In the same session:
+const watch = `Save watchId, then trigger the app behavior. In the same session:
   meu inspect current <watchId>    Optional: read accumulated records while collecting.
-  meu inspect stop <watchId>       Finish and read the records in result.data.
+  meu inspect stop <watchId>       Finish and read the records in data.
 ${cleanup}`;
 
 export const help = `Usage: meu inspect <action> [options]
@@ -26,7 +26,7 @@ Choose what to inspect
 
 Read the UI now
   meu inspect ui screenshot
-    Save a screenshot of the current window. Its path is in result.filePath.
+    Save a screenshot of the current window. Its path is in filePath.
 
   meu inspect ui tree --target R.id.checkout
     Read the subtree rooted at this element. Replace the Android ID with
@@ -35,7 +35,7 @@ Read the UI now
 Watch an app action
   1. Start a watch using a tag your app emits:
        meu inspect log --tag Checkout
-     Save result.watchId from the response.
+     Save watchId from the response.
 
   2. Trigger the action in the app. To read the records collected so far:
        meu inspect current <watchId>
@@ -43,7 +43,7 @@ Watch an app action
 
   3. When finished, stop the watch in the same session:
        meu inspect stop <watchId>
-     This releases the watch and returns all collected records in result.data.
+     This releases the watch and returns all collected records in data.
 
 For log, method, and source watches:
 ${cleanup}
@@ -64,9 +64,9 @@ For operation-specific options, run: meu inspect ui <operation> --help
 ${target}`;
 
 const uiPages = {
-  tree: ['--target <target> [--depth <n>]', info.tree, '--target R.id.checkout --depth 2', 'result is the root node and its descendants.'],
-  layout: ['--target <target> [--space <space>]', info.layout, '--target R.id.checkout --space window', 'Dimensions are in pixels. In local space, read result.bounds. In parent,\nwindow, or screen space, read result.targetBounds for the element and\nresult.bounds for the reference area.'],
-  screenshot: ['[--target <target> [--in-window]]', info.screenshot, '--target R.id.checkout --in-window', 'Read the saved image path from result.filePath.'],
+  tree: ['--target <target> [--depth <n>]', info.tree, '--target R.id.checkout --depth 2', 'The response contains the root node and its descendants.'],
+  layout: ['--target <target> [--space <space>]', info.layout, '--target R.id.checkout --space window', 'Dimensions are in pixels. In local space, read bounds. In parent,\nwindow, or screen space, read targetBounds for the element and\nbounds for the reference area.'],
+  screenshot: ['[--target <target> [--in-window]]', info.screenshot, '--target R.id.checkout --in-window', 'Read the saved image path from filePath.'],
 };
 
 const actions = {
@@ -82,7 +82,7 @@ ${info.method}
   Android: meu inspect method --class com.example.Cart --method getCount --argument-types '[]'
            To capture its numeric return value, append:
              --leave-js 'export default ({ result }) => ({ count: Number(result) })'
-           After a completed call, read result.data[0].leave.count from the snapshot.
+           After a completed call, read data[0].leave.count from the snapshot.
   iOS:     meu inspect method --class Cart --selector='- update:'
 
 ${watch}
@@ -100,8 +100,8 @@ ${info.source}
 ${watch}
 
   In the example, count is the local variable. Read its value from
-  result.data[0].capture.quantity after a matching hit.
-  On Android, check result.location.status when the records are empty:
+  data[0].capture.quantity after a matching hit.
+  On Android, check location.status when the records are empty:
     waiting   The watch has yet to bind to the source location.
     bound     The watch is installed; no matching hit has been recorded.
 
@@ -116,7 +116,7 @@ ${js}`,
 function uiLeaf(operation) {
   const args = '--target <target>';
   const page = Object.hasOwn(info.states, operation)
-    ? [args, info.states[operation], '--target R.id.checkout', 'result is a boolean.']
+    ? [args, info.states[operation], '--target R.id.checkout', `Read the boolean field ${operation}. A false value is a successful query.`]
     : Object.hasOwn(uiPages, operation) && uiPages[operation];
   if (!page) throw new Error('Unknown UI operation. Run: meu inspect ui --help');
   const [usage, description, example, result] = page;
@@ -131,7 +131,7 @@ export function helpFor(parts) {
   if (action === 'ui' && parts.length === 2) page = uiLeaf(operation);
   else if (parts.length <= 2 && ['current', 'stop'].includes(action)) {
     page = `Usage: meu inspect ${action} <watchId>\n${info[action]}\nPass the watchId from the start response in the same session.
-Read records from result.data. If result.error is present, collection failed and the records may be incomplete.`;
+Read records from data. On capture failure, the command exits with code 1. Read error.message and keep any partial records in data.`;
   } else if (parts.length === 1 && Object.hasOwn(actions, action)) page = actions[action];
   else throw new Error('Unknown inspect command. Run: meu inspect --help');
   return page + '\n' + session;

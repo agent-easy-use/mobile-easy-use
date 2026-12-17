@@ -12,10 +12,10 @@ Collect new logs by tag.
 
 Use `--tag Checkout` for all three examples. Start the watch before triggering the log.
 
-Save `result.watchId` from the initial response. The example extracts it with `jq`. Run subsequent commands in the same session.
+Save `watchId` from the initial response. The example extracts it with `jq`. Run subsequent commands in the same session.
 
 ```sh
-watch_id=$(meu inspect log --tag Checkout | jq -er '.result.watchId')
+watch_id=$(meu inspect log --tag Checkout | jq -er '.watchId')
 # Trigger the action that emits this tag
 meu inspect current "$watch_id"
 meu inspect stop "$watch_id"
@@ -41,11 +41,11 @@ For async work, watch completion or failure logs. When adding logs, use stable e
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.watchId` | string | Watch ID valid only in the session that created it. |
+| `watchId` | string | Watch ID valid only in the session that created it. |
 
 `current` and `stop` return snapshots with the same structure.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.data` | array | Cumulative records. May contain partial data on failure. |
-| `result.error` | string | Present only when collection fails. |
+| `data` | array | Cumulative records. May contain partial data on failure. |
+| `error` | object | On capture failure, `code` is `CAPTURE_FAILED` and `message` explains why. The command keeps partial `data` and exits with 1. |

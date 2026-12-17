@@ -8,10 +8,14 @@ ${close.summary}
   --session   ${close.session}
 
 Example: meu session close --session <id>
-Result: ${close.result}`;
+Read closed. ${close.result}`;
 
 export function params(values) {
   if (values.session === undefined) return {};
   if (!values.session.trim()) throw new Error('--session must not be empty');
   return { sessionId: values.session };
+}
+
+export function output(closed) {
+  return { closed };
 }

@@ -52,7 +52,7 @@ meu session connect --platform android \
 meu inspect ui screenshot
 ```
 
-Open the image at `result.filePath` in the response. It should show the current window of your app.
+Open the image at `filePath` in the response. It should show the current window of your app.
 
 ## Next steps
 

@@ -29,7 +29,7 @@ iOS Simulator (boot the simulator and replace both IDs):
   meu session connect --platform ios --device <simulator-udid> --app <bundle-id> --endpoint 127.0.0.1:8484
 On a physical iOS device, forward the app port and the next port for the XCTest Runner.
 
-Use result.sessionId with --session <id> when several sessions are ready.
+Use sessionId with --session <id> when several sessions are ready.
 ${connect.result}
 ${connect.progress}`;
 export const timeoutMs = 360000; // Allow App runtime loading and the first Runner build/start.
@@ -49,9 +49,8 @@ export async function connectSession(port, { progress, ...target }) {
   }
 }
 
-export async function run(port, target) {
-  const response = await connectSession(port, target);
-  if (!response.ok) return response;
-  const { state, busy, ...connection } = response.result;
-  return { ...response, result: connection };
+export { connectSession as run };
+
+export function output({ state, busy, ...connection }) {
+  return connection;
 }

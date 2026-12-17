@@ -19,4 +19,4 @@ meu session close --session SESSION_ID
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result` | boolean | True on success, false if the specified ID does not exist. |
+| `closed` | boolean | True on success, false if the specified ID does not exist. |

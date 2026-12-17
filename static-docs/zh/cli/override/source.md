@@ -4,10 +4,10 @@
 
 ## 示例
 
-调用者保存安装响应中的 `result.overrideId`。下面用 `jq` 提取 ID，验证完成后在同一会话中移除这项覆盖。
+调用者保存安装响应中的 `overrideId`。下面用 `jq` 提取 ID，验证完成后在同一会话中移除这项覆盖。
 
 ```sh
-override_id=$(meu override source --file ./Cart.java --line 42 --values '{"count":0}' | jq -er '.result.overrideId')
+override_id=$(meu override source --file ./Cart.java --line 42 --values '{"count":0}' | jq -er '.overrideId')
 # 触发目标源码行，验证覆盖效果
 meu override remove "$override_id"
 ```
@@ -44,6 +44,6 @@ meu override source --file ./Cart.m --line 42 --early-return 'price + 1' --condi
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `result.overrideId` | string | 安装成功时为新覆盖的 ID。移除成功时返回同一个 ID。 |
+| `overrideId` | string | 安装成功时为新覆盖的 ID。 |
 
 `early-return` 两端均接收文本。Android 按 JSON 文本解析，iOS 在当前栈帧求原生表达式的值。条件在 Android 上使用同步 JS 谓词，在 iOS 上使用原生表达式。

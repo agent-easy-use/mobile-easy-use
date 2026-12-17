@@ -21,6 +21,6 @@ meu drive wait --target R.id.api_input_root --state visible
 
 ## Return value
 
-On success, `ok` is true and `result` is null. On failure, read the code and message in `error`.
+Success returns `{"ok":true}`. On failure, read the code and message in `error`.
 
 If the CLI times out first, the device may still be waiting.
