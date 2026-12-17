@@ -16,7 +16,7 @@ describe('inspect.source capacity', () => {
         completed += count;
       }
       const result = await inspect.stop(watchId);
-      expect(result.ok).toBe(false);
+      expect(typeof result.error).toBe('string');
       expect(result.error).toContain('limit');
       watchId = undefined;
       expect(result.data.length).toBe(10000);
@@ -25,7 +25,7 @@ describe('inspect.source capacity', () => {
     try {
       expect((await runNative()).values).toEqual([15]);
       const captured = await inspect.stop(next);
-      expect(captured.ok, captured.error).toBe(true);
+      expect(captured.error).toBe(undefined);
       next = undefined;
       expect(captured.data.length).toBe(1);
     } finally { if (next) await inspect.stop(next); }

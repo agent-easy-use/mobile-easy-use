@@ -14,7 +14,7 @@ describe('inspect.method boundaries', () => {
     watchers.add(watchId);
     expect(state.recursive_(3)).toBe(4);
     const result = await watchers.stop(watchId);
-    expect(result.ok, result.error).toBe(true);
+    expect(result.error).toBe(undefined);
     expect(result.data.map(record => record.enter.depth)).toEqual([3, 2, 1, 0]);
     expect(result.data.map(record => record.leave.value)).toEqual([4, 3, 2, 1]);
     expect(Number(state.calls())).toBe(4);
@@ -25,7 +25,7 @@ describe('inspect.method boundaries', () => {
     watchers.add(watchId);
     expect(String(state.plain_('value'))).toBe('plain:value');
     const failed = await watchers.stop(watchId, /capture failure/);
-    expect(failed.ok).toBe(false);
+    expect(typeof failed.error).toBe('string');
     expect(failed.error).toContain('capture failure');
     expect(failed.data[0].status).toBe('returned');
     const next = await inspect.method.watch(definition);
@@ -40,7 +40,7 @@ describe('inspect.method boundaries', () => {
     let last;
     for (let i = 0; i < 10001; i++) last = String(state.plain_('value'));
     const result = await watchers.stop(watchId, /limit/);
-    expect(result.ok).toBe(false);
+    expect(typeof result.error).toBe('string');
     expect(result.error).toContain('limit');
     expect(result.data.length).toBe(10000);
     expect(last).toBe('plain:value');
@@ -53,14 +53,14 @@ describe('inspect.method boundaries', () => {
     });
     watchers.add(watchId);
     state.startWorkers();
-    const ready = await drive.waitUntil(() => Number(state.workersDone()) === 2);
-    expect(ready.ok, 'Both native workers finish').toBe(true);
+    await drive.waitUntil(() => Number(state.workersDone()) === 2);
     const result = await watchers.stop(watchId);
-    expect(result.ok, result.error).toBe(true);
+    expect(result.error).toBe(undefined);
     expect(result.data.length).toBe(2);
     const records = result.data.sort((left, right) => left.enter.id - right.enter.id);
     expect(records.map(record => record.leave.value)).toEqual([10, 20]);
     expect(records.map(record => record.enter.thread)).toEqual(['capture-worker-1', 'capture-worker-2']);
+    expect(records.every(record => !('callId' in record))).toBe(true);
     expect(new Set(records.map(record => record.threadId)).size).toBe(2);
   });
   test('stop from capture freezes the running record without changing the native result', async () => {
@@ -71,7 +71,7 @@ describe('inspect.method boundaries', () => {
     watchers.add(watchId);
     expect(String(state.plain_('value'))).toBe('plain:value');
     const stopped = await stopping;
-    expect(stopped.ok, stopped.error).toBe(true);
+    expect(stopped.error).toBe(undefined);
     expect(stopped.data[0].status).toBe('running');
     expect(String(state.plain_('value'))).toBe('plain:value');
     expect(await inspect.stop(watchId).catch(error => error.message)).toContain('Unknown watch ID');
@@ -98,7 +98,7 @@ describe('inspect.method ABI', () => {
       try {
         expect(normalize(invoke(state))).toEqual(expected);
         const captured = await inspect.stop(watchId);
-        expect(captured.ok, captured.error).toBe(true);
+        expect(captured.error).toBe(undefined);
         watchId = undefined;
         expect(captured.data.length).toBe(1);
         expect(captured.data[0].leave.value).toEqual(expected);

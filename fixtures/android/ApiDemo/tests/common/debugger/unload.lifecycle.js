@@ -11,7 +11,7 @@ export async function arm() {
   reset();
   await runNative('typeObject');
   const captured = await inspect.current(watchId);
-  if (!captured.ok || captured.data.length !== 1) throw new Error('Watcher was not active before unload');
+  if (captured.error !== undefined || captured.data.length !== 1) throw new Error('Watcher was not active before unload');
   // Intentionally omit remove/stop. The Host unloads this SDK and reconnects to the same process.
   return { armed: true, pid: Process.id, cleanup: 'script-unload' };
 }
@@ -31,7 +31,7 @@ describe('JVMTI script unload', () => {
       const objectState = await runNative('typeObject');
       expect(objectState.tail).toBe(1);
       const captured = await inspect.current(watchId);
-      expect(captured.ok).toBe(true);
+      expect(captured.error).toBe(undefined);
       expect(captured.data.length).toBe(1);
     } finally {
       await inspect.stop(watchId);

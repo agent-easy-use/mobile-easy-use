@@ -1,19 +1,10 @@
+import { driveError } from '../error.js';
 import { requestController } from '../../../common/controller.js';
 import { prepareInputCommand } from './input-target.js';
 import { runOnMainThread } from '../../common/main-thread.js';
 
 const INPUT_ACTION = 'ios.input.perform';
 const INPUT_TIMEOUT_MS = 30000;
-
-function failure(action, code, message) {
-  return { ok: false, action, mode: 'semantic', error: { code, message } };
-}
-
-function errorCode(error) {
-  const message = error instanceof Error ? error.message : String(error);
-  const separator = message.indexOf(':');
-  return separator > 0 ? message.slice(0, separator) : 'DRIVER_ERROR';
-}
 
 // Keep a focus tap, clear and text dispatch together if a script starts concurrent gestures.
 let gestureTail = Promise.resolve();
@@ -33,36 +24,31 @@ async function perform(action, target, parameters, expiresAt) {
       return prepared.command;
     });
     if (action === 'input') {
-      const tap = await sendCommand({ ...command, action: 'click' }, expiresAt);
-      if (!tap.ok) return { ...tap, action };
+      await sendCommand({ ...command, action: 'click' }, expiresAt);
       command.clearFirst = await runOnMainThread(() => {
-        if (Date.now() >= expiresAt) throw new Error('INPUT_TIMEOUT: input expired after focus tap');
-        if (!field.isFirstResponder()) throw new Error('INVALID_TARGET: target did not receive focus');
+        if (Date.now() >= expiresAt) throw driveError('INPUT_TIMEOUT', 'input expired after focus tap');
+        if (!field.isFirstResponder()) throw driveError('INVALID_TARGET', 'target did not receive focus');
         return Boolean(field.hasText());
       });
     }
-    return await sendCommand(command, expiresAt);
+    await sendCommand(command, expiresAt);
   } catch (error) {
-    return failure(action, errorCode(error), error instanceof Error ? error.message : String(error));
+    error.code ??= 'DRIVER_ERROR';
+    throw error;
   } finally {
     if (field) await runOnMainThread(() => field.release());
   }
 }
 
 async function sendCommand(command, expiresAt) {
-  if (Date.now() >= expiresAt) throw new Error('INPUT_TIMEOUT: input expired before dispatch');
+  if (Date.now() >= expiresAt) throw driveError('INPUT_TIMEOUT', 'input expired before dispatch');
   const reply = await requestController(INPUT_ACTION, {
     command: { ...command, expiresAt },
   }, expiresAt - Date.now() + 1000);
-  if (!reply.ok) {
-    const message = reply.responsePayload?.error?.message ?? 'XCTest input driver failed';
-    return failure(
-      command.action,
-      reply.responsePayload?.error?.code ?? errorCode(new Error(message)),
-      message,
-    );
+  if (!reply.ok || !reply.responsePayload?.ok) {
+    const error = reply.responsePayload?.error;
+    throw driveError(error?.code ?? 'DRIVER_ERROR', error?.message ?? 'XCTest input driver failed');
   }
-  return reply.responsePayload;
 }
 
 async function click(target) {

@@ -9,7 +9,7 @@
  * and runtimeStatus APIs. These are globals, not imports from this file.
  * Load only this platform declaration; Android and iOS globals belong to separate runtimes.
  * Probe modules should export functions and perform actions when called, not at module load.
- * Await asynchronous SDK calls and check result.ok before relying on an action or wait.
+ * Await each drive operation. Success resolves to undefined. Failures reject with an Error.
  * Return values are serialized by the transport for Host/Agent; ordinary objects need no manual stringify.
  * MEU CLI exec loads a fresh ES Module per invocation, calls the default export (or the function named by #export) with --args as one JSON argument,
  * and Frida RPC serializes the awaited result before the server returns it through WebSocket.
@@ -34,57 +34,57 @@ declare global {
   /** Input operations: IDs/paths resolve in the focused Window; View targets must be attached, shown, and non-empty.
    * Presses use the View center without checking which view receives the touch. Coordinates bypass lookup. All events target display 0.
    * drive schedules target resolution on the main thread; callers need no additional dispatch.
-   * Input failures return ok:false, possibly after partial injection. Main-thread dispatch can throw or reject.
+   * Input failures reject with an Error carrying code, possibly after partial injection.
    * On success the events were accepted. Use drive.wait to check the resulting UI state.
    */
   interface AndroidDriveApi {
     /**
      * Resolve the target and inject one touchscreen DOWN/UP sequence with a fixed 16 ms press.
      * @example
-     * const tap = await drive.click(R.id.submit_button);
-     * if (tap.ok) await drive.wait(R.id.receipt, 'visible');
+     * await drive.click(R.id.submit_button);
+     * await drive.wait(R.id.receipt, 'visible');
      */
-    click(target: AndroidInputTarget): Promise<AndroidClickResult>;
+    click(target: AndroidInputTarget): Promise<void>;
 
     /**
      * Resolve the target and inject a fixed 600 ms touchscreen press; no duration parameter.
-     * @example const result = await drive.longPress({ x: 120, y: 360 });
+     * @example await drive.longPress({ x: 120, y: 360 });
      */
-    longPress(target: AndroidInputTarget): Promise<AndroidLongPressResult>;
+    longPress(target: AndroidInputTarget): Promise<void>;
 
     /**
      * Tap the field, clear existing text, then type using InputManager key events.
      * Editors with unreadable contents receive Ctrl+A and Backspace even when empty.
      * Pass an empty string to clear. Input must be representable by KeyCharacterMap.
-     * @example const result = await drive.input(R.id.form_input, "hello");
+     * @example await drive.input(R.id.form_input, "hello");
      */
-    input(target: AndroidInputTarget, text: string): Promise<AndroidTargetInputResult>;
+    input(target: AndroidInputTarget, text: string): Promise<void>;
 
     /**
      * Drag for 300 ms. Request 60% of the target span along the gesture axis after intersecting
      * its bounds with display 0. Clamping the endpoints can shorten the gesture.
      * Coordinate targets use the whole display as bounds, centered on the supplied point.
      * direction describes finger movement, not the direction of newly revealed content.
-     * @example const result = await drive.scroll(R.id.list, "up");
+     * @example await drive.scroll(R.id.list, "up");
      */
-    scroll(target: AndroidInputTarget, direction: AndroidScrollDirection): Promise<AndroidScrollResult>;
+    scroll(target: AndroidInputTarget, direction: AndroidScrollDirection): Promise<void>;
 
     /** Re-resolve the query on each poll, or check the same native instance when given a view.
      * A missing match satisfies none of the states, including hidden. Lookup errors are retried.
-     * @example const ready = await drive.wait(R.id.submit_button, 'visible');
+     * @example await drive.wait(R.id.submit_button, 'visible');
      */
     wait(
       target: AndroidResourceId | AndroidUiPath | Java.Wrapper,
       state: AndroidUiWaitState,
       options?: AndroidWaitOptions,
-    ): Promise<AndroidWaitResult>;
+    ): Promise<void>;
 
     /** Poll one boolean predicate at a time. Exceptions retry; a non-boolean result yields INVALID_ARGUMENT.
      * The polling budget is checked after a false result or an exception. A late true succeeds;
      * a pending predicate can keep the wait open even after the caller's request times out.
-     * @example const gone = await drive.waitUntil(async () => !(await inspect.ui.isExisting(['text::Loading'])));
+     * @example await drive.waitUntil(async () => !(await inspect.ui.isExisting(['text::Loading'])));
      */
-    waitUntil(predicate: () => boolean | Promise<boolean>, options?: AndroidWaitOptions): Promise<AndroidWaitResult>;
+    waitUntil(predicate: () => boolean | Promise<boolean>, options?: AndroidWaitOptions): Promise<void>;
   }
   interface AndroidElementApi {
     /** Resolve an ID or a non-empty path from the focused window on main.
@@ -131,9 +131,14 @@ declare global {
   /** A failed capture may still contain partial data; do not infer absence from incomplete records.
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
    */
-  type AndroidInspectResult<T> = { ok: true; data: T[]; error: null } | { ok: false; data: T[]; error: string };
+  interface AndroidSnapshot<T> { data: T[]; error?: string }
+  type AndroidLogSnapshot = AndroidSnapshot<AndroidLogRecord>;
+  type AndroidMethodSnapshot = AndroidSnapshot<AndroidMethodRecord>;
+  /** Include capture metadata when taking a screenshot. */
+  interface AndroidScreenshotOptions { detailed?: boolean }
+  interface AndroidRecordDetails { timestamp: string; threadId: number; threadName: string | null }
   type AndroidWatchId<T> = string & { readonly __snapshot: T };
-  interface AndroidLogRecord { timestamp: string; threadId: number; threadName: string | null; tag: string; level: string; message: string }
+  interface AndroidLogRecord extends AndroidRecordDetails { tag: string; level: string; message: string }
   interface AndroidMethodEnter { receiver: Java.Wrapper; args: any[] }
   interface AndroidMethodLeave extends AndroidMethodEnter { result: any; exception: any }
   /** Callbacks run synchronously on the intercepted thread. Returned records are not serialized
@@ -150,10 +155,9 @@ declare global {
     stack?: number;
   }
   interface AndroidMethodFrame { className: string; methodName: string; signature: string; fileName: string | null; lineNumber: number | null }
-  /** callId identifies a call within this watch. timestamp is recorded at entry.
+  /** The timestamp marks method entry.
    * durationMs is null while running or if timing was unavailable. */
-  interface AndroidMethodRecord {
-    callId: number; timestamp: string; threadId: number; threadName: string | null;
+  interface AndroidMethodRecord extends AndroidRecordDetails {
     status: "running" | "returned" | "threw"; durationMs: number | null;
     enter?: Record<string, any>; leave?: Record<string, any>; stack?: AndroidMethodFrame[];
   }
@@ -162,10 +166,6 @@ declare global {
     get(name: string): any;
   }
   interface AndroidSourceDefinition { file: string; line: number; condition?: (context: AndroidSourceContext) => boolean }
-  type AndroidSourceResult = AndroidInspectResult<AndroidSourceRecord> & {
-    /** waiting means no executable method is bound yet. A bound location can still have zero hits. */
-    location?: { status: 'waiting' | 'bound'; method: string | null };
-  };
   /** Map output fields to variable names or synchronous callbacks that read the hit context. */
   type AndroidSourceCapture = Record<string, string | ((context: AndroidSourceContext) => any)>;
   interface AndroidSourceFrame { className: string; methodName: string; sourceFile: string | null; line: number | null }
@@ -174,16 +174,20 @@ declare global {
     /** Integer frame limit in [0, 2147483647]; omitted or zero disables stack capture. */
     stack?: number;
   }
-  interface AndroidSourceRecord {
-    hitId: string; timestamp: string; threadId: number; threadName: string | null;
+  interface AndroidSourceRecord extends AndroidRecordDetails {
     capture?: Record<string, any>; stack?: AndroidSourceFrame[];
   }
+  type AndroidSourceSnapshot = AndroidSnapshot<AndroidSourceRecord> & {
+    /** A bound breakpoint may have zero matching hits. */
+    location?: { status: 'waiting' | 'bound'; method: string | null };
+  };
   interface AndroidInspectApi {
-    /** Read cumulative records. A successful removal expires the watch ID. */
+    /** Read cumulative records. Each record includes a timestamp and thread information. */
     current<T>(id: AndroidWatchId<T>): Promise<T>;
+    current(id: string): Promise<AndroidSnapshot<unknown>>;
+    /** Release the watch and return its final snapshot, including partial results on capture errors. */
     stop<T>(id: AndroidWatchId<T>): Promise<T>;
-    current(id: string): Promise<AndroidInspectResult<unknown>>;
-    stop(id: string): Promise<AndroidInspectResult<unknown>>;
+    stop(id: string): Promise<AndroidSnapshot<unknown>>;
     ui: AndroidInspectUiApi;
     log: {
       /** Observe Java/Kotlin android.util.Log.d/i/w/e calls by tag.
@@ -191,18 +195,18 @@ declare global {
        * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
        * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
        */
-      watch(tags: string[]): Promise<AndroidWatchId<AndroidInspectResult<AndroidLogRecord>>>;
+      watch(tags: string[]): Promise<AndroidWatchId<AndroidLogSnapshot>>;
     };
     method: {
       /** Java bridge values; original exceptions are preserved. Rejects an existing implementation,
        * including an active method watch/override. At most 10000 calls; excess calls report a capture error.
        * When supplied, filter receives the method arguments and must return true to record a call.
        */
-      watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidWatchId<AndroidInspectResult<AndroidMethodRecord>>>;
+      watch(definition: AndroidMethodDefinition, options?: AndroidMethodOptions): Promise<AndroidWatchId<AndroidMethodSnapshot>>;
     };
     source: {
       /** Read a Host source file and match its declared package, basename and executable line, including classes prepared later. */
-      watch(definition: AndroidSourceDefinition, options?: AndroidSourceOptions): Promise<AndroidWatchId<AndroidSourceResult>>;
+      watch(definition: AndroidSourceDefinition, options?: AndroidSourceOptions): Promise<AndroidWatchId<AndroidSourceSnapshot>>;
     };
   }
 
@@ -235,14 +239,17 @@ declare global {
     /** Display bounds and the target's unclipped box in screen pixels. Requires an attached View with a display. */
     layoutInScreen(target: AndroidInspectUiTarget): Promise<AndroidUIRelativeLayout>;
     /** Render the focused app window and save the image on the host. */
-    screenshotWindow(): Promise<AndroidUIScreenshot>;
+    screenshotWindow(options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
+    screenshotWindow(options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
     /** Crop the target from its rendered window. Rejects if the target yields no image. */
-    screenshotElement(target: AndroidInspectUiTarget): Promise<AndroidUIScreenshot>;
+    screenshotElement(target: AndroidInspectUiTarget, options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
+    screenshotElement(target: AndroidInspectUiTarget, options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
     /** Capture the target's owning window. By default the host draws a dashed 2 dp border
      * inside the target rectangle; an empty intersection rejects. Pass false for the original
-     * window image with highlight set to null. Both modes require a target with a window.
+     * window image. Detailed results then have a null highlight. Both modes require a target with a window.
      */
-    screenshotElementInWindow(target: AndroidInspectUiTarget, highlight?: boolean): Promise<AndroidUIScreenshot>;
+    screenshotElementInWindow(target: AndroidInspectUiTarget, highlight: boolean | undefined, options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
+    screenshotElementInWindow(target: AndroidInspectUiTarget, highlight?: boolean, options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
   }
   type AndroidInputTarget = AndroidInspectUiTarget | AndroidScreenLocation;
   type AndroidInspectUiTarget = AndroidResourceId | AndroidUiPath | Java.Wrapper;
@@ -266,6 +273,8 @@ declare global {
     filePath: string;
     width: number;
     height: number;
+  }
+  interface AndroidDetailedUIScreenshot extends AndroidUIScreenshot {
     format: 'png' | 'jpeg';
     unit: 'px';
     /** Captured region in screen pixels. */
@@ -356,95 +365,8 @@ declare global {
     y: number;
   }
 
-  type AndroidInputTargetType = 'id' | 'path' | 'view' | 'location';
   /** Direction of the injected finger gesture; content normally moves in the opposite direction. */
   type AndroidScrollDirection = 'up' | 'down' | 'left' | 'right';
-
-  type AndroidInputErrorCode =
-    | 'INPUT_CLEAR_FAILED'
-    | 'INVALID_COORDINATES'
-    | 'INVALID_ARGUMENT'
-    | 'PERMISSION_DENIED'
-    | 'INJECTION_REJECTED'
-    | 'DISPLAY_UNAVAILABLE'
-    | 'FOCUSED_WINDOW_UNAVAILABLE'
-    | 'VIEW_NOT_FOUND'
-    | 'VIEW_NOT_VISIBLE'
-    | 'INVALID_TARGET'
-    | 'BACKEND_UNAVAILABLE';
-
-  interface AndroidInputError {
-    code: AndroidInputErrorCode;
-    message: string;
-  }
-
-  interface AndroidInputFailure<
-    TAction extends 'click' | 'longPress' | 'scroll' | 'input',
-  > {
-    ok: false;
-    action: TAction;
-    error: AndroidInputError;
-  }
-
-  interface AndroidClickSuccess {
-    ok: true;
-    action: 'click';
-    x: number;
-    y: number;
-    displayId: number;
-    pressDurationMs: number;
-    targetType: AndroidInputTargetType;
-    resourceId?: number;
-    injectedEvents: 2;
-  }
-
-  interface AndroidLongPressSuccess {
-    ok: true;
-    action: 'longPress';
-    x: number;
-    y: number;
-    displayId: number;
-    pressDurationMs: number;
-    /** Same fixed 600 ms hold as pressDurationMs. */
-    durationMs: number;
-    targetType: AndroidInputTargetType;
-    resourceId?: number;
-    injectedEvents: 2;
-  }
-
-  interface AndroidScrollSuccess {
-    ok: true;
-    action: 'scroll';
-    startX: number;
-    startY: number;
-    endX: number;
-    endY: number;
-    /** Requested gesture duration in milliseconds. */
-    durationMillis: number;
-    displayId: number;
-    injectedEvents: number;
-    direction: AndroidScrollDirection;
-    targetType: AndroidInputTargetType;
-    resourceId?: number;
-  }
-
-  interface AndroidTargetInputSuccess {
-    ok: true;
-    action: 'input';
-    x: number;
-    y: number;
-    displayId: number;
-    targetType: AndroidInputTargetType;
-    resourceId?: number;
-    /** Length of the supplied string in UTF-16 code units. */
-    textLength: number;
-    injectedEvents: number;
-  }
-
-  type AndroidClickResult = AndroidClickSuccess | AndroidInputFailure<'click'>;
-  type AndroidLongPressResult = AndroidLongPressSuccess | AndroidInputFailure<'longPress'>;
-  type AndroidScrollResult = AndroidScrollSuccess | AndroidInputFailure<'scroll'>;
-  type AndroidTargetInputResult = AndroidTargetInputSuccess | AndroidInputFailure<'input'>;
 
   interface AndroidWaitOptions {
     /** Polling budget in milliseconds. Must be positive and finite; defaults to 5000. */
@@ -454,25 +376,11 @@ declare global {
   }
 
   type AndroidUiWaitState = AndroidUiState;
-  type AndroidWaitErrorCode = 'TIMEOUT' | 'INVALID_ARGUMENT';
-
-  interface AndroidWaitError {
-    code: AndroidWaitErrorCode;
-    message: string;
-    /** Most recent check error, when available on TIMEOUT. */
+  /** Drive rejects on failure. TIMEOUT can include the most recent predicate error. */
+  interface AndroidDriveError extends Error {
+    code: string;
     lastCheckError?: string;
   }
-
-  interface AndroidWaitSuccess {
-    ok: true;
-  }
-
-  interface AndroidWaitFailure {
-    ok: false;
-    error: AndroidWaitError;
-  }
-
-  type AndroidWaitResult = AndroidWaitSuccess | AndroidWaitFailure;
 
   /** Dynamically resolved Android application resources, for example `R.id.submit_button`. */
   const R: AndroidR;

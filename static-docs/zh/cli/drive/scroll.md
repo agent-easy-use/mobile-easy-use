@@ -19,12 +19,4 @@ meu drive scroll --target '{"x":180,"y":320}' --direction up
 
 ## 返回值
 
-| 返回字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `result.ok` | boolean | 操作成功时为 true。 |
-| `result.action` | string | 本次手势类型 `scroll`。 |
-| `result.direction` | string | 手指移动方向。 |
-| `result.startX` | number | 起点横坐标。 |
-| `result.startY` | number | 起点纵坐标。 |
-| `result.endX` | number | 终点横坐标。 |
-| `result.endY` | number | 终点纵坐标。 |
+成功时 `ok` 为 true，`result` 为 null。失败时从 `error` 读取错误码和原因。

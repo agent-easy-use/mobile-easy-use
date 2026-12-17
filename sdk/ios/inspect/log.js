@@ -24,26 +24,26 @@ async function watch(tags) {
   let captureError = null, textUnits = 0;
   const records = [];
   const snapshot = (error = captureError) => ({
-    ok: error === null,
     data: records.map(record => ({ ...record })),
-    error,
+    ...(error == null ? {} : { error }),
   });
   const receive = (read) => {
     if (!collecting) return;
     try {
-      const timestamp = new Date().toISOString();
       const { tag, level, message } = read();
-      const threadId = Process.getCurrentThreadId();
-      const threadName = currentThreadName();
+      const record = {
+        tag, level, message, timestamp: new Date().toISOString(),
+        threadId: Process.getCurrentThreadId(), threadName: currentThreadName(),
+      };
       // Native calls may let another callback or stop() run before we resume.
       if (!collecting) return;
-      const size = tag.length + message.length + (threadName?.length ?? 0);
+      const size = tag.length + message.length + (record.threadName?.length ?? 0);
       if (records.length >= MAX_RECORDS || textUnits + size > MAX_TEXT_UNITS) {
         captureError ??= 'Log capture limit reached';
         collecting = false;
         return false;
       }
-      records.push({ timestamp, threadName, threadId, tag, level, message });
+      records.push(record);
       textUnits += size;
     } catch (error) {
       captureError ??= String(error?.message ?? error);
@@ -55,7 +55,7 @@ async function watch(tags) {
   return {
     get status() { return finished ? 'removed' : 'registered'; },
     async current() {
-      if (closed) return { ok: false, data: [], error: 'Log watcher has stopped' };
+      if (closed) return { data: [], error: 'Log watcher has stopped' };
       return snapshot();
     },
     async stop() {

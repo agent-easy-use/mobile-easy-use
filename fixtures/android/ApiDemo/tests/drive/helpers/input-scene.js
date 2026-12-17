@@ -13,13 +13,11 @@ export async function openScene(scenario, target) {
     intent.addFlags(0x14010000); // NEW_TASK | CLEAR_TOP | NO_ANIMATION
     app.startActivity(intent);
   });
-  const ready = await drive.wait(target, 'visible');
-  if (!ready.ok) throw new Error(`Input scene not ready: ${scenario}`);
+  await drive.wait(target, 'visible');
 }
 export async function returnHome() {
   await runOnMainThread(() => Java.use(`${PACKAGE}.control.ApiDemoController`).returnToMain());
-  const ready = await drive.wait(R.id.api_menu_input, 'visible');
-  if (!ready.ok) throw new Error('Home did not become ready');
+  await drive.wait(R.id.api_menu_input, 'visible');
 }
 export function readInputText() {
   // The fixture's native TextWatcher records the actual text delivered by input.

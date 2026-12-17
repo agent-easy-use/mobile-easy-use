@@ -2,6 +2,8 @@
 
 Use `wait` for a single control and `waitUntil` for combined checks or app state. Both check immediately.
 
+Resolves to `undefined` on success. On failure, catch the error and check `error.code` and `error.message`. A `TIMEOUT` error includes `lastCheckError` if a check threw during polling.
+
 ## drive.wait {#wait}
 
 Poll a control’s state. IDs and paths resolve on every check.
@@ -9,8 +11,7 @@ Poll a control’s state. IDs and paths resolve on every check.
 ### Example
 
 ```js
-const ready = await drive.wait('R.id.api_input_root', 'visible', { timeoutMs: 3000 })
-if (!ready.ok) throw new Error(ready.error.message)
+await drive.wait('R.id.api_input_root', 'visible', { timeoutMs: 3000 })
 ```
 
 ### Parameters
@@ -22,14 +23,6 @@ if (!ready.ok) throw new Error(ready.error.message)
 | `options.timeoutMs` | Optional finite positive number (default 5000 ms). |
 | `options.intervalMs` | Optional finite positive number (default 100 ms). |
 
-### Return value
-
-| Value or field | Type | Description |
-| --- | --- | --- |
-| `ok` | boolean | Returns {ok: true} when satisfied. |
-| `error.code`、`error.message` | string | Error code such as TIMEOUT or INVALID_ARGUMENT and a description. |
-| `error.lastCheckError` | optional string | May include the last error thrown by a check before timeout. |
-
 ## drive.waitUntil {#waitUntil}
 
 Run a predicate until true, for example until the loading indicator leaves the hierarchy.
@@ -37,10 +30,9 @@ Run a predicate until true, for example until the loading indicator leaves the h
 ### Example
 
 ```js
-const gone = await drive.waitUntil(async () =>
+await drive.waitUntil(async () =>
   !(await inspect.ui.isExisting('R.id.loading_indicator'))
 )
-if (!gone.ok) throw new Error(gone.error.message)
 ```
 
 ### Parameters
@@ -50,14 +42,6 @@ if (!gone.ok) throw new Error(gone.error.message)
 | `predicate` | Required function returning boolean or `Promise<boolean>`. Each check finishes before the next starts. |
 | `options.timeoutMs` | Optional finite positive number (default 5000 ms). |
 | `options.intervalMs` | Optional finite positive number (default 100 ms). |
-
-### Return value
-
-| Value or field | Type | Description |
-| --- | --- | --- |
-| `ok` | boolean | Returns {ok: true} when satisfied. |
-| `error.code`、`error.message` | string | Error code such as TIMEOUT or INVALID_ARGUMENT and a description. |
-| `error.lastCheckError` | optional string | May include the last error thrown by a check before timeout. |
 
 A timeout cannot interrupt a check in progress.
 

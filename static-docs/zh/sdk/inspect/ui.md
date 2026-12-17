@@ -253,7 +253,6 @@ return { path: image.filePath, width: image.width, height: image.height }
 
 | 参数 | 说明 |
 | --- | --- |
-| 无 | 使用当前应用窗口。 |
 
 ### 返回值
 
@@ -261,10 +260,9 @@ return { path: image.filePath, width: image.width, height: image.height }
 | --- | --- | --- |
 | `filePath` | string | 宿主机生成的图像文件路径。 |
 | `width`、`height` | number | 输出图像的像素宽高。 |
-| `format`、`unit` | string | 格式为 png 或 jpeg，单位为 px。 |
-| `region`、`sourceBounds` | 矩形 | 分别表示屏幕上的采集范围、窗口坐标中的源区域。 |
-| `highlight` | 矩形或 null | 未绘制标注，为 null。 |
-| `capturedAt`、`captureMethod` | string | 采集时间与平台使用的绘制方式。 |
+
+如需格式、截图区域、标注框、采集时间和绘制方式，使用 `inspect.ui.screenshotWindow({ detailed: true })`。
+
 
 ## inspect.ui.screenshotElement {#screenshotElement}
 
@@ -291,10 +289,9 @@ return { path: image.filePath, width: image.width, height: image.height }
 | --- | --- | --- |
 | `filePath` | string | 宿主机生成的图像文件路径。 |
 | `width`、`height` | number | 输出图像的像素宽高。 |
-| `format`、`unit` | string | 格式为 png 或 jpeg，单位为 px。 |
-| `region`、`sourceBounds` | 矩形 | 分别表示屏幕上的采集范围、窗口坐标中的源区域。 |
-| `highlight` | 矩形或 null | 未绘制标注，为 null。 |
-| `capturedAt`、`captureMethod` | string | 采集时间与平台使用的绘制方式。 |
+
+如需格式、截图区域、标注框、采集时间和绘制方式，使用 `inspect.ui.screenshotElement(target, { detailed: true })`。
+
 
 ## inspect.ui.screenshotElementInWindow {#screenshotElementInWindow}
 
@@ -320,7 +317,5 @@ return { path: image.filePath, width: image.width, height: image.height }
 | --- | --- | --- |
 | `filePath` | string | 宿主机生成的图像文件路径。 |
 | `width`、`height` | number | 输出图像的像素宽高。 |
-| `format`、`unit` | string | 格式为 png 或 jpeg，单位为 px。 |
-| `region`、`sourceBounds` | 矩形 | 分别表示屏幕上的采集范围、窗口坐标中的源区域。 |
-| `highlight` | 矩形或 null | 实际标注框在输出图像中的像素位置。关闭标注时为 null。 |
-| `capturedAt`、`captureMethod` | string | 采集时间与平台使用的绘制方式。 |
+
+如需格式、截图区域、标注框、采集时间和绘制方式，使用 `inspect.ui.screenshotElementInWindow(target, true, { detailed: true })`。

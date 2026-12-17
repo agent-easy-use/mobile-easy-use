@@ -7,11 +7,23 @@ import { waitForUi, waitUntil } from './wait.js';
 
 // Input resolves its target before the first await. Schedule that phase on main;
 // the returned Promise does not block the main thread during gesture completion.
+async function dispatch(work) {
+  try {
+    await runOnMainThread(work);
+  } catch (error) {
+    // Android framework errors may arrive without an SDK error code.
+    if (!error.code) {
+      error.code = /SecurityException|permission/i.test(String(error)) ? 'PERMISSION_DENIED' : 'BACKEND_UNAVAILABLE';
+    }
+    throw error;
+  }
+}
+
 export const drive = Object.freeze({
-  click: target => runOnMainThread(() => inputClick(target)),
-  longPress: target => runOnMainThread(() => inputLongPress(target)),
-  input: (target, text) => runOnMainThread(() => inputIntoTarget(target, text)),
-  scroll: (target, direction) => runOnMainThread(() => inputScroll(target, direction)),
+  click: target => dispatch(() => inputClick(target)),
+  longPress: target => dispatch(() => inputLongPress(target)),
+  input: (target, text) => dispatch(() => inputIntoTarget(target, text)),
+  scroll: (target, direction) => dispatch(() => inputScroll(target, direction)),
   wait: waitForUi,
   waitUntil,
 });

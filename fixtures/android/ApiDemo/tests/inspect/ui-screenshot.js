@@ -9,6 +9,12 @@ export { run };
 
 // Use the existing home-page control: no fixture overlay or changes to the UI.
 describe('inspect.ui existing page screenshot', () => {
+  test('window screenshot exposes only the file and dimensions by default', async () => {
+    const image = await ui.screenshotWindow();
+    expect(Object.keys(image).sort()).toEqual(['filePath', 'height', 'width']);
+    expect(image.width).toBeGreaterThan(0);
+    expect(image.height).toBeGreaterThan(0);
+  });
   test('highlights the existing ApiDemo Input control in its original position', async () => {
     const target = await runOnMainThread(() => {
       const root = findFocusedRootView();
@@ -21,9 +27,9 @@ describe('inspect.ui existing page screenshot', () => {
     try {
       expect(await ui.isVisible(target)).toBe(true);
       const before = await ui.layoutInWindow(target);
-      const original = await ui.screenshotWindow();
-      const marked = await ui.screenshotElementInWindow(target);
-      const unmarked = await ui.screenshotElementInWindow(target, false);
+      const original = await ui.screenshotWindow({ detailed: true });
+      const marked = await ui.screenshotElementInWindow(target, true, { detailed: true });
+      const unmarked = await ui.screenshotElementInWindow(target, false, { detailed: true });
       expect(unmarked.highlight).toBe(null);
       expect(unmarked.sourceBounds).toEqual(marked.sourceBounds);
       expect(unmarked.region).toEqual(marked.region);

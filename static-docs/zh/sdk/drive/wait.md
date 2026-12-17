@@ -2,6 +2,8 @@
 
 等待页面就绪时，`wait` 适合单个控件，`waitUntil` 适合组合多个检查或读取业务状态。两者都会先立即检查一次。
 
+成功时无返回值。失败时抛出异常，可读取 `error.code` 和 `error.message`。超时错误的 `code` 为 `TIMEOUT`，若检查过程中曾抛出异常，`lastCheckError` 会保留最近一次错误信息。
+
 ## drive.wait {#wait}
 
 轮询一个控件的指定状态。标识和路径会在每次检查时重新定位。
@@ -9,8 +11,7 @@
 ### 示例
 
 ```js
-const ready = await drive.wait('R.id.api_input_root', 'visible', { timeoutMs: 3000 })
-if (!ready.ok) throw new Error(ready.error.message)
+await drive.wait('R.id.api_input_root', 'visible', { timeoutMs: 3000 })
 ```
 
 ### 参数
@@ -22,14 +23,6 @@ if (!ready.ok) throw new Error(ready.error.message)
 | `options.timeoutMs` | 可选正有限数，默认 5000 毫秒。 |
 | `options.intervalMs` | 可选正有限数，默认 100 毫秒。 |
 
-### 返回值
-
-| 值或字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `ok` | boolean | 满足条件时返回 {ok: true}。 |
-| `error.code`、`error.message` | string | 失败时返回错误码和说明，例如 TIMEOUT 或 INVALID_ARGUMENT。 |
-| `error.lastCheckError` | string，可选 | 超时之前检查曾抛错时，可包含最近的错误。 |
-
 ## drive.waitUntil {#waitUntil}
 
 逐次执行自定义谓词，直到返回 true。例如等待加载指示器从层级中移除。
@@ -37,10 +30,9 @@ if (!ready.ok) throw new Error(ready.error.message)
 ### 示例
 
 ```js
-const gone = await drive.waitUntil(async () =>
+await drive.waitUntil(async () =>
   !(await inspect.ui.isExisting('R.id.loading_indicator'))
 )
-if (!gone.ok) throw new Error(gone.error.message)
 ```
 
 ### 参数
@@ -50,14 +42,6 @@ if (!gone.ok) throw new Error(gone.error.message)
 | `predicate` | 必填函数，返回 boolean 或 `Promise<boolean>`。每次等待上一次检查结束再继续。 |
 | `options.timeoutMs` | 可选正有限数，默认 5000 毫秒。 |
 | `options.intervalMs` | 可选正有限数，默认 100 毫秒。 |
-
-### 返回值
-
-| 值或字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `ok` | boolean | 满足条件时返回 {ok: true}。 |
-| `error.code`、`error.message` | string | 失败时返回错误码和说明，例如 TIMEOUT 或 INVALID_ARGUMENT。 |
-| `error.lastCheckError` | string，可选 | 超时之前检查曾抛错时，可包含最近的错误。 |
 
 超时期限不能中断一次仍在进行的检查。
 

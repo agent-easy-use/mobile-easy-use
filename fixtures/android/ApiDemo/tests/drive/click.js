@@ -10,8 +10,7 @@ const PACKAGE = 'com.agenteasyuse.mobileeasyuse.apidemo';
 
 async function returnHome() {
   await runOnMainThread(() => Java.use(`${PACKAGE}.control.ApiDemoController`).returnToMain());
-  const ready = await drive.wait(R.id.api_menu_input, 'visible');
-  expect(ready.ok, 'Home is ready').toBe(true);
+  await drive.wait(R.id.api_menu_input, 'visible');
 }
 
 async function clickCount() {
@@ -32,10 +31,9 @@ async function openClickScene() {
 }
 
 async function waitForClickCount(expectedCount) {
-  const completed = await drive.waitUntil(
+  await drive.waitUntil(
     async () => (await clickCount()) >= expectedCount
   );
-  expect(completed.ok, 'Native click handler completed').toBe(true);
 }
 
 async function clickTargetCenter() {
@@ -50,26 +48,21 @@ async function clickTargetCenter() {
 describe('drive.click', () => {
   beforeEach(async () => {
     await openClickScene();
-    const ready = await drive.wait(R.id.api_input_click, 'visible');
-    expect(ready.ok, 'Click target is ready').toBe(true);
+    await drive.wait(R.id.api_input_click, 'visible');
     expect(await clickCount(), 'Initial native count').toBe(0);
   });
 
   afterEach(returnHome);
 
   test('click by resource ID invokes the native handler exactly once', async () => {
-    const result = await drive.click(R.id.api_input_click);
-    expect(result.ok, 'Click succeeds').toBe(true);
-    expect(result.action, 'Reports the click action').toBe('click');
+    expect(await drive.click(R.id.api_input_click)).toBe(undefined);
 
     await waitForClickCount(1);
     expect(await clickCount(), 'Cumulative native click count').toBe(1);
   });
 
   test('click accepts an array UI path', async () => {
-    const result = await drive.click([`id::${R.id.api_input_fixture_container}`, 'text::CLICK_TARGET']);
-    expect(result.ok, 'Click succeeds').toBe(true);
-    expect(result.action, 'Reports the click action').toBe('click');
+    expect(await drive.click([`id::${R.id.api_input_fixture_container}`, 'text::CLICK_TARGET'])).toBe(undefined);
 
     await waitForClickCount(1);
     expect(await clickCount(), 'Cumulative native click count').toBe(1);
@@ -78,9 +71,7 @@ describe('drive.click', () => {
   test('click accepts a native View', async () => {
     const view = await runOnMainThread(() => Java.retain(findUiView(R.id.api_input_click)));
     try {
-      const result = await drive.click(view);
-      expect(result.ok, 'Click succeeds').toBe(true);
-      expect(result.action, 'Reports the click action').toBe('click');
+      expect(await drive.click(view)).toBe(undefined);
 
       await waitForClickCount(1);
       expect(await clickCount(), 'Cumulative native click count').toBe(1);
@@ -91,25 +82,19 @@ describe('drive.click', () => {
 
   test('click accepts screen coordinates in pixels', async () => {
     const point = await clickTargetCenter();
-    const result = await drive.click(point);
-    expect(result.ok, 'Click succeeds').toBe(true);
-    expect(result.action, 'Reports the click action').toBe('click');
+    expect(await drive.click(point)).toBe(undefined);
 
     await waitForClickCount(1);
     expect(await clickCount(), 'Cumulative native click count').toBe(1);
   });
 
   test('two sequential clicks produce exactly two native callbacks', async () => {
-    const result = await drive.click(R.id.api_input_click);
-    expect(result.ok, 'Click succeeds').toBe(true);
-    expect(result.action, 'Reports the click action').toBe('click');
+    expect(await drive.click(R.id.api_input_click)).toBe(undefined);
 
     await waitForClickCount(1);
     expect(await clickCount(), 'Cumulative native click count').toBe(1);
 
-    const secondClick = await drive.click(R.id.api_input_click);
-    expect(secondClick.ok, 'Click succeeds').toBe(true);
-    expect(secondClick.action, 'Reports the click action').toBe('click');
+    expect(await drive.click(R.id.api_input_click)).toBe(undefined);
 
     await waitForClickCount(2);
     expect(await clickCount(), 'Cumulative native click count').toBe(2);
@@ -117,10 +102,9 @@ describe('drive.click', () => {
 
   test('missing target is rejected without clicking', async () => {
     const countBefore = await clickCount();
-    const rejected = await drive.click(['tag::apidemo-tests-missing']);
-
-    expect(rejected.ok, 'Click is rejected').toBe(false);
-    expect(rejected.error.code, 'Reports the expected failure').toBe('VIEW_NOT_FOUND');
+    const rejected = await drive.click(['tag::apidemo-tests-missing']).catch(error => error);
+    expect(rejected instanceof Error).toBe(true);
+    expect(rejected.code, 'Reports the expected failure').toBe('VIEW_NOT_FOUND');
     expect(await clickCount(), 'Native click count is unchanged').toBe(countBefore);
   });
 
@@ -133,10 +117,9 @@ describe('drive.click', () => {
   ]) {
     test(`rejects ${name} without clicking`, async () => {
       const countBefore = await clickCount();
-      const rejected = await drive.click(target);
-
-      expect(rejected.ok, 'Click is rejected').toBe(false);
-      expect(rejected.error.code, 'Reports the expected failure').toBe(code);
+      const rejected = await drive.click(target).catch(error => error);
+      expect(rejected instanceof Error).toBe(true);
+      expect(rejected.code, 'Reports the expected failure').toBe(code);
       expect(await clickCount(), 'Native click count is unchanged').toBe(countBefore);
     });
   }
@@ -146,10 +129,9 @@ describe('drive.click', () => {
     try {
       await runOnMainThread(() => view.setVisibility(4)); // INVISIBLE
       const countBefore = await clickCount();
-      const rejected = await drive.click(R.id.api_input_click);
-
-      expect(rejected.ok, 'Click is rejected').toBe(false);
-      expect(rejected.error.code, 'Reports the expected failure').toBe('VIEW_NOT_VISIBLE');
+      const rejected = await drive.click(R.id.api_input_click).catch(error => error);
+      expect(rejected instanceof Error).toBe(true);
+      expect(rejected.code, 'Reports the expected failure').toBe('VIEW_NOT_VISIBLE');
       expect(await clickCount(), 'Native click count is unchanged').toBe(countBefore);
     } finally {
       await runOnMainThread(() => view.setVisibility(0)); // VISIBLE
@@ -159,15 +141,12 @@ describe('drive.click', () => {
 
   test('valid click succeeds after a rejected click', async () => {
     const countBefore = await clickCount();
-    const rejected = await drive.click(['tag::apidemo-tests-missing']);
-
-    expect(rejected.ok, 'Click is rejected').toBe(false);
-    expect(rejected.error.code, 'Reports the expected failure').toBe('VIEW_NOT_FOUND');
+    const rejected = await drive.click(['tag::apidemo-tests-missing']).catch(error => error);
+    expect(rejected instanceof Error).toBe(true);
+    expect(rejected.code, 'Reports the expected failure').toBe('VIEW_NOT_FOUND');
     expect(await clickCount(), 'Native click count is unchanged').toBe(countBefore);
 
-    const result = await drive.click(R.id.api_input_click);
-    expect(result.ok, 'Click succeeds').toBe(true);
-    expect(result.action, 'Reports the click action').toBe('click');
+    expect(await drive.click(R.id.api_input_click)).toBe(undefined);
 
     await waitForClickCount(1);
     expect(await clickCount(), 'Cumulative native click count').toBe(1);

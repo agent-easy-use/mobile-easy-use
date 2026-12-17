@@ -5,7 +5,7 @@ export { run };
 let watchId;
 async function stopWatch() {
   const snapshot = await inspect.stop(watchId);
-  expect(snapshot.ok, snapshot.error).toBe(true);
+  expect(snapshot.error).toBe(undefined);
   watchId = undefined;
   return snapshot;
 }
@@ -16,7 +16,10 @@ describe('inspect.source', () => {
     expect((await inspect.current(watchId)).data).toEqual([]);
     expect((await runNative()).values).toEqual([15]);
     const current = await inspect.current(watchId);
-    expect(current.ok, current.error ?? 'capture succeeds').toBe(true);
+    expect(current.error).toBe(undefined);
+    expect('hitId' in current.data[0]).toBe(false);
+    expect(Number.isFinite(Date.parse(current.data[0].timestamp))).toBe(true);
+    expect(current.data[0].threadId).toBeGreaterThan(0);
     expect(current.data[0].capture).toEqual({ price: 10 });
     expect(current.data[0].stack.length).toBeLessThanOrEqual(2);
     const editable = await inspect.current(watchId);
@@ -29,11 +32,12 @@ describe('inspect.source', () => {
     expect(await inspect.stop(expiredId).catch(error => error.message)).toContain('Unknown watch ID');
     expect(await inspect.current(expiredId).catch(error => error.message)).toContain('Unknown watch ID');
   });
-  test('default records contain metadata without implicit capture or stack', async () => {
+  test('default records count hits without implicit capture or stack', async () => {
     watchId = await source.watch(breakpoint());
     await runNative();
     const result = await stopWatch();
     expect(result.data.length).toBe(1);
+    expect(Object.keys(result.data[0]).sort()).toEqual(['threadId', 'threadName', 'timestamp']);
     expect(result.data[0].capture).toBe(undefined);
     expect(result.data[0].stack).toBe(undefined);
   });

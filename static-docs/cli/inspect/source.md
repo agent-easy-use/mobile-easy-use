@@ -40,9 +40,8 @@ Call `current` repeatedly for cumulative snapshots. Call `stop` to get the final
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.ok` | boolean | Whether collection succeeded. |
 | `result.data` | array | Cumulative records. May contain partial data on failure. |
-| `result.error` | string / null | Failure reason, or null on success. |
+| `result.error` | string | Present only when collection fails. |
 
 ## Debug symbols for iOS builds
 

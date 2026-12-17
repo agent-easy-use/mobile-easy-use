@@ -16,10 +16,8 @@ export default async function() {
   )
   let snapshot
   try {
-    const click = await drive.click('R.id.refresh')
-    if (!click.ok) throw new Error(click.error.message)
-    const ready = await drive.wait('R.id.cart_ready', 'visible')
-    if (!ready.ok) throw new Error(ready.error.message)
+    await drive.click('R.id.refresh')
+    await drive.wait('R.id.cart_ready', 'visible')
   } finally {
     snapshot = await inspect.stop(watchId)
   }
@@ -53,46 +51,48 @@ export default async function() {
 
 ```json
 {
-  "ok": true,
-  "data": [{
-    "callId": 1,
-    "timestamp": "2026-01-15T09:30:00.000Z",
-    "threadId": 1024,
-    "threadName": "main",
-    "status": "returned",
-    "durationMs": 1.4,
-    "leave": { "count": 3 },
-    "stack": [{
-      "className": "com.example.Cart",
-      "methodName": "getCount",
-      "signature": "Lcom/example/Cart;,getCount,()I",
-      "fileName": "Cart.kt",
-      "lineNumber": 25
-    }]
-  }],
-  "error": null
+  "data": [
+    {
+      "timestamp": "2026-12-17T10:00:00.123Z",
+      "threadId": 12345,
+      "threadName": "main",
+      "status": "returned",
+      "durationMs": 1.4,
+      "leave": {
+        "count": 3
+      },
+      "stack": [
+        {
+          "className": "com.example.Cart",
+          "methodName": "getCount",
+          "signature": "Lcom/example/Cart;,getCount,()I",
+          "fileName": "Cart.kt",
+          "lineNumber": 25
+        }
+      ]
+    }
+  ]
 }
 ```
 
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
-| `ok` | boolean | 本次采集或清理是否成功。 |
 | `data` | 记录数组 | 截至读取时已收集的记录，采集失败时也可能保留部分数据。 |
-| `error` | string 或 null | 成功时为 null，失败时说明原因。 |
+| `error` | string | 仅失败时出现，`data` 中可能仍有部分记录。 |
 
 ### data 中的一次方法调用
 
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
-| `callId` | number | 本观察任务中的调用编号，可用来对照两次快照里的同一次调用。 |
-| `timestamp` | string | 进入方法的采集时间。 |
-| `threadId`、`threadName` | number、string 或 null | 执行调用的线程 ID 与名称。 |
+| `timestamp` | string | 方法进入时间，采用 ISO 8601 格式。 |
+| `threadId` | number | 线程 ID。 |
+| `threadName` | string 或 null | 线程名称，无法获取时为 null。 |
 | `status` | string | running 表示仍在执行，returned 表示已返回；Android 还可记录 threw，表示原方法抛出异常。 |
 | `durationMs` | number 或 null | 调用耗时（毫秒）。尚在执行或未取得耗时时为 null。 |
 | `enter`、`leave` | object，可选 | 相应回调返回的命名字段。需要读取实参或业务返回值时，在回调中显式提取。 |
 | `stack` | 栈帧数组，可选 | 指定栈深并采集成功时提供。Android 帧包含类、方法及签名；iOS 帧包含地址、模块和符号名。源码文件或行号可能为 null。 |
 
-成功快照中 `data: []` 表示尚未记录匹配调用。已有 running 记录时，后续 current 可能看到同一 callId 变为 returned。stop 会结束观察，最终快照仍可能含有 running 记录。
+成功快照中 `data: []` 表示尚未记录匹配调用。同一次调用在后续快照中的状态可能从 `running` 变为 `returned`。stop 会结束观察，最终快照仍可能含有 running 记录。
 
 ## 补充说明
 

@@ -8,13 +8,10 @@ export { list, run }
 
 describe('ApiDemo 输入示例', () => {
   test('点击入口后显示输入页', async () => {
-    const clicked = await drive.click(R.id.api_menu_input)
-    expect(clicked.ok, '点击输入示例入口').toBe(true)
+    await drive.click(R.id.api_menu_input)
 
-    const visible = await drive.waitUntil(() =>
-      inspect.ui.isVisible(R.id.api_input_root)
-    )
-    expect(visible.ok, '输入页在等待时间内出现').toBe(true)
+    await drive.wait(R.id.api_input_root, 'visible')
+    expect(await inspect.ui.isVisible(R.id.api_input_root)).toBe(true)
   })
 })
 ```
@@ -33,16 +30,18 @@ describe('输入页日志', () => {
     if (watchId) {
       const snapshot = await inspect.stop(watchId)
       watchId = undefined
-      expect(snapshot.ok, snapshot.error ?? '停止日志采集').toBe(true)
+      expect(snapshot.error).toBe(undefined)
     }
   })
   test('点击后记录日志', async () => {
-    expect((await drive.click(R.id.api_menu_input)).ok).toBe(true)
-    const observed = await drive.waitUntil(async () => {
+    await drive.click(R.id.api_menu_input)
+    await drive.waitUntil(async () => {
       const snapshot = await inspect.current(watchId)
-      return snapshot.ok && snapshot.data.length > 0
+      return snapshot.data.length > 0 || snapshot.error !== undefined
     })
-    expect(observed.ok).toBe(true)
+    const snapshot = await inspect.current(watchId)
+    expect(snapshot.error).toBe(undefined)
+    expect(snapshot.data.length).toBeGreaterThan(0)
   })
 })
 ```

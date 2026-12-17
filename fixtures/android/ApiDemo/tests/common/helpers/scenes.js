@@ -1,8 +1,7 @@
 import { returnHome as returnInputHome } from '../../drive/helpers/input-scene.js';
 export async function returnHome() {
   if (!(await element.findUiView(R.id.api_menu_input))) await returnInputHome();
-  const ready = await drive.wait(R.id.api_menu_input, 'visible');
-  if (!ready.ok) throw new Error('Home did not become ready');
+  await drive.wait(R.id.api_menu_input, 'visible');
 }
 import Java from 'frida-java-bridge';
 export async function openScene(capability, scenario, target) {
@@ -16,6 +15,5 @@ export async function openScene(capability, scenario, target) {
     intent.addFlags(0x14010000);
     app.startActivity(intent);
   });
-  const ready = await drive.wait(target, 'visible');
-  if (!ready.ok) throw new Error(`Scene not ready: ${capability}/${scenario}`);
+  await drive.wait(target, 'visible');
 }

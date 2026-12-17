@@ -21,8 +21,6 @@ meu drive wait --target R.id.api_input_root --state visible
 
 ## 返回值
 
-| 返回字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `result.ok` | boolean | 操作成功时为 true。 |
+成功时 `ok` 为 true，`result` 为 null。失败时从 `error` 读取错误码和原因。
 
 如果 CLI 先报告请求超时，设备上的等待可能仍在进行。

@@ -19,8 +19,4 @@ meu drive input --target R.id.search_input --text 'Mobile Easy Use'
 
 ## Return value
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `result.ok` | boolean | True on success. |
-| `result.action` | string | Gesture type, `input`. |
-| `result.textLength` | number | Length of the input text. |
+On success, `ok` is true and `result` is null. On failure, read the code and message in `error`.

@@ -14,9 +14,9 @@ export default async function() {
     { count: 0 }
   )
   try {
-    const click = await drive.click('R.id.refresh')
-    if (!click.ok) throw new Error(click.error.message)
-    return await drive.wait('R.id.empty_cart', 'visible')
+    await drive.click('R.id.refresh')
+    await drive.wait('R.id.empty_cart', 'visible')
+    return true
   } finally {
     await override.remove(overrideId)
   }
@@ -44,7 +44,7 @@ export default async function() {
 
 ### Verify the override
 
-The example sets `count` to 0 at the hit and waits for the empty cart. Successful waiting and cleanup return `{"ok": true}`. This alone cannot distinguish a triggered override from an already empty cart.
+The example sets `count` to 0 at the hit and waits for the empty cart. Successful waiting and cleanup return `true`. This alone cannot distinguish a triggered override from an already empty cart.
 
 First run [inspect.source](../inspect/source.md#return-value) separately to check hits and values. Successful `override.remove(overrideId)` confirms cleanup only and supplies no hit counts or snapshots. Installation or removal failures throw at the corresponding await.
 

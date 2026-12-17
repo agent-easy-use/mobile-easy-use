@@ -18,9 +18,6 @@ meu drive click --target R.id.api_menu_input
 
 ## 返回值
 
-| 返回字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `result.ok` | boolean | 操作成功时为 true。 |
-| `result.action` | string | 本次手势类型 `click`。 |
+成功时 `ok` 为 true，`result` 为 null。失败时从 `error` 读取错误码和原因。
 
 Android 标识示例为 `R.id.search_button`，iOS 使用 accessibility identifier。目标也可为逐层查找路径，如 `["id::R.id.search_panel","text::Search"]`，或非负坐标 `{"x":180,"y":320}`。Android 的坐标单位为物理像素，iOS 为 points。命令行中用单引号包住 JSON 路径或坐标；标识本身是 `[search]` 时传 `--target '"[search]"'`。

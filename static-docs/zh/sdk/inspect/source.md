@@ -17,10 +17,8 @@ export default async function() {
   )
   let snapshot
   try {
-    const click = await drive.click('R.id.refresh')
-    if (!click.ok) throw new Error(click.error.message)
-    const ready = await drive.wait('R.id.cart_ready', 'visible')
-    if (!ready.ok) throw new Error(ready.error.message)
+    await drive.click('R.id.refresh')
+    await drive.wait('R.id.cart_ready', 'visible')
   } finally {
     snapshot = await inspect.stop(watchId)
   }
@@ -54,42 +52,49 @@ export default async function() {
 
 ```json
 {
-  "ok": true,
-  "location": { "status": "bound", "method": "Lcom/example/Cart;.refresh()V" },
-  "data": [{
-    "hitId": "h1",
-    "timestamp": "2026-01-15T09:30:00.000Z",
-    "threadId": 1024,
-    "threadName": "main",
-    "capture": { "quantity": 3 },
-    "stack": [{
-      "className": "com.example.Cart",
-      "methodName": "refresh",
-      "sourceFile": "Cart.kt",
-      "line": 25
-    }]
-  }],
-  "error": null
+  "location": {
+    "status": "bound",
+    "method": "Lcom/example/Cart;.refresh()V"
+  },
+  "data": [
+    {
+      "timestamp": "2026-12-17T10:00:00.123Z",
+      "threadId": 12345,
+      "threadName": "main",
+      "capture": {
+        "quantity": 3
+      },
+      "stack": [
+        {
+          "className": "com.example.Cart",
+          "methodName": "refresh",
+          "sourceFile": "Cart.kt",
+          "line": 25
+        }
+      ]
+    }
+  ]
 }
 ```
 
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
-| `ok` | boolean | 本次采集或清理是否成功。 |
 | `data` | 记录数组 | 截至读取时已收集的记录，采集失败时也可能保留部分数据。 |
-| `error` | string 或 null | 成功时为 null，失败时说明原因。 |
+| `error` | string | 仅失败时出现，`data` 中可能仍有部分记录。 |
 | `location.status` | `'waiting'` 或 `'bound'` | Android 可选。waiting 表示尚未绑定，例如目标类仍待加载；bound 表示断点已安装。 |
-| `location.method` | string 或 null | Android 可选。绑定时可核对实际方法签名；尚无匹配方法时为 null。 |
+| `location.method` | string 或 null | Android 实际绑定的方法签名，无法获取时为 null。 |
 
 在 Android 上，`bound` 且 `data: []` 表示断点已绑定，目前还没有记录到满足采集条件的命中。iOS 快照没有 location 字段；两端均可从 data 查看实际记录。
 
 ### data 中的一次源码行命中
 
+未请求变量和调用栈时，每次命中仍会记录时间和线程信息。可通过 `data.length` 统计命中次数。
+
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
-| `hitId` | string | 本观察任务中的命中编号。 |
-| `timestamp` | string | 命中时的采集时间。 |
-| `threadId`、`threadName` | number、string 或 null | 命中线程的 ID 与名称。 |
+| `timestamp` | string | 断点命中时间，采用 ISO 8601 格式。 |
+| `threadId` | number | 线程 ID。 |
+| `threadName` | string 或 null | 线程名称，无法获取时为 null。 |
 | `capture` | object，可选 | 键来自 options.capture，值为命中时读取的变量或表达式结果。iOS 返回 JSON 值。 |
 | `stack` | 栈帧数组，可选 | 请求栈并采集成功时提供。Android 帧含 className、methodName；iOS 帧含 function、module。两端的 sourceFile、line 均可能为 null。 |
 
@@ -99,7 +104,7 @@ Android 的 bound 表示已按 APK 的行号表绑定，可核对实际方法签
 
 ### Android 能读取哪些变量
 
-`get('count')` 先按名字查找当前命中帧中可见的参数和局部变量，再尝试同名实例字段。编译产物缺少局部变量调试信息、变量已离开作用域或已被优化时，读取可能失败。检查快照的 `ok`、`error` 和已有记录，避免把缺失值当作零。
+`get('count')` 先按名字查找当前命中帧中可见的参数和局部变量，再尝试同名实例字段。编译产物缺少局部变量调试信息、变量已离开作用域或已被优化时，读取可能失败。检查快照的 `error` 和已有记录，避免把缺失值当作零。
 
 `get` 接受单个名字；要计算表达式，在同步回调中写 JavaScript，例如 `({ get }) => get('count') > 0`。在回调内提取需要留存的字段。保存原生对象的引用只能供以后访问该对象，无法固定命中时的字段值。
 

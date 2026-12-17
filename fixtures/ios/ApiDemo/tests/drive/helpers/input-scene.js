@@ -7,19 +7,16 @@ export async function returnHome() {
   await runOnMainThread(() => {
     if (!findUiView('api.menu.input')) ObjC.classes.APIController.returnToMain();
   });
-  const ready = await drive.wait('api.menu.input', 'visible');
-  if (!ready.ok) throw new Error('Home did not become ready');
+  await drive.wait('api.menu.input', 'visible');
 }
 export async function openScene(scenario, target) {
   await returnHome();
   // Native control actions navigate without testing drive.click during setup.
   await runOnMainThread(() => findUiView('api.menu.input').sendActionsForControlEvents_(TOUCH_UP_INSIDE));
   const menu = `api.input.scenario.${scenario}`;
-  const ready = await drive.wait(menu, 'exists');
-  if (!ready.ok) throw new Error(`Scenario menu missing: ${scenario}`);
+  await drive.wait(menu, 'exists');
   await runOnMainThread(() => findUiView(menu).sendActionsForControlEvents_(TOUCH_UP_INSIDE));
-  const opened = await drive.wait(target, 'visible');
-  if (!opened.ok) throw new Error(`Input scene not ready: ${scenario}`);
+  await drive.wait(target, 'visible');
 }
 export function readInputText() {
   return runOnMainThread(() => String(findUiView('api.input.text').text()));

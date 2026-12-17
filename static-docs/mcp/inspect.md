@@ -127,9 +127,8 @@ Read cumulative records and keep watching.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `structuredContent.ok` | boolean | Whether collection succeeded. |
 | `structuredContent.data` | array | Cumulative records, possibly partial on failure. |
-| `structuredContent.error` | string / null | Failure reason or null on success. |
+| `structuredContent.error` | string | Present only when collection fails. |
 
 ## inspect.stop {#stop}
 
@@ -151,6 +150,5 @@ Stop the watch and read final records.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `structuredContent.ok` | boolean | Whether collection succeeded. |
 | `structuredContent.data` | array | Cumulative records, possibly partial on failure. |
-| `structuredContent.error` | string / null | Failure reason or null on success. |
+| `structuredContent.error` | string | Present only when collection fails. |

@@ -16,7 +16,7 @@ describe('ui.class', () => {
     expect(await inspect.ui.isVisible(classPath())).toBe(true);
     expect(await inspect.ui.isEnabled(classPath())).toBe(true);
     expect(await readText(classPath())).toBe('FIRST');
-    expect((await drive.click(classPath())).ok).toBe(true);
+    await drive.click(classPath());
 
     expect(await readText(id('ui.class.first'))).toBe('FIRST:1');
     expect(await readText(id('ui.class.second'))).toBe('SECOND');

@@ -7,7 +7,7 @@
  * @param {string} [command.state] wait 等待的元素状态。
  * @param {number} [command.timeoutMs] wait 的超时时间（毫秒）。
  * @param {number} [command.intervalMs] wait 的轮询间隔（毫秒）。
- * @returns {Promise<object>} 对应 SDK 动作的执行结果。
+ * @returns {Promise<void>} 动作失败时抛出异常。
  */
 export function execDrive(command) {
   const { drive } = globalThis;

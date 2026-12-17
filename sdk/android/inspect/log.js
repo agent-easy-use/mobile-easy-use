@@ -26,21 +26,21 @@ async function watch(tags) {
   const records = [];
   // Copy records so callers cannot mutate the internal buffer or earlier snapshots.
   const snapshot = (error = captureError) => ({
-    ok: error === null,
     data: records.map(record => ({ ...record })),
-    error,
+    ...(error == null ? {} : { error }),
   });
   // Frida serializes JS execution, but native calls can yield the JS lock.
   const receive = (read) => {
     if (!collecting) return;
     try {
-      const timestamp = new Date().toISOString();
       const { tag, level, message } = read();
-      const threadId = Process.getCurrentThreadId();
-      const threadName = currentThreadName();
+      const record = {
+        tag, level, message, timestamp: new Date().toISOString(),
+        threadId: Process.getCurrentThreadId(), threadName: currentThreadName(),
+      };
       // Native calls may let another callback or stop() run before we resume.
       if (!collecting) return;
-      const size = tag.length + message.length + (threadName?.length ?? 0);
+      const size = tag.length + message.length + (record.threadName?.length ?? 0);
       if (records.length >= MAX_RECORDS || textUnits + size > MAX_TEXT_UNITS) {
         captureError ??= 'Log capture limit reached';
         collecting = false;
@@ -48,7 +48,7 @@ async function watch(tags) {
         return false;
       }
       // Capacity check and append stay together without native calls or await.
-      records.push({ timestamp, threadName, threadId, tag, level, message });
+      records.push(record);
       textUnits += size;
     } catch (error) {
       captureError ??= String(error?.message ?? error);
@@ -60,7 +60,7 @@ async function watch(tags) {
   return {
     get status() { return finished ? 'removed' : 'registered'; },
     async current() {
-      if (closed) return { ok: false, data: [], error: 'Log watcher has stopped' };
+      if (closed) return { data: [], error: 'Log watcher has stopped' };
       return snapshot();
     },
     async stop() {

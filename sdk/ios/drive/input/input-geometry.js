@@ -1,3 +1,4 @@
+import { driveError } from '../error.js';
 // Shared screen-point geometry; contains no UIKit or XCTest calls.
 function validBounds(bounds) {
   return bounds && ['x', 'y', 'width', 'height'].every((key) => Number.isFinite(bounds[key]))
@@ -15,14 +16,14 @@ function requirePoint(point, bounds) {
   if (!validBounds(bounds) || !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)
       || point.x < bounds.x || point.y < bounds.y
       || point.x >= bounds.x + bounds.width || point.y >= bounds.y + bounds.height) {
-    throw new Error('INVALID_COORDINATES: point is outside the visible input area');
+    throw driveError('INVALID_COORDINATES', 'point is outside the visible input area');
   }
   return point;
 }
 function scrollCoordinates(bounds, point, direction, distance) {
   // Public action parameters are validated by prepareInputCommand before geometry resolution.
   if (!validBounds(bounds) || bounds.width < 2 || bounds.height < 2) {
-    throw new Error('VIEW_NOT_VISIBLE: target has no visible gesture area');
+    throw driveError('VIEW_NOT_VISIBLE', 'target has no visible gesture area');
   }
   requirePoint(point, bounds);
   const horizontal = direction === 'left' || direction === 'right';
@@ -37,7 +38,7 @@ function scrollCoordinates(bounds, point, direction, distance) {
     endY: clamp(point.y + dy, bounds.y, bounds.height),
   };
   if (result.startX === result.endX && result.startY === result.endY) {
-    throw new Error('VIEW_NOT_VISIBLE: target has no usable scroll distance');
+    throw driveError('VIEW_NOT_VISIBLE', 'target has no usable scroll distance');
   }
   return result;
 }

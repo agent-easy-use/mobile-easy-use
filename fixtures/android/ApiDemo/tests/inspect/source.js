@@ -5,7 +5,7 @@ export { run };
 let watchId;
 async function stopWatch() {
   const snapshot = await inspect.stop(watchId);
-  expect(snapshot.ok, snapshot.error).toBe(true);
+  expect(snapshot.error).toBe(undefined);
   watchId = undefined;
   return snapshot;
 }
@@ -19,7 +19,11 @@ describe('inspect.source', () => {
     expect((await inspect.current(watchId)).data).toEqual([]);
     expect((await runNative('sequence', 2)).values).toEqual(['12', '14']);
     const current = await inspect.current(watchId);
-    expect(current.ok, current.error ?? 'capture succeeds').toBe(true);
+    expect(current.location.status).toBe('bound');
+    expect(typeof current.location.method).toBe('string');
+    expect(Object.keys(current.data[0]).sort()).toEqual(['capture', 'stack', 'threadId', 'threadName', 'timestamp']);
+    expect(Number.isFinite(Date.parse(current.data[0].timestamp))).toBe(true);
+    expect(current.error).toBe(undefined);
     expect(current.data[0].capture).toEqual({ input: 2, local: 12 });
     expect(current.data[0].stack.length).toBeLessThanOrEqual(2);
     const expiredId = watchId;
@@ -46,7 +50,7 @@ describe('inspect.source', () => {
     const partial = await inspect.stop(watchId);
     expect(partial).toEqual(beforeStop);
     watchId = undefined;
-    expect(partial.ok).toBe(false);
+    expect(typeof partial.error).toBe('string');
     expect(partial.data[0].capture.input).toBe(1);
   });
   test('captured Java wrappers remain usable after stop while get expires', async () => {
@@ -75,7 +79,7 @@ describe('inspect.source', () => {
     const state = await runNative('sequence', 10001);
     const result = await inspect.stop(watchId);
     expect(state.tail).toBe(10001);
-    expect(result.ok).toBe(false);
+    expect(typeof result.error).toBe('string');
     expect(result.error).toMatch(/limit|capacity/i);
     watchId = undefined;
     expect(result.data.length).toBe(10000);
@@ -103,7 +107,7 @@ describe('inspect.source', () => {
         { capture: { input: 'input' } });
       await runNative('sequence', 2);
       const firstSnapshot = await inspect.stop(first);
-      if (firstSnapshot.ok) first = undefined;
+      if (!firstSnapshot.error) first = undefined;
       expect(firstSnapshot.data.map(record => record.capture.input)).toEqual([1]);
       reset();
       await runNative('sequence', 2);
@@ -118,10 +122,10 @@ describe('inspect.source', () => {
     watchId = await source.watch(location, { capture: { input: 'input' } });
     const state = await runNative('concurrent', 5);
     const [result, repeated] = await Promise.all([inspect.stop(watchId), inspect.stop(watchId)]);
-    if (result.ok) watchId = undefined;
-    expect(result.ok).toBe(true);
+    if (!result.error) watchId = undefined;
+    expect(result.error).toBe(undefined);
     expect(result.data.length).toBe(20);
-    expect(new Set(result.data.map(record => record.hitId)).size).toBe(20);
+    expect(result.data.every(record => !('hitId' in record))).toBe(true);
     expect(result.data.map(record => record.capture.input).sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
     expect(repeated).toEqual(result);
     expect(state.tail).toBe(20);

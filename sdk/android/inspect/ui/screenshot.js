@@ -43,7 +43,7 @@ function getCallback() {
             const bounds = Java.cast(artifact.get('bounds'), Java.use('java.util.Map'));
             const crop = Object.fromEntries(['x', 'y', 'width', 'height'].map(key => [key, Number(String(bounds.get(key)))]));
             const metadata = task.getMetadata();
-            metadata.region = { ...crop, x: metadata.region.x + crop.x, y: metadata.region.y + crop.y };
+            if (metadata.region) metadata.region = { ...crop, x: metadata.region.x + crop.x, y: metadata.region.y + crop.y };
             metadata.sourceBounds = crop;
           }
           task.resolve(decodeBase64(Bridge.artifactDataBase64(artifact)));
@@ -54,7 +54,9 @@ function getCallback() {
   callback = Java.retain(Callback.$new());
   return callback;
 }
-async function capture(target, useTarget, highlight = true, elementOnly = false) {
+async function capture(mode, target, highlight, { detailed = false } = {}) {
+  const useTarget = mode !== 'window';
+  const elementOnly = mode === 'element';
   if (typeof highlight !== 'boolean') throw new TypeError('highlight must be a boolean');
   let metadata;
   const blob = await new Promise((resolve, reject) => {
@@ -71,12 +73,15 @@ async function capture(target, useTarget, highlight = true, elementOnly = false)
       if (!root || !root.isAttachedToWindow()) throw new Error('App window is unavailable');
       const bounds = localBounds(root);
       if (bounds.width <= 0 || bounds.height <= 0) throw new Error('App window has empty bounds');
-      const location = Java.array('int', [0, 0]);
-      root.getLocationOnScreen(location);
-      metadata = { capturedAt: new Date().toISOString(), captureMethod: 'view-draw',
+      metadata = { detailed, captureMethod: 'view-draw',
         density: Number(root.getResources().getDisplayMetrics().density.value),
-        region: { ...bounds, x: Number(location[0]), y: Number(location[1]) },
         sourceBounds: bounds, targetBounds: highlight ? geometry?.targetBounds ?? null : null };
+      if (detailed) {
+        const location = Java.array('int', [0, 0]);
+        root.getLocationOnScreen(location);
+        metadata.capturedAt = new Date().toISOString();
+        metadata.region = { ...bounds, x: Number(location[0]), y: Number(location[1]) };
+      }
       const targets = Java.use('java.util.LinkedHashMap').$new();
       if (elementOnly) targets.put('element', view);
       Java.use('com.agenteasyuse.mobileeasyuse.internal.MEUScreenshot').captureAsync(
@@ -92,8 +97,8 @@ async function capture(target, useTarget, highlight = true, elementOnly = false)
   if (!response.ok) throw new Error(response.responsePayload?.error?.message ?? 'Screenshot processing failed');
   return response.responsePayload;
 }
-export const screenshotElementInWindow = (target, highlight = true) => capture(target, true, highlight);
-export const screenshotWindow = () => capture(undefined, false);
+export const screenshotElementInWindow = (target, highlight = true, options) => capture('inWindow', target, highlight, options);
+export const screenshotWindow = options => capture('window', undefined, false, options);
 
 // Reuse the native window-render-and-crop path; this is not standalone View rendering.
-export const screenshotElement = target => capture(target, true, false, true);
+export const screenshotElement = (target, options) => capture('element', target, false, options);

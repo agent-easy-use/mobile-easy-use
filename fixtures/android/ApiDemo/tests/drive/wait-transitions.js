@@ -10,7 +10,7 @@ describe('wait.immediate', () => {
   afterEach(returnHome);
 
   test('immediate reaches exists', async () => {
-    expect((await drive.wait(R.id.api_wait_existing, 'exists', { timeoutMs: 2000, intervalMs: 25 })).ok).toBe(true);
+    await drive.wait(R.id.api_wait_existing, 'exists', { timeoutMs: 2000, intervalMs: 25 });
     expect(await inspect.ui.isExisting(R.id.api_wait_existing)).toBe(true);
   });
 });
@@ -22,7 +22,7 @@ describe('wait.delayed_visible', () => {
   test('show reaches visible', async () => {
     expect(await inspect.ui.isHidden(R.id.api_wait_hidden)).toBe(true);
     await common.runOnMainThread(() => Java.use(CONTROLLER).showAfter('api_wait_hidden', 150));
-    expect((await drive.wait(R.id.api_wait_hidden, 'visible', { timeoutMs: 2000, intervalMs: 25 })).ok).toBe(true);
+    await drive.wait(R.id.api_wait_hidden, 'visible', { timeoutMs: 2000, intervalMs: 25 });
     expect(await inspect.ui.isVisible(R.id.api_wait_hidden)).toBe(true);
   });
 });
@@ -34,7 +34,7 @@ describe('wait.delayed_gone', () => {
   test('hide reaches hidden', async () => {
     expect(await inspect.ui.isVisible(R.id.api_wait_gone)).toBe(true);
     await common.runOnMainThread(() => Java.use(CONTROLLER).hideAfter('api_wait_gone', 150));
-    expect((await drive.wait(R.id.api_wait_gone, 'hidden', { timeoutMs: 2000, intervalMs: 25 })).ok).toBe(true);
+    await drive.wait(R.id.api_wait_gone, 'hidden', { timeoutMs: 2000, intervalMs: 25 });
     expect(await inspect.ui.isHidden(R.id.api_wait_gone)).toBe(true);
   });
 });
@@ -46,13 +46,13 @@ describe('wait.attach_detach', () => {
   test('attach reaches exists', async () => {
     expect(await inspect.ui.isExisting(R.id.api_wait_attach_target)).toBe(false);
     await common.runOnMainThread(() => Java.use(CONTROLLER).attachAfter('api_wait_attach_target', 150));
-    expect((await drive.wait(R.id.api_wait_attach_target, 'exists', { timeoutMs: 2000, intervalMs: 25 })).ok).toBe(true);
+    await drive.wait(R.id.api_wait_attach_target, 'exists', { timeoutMs: 2000, intervalMs: 25 });
     expect(await inspect.ui.isExisting(R.id.api_wait_attach_target)).toBe(true);
   });
   test('detach removes the target', async () => {
     expect(await inspect.ui.isExisting(R.id.api_wait_detach_target)).toBe(true);
     await common.runOnMainThread(() => Java.use(CONTROLLER).detachAfter('api_wait_detach_target', 150));
-    expect((await drive.waitUntil(async () => (await element.findUiView(R.id.api_wait_detach_target)) === null, { timeoutMs: 2000, intervalMs: 25 })).ok).toBe(true);
+    await drive.waitUntil(async () => (await element.findUiView(R.id.api_wait_detach_target)) === null, { timeoutMs: 2000, intervalMs: 25 });
     expect(await inspect.ui.isExisting(R.id.api_wait_detach_target)).toBe(false);
   });
 });
@@ -64,7 +64,7 @@ describe('wait.resize', () => {
   test('resize reaches visible', async () => {
     expect(await inspect.ui.isHidden(R.id.api_wait_zero_size)).toBe(true);
     await common.runOnMainThread(() => Java.use(CONTROLLER).resizeAfter('api_wait_zero_size', 150));
-    expect((await drive.wait(R.id.api_wait_zero_size, 'visible', { timeoutMs: 2000, intervalMs: 25 })).ok).toBe(true);
+    await drive.wait(R.id.api_wait_zero_size, 'visible', { timeoutMs: 2000, intervalMs: 25 });
     expect(await inspect.ui.isVisible(R.id.api_wait_zero_size)).toBe(true);
   });
 });
@@ -74,15 +74,14 @@ describe('wait.timeout', () => {
   afterEach(returnHome);
 
   test('unsatisfied condition returns TIMEOUT', async () => {
-    const result = await drive.wait(timeoutTarget(), 'visible', { timeoutMs: 150, intervalMs: 25 });
-    expect(result.ok).toBe(false);
-    expect(result.error.code).toBe('TIMEOUT');
+    const result = await drive.wait(timeoutTarget(), 'visible', { timeoutMs: 150, intervalMs: 25 }).catch(error => error);
+    expect(result instanceof Error).toBe(true);
+    expect(result.code).toBe('TIMEOUT');
     expect(await inspect.ui.isHidden(timeoutTarget())).toBe(true);
   });
   test('until polls a boolean predicate', async () => {
     let checks = 0;
-    const result = await drive.waitUntil(() => ++checks === 3, { timeoutMs: 1000, intervalMs: 25 });
-    expect(result.ok).toBe(true);
+    await drive.waitUntil(() => ++checks === 3, { timeoutMs: 1000, intervalMs: 25 });
     expect(checks).toBe(3);
   });
 });

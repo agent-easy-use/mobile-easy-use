@@ -17,14 +17,14 @@ async function watch(definition, { capture, stack = 0 } = {}) {
     ...(stack === 0 ? {} : { stack }),
   } });
   let closed = false, stopping, finalResult;
-  let cached = { ok: true, data: [], error: null };
+  let cached = { data: [] };
   // JSON-only evidence can be copied fully, including nested capture fields.
   const copy = value => JSON.parse(JSON.stringify(value));
-  const failed = error => ({ ok: false, data: copy(cached.data), error: String(error?.message ?? error) });
+  const failed = error => ({ data: copy(cached.data), error: String(error?.message ?? error) });
   return {
     get status() { return finalResult ? 'removed' : 'registered'; },
     async current() {
-      if (closed) return { ok: false, data: [], error: 'Code watcher has stopped' };
+      if (closed) return { data: [], error: 'Code watcher has stopped' };
       try {
         const result = await requestDebugger('current', { id });
         if (!closed) cached = result;

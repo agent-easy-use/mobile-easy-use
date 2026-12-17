@@ -20,12 +20,10 @@ async function watch(definition, options = {}) {
   let removed = false;
   const records = [];
   const message = error => String(error?.message ?? error);
-  const fail = (record, stage, error, field) => {
+  const fail = (hitNumber, stage, error, field) => {
     const text = message(error);
-    failure ??= `${stage}${field === undefined ? '' : ` ${field}`}, hit ${record.hitId}: ${text}`;
+    failure ??= `${stage}${field === undefined ? '' : ` ${field}`}, hit h${hitNumber}: ${text}`;
   };
-  const makeRecord = () => ({ hitId: `h${++sequence}`, timestamp: new Date().toISOString(),
-    threadId: Process.getCurrentThreadId(), threadName: null });
   const onHit = hit => {
     if (closed) return;
     let active = true, record;
@@ -44,22 +42,25 @@ async function watch(definition, options = {}) {
         failure ??= 'Code capture limit reached';
         return;
       }
-      record = makeRecord();
+      const hitNumber = ++sequence;
+      record = {
+        timestamp: new Date().toISOString(), threadId: Process.getCurrentThreadId(), threadName: null,
+      };
       try { record.threadName = takeString(api, api.thread(hit)); }
-      catch (error) { fail(record, 'thread', error); }
+      catch (error) { fail(hitNumber, 'thread', error); }
       if (stack) {
         try {
           const output = Memory.alloc(Process.pointerSize);
           check(api.stack(hit, stack, output), 'Read stack');
           record.stack = JSON.parse(takeString(api, output.readPointer()));
-        } catch (error) { fail(record, 'stack', error); }
+        } catch (error) { fail(hitNumber, 'stack', error); }
       }
       if (capture !== undefined) {
         record.capture = Object.create(null);
         for (const [field, source] of entries) {
           try {
             record.capture[field] = typeof source === 'string' ? get(source) : source({ get });
-          } catch (error) { fail(record, 'capture', error, field); }
+          } catch (error) { fail(hitNumber, 'capture', error, field); }
         }
       }
     } catch (error) { failure ??= `framework: ${message(error)}`; }
@@ -73,7 +74,8 @@ async function watch(definition, options = {}) {
     catch (cause) { failure ??= `framework: ${message(cause)}`; }
   };
 
-  const snapshot = (error = failure) => ({ ok: error === null, error,
+  const snapshot = (error = failure) => ({
+    ...(error == null ? {} : { error }),
     data: records.map(record => ({ ...record,
       ...(record.capture === undefined ? {} : { capture: { ...record.capture } }),
       ...(record.stack === undefined ? {} : { stack: record.stack.map(frame => ({ ...frame })) }),
@@ -91,7 +93,7 @@ async function watch(definition, options = {}) {
   return {
     get status() { return removed ? 'removed' : 'registered'; },
     async current() {
-      if (closed) return { ok: false, data: [], error: 'Code watcher has stopped' };
+      if (closed) return { data: [], error: 'Code watcher has stopped' };
       return result();
     },
     async stop() {

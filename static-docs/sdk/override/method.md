@@ -13,9 +13,9 @@ export default async function() {
     0
   )
   try {
-    const click = await drive.click('R.id.refresh')
-    if (!click.ok) throw new Error(click.error.message)
-    return await drive.wait('R.id.empty_cart', 'visible')
+    await drive.click('R.id.refresh')
+    await drive.wait('R.id.empty_cart', 'visible')
+    return true
   } finally {
     await override.remove(overrideId)
   }
@@ -43,11 +43,7 @@ export default async function() {
 
 ### Read the example result
 
-The example’s `main()` returns the `drive.wait` result after finally runs. When the empty state appears and cleanup succeeds, the script returns the following result.
-
-```json
-{ "ok": true }
-```
+The example explicitly returns `true` after the empty state appears. The `finally` block removes the override even when the wait fails.
 
 The boolean indicates whether the empty state appeared. Refresh again after removal to check the actual count. Missing methods, ambiguous Android overloads, and cleanup failures throw at the corresponding await.
 

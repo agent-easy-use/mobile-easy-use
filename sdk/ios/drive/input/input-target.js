@@ -1,3 +1,4 @@
+import { driveError } from '../error.js';
 import ObjC from 'frida-objc-bridge';
 import { rectValue } from '../../common/geometry.js';
 import { intersectBounds, requirePoint, scrollCoordinates, validBounds } from './input-geometry.js';
@@ -21,7 +22,7 @@ function activeWindow() {
     }
   }
   if (candidates.length !== 1) {
-    throw new Error('INVALID_TARGET: input requires one foreground key window');
+    throw driveError('INVALID_TARGET', 'input requires one foreground key window');
   }
   return candidates[0];
 }
@@ -31,18 +32,18 @@ function inputContext(view = null) {
   const window = view ? view.window() : activeWindow();
   const scene = window?.windowScene();
   if (!scene || Number(scene.activationState()) !== 0) {
-    throw new Error('VIEW_NOT_VISIBLE: target requires a foreground UIWindowScene');
+    throw driveError('VIEW_NOT_VISIBLE', 'target requires a foreground UIWindowScene');
   }
   const screen = window.screen();
   if (!screen.isEqual_(ObjC.classes.UIScreen.mainScreen())) {
-    throw new Error('INVALID_TARGET: external-display input is not supported');
+    throw driveError('INVALID_TARGET', 'external-display input is not supported');
   }
   const space = screen.coordinateSpace();
   const screenBounds = rectValue(space.bounds());
   const appBounds = intersectBounds(rectOnScreen(window, space), screenBounds);
   const orientation = Number(scene.interfaceOrientation());
   if (!validBounds(appBounds) || ![1, 2, 3, 4].includes(orientation)) {
-    throw new Error('VIEW_NOT_VISIBLE: window geometry is unavailable');
+    throw driveError('VIEW_NOT_VISIBLE', 'window geometry is unavailable');
   }
   return { window, space, bounds: appBounds, orientation };
 }
@@ -53,13 +54,13 @@ function viewInputTarget(view) {
   for (let ancestor = view; ancestor; ancestor = ancestor.superview()) {
     if (Boolean(ancestor.isHidden()) || Number(ancestor.alpha()) <= 0.01
         || !Boolean(ancestor.isUserInteractionEnabled())) {
-      throw new Error('VIEW_NOT_VISIBLE: UIView or an ancestor cannot receive touches');
+      throw driveError('VIEW_NOT_VISIBLE', 'UIView or an ancestor cannot receive touches');
     }
     if (Boolean(ancestor.clipsToBounds())) {
       bounds = intersectBounds(bounds, rectOnScreen(ancestor, space));
     }
   }
-  if (!bounds) throw new Error('VIEW_NOT_VISIBLE: UIView has no visible input area');
+  if (!bounds) throw driveError('VIEW_NOT_VISIBLE', 'UIView has no visible input area');
   const x = bounds.x + bounds.width / 2;
   const y = bounds.y + bounds.height / 2;
   return { point: { x, y }, bounds, orientation };
@@ -83,7 +84,7 @@ function requireScreenHit(view, point, targetWindow = view.window()) {
   // Do not sort by level or substitute scene.windows/keyWindow: neither establishes that order.
   const windows = ObjC.classes.UIApplication.sharedApplication().windows();
   if (!Boolean(windows.containsObject_(targetWindow))) {
-    throw new Error('INVALID_TARGET: target window is absent from the ordered App windows');
+    throw driveError('INVALID_TARGET', 'target window is absent from the ordered App windows');
   }
   for (let i = Number(windows.count()) - 1; i >= 0; i -= 1) {
     const window = windows.objectAtIndex_(i);
@@ -94,23 +95,23 @@ function requireScreenHit(view, point, targetWindow = view.window()) {
     if (!hit) continue;
     if (hit.isEqual_(view) || hit.isDescendantOfView_(view)) return hit;
     const location = window.isEqual_(targetWindow) ? 'the target window' : 'another App window';
-    throw new Error(`TOUCH_TARGET_MISMATCH: target ${describeView(view)} does not receive the touch at screen point (${point.x}, ${point.y}); hit ${describeView(hit)} in ${location}`);
+    throw driveError('TOUCH_TARGET_MISMATCH', `target ${describeView(view)} does not receive the touch at screen point (${point.x}, ${point.y}); hit ${describeView(hit)} in ${location}`);
   }
-  throw new Error(`NO_TOUCH_RECEIVER: no view receives the touch at screen point (${point.x}, ${point.y}) for target ${describeView(view)} in its App scene`);
+  throw driveError('NO_TOUCH_RECEIVER', `no view receives the touch at screen point (${point.x}, ${point.y}) for target ${describeView(view)} in its App scene`);
 }
 
 // Runs entirely in one App main-queue turn: lookup, visibility and screen geometry.
 function prepareInputCommand(action, target, parameters = {}) {
   const { text, duration, direction, distance } = parameters;
   if (action === 'input' && typeof text !== 'string') {
-    throw new Error('INVALID_ARGUMENT: text must be a string');
+    throw driveError('INVALID_ARGUMENT', 'text must be a string');
   }
   if (action === 'longPress' && (!Number.isFinite(duration) || duration <= 0)) {
-    throw new Error('INVALID_ARGUMENT: duration must be a positive finite number');
+    throw driveError('INVALID_ARGUMENT', 'duration must be a positive finite number');
   }
   if (action === 'scroll' && (!Number.isFinite(distance) || distance <= 0
       || !['up', 'down', 'left', 'right'].includes(direction))) {
-    throw new Error('INVALID_ARGUMENT: scroll requires a valid direction and positive finite distance');
+    throw driveError('INVALID_ARGUMENT', 'scroll requires a valid direction and positive finite distance');
   }
 
   let resolved;
@@ -123,10 +124,10 @@ function prepareInputCommand(action, target, parameters = {}) {
     try {
       view = resolveView(target);
     } catch (error) {
-      if (error instanceof TypeError) throw new Error(`INVALID_TARGET: ${error.message}`);
+      if (error instanceof TypeError) throw driveError('INVALID_TARGET', `${error.message}`);
       throw error;
     }
-    if (view === null) throw new Error('ELEMENT_NOT_FOUND: UI target did not match a UIView');
+    if (view === null) throw driveError('ELEMENT_NOT_FOUND', 'UI target did not match a UIView');
     resolved = viewInputTarget(view);
   }
 
@@ -149,7 +150,7 @@ function inputField(hit) {
   for (let view = hit; view; view = view.superview()) {
     if (typeof view.hasText === 'function' && typeof view.insertText_ === 'function') return view;
   }
-  throw new Error('INVALID_TARGET: target is not an editable field');
+  throw driveError('INVALID_TARGET', 'target is not an editable field');
 }
 
 export { prepareInputCommand };
