@@ -19,12 +19,4 @@ meu drive scroll --target '{"x":180,"y":320}' --direction up
 
 ## Return value
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `result.ok` | boolean | True on success. |
-| `result.action` | string | Gesture type, `scroll`. |
-| `result.direction` | string | Direction of finger movement. |
-| `result.startX` | number | Starting x coordinate. |
-| `result.startY` | number | Starting y coordinate. |
-| `result.endX` | number | Ending x coordinate. |
-| `result.endY` | number | Ending y coordinate. |
+On success, `ok` is true and `result` is null. On failure, read the code and message in `error`.

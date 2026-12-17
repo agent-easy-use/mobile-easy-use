@@ -9,7 +9,7 @@ export {};
  * then use ObjC, drive, override, inspect, element, common, Test, and runtimeStatus as globals; do not import this file at runtime.
  * Load only this platform declaration; Android and iOS globals belong to separate runtimes.
  * Probe modules should export functions and perform actions when called, not at module load.
- * Await asynchronous SDK calls and check result.ok before relying on an action or wait.
+ * Await each drive operation. Success resolves to undefined. Failures reject with an Error.
  * Return values are serialized by the transport for Host/Agent; ordinary objects need no manual stringify.
  * MEU CLI exec loads a fresh ES Module per invocation, calls the default export (or the function named by #export) with --args as one JSON argument,
  * and Frida RPC serializes the awaited result before the server returns it through WebSocket.
@@ -30,7 +30,7 @@ declare global {
   const common: Readonly<IOSCommonApi>;
 
   /** Input operations require a connected Host and independent XCTest Driver with the target App in foreground.
-   * Successful responses report action completion. Transport/setup errors may reject.
+   * Actions resolve on completion. Input failures reject with an Error carrying code.
    * The 30000 ms operation budget includes App target resolution and Host/Runner requests;
    * the internal event deadline reserves 1000 ms for the response. Await a UI/business condition
    * when needed. Resolved coordinates are not tracked if the view moves before dispatch.
@@ -40,42 +40,42 @@ declare global {
   interface IOSDriveApi {
     /** Tap the visible center of a UIView after hit-testing it or its descendants. A raw screen point can hit any receiver.
      * @example
-     * const tap = await drive.click('form.submit');
-     * if (tap.ok) await drive.wait('receipt', 'visible');
+     * await drive.click('form.submit');
+     * await drive.wait('receipt', 'visible');
      */
-    click(target: IOSInputTarget): Promise<IOSClickResult>;
+    click(target: IOSInputTarget): Promise<void>;
     /** Tap the field, clear existing text, then type. Pass an empty string to clear.
      * A text failure can follow a successful tap. Read the field to verify the resulting text.
-     * @example const result = await drive.input('form.text', 'hello');
+     * @example await drive.input('form.text', 'hello');
      */
-    input(target: IOSInputTarget, text: string): Promise<IOSTargetInputResult>;
+    input(target: IOSInputTarget, text: string): Promise<void>;
     /** Compute endpoints in the App and drag in the finger direction, clamped to visible target
      * bounds (App bounds for a raw coordinate). Completion does not wait for scrolling inertia.
-     * The requested distance is 300 pt. The returned endpoints describe the clamped gesture.
-     * @example const result = await drive.scroll('form.results', 'up');
+     * The requested distance is 300 pt.
+     * @example await drive.scroll('form.results', 'up');
      */
-    scroll(target: IOSInputTarget, direction: IOSInputDirection): Promise<IOSScrollResult>;
+    scroll(target: IOSInputTarget, direction: IOSInputDirection): Promise<void>;
     /** Resolve the target in the App and synthesize a real touch held for 600 ms.
-     * @example const result = await drive.longPress({ x: 120, y: 360 });
+     * @example await drive.longPress({ x: 120, y: 360 });
      */
-    longPress(target: IOSInputTarget): Promise<IOSLongPressResult>;
+    longPress(target: IOSInputTarget): Promise<void>;
 
     /** Re-resolve the query on each poll, or check the same native instance when given a view.
      * A missing match satisfies none of the states, including hidden. Lookup errors are retried.
-     * @example const ready = await drive.wait('form.submit', 'visible');
+     * @example await drive.wait('form.submit', 'visible');
      */
     wait(
       target: string | IOSUiPath | ObjCBridge.Object,
       state: IOSUiWaitState,
       options?: IOSWaitOptions,
-    ): Promise<IOSWaitResult>;
+    ): Promise<void>;
 
     /** Poll one boolean predicate at a time. Exceptions retry; a non-boolean result yields INVALID_ARGUMENT.
      * The polling budget is checked after a false result or an exception. A late true succeeds;
      * a pending predicate can keep the wait open even after the caller's request times out.
-     * @example const gone = await drive.waitUntil(async () => !(await inspect.ui.isExisting('loading')));
+     * @example await drive.waitUntil(async () => !(await inspect.ui.isExisting('loading')));
      */
-    waitUntil(predicate: () => boolean | Promise<boolean>, options?: IOSWaitOptions): Promise<IOSWaitResult>;
+    waitUntil(predicate: () => boolean | Promise<boolean>, options?: IOSWaitOptions): Promise<void>;
   }
   interface IOSElementApi {
     /** Resolve an identifier or path on main, starting at the key window (or first visible window).
@@ -128,9 +128,14 @@ declare global {
   /** A failed capture may still contain partial data; do not infer absence from incomplete records.
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
    */
-  type IOSInspectResult<T> = { ok: true; data: T[]; error: null } | { ok: false; data: T[]; error: string };
+  interface IOSSnapshot<T> { data: T[]; error?: string }
+  type IOSLogSnapshot = IOSSnapshot<IOSLogRecord>;
+  type IOSMethodSnapshot = IOSSnapshot<IOSMethodRecord>;
+  /** Include capture metadata when taking a screenshot. */
+  interface IOSScreenshotOptions { detailed?: boolean }
+  interface IOSRecordDetails { timestamp: string; threadId: number; threadName: string | null }
   type IOSWatchId<T> = string & { readonly __snapshot: T };
-  interface IOSLogRecord { timestamp: string; threadId: number; threadName: string | null; tag: string; level: string | null; message: string }
+  interface IOSLogRecord extends IOSRecordDetails { tag: string; level: string | null; message: string }
   interface IOSMethodEnter { receiver: ObjCBridge.Object; args: NativeCallbackArgumentValue[] }
   interface IOSMethodLeave extends IOSMethodEnter { result: NativeCallbackReturnValue; exception: undefined }
   /** Callbacks run synchronously on the intercepted thread. Returned records are not serialized
@@ -148,10 +153,9 @@ declare global {
     stack?: number;
   }
   interface IOSMethodFrame { address: string; moduleName: string | null; name: string | null; fileName: string | null; lineNumber: number | null }
-  /** callId identifies a call within this watch. timestamp is recorded at entry.
+  /** The timestamp marks method entry.
    * durationMs is null while running or if timing was unavailable. */
-  interface IOSMethodRecord {
-    callId: number; timestamp: string; threadId: number; threadName: string | null;
+  interface IOSMethodRecord extends IOSRecordDetails {
     status: "running" | "returned"; durationMs: number | null;
     enter?: Record<string, any>; leave?: Record<string, any>; stack?: IOSMethodFrame[];
   }
@@ -166,16 +170,17 @@ declare global {
     /** Integer frame limit in [0, 256]; omitted or zero disables stack capture. */
     stack?: number;
   }
-  interface IOSSourceRecord {
-    hitId: string; timestamp: string; threadId: number; threadName: string | null;
+  interface IOSSourceRecord extends IOSRecordDetails {
     capture?: Record<string, IOSJsonValue>; stack?: IOSSourceFrame[];
   }
+  type IOSSourceSnapshot = IOSSnapshot<IOSSourceRecord>;
   interface IOSInspectApi {
-    /** Read cumulative records. A successful removal expires the watch ID. */
+    /** Read cumulative records. Each record includes a timestamp and thread information. */
     current<T>(id: IOSWatchId<T>): Promise<T>;
+    current(id: string): Promise<IOSSnapshot<unknown>>;
+    /** Release the watch and return its final snapshot, including partial results on capture errors. */
     stop<T>(id: IOSWatchId<T>): Promise<T>;
-    current(id: string): Promise<IOSInspectResult<unknown>>;
-    stop(id: string): Promise<IOSInspectResult<unknown>>;
+    stop(id: string): Promise<IOSSnapshot<unknown>>;
     ui: IOSInspectUiApi;
     log: {
       /** Independent exact TAG subscriptions for NSLog/NSLogv (including Swift NSLog); no regex.
@@ -184,19 +189,19 @@ declare global {
        * Collection stops accepting records at 10000 records or 2 * 1024 * 1024 UTF-16 text units;
        * current/stop report the capacity error with partial data. Still call stop to remove the subscription.
        */
-      watch(tags: string[]): Promise<IOSWatchId<IOSInspectResult<IOSLogRecord>>>;
+      watch(tags: string[]): Promise<IOSWatchId<IOSLogSnapshot>>;
     };
     method: {
       /** Fixed signatures only; arguments/results use NativeCallback ABI. Variadic methods and native exception unwinding are unsupported.
        * At most 10000 calls; excess calls report a capture error. Remove overlapping method watches/overrides in reverse order.
        * When supplied, filter receives the method arguments and must return true to record a call.
        */
-      watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSWatchId<IOSInspectResult<IOSMethodRecord>>>;
+      watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSWatchId<IOSMethodSnapshot>>;
     };
     source: {
       /** Evaluate captures at matching hits. current reads Host records as JSON snapshots.
        * If the Host request fails, data contains the last cached snapshot. */
-      watch(definition: IOSSourceDefinition, options?: IOSSourceOptions): Promise<IOSWatchId<IOSInspectResult<IOSSourceRecord>>>;
+      watch(definition: IOSSourceDefinition, options?: IOSSourceOptions): Promise<IOSWatchId<IOSSourceSnapshot>>;
     };
   }
 
@@ -230,14 +235,17 @@ declare global {
     /** Display bounds and the target's unclipped box in screen pixels. Divide a point in targetBounds by the returned scale for drive input in screen points. */
     layoutInScreen(target: IOSInspectUiTarget): Promise<IOSUIRelativeLayout>;
     /** Render the key app window (or first visible window) and save the image on the host. */
-    screenshotWindow(): Promise<IOSUIScreenshot>;
+    screenshotWindow(options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
+    screenshotWindow(options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
     /** Crop the target from its rendered window. Rejects if the target yields no image. */
-    screenshotElement(target: IOSInspectUiTarget): Promise<IOSUIScreenshot>;
+    screenshotElement(target: IOSInspectUiTarget, options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
+    screenshotElement(target: IOSInspectUiTarget, options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
     /** Capture the target's owning window. By default the host draws a dashed 2 pt border
      * inside the target rectangle; an empty intersection rejects. Pass false for the original
-     * window image with highlight set to null. Both modes require a target with a window.
+     * window image. Detailed results then have a null highlight. Both modes require a target with a window.
      */
-    screenshotElementInWindow(target: IOSInspectUiTarget, highlight?: boolean): Promise<IOSUIScreenshot>;
+    screenshotElementInWindow(target: IOSInspectUiTarget, highlight: boolean | undefined, options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
+    screenshotElementInWindow(target: IOSInspectUiTarget, highlight?: boolean, options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
   }
   type IOSInspectUiTarget = string | IOSUiPath | ObjCBridge.Object;
   interface IOSUITreeNode {
@@ -260,6 +268,8 @@ declare global {
     filePath: string;
     width: number;
     height: number;
+  }
+  interface IOSDetailedUIScreenshot extends IOSUIScreenshot {
     format: 'png' | 'jpeg';
     unit: 'px';
     /** Captured region in screen pixels. */
@@ -337,68 +347,6 @@ declare global {
    * Only UIView instances are accepted from ObjCBridge.Object; arbitrary ObjC objects are invalid.
    */
   type IOSInputTarget = string | IOSUiPath | ObjCBridge.Object | IOSScreenLocation;
-  type IOSInputAction = 'click' | 'input' | 'scroll' | 'longPress';
-
-  interface IOSClickSuccess {
-    ok: true;
-    action: 'click';
-    mode: 'semantic';
-  }
-
-  interface IOSTargetInputSuccess {
-    ok: true;
-    action: 'input';
-    mode: 'semantic';
-    /** JavaScript string length (UTF-16 code units). */
-    textLength: number;
-  }
-
-  interface IOSScrollSuccess {
-    ok: true;
-    action: 'scroll';
-    mode: 'semantic';
-    /** Actual clamped gesture endpoints in screen points. */
-    startX: number;
-    startY: number;
-    endX: number;
-    endY: number;
-    /** Requested distance in points; actual travel may be shorter after clamping. */
-    distance: number;
-    direction: IOSInputDirection;
-  }
-
-  interface IOSLongPressSuccess {
-    ok: true;
-    action: 'longPress';
-    mode: 'semantic';
-  }
-
-  type IOSInputSuccess = IOSClickSuccess | IOSTargetInputSuccess | IOSScrollSuccess | IOSLongPressSuccess;
-
-  interface IOSInputFailure<TAction extends IOSInputAction = IOSInputAction> {
-    ok: false;
-    action: TAction;
-    mode: 'semantic';
-    error: {
-      /** Open set from SDK/Host/Driver, e.g. INVALID_ARGUMENT, INVALID_TARGET, INVALID_COORDINATES,
-       * ELEMENT_NOT_FOUND, TOUCH_TARGET_MISMATCH, NO_TOUCH_RECEIVER, VIEW_NOT_VISIBLE,
-       * TARGET_NOT_FOREGROUND, BACKEND_UNAVAILABLE, UNSUPPORTED_SYNTHESIS, INPUT_TIMEOUT,
-       * SYNTHESIS_FAILED, SYNTHESIS_UNCERTAIN, or DRIVER_ERROR.
-       */
-      code: string;
-      /** Touch-target errors identify the requested UIView and screen point; mismatches also
-       * identify the hit UIView and whether it belongs to another App window.
-       */
-      message: string;
-    };
-  }
-
-  type IOSClickResult = IOSClickSuccess | IOSInputFailure<'click'>;
-  type IOSTargetInputResult = IOSTargetInputSuccess | IOSInputFailure<'input'>;
-  type IOSScrollResult = IOSScrollSuccess | IOSInputFailure<'scroll'>;
-  type IOSLongPressResult = IOSLongPressSuccess | IOSInputFailure<'longPress'>;
-  type IOSInputResult = IOSInputSuccess | IOSInputFailure;
-
   interface IOSWaitOptions {
     /** Polling budget in milliseconds. Must be positive and finite; defaults to 5000. */
     timeoutMs?: number;
@@ -407,23 +355,11 @@ declare global {
   }
 
   type IOSUiWaitState = IOSUiState;
-  type IOSWaitErrorCode = 'TIMEOUT' | 'INVALID_ARGUMENT';
-
-  interface IOSWaitSuccess {
-    ok: true;
+  /** Drive rejects on failure. TIMEOUT can include the most recent predicate error. */
+  interface IOSDriveError extends Error {
+    code: string;
+    lastCheckError?: string;
   }
-
-  interface IOSWaitFailure {
-    ok: false;
-    error: {
-      code: IOSWaitErrorCode;
-      message: string;
-      /** Most recent check error, when available on TIMEOUT. */
-      lastCheckError?: string;
-    };
-  }
-
-  type IOSWaitResult = IOSWaitSuccess | IOSWaitFailure;
 
   const Test: Readonly<IOSTestApi>;
 

@@ -24,7 +24,7 @@ describe('LLDB debugger', () => {
         capture: { price: 'price', label: 'label', computed: 'price * 2', empty: 'empty' } });
       const state = await runNative(language);
       const result = await stop();
-      expect(result.ok, result.error ?? 'capture succeeds').toBe(true);
+      expect(result.error).toBe(undefined);
       expect(result.data.length).toBe(1);
       expect(result.data[0].capture.price).toBe(10);
       expect(result.data[0].capture.label).toBe('hello 世界');
@@ -40,7 +40,7 @@ describe('LLDB debugger', () => {
         capture: { price: 'price' }, overrides: { price: '99' } });
       const state = await runNative(language);
       const result = await stop();
-      expect(result.ok, result.error ?? 'condition succeeds').toBe(true);
+      expect(result.error).toBe(undefined);
       expect(result.data).toEqual([]);
       expect(state.values).toEqual([15]);
     });
@@ -49,7 +49,7 @@ describe('LLDB debugger', () => {
       const stop = await install({ breakpoint: breakpoint(language), capture: { before: 'price' }, overrides: { price: 'price * 3' } });
       const state = await runNative(language);
       const result = await stop();
-      expect(result.ok, result.error ?? 'write succeeds').toBe(true);
+      expect(result.error).toBe(undefined);
       expect(result.data[0].capture.before).toBe(10);
       expect(state.values).toEqual([35]);
       expect(state.tail).toBe(1);
@@ -59,7 +59,7 @@ describe('LLDB debugger', () => {
       const stop = await install({ breakpoint: breakpoint(language), capture: { missing: 'missingVariable', price: 'price' } });
       const state = await runNative(language);
       const result = await stop();
-      expect(result.ok).toBe(false);
+      expect(typeof result.error).toBe('string');
       expect(result.error).toMatch(/missing/);
       expect(result.data[0].capture.price).toBe(10);
       expect(state.values).toEqual([15]);
@@ -70,12 +70,12 @@ describe('LLDB debugger', () => {
     const capture = await install({ breakpoint: breakpoint(), stack: 3,
       capture: { price: 'price', label: 'label', computed: 'price * 2', empty: 'empty' } });
     await runNative();
-    expect((await capture()).ok).toBe(true);
+    expect((await capture()).error).toBe(undefined);
     const conditional = await install({ breakpoint: { ...breakpoint(), condition: 'price == 999' },
       capture: { unexpected: 'price' }, overrides: { price: '99' } });
     const state = await runNative();
     const result = await conditional();
-    expect(result.ok, result.error ?? 'native condition evaluates in the current frame').toBe(true);
+    expect(result.error).toBe(undefined);
     expect(result.data).toEqual([]);
     expect(state.values).toEqual([15]);
   });
@@ -87,7 +87,7 @@ describe('LLDB debugger', () => {
     expect((await rejected()).data).toEqual([]);
     await runNative();
     const result = await accepted();
-    expect(result.ok, result.error ?? 'dispatch succeeds').toBe(true);
+    expect(result.error).toBe(undefined);
     expect(result.data.map(record => record.capture.matched)).toEqual([10, 10, 10]);
   });
 
@@ -95,7 +95,7 @@ describe('LLDB debugger', () => {
     const stop = await install({ breakpoint: { ...breakpoint(), condition: 'missingConditionVariable' }, capture: { unexpected: 'price' } });
     const state = await runNative();
     const result = await stop();
-    expect(result.ok).toBe(false);
+    expect(typeof result.error).toBe('string');
     expect(result.error).toMatch(/condition/i);
     expect(result.data).toEqual([]);
     expect(state.values).toEqual([15]);
@@ -111,7 +111,7 @@ describe('LLDB debugger', () => {
     const stop = await install({ breakpoint: breakpoint(), capture: { price: 'price' } });
     await runNative();
     const result = await stop();
-    expect(result.ok, result.error ?? 'registration after failure succeeds').toBe(true);
+    expect(result.error).toBe(undefined);
     expect(result.data[0].capture.price).toBe(10);
   });
 
@@ -119,7 +119,7 @@ describe('LLDB debugger', () => {
     const stop = await install({ breakpoint: breakpoint(), overrides: { price: '40' } });
     expect((await runNative()).values).toEqual([45]);
     const [first, second] = await Promise.all([stop(), stop()]);
-    expect(first.ok, first.error ?? 'stop succeeds').toBe(true);
+    expect(first.error).toBe(undefined);
     expect(second).toEqual(first);
     expect((await runNative()).values).toEqual([15]);
     expect(await stop()).toEqual(first);

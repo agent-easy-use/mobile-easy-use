@@ -14,9 +14,9 @@ export default async function() {
     { count: 0 }
   )
   try {
-    const click = await drive.click('R.id.refresh')
-    if (!click.ok) throw new Error(click.error.message)
-    return await drive.wait('R.id.empty_cart', 'visible')
+    await drive.click('R.id.refresh')
+    await drive.wait('R.id.empty_cart', 'visible')
+    return true
   } finally {
     await override.remove(overrideId)
   }
@@ -44,7 +44,7 @@ export default async function() {
 
 ### 如何判断覆盖是否生效
 
-上例把命中时的局部变量 `count` 改为 0，然后等待空购物车控件出现。若等待和清理都成功，脚本返回 `{"ok": true}`，表示页面达到了预期状态。仅凭这个结果无法区分“覆盖触发了空状态”和“购物车原本就是空的”。
+上例把命中时的局部变量 `count` 改为 0，然后等待空购物车控件出现。若等待和清理都成功，脚本返回 `true`，表示页面达到了预期状态。仅凭这个结果无法区分“覆盖触发了空状态”和“购物车原本就是空的”。
 
 若要核对源码行及该处的变量值，可以先单独运行一次 [inspect.source](../inspect/source.md#返回值)，读取命中记录，再执行覆盖场景。SDK 的 `override.remove(overrideId)` 成功时只完成清理，调用方从它的返回值里取不到命中次数或变量快照。安装请求或移除请求失败时，对应的 await 会抛出异常。
 

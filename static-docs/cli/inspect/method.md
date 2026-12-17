@@ -48,6 +48,5 @@ To observe calls from Swift, use `@objc dynamic` on compatible signatures. `@obj
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.ok` | boolean | Whether collection succeeded. |
 | `result.data` | array | Cumulative records. May contain partial data on failure. |
-| `result.error` | string / null | Failure reason, or null on success. |
+| `result.error` | string | Present only when collection fails. |

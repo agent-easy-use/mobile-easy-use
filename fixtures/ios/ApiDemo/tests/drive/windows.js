@@ -15,9 +15,10 @@ describe('drive window targeting', () => {
         return controller().inputWindowTarget_front_('click', front);
       });
       const before = await snapshot();
-      const result = await drive.click(target);
+      const result = await drive.click(target).catch(error => error);
       const blocked = mode === 'same' || mode === 'higher';
-      expect(result.ok, JSON.stringify(result)).toBe(!blocked);
+      if (blocked) expect(result.code).toBe('TOUCH_TARGET_MISMATCH');
+      else expect(result).toBe(undefined);
       const after = await snapshot();
       expect(after.baseClicks - before.baseClicks).toBe(!blocked && !front ? 1 : 0);
       expect(after.frontClicks - before.frontClicks).toBe(front ? 1 : 0);
@@ -28,11 +29,11 @@ describe('drive window targeting', () => {
       controller().configureInputWindow_('same');
       return controller().inputWindowTarget_front_('click', false);
     });
-    expect((await drive.click(target)).ok).toBe(false);
+    expect(await drive.click(target).catch(error => error.code)).toBe('TOUCH_TARGET_MISMATCH');
     await common.runOnMainThread(() => controller().configureInputWindow_('hide'));
-    expect((await drive.click(target)).ok).toBe(true);
+    await drive.click(target);
     await common.runOnMainThread(() => controller().configureInputWindow_('show'));
-    expect((await drive.click(target)).ok).toBe(false);
+    expect(await drive.click(target).catch(error => error.code)).toBe('TOUCH_TARGET_MISMATCH');
     const after = await snapshot();
     expect(after.baseClicks).toBe(1);
     expect(after.frontClicks).toBe(0);
@@ -44,8 +45,8 @@ describe('drive window targeting', () => {
         return controller().inputWindowTarget_front_(action, false);
       });
       const before = await snapshot();
-      const result = await drive[action](target, ...args);
-      expect(result.ok, JSON.stringify(result)).toBe(false);
+      const result = await drive[action](target, ...args).catch(error => error);
+      expect(result instanceof Error).toBe(true);
       const after = await snapshot();
       for (const key of ['baseClicks', 'frontClicks', 'longPresses', 'text', 'scrollY']) {
         expect(after[key], key).toBe(before[key]);

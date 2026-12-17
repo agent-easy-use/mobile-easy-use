@@ -37,7 +37,7 @@ function watchSource(command) {
 /**
  * @param {{action: 'ui'|'log'|'method'|'source'|'current'|'stop', tags?: string[], watchId?: string, definition?: object,
  *   condition?: string|ModuleReference, capture?: object, captureJs?: ModuleReference, stack?: number, filterJs?: ModuleReference, enterJs?: ModuleReference, leaveJs?: ModuleReference}} command
- * @returns {Promise<boolean|object>} ui 返回即时结果， log、method 和 source 返回 { watchId }，current 和 stop 返回 SDK 快照 { ok, data, error }。
+ * @returns {Promise<boolean|object>} ui 返回即时结果， log、method 和 source 返回 { watchId }，current 和 stop 返回 SDK 快照 { data, error? }。
  */
 export async function execInspect(command) {
   switch (command.action) {

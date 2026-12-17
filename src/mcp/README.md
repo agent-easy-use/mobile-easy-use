@@ -15,7 +15,7 @@
 
 ## 页面观察与操作
 
-这些工具均支持可选的 `session`，成功结果位于 `structuredContent.result`。
+这些工具均支持可选的 `session`。UI 查询结果位于 `structuredContent.result`。drive 操作成功时 `isError` 为 false，`structuredContent` 为空对象。
 `inspect.ui.state` 查询元素状态，`inspect.ui.tree`、`inspect.ui.layout`、`inspect.ui.screenshot` 分别读取子树、布局和截图。
 `drive.click`、`drive.longPress`、`drive.input`、`drive.scroll`、`drive.wait` 提供 UI 操作。目标可以是 Android 的
 `R.id.name`、iOS 的 accessibility identifier 或平台查询路径。点击、长按、输入和滚动也接受屏幕坐标。
@@ -42,7 +42,7 @@ UI 树内容与 CLI 相同，直接保留后台返回的节点字段。
 | `inspect.log` | `{"session":"<id>","tag":["Checkout"]}` | `{watchId}` |
 | `inspect.method` | `{"class":"Demo","method":"render","argument-types":["int"],"stack":2}`；iOS 使用 `selector` | `{watchId}` |
 | `inspect.source` | `{"file":"/path/to/Demo.java","line":42,"stack":2}` | `{watchId}` |
-| `inspect.current` | `{"session":"<id>","watchId":"<watchId>"}` | `{ok, data, error}`，包含启动以来的记录，可重复读取 |
+| `inspect.current` | `{"session":"<id>","watchId":"<watchId>"}` | `{data, error?}`，包含启动以来的记录，可重复读取 |
 | `inspect.stop` | `{"session":"<id>","watchId":"<watchId>"}` | 最终快照，成功停止后释放观察任务 |
 
 CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK 报告采集失败时，MCP 标记 `isError` 并保留快照中已采集的记录。

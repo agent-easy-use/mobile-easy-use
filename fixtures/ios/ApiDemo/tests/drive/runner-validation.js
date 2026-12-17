@@ -12,7 +12,7 @@ describe('native input runner validation', () => {
     test(`${invalid} command cannot click and a fresh command still succeeds`, async () => {
       // Exercise the real Runner protocol with a stale command; public drive normally
       // constructs these fields itself. No Runner or event synthesizer is mocked.
-      const command = await common.runOnMainThread(() => prepareInputCommand('click', 'api.input.click'));
+      const { command } = await common.runOnMainThread(() => prepareInputCommand('click', 'api.input.click'));
       command.expiresAt = Date.now() + 29000;
       if (invalid === 'expired') command.expiresAt = Date.now() - 1;
       else command.orientation = command.orientation === 1 ? 3 : 1;
@@ -22,8 +22,7 @@ describe('native input runner validation', () => {
       expect(reply.responsePayload.ok).toBe(false);
       expect(reply.responsePayload.error.code).toBe(invalid === 'expired' ? 'INPUT_TIMEOUT' : 'INVALID_COORDINATES');
       expect(await count()).toBe(before);
-      const clicked = await drive.click('api.input.click');
-      expect(clicked.ok, JSON.stringify(clicked)).toBe(true);
+      await drive.click('api.input.click');
       expect(await count()).toBe(before + 1);
     });
   }

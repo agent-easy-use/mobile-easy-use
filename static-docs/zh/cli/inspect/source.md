@@ -40,9 +40,8 @@ meu inspect stop "$watch_id"
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `result.ok` | boolean | 本次采集是否成功。 |
 | `result.data` | array | 累计记录，采集失败时也可能包含部分数据。 |
-| `result.error` | string / null | 采集失败的原因，成功时为 null。 |
+| `result.error` | string | 仅在采集失败时出现，说明失败原因。 |
 
 ## iOS 构建的调试符号
 

@@ -19,18 +19,17 @@ describe('Sign in', () => {
     const error = 'R.id.email_required';
     expect(await inspect.ui.isVisible(error), 'Error starts hidden').toBe(false);
 
-    const click = await drive.click('R.id.sign_in');
-    expect(click.ok, 'Tap Sign in').toBe(true);
+    await drive.click('R.id.sign_in');
 
-    const shown = await drive.wait(error, 'visible');
-    expect(shown.ok, 'Required-email error appears').toBe(true);
+    await drive.wait(error, 'visible');
+    expect(await inspect.ui.isVisible(error)).toBe(true);
   });
 });
 ```
 
 - Make the starting state repeatable. In the example, reopen or reset the empty form before each run. Put shared setup in `beforeEach` and restore changed state in `afterEach`. Cases in the same session share app state.
-- Check the result of a drive action, then assert the business outcome. For an asynchronous change, use `drive.wait` for UI state or `drive.waitUntil` for an app-specific predicate.
-- When observing logs or calls, install the watch before the action and save the watch ID. Check the snapshot's `ok` before asserting on its data. Stop acquired watches with `await inspect.stop(id)` and remove temporary overrides with `await override.remove(id)` during cleanup, including after failures.
+- Await each drive action, then assert the business outcome. For an asynchronous change, use `drive.wait` for UI state or `drive.waitUntil` for an app-specific predicate.
+- When observing logs or calls, install the watch before the action and save the watch ID. Check for `snapshot.error` before asserting on its data. Stop acquired watches with `await inspect.stop(id)` and remove temporary overrides with `await override.remove(id)` during cleanup, including after failures.
 - For a visual expectation, use an independently reviewed baseline and await the assertion, e.g. `await expect(target).toMatchElementScreenshot('./baselines/sign-in.png')`. Relative baseline paths use the CLI working directory.
 
 ## Run with meu test

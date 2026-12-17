@@ -10,9 +10,9 @@ describe('drive native input boundaries', () => {
     const detached = await common.runOnMainThread(() =>
       Java.use('com.agenteasyuse.mobileeasyuse.apidemo.control.ApiDemoController').getDetachedView());
     for (const target of [R.id.api_input_hidden, R.id.api_input_zero_size, detached]) {
-      const result = await drive.click(target);
-      expect(result.ok).toBe(false);
-      expect(result.error.code).toBe('VIEW_NOT_VISIBLE');
+      const result = await drive.click(target).catch(error => error);
+      expect(result instanceof Error).toBe(true);
+      expect(result.code).toBe('VIEW_NOT_VISIBLE');
     }
     const native = await common.runOnMainThread(() => ({
       clicks: Number(state().getClickCount()), events: Number(state().getInputEvents().size()),
@@ -21,8 +21,7 @@ describe('drive native input boundaries', () => {
   });
   test('long press delivers a held DOWN/UP pair without a short click', async () => {
     await openScene('long_press', R.id.api_input_long_press);
-    const result = await drive.longPress(R.id.api_input_long_press);
-    expect(result.ok, JSON.stringify(result)).toBe(true);
+    await drive.longPress(R.id.api_input_long_press);
     const native = await common.runOnMainThread(() => {
       const Event = Java.use('com.agenteasyuse.mobileeasyuse.apidemo.input.RecordedInputEvent');
       const events = Array.from(state().getInputEvents().toArray()).map(raw => {

@@ -13,10 +13,8 @@ export default async function() {
   const watchId = await inspect.log.watch(['MEU.ApiDemo'])
   let snapshot
   try {
-    const click = await drive.click('R.id.api_menu_input')
-    if (!click.ok) throw new Error(click.error.message)
-    const ready = await drive.wait('R.id.api_input_root', 'visible')
-    if (!ready.ok) throw new Error(ready.error.message)
+    await drive.click('R.id.api_menu_input')
+    await drive.wait('R.id.api_input_root', 'visible')
   } finally {
     snapshot = await inspect.stop(watchId)
   }
@@ -55,27 +53,26 @@ export default async function() {
 
 ```json
 {
-  "ok": true,
-  "data": [{
-    "timestamp": "2026-01-15T09:30:00.000Z",
-    "threadId": 1024,
-    "threadName": "main",
-    "tag": "MEU.ApiDemo",
-    "level": "i",
-    "message": "Input page opened"
-  }],
-  "error": null
+  "data": [
+    {
+      "timestamp": "2026-12-17T10:00:00.123Z",
+      "threadId": 12345,
+      "threadName": "main",
+      "tag": "MEU.ApiDemo",
+      "level": "i",
+      "message": "Input page opened"
+    }
+  ]
 }
 ```
 
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
-| `ok` | boolean | 本次读取或停止是否成功。成功且尚无匹配日志时，data 为空数组。 |
 | `data` | 日志记录数组 | 到本次读取为止已经采集的日志；采集出错时仍可能有部分记录。 |
-| `error` | string 或 null | 成功时为 null；失败时说明采集或清理错误。 |
-| `data[].timestamp` | string | 记录采集时间。 |
-| `data[].threadId` | number | 发出日志的线程 ID。 |
-| `data[].threadName` | string 或 null | 能够取得时记录线程名。 |
+| `error` | string | 仅失败时出现，`data` 中可能仍有部分记录。 |
+| `data[].timestamp` | string | 日志采集时间，采用 ISO 8601 格式。 |
+| `data[].threadId` | number | 线程 ID。 |
+| `data[].threadName` | string 或 null | 线程名称，无法获取时为 null。 |
 | `data[].tag` | string | 匹配到的标签。 |
 | `data[].level` | string 或 null | Android 记录日志级别；iOS 此字段可以为 null。 |
 | `data[].message` | string | 采集到的消息正文。 |

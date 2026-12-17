@@ -27,8 +27,8 @@ test('override IDs work across SDK and command calls, including cleanup retries'
   assert.deepEqual(override.list(), []);
 });
 
-test('watch IDs share snapshots across calls and expire only after removal', async t => {
-  const snapshot = { ok: false, data: [{ message: 'captured' }], error: 'limit' };
+test('SDK and commands share watch IDs and preserve partial data through cleanup retries', async t => {
+  const snapshot = { data: [{ message: 'captured' }], error: 'limit' };
   const log = { watch: () => ({
     status: 'registered',
     current: () => snapshot,

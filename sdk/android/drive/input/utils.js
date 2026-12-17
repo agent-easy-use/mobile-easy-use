@@ -1,22 +1,7 @@
+import { driveError } from '../error.js';
 import { errorMessage, safeEmit } from '../../common/index.js';
 import Java from 'frida-java-bridge';
 import { resolveView } from '../../element/target.js';
-
-function inputFailureCode(error) {
-  const message = errorMessage(error);
-  if (message.startsWith('INPUT_CLEAR_FAILED:')) return 'INPUT_CLEAR_FAILED';
-  if (message.includes('INVALID_COORDINATES')) return 'INVALID_COORDINATES';
-  if (message.includes('INVALID_ARGUMENT')) return 'INVALID_ARGUMENT';
-  if (message.includes('SecurityException') || message.toLowerCase().includes('permission')) {
-    return 'PERMISSION_DENIED';
-  }
-  if (message.includes('INJECTION_REJECTED')) return 'INJECTION_REJECTED';
-  if (message.includes('DISPLAY_UNAVAILABLE')) return 'DISPLAY_UNAVAILABLE';
-  if (message.includes('VIEW_NOT_FOUND')) return 'VIEW_NOT_FOUND';
-  if (message.includes('VIEW_NOT_VISIBLE')) return 'VIEW_NOT_VISIBLE';
-  if (message.includes('INVALID_TARGET')) return 'INVALID_TARGET';
-  return 'BACKEND_UNAVAILABLE';
-}
 
 function resolveViewTarget(view) {
   let result;
@@ -24,28 +9,27 @@ function resolveViewTarget(view) {
     const androidView = view;
     if (typeof androidView.isAttachedToWindow === 'function'
       && !Boolean(androidView.isAttachedToWindow())) {
-      throw new Error('VIEW_NOT_VISIBLE: View is detached');
+      throw driveError('VIEW_NOT_VISIBLE', 'View is detached');
     }
     if (typeof androidView.isShown === 'function' && !Boolean(androidView.isShown())) {
-      throw new Error('VIEW_NOT_VISIBLE: View is not shown');
+      throw driveError('VIEW_NOT_VISIBLE', 'View is not shown');
     }
     const width = Number(androidView.getWidth());
     const height = Number(androidView.getHeight());
     if (!(width > 0) || !(height > 0)) {
-      throw new Error('VIEW_NOT_VISIBLE: View has empty bounds');
+      throw driveError('VIEW_NOT_VISIBLE', 'View has empty bounds');
     }
     const location = Java.array('int', [0, 0]);
     androidView.getLocationOnScreen(location);
     const left = Number(location[0]?.value ?? location[0]);
     const top = Number(location[1]?.value ?? location[1]);
     if (!Number.isFinite(left) || !Number.isFinite(top)) {
-      throw new Error('VIEW_NOT_VISIBLE: View location is unavailable');
+      throw driveError('VIEW_NOT_VISIBLE', 'View location is unavailable');
     }
     result = {
       x: left + (width / 2),
       y: top + (height / 2),
       bounds: { left, top, right: left + width, bottom: top + height, width, height },
-      targetType: 'view',
     };
   });
   return result;
@@ -58,22 +42,18 @@ function resolveInputTarget(target) {
     && Number.isFinite(target.x)
     && Number.isFinite(target.y)) {
     if (target.x < 0 || target.y < 0) {
-      throw new Error('INVALID_COORDINATES: coordinates must be non-negative');
+      throw driveError('INVALID_COORDINATES', 'coordinates must be non-negative');
     }
-    return { x: Number(target.x), y: Number(target.y), bounds: null, targetType: 'location' };
+    return { x: Number(target.x), y: Number(target.y), bounds: null };
   }
   let view;
   try {
     view = resolveView(target);
   } catch (error) {
-    throw new Error(`INVALID_TARGET: ${errorMessage(error)}`);
+    throw driveError('INVALID_TARGET', errorMessage(error), { cause: error });
   }
-  if (view === null) throw new Error('VIEW_NOT_FOUND: UI target was not found');
-  const result = resolveViewTarget(view);
-  if (typeof target === 'number') return { ...result, targetType: 'id', resourceId: target };
-  if (typeof target === 'string') return { ...result, targetType: 'id', resourceId: view.getId() };
-  if (Array.isArray(target)) return { ...result, targetType: 'path' };
-  return result;
+  if (view === null) throw driveError('VIEW_NOT_FOUND', 'UI target was not found');
+  return resolveViewTarget(view);
 }
 
 function delay(durationMs) {
@@ -89,7 +69,7 @@ function getDisplayBounds() {
     const manager = service ? Java.cast(service, DisplayManager) : null;
     const display = manager?.getDisplay(0);
     if (!display) {
-      throw new Error('DISPLAY_UNAVAILABLE: 0');
+      throw driveError('DISPLAY_UNAVAILABLE', 'Display 0 is unavailable');
     }
     const size = Java.use('android.graphics.Point').$new();
     display.getRealSize(size);
@@ -124,7 +104,7 @@ function injectInputEvent(event, mode = INPUT_EVENT_INJECTION_MODE_ASYNC) {
     ? overload.call(manager, event, mode)
     : injection.call(manager, event, mode);
   if (!Boolean(accepted)) {
-    throw new Error('INJECTION_REJECTED');
+    throw driveError('INJECTION_REJECTED', 'InputManager rejected the event');
   }
 }
 
@@ -168,25 +148,12 @@ function uptimeMillis() {
   return uptime;
 }
 
-async function runInputAction(action, operation) {
-  try {
-    const result = await operation();
-    return { ok: true, action, ...result };
-  } catch (error) {
-    return {
-      ok: false,
-      action,
-      error: { code: inputFailureCode(error), message: errorMessage(error) },
-    };
-  }
-}
-
 async function performPress(x, y, durationMs) {
   if (!Number.isFinite(durationMs) || durationMs < 0) {
-    throw new Error('INVALID_ARGUMENT: press duration must be non-negative');
+    throw driveError('INVALID_ARGUMENT', 'press duration must be non-negative');
   }
   if (!Number.isFinite(x) || x < 0 || !Number.isFinite(y) || y < 0) {
-    throw new Error('INVALID_COORDINATES: coordinates must be non-negative finite numbers');
+    throw driveError('INVALID_COORDINATES', 'coordinates must be non-negative finite numbers');
   }
   const downTime = uptimeMillis();
   let downInjected = false;
@@ -196,7 +163,6 @@ async function performPress(x, y, durationMs) {
     await delay(durationMs);
     injectMotionEvent(downTime, uptimeMillis(), 1, x, y);
     downInjected = false;
-    return { x, y, displayId: 0, pressDurationMs: durationMs, injectedEvents: 2 };
   } finally {
     if (downInjected) {
       try {
@@ -215,6 +181,5 @@ export {
   performPress,
   recycleInputEvent,
   resolveInputTarget,
-  runInputAction,
   uptimeMillis,
 };

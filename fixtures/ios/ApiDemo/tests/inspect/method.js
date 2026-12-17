@@ -8,7 +8,7 @@ function callSingle(value) { return String(state.single_(value)); }
 function readString(value) { return String(new ObjC.Object(value)); }
 async function stopWatch() {
   const snapshot = await inspect.stop(watchId);
-  expect(snapshot.ok, snapshot.error).toBe(true);
+  expect(snapshot.error).toBe(undefined);
   watchId = undefined;
   return snapshot;
 }
@@ -22,8 +22,12 @@ describe('inspect.method', () => {
     watchId = await inspect.method.watch(definition);
     expect(callSingle('one')).toBe('single:one');
     const current = await inspect.current(watchId);
-    expect(current.ok, current.error ?? 'capture succeeds').toBe(true);
+    expect(current.error).toBe(undefined);
     expect(current.data.length).toBe(1);
+    expect(current.data[0].callId).toBe(undefined);
+    expect(Number.isFinite(Date.parse(current.data[0].timestamp))).toBe(true);
+    expect(current.data[0].threadId).toBeGreaterThan(0);
+    expect('threadName' in current.data[0]).toBe(true);
     expect(current.data[0].status).toBe('returned');
     expect(current.data[0].enter).toBe(undefined);
     expect(current.data[0].durationMs).toBeGreaterThanOrEqual(0);

@@ -131,8 +131,7 @@ export function helpFor(parts) {
   if (action === 'ui' && parts.length === 2) page = uiLeaf(operation);
   else if (parts.length <= 2 && ['current', 'stop'].includes(action)) {
     page = `Usage: meu inspect ${action} <watchId>\n${info[action]}\nPass the watchId from the start response in the same session.
-Check result.ok in the snapshot. If false, read result.error; result.data may still contain partial records.
-If true, read the collected records from result.data.`;
+Read records from result.data. If result.error is present, collection failed and the records may be incomplete.`;
   } else if (parts.length === 1 && Object.hasOwn(actions, action)) page = actions[action];
   else throw new Error('Unknown inspect command. Run: meu inspect --help');
   return page + '\n' + session;

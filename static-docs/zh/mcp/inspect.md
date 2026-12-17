@@ -127,9 +127,8 @@
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `structuredContent.ok` | boolean | 本次采集是否成功。 |
 | `structuredContent.data` | array | 累计记录；采集失败时仍可能有部分数据。 |
-| `structuredContent.error` | string / null | 失败原因，成功时为 null。 |
+| `structuredContent.error` | string | 仅在采集失败时出现，说明失败原因。 |
 
 ## inspect.stop {#stop}
 
@@ -151,6 +150,5 @@
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `structuredContent.ok` | boolean | 本次采集是否成功。 |
 | `structuredContent.data` | array | 累计记录；采集失败时仍可能有部分数据。 |
-| `structuredContent.error` | string / null | 失败原因，成功时为 null。 |
+| `structuredContent.error` | string | 仅在采集失败时出现，说明失败原因。 |

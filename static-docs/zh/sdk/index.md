@@ -10,9 +10,9 @@
 
 ```js
 export default async function() {
-  const click = await drive.click('R.id.api_menu_input')
-  if (!click.ok) return click
-  return await drive.wait('R.id.api_input_root', 'visible')
+  await drive.click('R.id.api_menu_input')
+  await drive.wait('R.id.api_input_root', 'visible')
+  return true
 }
 ```
 
@@ -28,9 +28,17 @@ export default async function() {
 
 | 入口 | 返回值 |
 | --- | --- |
-| [drive](./drive/) | 动作结果，先检查 `ok`。 |
+| [drive](./drive/) | 成功时无返回值，失败时抛出异常。 |
 | [inspect](./inspect/) | UI 查询直接返回值；watch 返回会话内的 watchId。 |
 | [override](./override/) | 返回 overrideId，通过 override.remove(overrideId) 移除。 |
+
+## 迁移已有脚本
+
+- **操作和等待**。直接 `await drive.click(target)` 或 `await drive.wait(target, 'visible')`。删除对返回值的 `ok` 检查。需要恢复时，用 `try…catch` 读取异常的 `code` 和 `message`。
+- **观察记录**。`inspect.current(id)` 和 `inspect.stop(id)` 返回对应的[日志](./inspect/log.md)、[方法](./inspect/method.md)或[源码](./inspect/source.md)快照。成功时只有 `data` 和可用的源码绑定状态。采集失败时会附带 `error`，已采集的记录仍可读取。每条记录都包含 `timestamp`、`threadId` 和 `threadName`。
+- **截图**。默认返回文件路径和宽高。使用 `inspect.ui.screenshotWindow({ detailed: true })` 获取截图区域等额外信息。
+
+这些变化适用于应用内 JavaScript，包括通过 `meu exec` 执行的脚本。CLI 和 MCP 的内置命令保留原有响应格式。
 
 ## 补充说明
 

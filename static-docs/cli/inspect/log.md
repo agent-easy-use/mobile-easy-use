@@ -47,6 +47,5 @@ For async work, watch completion or failure logs. When adding logs, use stable e
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.ok` | boolean | Whether collection succeeded. |
 | `result.data` | array | Cumulative records. May contain partial data on failure. |
-| `result.error` | string / null | Failure reason, or null on success. |
+| `result.error` | string | Present only when collection fails. |

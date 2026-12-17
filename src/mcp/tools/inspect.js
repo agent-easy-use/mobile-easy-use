@@ -28,11 +28,10 @@ function tool(action, description, inputSchema, operation) {
       const response = await requestWithServer(port, 'execCommand', params);
       if (!response.ok) return response;
       if (action === 'ui') {
-        if (response.result?.ok === false) return { ok: false, error: response.result.error };
         return { ok: true, result: { result: response.result } };
       }
       // Preserve records collected before a watch failed.
-      if (response.result.ok === false) return { ok: false, error: response.result };
+      if (response.result.error !== undefined) return { ok: false, error: response.result };
       return response;
     },
   };

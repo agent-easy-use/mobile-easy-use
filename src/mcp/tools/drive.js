@@ -23,9 +23,7 @@ function driveTool(action, description, inputSchema) {
     async run(port, options) {
       const params = buildCommand({ ...options, action });
       const response = await requestWithServer(port, 'execCommand', params, params.command.timeoutMs);
-      if (!response.ok) return response;
-      if (response.result?.ok === false) return { ok: false, error: response.result.error };
-      return { ok: true, result: { result: response.result } };
+      return response.ok ? { ok: true, result: {} } : response;
     },
   };
 }

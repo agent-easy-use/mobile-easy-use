@@ -19,11 +19,18 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
       if (method === 'execCommand') {
         let result;
         switch (params.command.name) {
-          case 'inspect': result = false; break;
+          case 'inspect':
+            if (params.command.action === 'ui') result = false;
+            else if (params.command.watchId === 'partial') result = { data: [{ message: 'first' }], error: 'limit' };
+            else if (params.command.watchId) result = { data: [] };
+            else result = { watchId: 'w' };
+            break;
           case 'drive':
-            result = params.command.action === 'click'
-              ? { ok: false, error: { code: 'TARGET_NOT_FOUND' } }
-              : { ok: true };
+            if (params.command.action === 'click') {
+              socket.send(JSON.stringify({ id, ok: false, result: null, error: { code: 'TARGET_NOT_FOUND' } }));
+              return;
+            }
+            result = null;
             break;
           case 'override': result = params.command.action === 'list' ? [{ overrideId: 'o' }] : { overrideId: 'o' }; break;
           default: assert.fail('Unexpected command: ' + params.command.name);
@@ -150,7 +157,8 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
     ['drive.wait', 'wait', { state: 'visible', 'timeout-ms': 8000 }, { state: 'visible', timeoutMs: 8000 }],
   ]) {
     const reply = await send('tools/call', { name, arguments: { target: 'button', ...args } });
-    assert.deepEqual(reply.result.structuredContent, { result: { ok: true } });
+    assert.equal(reply.result.isError, false);
+    assert.deepEqual(reply.result.structuredContent, {});
     assert.deepEqual(calls.at(-1).params.command, { name: 'drive', action, target: 'button', ...fields });
   }
   for (const [tool, args, command] of [
@@ -164,6 +172,9 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
     assert.equal(reply.result.isError, false);
     assert.deepEqual(calls.at(-1).params.command, { name: 'inspect', ...command });
   }
+  const partial = await send('tools/call', { name: 'inspect.stop', arguments: { watchId: 'partial' } });
+  assert.equal(partial.result.isError, true);
+  assert.deepEqual(partial.result.structuredContent, { data: [{ message: 'first' }], error: 'limit' });
   const exit = once(child, 'exit');
   child.stdin.end();
   assert.deepEqual(await exit, [0, null]);

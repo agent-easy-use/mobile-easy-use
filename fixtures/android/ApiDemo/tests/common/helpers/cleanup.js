@@ -4,7 +4,7 @@ export function watchCleanup() {
 
   async function stop(id, expectedCaptureError) {
     const snapshot = await inspect.stop(id);
-    if (!snapshot.ok && !expectedCaptureError?.test(snapshot.error)) {
+    if (snapshot.error !== undefined && !expectedCaptureError?.test(snapshot.error)) {
       throw new Error(snapshot.error);
     }
     pending.delete(id);
