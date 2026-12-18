@@ -124,7 +124,7 @@ connect 请求可在顶层指定 `progress: true`。后台通过同一 WebSocket
 | `server.stop` | `{}` | 直接执行 shutdown，关闭请求连接，不保证返回普通响应；CLI 另行确认端口停止监听 |
 | `session.connect` | `platform/deviceId/appId/endpoint` | 会话信息和 `reused` |
 | `session.list` | `{}` | 当前会话信息数组 |
-| `session.close` | `{ "sessionId": "..." }` 或 `{}` | 省略 ID 时只关闭唯一会话，否则报 SESSION_REQUIRED；成功返回 `true`，指定 ID 不存在返回 `false` |
+| `session.close` | `{ "sessionId": "..." }` 或 `{}` | 多条记录且省略 ID 时报 SESSION_REQUIRED。成功返回 `true`，没有会话或指定 ID 不存在时返回 `false` |
 | `exec` | `{ script, cwd?, args?, sessionId? }` | callModule 经 Frida RPC 传回的结果，由 WebSocket 输出 JSON |
 
 例如连接预先准备好的 Android endpoint：
@@ -180,7 +180,7 @@ try {
 - 同目标建连中，请求等待同一次初始化；不同目标可同时初始化。目标和 endpoint 在初始化前就被占用。
 - 同目标改 endpoint 报 `TARGET_CONFLICT`；不同目标使用相同 endpoint 报 `ENDPOINT_IN_USE`。
 - 指定 ID 精确寻址；不指定时只有一个 ready 会话才自动选择。忙碌的 ready 会话仍计入数量。
-- sessionId 是一次执行环境的身份。关闭或失联清理完成后重新 connect 会生成新 ID，旧 ID 不跳转到新环境。connect 不自动清理或递归重建已有记录。
+- sessionId 以 `s-` 开头，后接 4 位小写字母或数字，例如 `s-k7m2`。后台随机选择起点，遇到冲突时依次查找空位。同一进程内已分配的 ID 不再发放，重启后可能重复。关闭或失联清理完成后重新 connect 会生成新 ID，旧 ID 不跳转到新环境。connect 不自动清理或递归重建已有记录。
 - list 同步返回，不等待初始化 Promise。列表包含 connecting/ready/closing，不包含已成功关闭的记录；connecting 由 session 为空推导，只展示目标信息，不暴露 sessionId。closing 的 sessionId 和清理错误可被查询。
 
 ### 状态、并发与清理
@@ -225,7 +225,7 @@ Android 的 App/Gadget 必须已经可达。iOS connect 自动加载 App runtime
 
 ### 文件与截图
 
-每个 Session 的产物目录为系统临时目录下的 meu/<sessionId>，首次写入时创建。file.write 的相对路径基于该目录，绝对路径也必须在目录内；保留二进制原始内容。截图保存在 screenshots 子目录，返回绝对 filePath 及图片元信息。close/shutdown 不删除产物。
+每个 Session 的产物目录为系统临时目录下的 meu/<uuid>，首次写入时创建。目录使用独立 UUID，避免不同后台进程使用相同短 ID 时混用产物。file.write 的相对路径基于该目录，绝对路径也必须在目录内；保留二进制原始内容。截图保存在 screenshots 子目录，返回绝对 filePath 及图片元信息。close/shutdown 不删除产物。
 
 标注和对比算法沿用原 MCP 实现，源码独立放在 controller/。支持 PNG/JPEG：有标注的图片输出 PNG；无标注保留原始图片。对比支持 maxDiffPixelRatio，尺寸不同返回 matches:false。
 

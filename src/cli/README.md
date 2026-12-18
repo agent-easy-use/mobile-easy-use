@@ -51,7 +51,7 @@ CLI 和 MCP 共用仓库根目录下的 `src/client/request.js` 和 `src/client/
 { id, method: 'session.close', params: { sessionId } }
 ```
 
-`id` 由客户端生成，用于匹配响应。`connect` 连接目标或复用已有会话；`close` 省略 sessionId 时，由后台关闭唯一会话。没有会话或有多个记录时要求指定 ID；唯一记录尚在初始化时提示等待 connect 完成，不阻塞等待。后台响应格式为 `{id, ok, result, error}`。
+`id` 由客户端生成，用于匹配响应。`connect` 连接目标或复用已有会话；`close` 省略 sessionId 时，由后台关闭唯一会话。没有会话时返回 `{"closed":false}`。有多条记录时要求指定 ID。唯一记录尚在初始化时提示等待 connect 完成，不阻塞等待。后台响应格式为 `{id, ok, result, error}`。
 
 ### 生命周期与错误处理
 
@@ -61,7 +61,7 @@ CLI 的 WebSocket 是短连接，后台持有的 App 会话独立于客户端连
 
 除帮助、版本和测试汇总外，CLI 向 stdout 写入一行 JSON 对象。成功退出码为 0，失败为 1。失败时读取顶层 `error.code` 和 `error.message`。
 
-每个命令模块自行定义成功输出。后台结果已经符合 CLI 约定时直接透传，需要转换时由模块导出 `output(result, params)`。例如，drive 返回 `{"ok":true}`，inspect ui visible 返回 `{"visible":false}`，connect 省略 state 和 busy。顶层 `error` 保留给失败信息，inspect 采集失败时可同时保留已有的 data。exec 用 `{result}` 隔离脚本自定义字段。新增命令无需在 main 中添加输出分支。
+每个命令模块自行定义成功输出。后台结果已经符合 CLI 约定时直接透传，需要转换时由模块导出 `output(result, params)`。例如，drive 返回 `{"ok":true}`，inspect ui visible 返回 `{"visible":false}`，connect 只返回 sessionId 和 reused。顶层 `error` 保留给失败信息，inspect 采集失败时可同时保留已有的 data。exec 用 `{result}` 隔离脚本自定义字段。新增命令无需在 main 中添加输出分支。
 普通请求默认等待 5 秒；connect 为 360 秒，以覆盖 iOS App runtime 加载及 Runner 首次构建和启动。connect/close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台（使用当前 --port），最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
 
 后台使用当前 Node 可执行文件启动 src/server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-<port>.log，正常启动不额外打印提示，启动失败时日志路径包含在 JSON 错误中。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
@@ -88,7 +88,7 @@ meu server restart
 meu server stop
 ```
 
-所有命令支持 --port。start 已运行时直接成功；stop 未运行时直接成功；status 未运行时成功返回 running:false。list 不启动后台：没有会话时返回 []。
+所有命令支持 --port。start 已运行时直接成功；stop 未运行时直接成功；status 未运行时成功返回 running:false。session list 不启动后台，只列出就绪会话的 sessionId、platform、deviceId 和 appId。没有就绪会话时返回 `{"sessions":[]}`。
 
 server.stop 直接进入与进程信号相同的 shutdown → stop 流程，不保证返回普通请求响应。清理期间保留监听端口，新请求返回 SERVER_STOPPING；清理结束再关闭端口和连接。CLI 将该命令的断连视为关闭过程的一部分，再检查端口，只有确认停止监听才输出 running:false；总等待约 20 秒，后台自身有 15 秒关闭期限。其他请求错误或等待超时时不继续重启。restart 不恢复会话，需重新 connect。
 
@@ -136,7 +136,7 @@ meu exec 'export default async function() { return await inspect.ui.screenshotWi
 meu exec 'export default async function() { return await inspect.ui.screenshotElementInWindow("api.menu.input"); }'
 ```
 
-第二条为 iOS 示例。截图返回绝对 filePath，文件位于系统临时目录 meu/<sessionId>/screenshots；close 或后台退出后仍保留。file.write 接收 Frida 二进制数据，只写入该 Session 的产物目录。
+第二条为 iOS 示例。截图返回绝对 filePath，文件位于系统临时目录 meu/<uuid>/screenshots；close 或后台退出后仍保留。file.write 接收 Frida 二进制数据，只写入该 Session 的产物目录。
 
 文件脚本和内联模块 都可以通过 Test.create() 的截图断言使用相对基准图路径：
 

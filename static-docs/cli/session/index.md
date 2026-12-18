@@ -15,7 +15,7 @@ meu session list
 | Subcommand | Purpose |
 | --- | --- |
 | [connect](./connect.md) | Connect or reuse an existing connection |
-| [list](./list.md) | List session states and IDs |
+| [list](./list.md) | List ready sessions and their IDs |
 | [close](./close.md) | Close a session and release resources |
 
 Use `--port` to select the service (default 48484).

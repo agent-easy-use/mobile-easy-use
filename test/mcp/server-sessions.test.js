@@ -34,6 +34,17 @@ async function fixture(context, hooks = {}) {
   return { manager, connections, errors };
 }
 
+test('short IDs handle collisions, wrap around and stay reserved after close', async () => {
+  const { Session } = await loadSession(undefined, {
+    'node:crypto': { randomInt: max => max - 1, randomUUID: () => 'artifacts' },
+  });
+  const first = new Session(target);
+  assert.equal(first.id, 's-zzzz');
+  assert.equal(new Session(secondTarget).id, 's-0000');
+  await first.close();
+  assert.equal(new Session(target).id, 's-0001');
+});
+
 test('close validates its own parameters before looking up a session', async context => {
   const { manager } = await fixture(context);
   for (const params of [{ sessionId: '' }, { sessionId: ' ' }, { sessionId: 42 }]) {
@@ -43,10 +54,10 @@ test('close validates its own parameters before looking up a session', async con
   await manager.shutdown();
 });
 
-test('close without an ID requires exactly one initialized record', async context => {
+test('close without an ID is idempotent and rejects ambiguous or pending sessions', async context => {
   const gate = deferred();
   const { manager } = await fixture(context, { open: () => gate.promise });
-  await assert.rejects(manager.close(), { code: 'SESSION_REQUIRED' });
+  assert.equal(await manager.close(), false);
   const pending = manager.connect(target);
   await assert.rejects(manager.close(), { code: 'SESSION_CONNECTING' });
   gate.resolve();
@@ -70,6 +81,7 @@ test('same target shares one connection and concurrent connects join initializat
   assert.equal(manager.listSessions()[0].sessionId, undefined);
   gate.resolve();
   const [created, joined] = await Promise.all([first, second]);
+  assert.match(created.sessionId, /^s-[a-z0-9]{4}$/);
   assert.equal(created.sessionId, joined.sessionId);
   assert.equal(created.reused, false);
   assert.equal(joined.reused, true);

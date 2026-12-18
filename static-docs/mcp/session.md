@@ -108,11 +108,11 @@ Close a session and release its resources. Replace the sample ID with one from l
 
 | Parameter | Requirement | Description |
 | --- | --- | --- |
-| `session` | Optional | Session ID. Omit only if the service has exactly one session record. |
+| `session` | Optional | Session ID. Required when multiple sessions exist, including pending connections. |
 | `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ### Result
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `structuredContent.closed` | boolean | True on success, false if the specified ID does not exist. |
+| `structuredContent.closed` | boolean | True if a session was closed. False if no sessions exist or the specified ID was not found. |

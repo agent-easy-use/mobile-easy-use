@@ -108,11 +108,11 @@ Android 应用安装后，先确认 ADB 可访问设备，并准备端口转发�
 
 | 参数 | 要求 | 说明 |
 | --- | --- | --- |
-| `session` | 可选 | 关闭的会话 ID。省略时后台必须恰有一条会话记录。 |
+| `session` | 可选 | 关闭的会话 ID。后台有多条会话记录时必填，正在连接的记录也计入总数。 |
 | `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ### 返回
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `structuredContent.closed` | boolean | 成功关闭为 true；显式指定的 ID 不存在时为 false。 |
+| `structuredContent.closed` | boolean | 成功关闭为 true。没有会话或指定的 ID 不存在时为 false。 |

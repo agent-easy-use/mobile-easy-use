@@ -14,6 +14,6 @@ export const list = {
 
 export const close = {
   summary: 'Disconnect an app and release its session resources.',
-  session: 'Use the sessionId from connect or list. Omit only when exactly one session exists and it has finished connecting.',
-  result: 'True on close, or false if the specified ID no longer exists.',
+  session: 'Use the sessionId from connect or list. Required when multiple sessions exist. Wait for a pending connection to finish before closing it.',
+  result: 'True on close, or false if there is no matching session.',
 };

@@ -67,7 +67,9 @@ test('server validates the envelope, exposes registered methods and strips error
   for (const method of ['run', 'session.run', 'constructor']) {
     assert.equal((await dispatch({ id: 'unknown', method })).error.code, 'METHOD_NOT_FOUND');
   }
-  assert.equal((await dispatch({ id: 'empty', method: 'session.close' })).error.code, 'SESSION_REQUIRED');
+  assert.deepEqual(await dispatch({ id: 'empty', method: 'session.close' }), {
+    id: 'empty', ok: true, result: false, error: null,
+  });
   assert.deepEqual(await dispatch({ id: 'close', method: 'session.close', params: { sessionId: 'missing' } }), {
     id: 'close', ok: true, result: false, error: null,
   });

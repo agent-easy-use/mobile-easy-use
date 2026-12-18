@@ -1,6 +1,6 @@
 # meu session list
 
-List all sessions on this service, including pending connections.
+List ready sessions on this service. If none are ready, the command returns `{"sessions":[]}`.
 
 ## Example
 
@@ -19,9 +19,7 @@ meu session list
 | Field | Type | Description |
 | --- | --- | --- |
 | `sessions` | array | Array of session records. |
-| `sessions[].sessionId` | string | Session ID, possibly absent while connecting. |
-| `sessions[].state` | string | Session state such as connecting, ready, or closing. |
+| `sessions[].sessionId` | string | Session ID. |
 | `sessions[].platform` | string | App platform. |
 | `sessions[].deviceId` | string | Device ID. |
 | `sessions[].appId` | string | App ID. |
-| `sessions[].endpoint` | object | App endpoint with host and port. |

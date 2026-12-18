@@ -10,7 +10,7 @@ export const help = `Usage: meu session <connect|list|close> [options]
 A session connects MEU to one app on one device. Connect once to use the app in subsequent commands.
 
   connect   ${sessionHelp.connect.summary}
-  list      ${sessionHelp.list.summary}
+  list      List ready sessions and their IDs.
   close     ${sessionHelp.close.summary}
 
 First connection? Run meu session connect --help for setup and examples.

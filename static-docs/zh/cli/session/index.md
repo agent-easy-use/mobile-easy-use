@@ -15,7 +15,7 @@ meu session list
 | 子命令 | 用途 |
 | --- | --- |
 | [connect](./connect.md) | 连接应用，或复用已有连接 |
-| [list](./list.md) | 查看会话状态和 ID |
+| [list](./list.md) | 查看就绪会话及其 ID |
 | [close](./close.md) | 关闭会话并释放资源 |
 
 通用选项 `--port` 选择后台，默认 48484。

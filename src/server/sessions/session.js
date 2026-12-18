@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,6 +12,20 @@ import { loadIOSRuntime } from '../ios/loader/index.js';
 import { handleControllerRequest } from '../controller/index.js';
 
 let deviceManager;
+
+// Keep IDs reserved until server exit so a stale command cannot target a later session.
+const issuedIds = new Set();
+const idSpace = 36 ** 4;
+
+function allocateSessionId() {
+  if (issuedIds.size === idSpace) {
+    throw sessionError('SESSION_ID_EXHAUSTED', 'No session IDs left. Restart the MEU server.');
+  }
+  let value = randomInt(idSpace);
+  while (issuedIds.has(value)) value = (value + 1) % idSpace;
+  issuedIds.add(value);
+  return `s-${value.toString(36).padStart(4, '0')}`;
+}
 
 export async function closeDeviceManager() {
   if (!deviceManager) {
@@ -29,8 +43,8 @@ export async function closeDeviceManager() {
 
 export class Session {
   constructor(target) {
-    this.id = randomUUID();
-    this.evidenceDirectory = join(tmpdir(), 'meu', this.id);
+    this.id = allocateSessionId();
+    this.evidenceDirectory = join(tmpdir(), 'meu', randomUUID());
     this.activeCwd = null;
     this.progressRequest = null;
     this.target = target;

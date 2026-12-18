@@ -17,9 +17,9 @@ let shutdownPromise;
  *   appId: 'com.example.app',
  *   endpoint: { port: 28484 },
  * });
- * // 首次成功输出（sessionId 为动态生成的 UUID）：
+ * // 首次成功输出（sessionId 以 s- 开头，后接 4 位小写字母或数字）：
  * // {
- * //   sessionId: 'd7eca38b-c2d3-42f9-a626-429d4492afba',
+ * //   sessionId: 's-k7m2',
  * //   platform: 'android',
  * //   deviceId: 'emulator-5556',
  * //   appId: 'com.example.app',
@@ -73,12 +73,12 @@ export async function connect(input, onProgress = () => {}) {
  * //     endpoint: { host: '127.0.0.1', port: 28484 }, state: 'connecting'
  * //   },
  * //   {
- * //     sessionId: 'd7eca38b-c2d3-42f9-a626-429d4492afba',
+ * //     sessionId: 's-k7m2',
  * //     platform: 'android', deviceId: 'emulator-5556', appId: 'com.example.b',
  * //     endpoint: { host: '127.0.0.1', port: 28485 }, state: 'ready', busy: false
  * //   },
  * //   {
- * //     sessionId: 'c61d1e15-b2af-484e-b10a-761bc6739069',
+ * //     sessionId: 's-a3f8',
  * //     platform: 'ios', deviceId: 'ios-device-id', appId: 'com.example.c',
  * //     endpoint: { host: '127.0.0.1', port: 28486 }, state: 'closing', busy: false,
  * //     cleanupError: 'LLDB detach failed'
@@ -106,12 +106,12 @@ export async function run(sessionId, operation, context) {
  * 清理失败时保留记录，可再次调用 close 重试。
  * @param {{sessionId?: string}} input 省略 sessionId 时仅在恰好一条记录且初始化完成时关闭。
  * @returns {Promise<boolean>} 关闭成功为 true，会话不存在为 false。
- * @throws {Error} 参数无效时 code 为 INVALID_REQUEST；未指定 ID 且记录数不为一时为 SESSION_REQUIRED；
+ * @throws {Error} 参数无效时 code 为 INVALID_REQUEST；未指定 ID 且有多条记录时为 SESSION_REQUIRED；
  *   唯一记录尚在初始化时为 SESSION_CONNECTING，正在执行操作时为 SESSION_BUSY；
  *   底层清理失败也会抛出错误，不转换为 false。
  * @example
- * await close({ sessionId: 'd7eca38b-c2d3-42f9-a626-429d4492afba' }); // true
- * await close({ sessionId: 'd7eca38b-c2d3-42f9-a626-429d4492afba' }); // false（已关闭）
+ * await close({ sessionId: 's-k7m2' }); // true
+ * await close({ sessionId: 's-k7m2' }); // false（已关闭）
  */
 export async function close({ sessionId } = {}) {
   if (sessionId !== undefined && (typeof sessionId !== 'string' || !sessionId.trim())) {
@@ -119,9 +119,8 @@ export async function close({ sessionId } = {}) {
   }
   let record;
   if (sessionId === undefined) {
-    if (sessions.size !== 1) {
-      throw sessionError('SESSION_REQUIRED', sessions.size ? 'Multiple sessions exist.' : 'No sessions to close.');
-    }
+    if (sessions.size === 0) return false;
+    if (sessions.size > 1) throw sessionError('SESSION_REQUIRED', 'Multiple sessions exist.');
     record = sessions.values().next().value;
     if (!record.session) throw sessionError('SESSION_CONNECTING', 'Wait for connect before closing the session');
   } else {

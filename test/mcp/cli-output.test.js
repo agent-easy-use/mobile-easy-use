@@ -30,7 +30,14 @@ test('CLI prints one command-specific JSON object and signals failures by exit c
 
   const target = ['--target', 'button'];
   await check(['session', 'list'], [], { sessions: [] });
+  const ready = { sessionId: 's-k7m2', platform: 'android', deviceId: 'device', appId: 'app' };
+  await check(['session', 'list'], [
+    { state: 'connecting' },
+    { ...ready, state: 'ready', busy: true, endpoint: { host: '127.0.0.1', port: 8484 } },
+    { state: 'closing', sessionId: 's-a3f8' },
+  ], { sessions: [ready] });
   await check(['session', 'close'], true, { closed: true });
+  await check(['session', 'close'], false, { closed: false });
   await check(['drive', 'click', ...target], null, { ok: true });
   for (const state of ['visible', 'exists', 'hidden', 'enabled', 'focused']) {
     const value = state === 'visible';

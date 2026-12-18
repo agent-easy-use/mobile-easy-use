@@ -1,6 +1,6 @@
 # meu session list
 
-列出该后台持有的会话，包括正在连接的记录。
+只列出当前后台已就绪的会话。没有就绪会话时返回 `{"sessions":[]}`。
 
 ## 示例
 
@@ -19,9 +19,7 @@ meu session list
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `sessions` | array | 会话列表，每个元素是一条会话记录。 |
-| `sessions[].sessionId` | string | 会话 ID，连接中的记录可缺省。 |
-| `sessions[].state` | string | 会话状态，如 connecting、ready 或 closing。 |
+| `sessions[].sessionId` | string | 会话 ID。 |
 | `sessions[].platform` | string | 应用所在平台。 |
 | `sessions[].deviceId` | string | 设备标识。 |
 | `sessions[].appId` | string | 应用标识。 |
-| `sessions[].endpoint` | object | 应用端点，含 host 和 port。 |

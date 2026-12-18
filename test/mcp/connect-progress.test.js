@@ -11,7 +11,7 @@ test('CLI progress stays on stderr, final success/failure stays single JSON', as
     ['session.connect', async (params, { onProgress }) => {
       onProgress?.({ stage: 'runner', message: '正在准备 XCTest Runner' });
       if (fail) throw new Error('runner failed');
-      return { sessionId: 'test', state: 'ready', busy: false };
+      return { ...params, sessionId: 's-test', reused: false, state: 'ready', busy: false };
     }],
   ]) });
   t.after(() => server.close());
@@ -21,7 +21,7 @@ test('CLI progress stays on stderr, final success/failure stays single JSON', as
   const quiet = await execute(process.execPath, [...args, '--no-progress']);
   assert.equal(quiet.stderr, '');
   assert.deepEqual(JSON.parse(quiet.stdout), JSON.parse(normal.stdout));
-  assert.deepEqual(JSON.parse(normal.stdout), { sessionId: 'test' });
+  assert.deepEqual(JSON.parse(normal.stdout), { sessionId: 's-test', reused: false });
   fail = true;
   await assert.rejects(execute(process.execPath, args, { timeout: 3000 }), error => {
     assert.equal(error.code, 1);

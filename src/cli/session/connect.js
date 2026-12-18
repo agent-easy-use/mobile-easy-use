@@ -51,6 +51,6 @@ export async function connectSession(port, { progress, ...target }) {
 
 export { connectSession as run };
 
-export function output({ state, busy, ...connection }) {
-  return connection;
+export function output({ sessionId, reused }) {
+  return { sessionId, reused };
 }
