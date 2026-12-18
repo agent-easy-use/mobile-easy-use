@@ -13,6 +13,8 @@
 
 有多个会话时，用 `--session <sessionId>` 指定目标会话。
 
+CLI 和 MCP 共用一个本地后台，需要时会自动启动。`meu server status` 查看运行状态和版本，`meu server start` 可手动启动。遇到后台异常时可用 `meu server restart` 重启。重启和 `meu server stop` 都会关闭所有会话，包括其他客户端建立的会话。
+
 ## 读取命令输出
 
 `meu test` 输出一行测试汇总。其他业务命令向 stdout 写入一个 JSON 对象。先检查退出码，成功为 0，失败为 1。

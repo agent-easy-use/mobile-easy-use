@@ -19,7 +19,6 @@ Open a screen and wait for it to appear (replace the IDs with your app's):
   meu drive wait --target R.id.search_panel --state visible
 
 With multiple ready sessions, pass --session <id> from meu session list.
-Use --port <port> to select the server (default: 48484).
 For action help, run:
   meu drive <action> --help
 
@@ -60,7 +59,7 @@ Both take positive integers. On expiry, check error.code for TIMEOUT.`,
 export function actionHelp(action) {
   const { flags = '', description, example, extra = '' } = actions[action];
   const command = 'meu drive ' + action;
-  return `Usage: ${command} --target <target>${flags} [--session <id>] [--port <port>]
+  return `Usage: ${command} --target <target>${flags} [--session <id>]
 
 ${description}
 Success returns {"ok":true}.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
 import { WebSocketServer } from 'ws';
+import { testClient } from './helpers/client.js';
 import { handleMessage } from '../../src/mcp/protocol.js';
 import { params as inspectParams } from '../../src/cli/inspect/index.js';
 import { params as overrideParams } from '../../src/cli/override/index.js';
@@ -10,6 +11,7 @@ test('inspect and override produce the same commands as CLI including callbacks 
   const backend = new WebSocketServer({ host: '127.0.0.1', port: 0 });
   await once(backend, 'listening');
   t.after(() => backend.close());
+  const client = testClient(backend.address().port);
   const requests = [];
   backend.on('connection', socket => socket.on('message', data => {
     const request = JSON.parse(data);
@@ -31,7 +33,7 @@ test('inspect and override produce the same commands as CLI including callbacks 
   for (const [name, args] of cases) {
     const reply = await handleMessage(JSON.stringify({
       jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args },
-    }), backend.address().port);
+    }), client);
     assert.equal(reply.result.isError, false, JSON.stringify(reply));
     const [group, action, operation] = name.split('.');
     const values = { ...args };
@@ -49,7 +51,7 @@ test('inspect and override produce the same commands as CLI including callbacks 
   ]) {
     const reply = await handleMessage(JSON.stringify({
       jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args },
-    }), backend.address().port);
+    }), client);
     assert.equal(reply.error.code, -32602);
   }
   assert.equal(requests.length, count);

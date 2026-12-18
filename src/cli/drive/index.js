@@ -1,4 +1,3 @@
-import { requestWithServer } from '../../client/lifecycle.js';
 import { parseTarget } from '../target.js';
 import { buildCommand, actionFlags } from '../../client/commands/drive.js';
 import { help, actionHelp } from './help.js';
@@ -34,8 +33,8 @@ export function params(values, positionals) {
   return buildCommand(input);
 }
 
-export async function run(port, params) {
-  return requestWithServer(port, 'execCommand', params, params.command.timeoutMs);
+export async function run(client, params) {
+  return client.requestWithServer('execCommand', params, params.command.timeoutMs);
 }
 
 export function output() {

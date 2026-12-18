@@ -50,7 +50,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   );
   t.after(() => backend.close());
   const manifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
-  const child = spawn(process.execPath, [manifest.bin['mobile-easy-use'], '--port', String(backend.address().port)], {
+  const child = spawn(process.execPath, ['test/mcp/helpers/mcp.js', String(backend.address().port)], {
     stdio: ['pipe', 'pipe', 'inherit'],
   });
   t.after(() => child.kill());
@@ -69,6 +69,10 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
     result.tools.map((tool) => tool.name),
     ['drive.click', 'drive.longPress', 'drive.input', 'drive.scroll', 'drive.wait', 'exec', 'help', 'inspect.ui.state', 'inspect.ui.tree', 'inspect.ui.layout', 'inspect.ui.screenshot', 'inspect.log', 'inspect.method', 'inspect.source', 'inspect.current', 'inspect.stop', 'override.method', 'override.field', 'override.source', 'override.list', 'override.remove', 'session.connect', 'session.list', 'session.close']
   );
+  for (const { inputSchema } of result.tools) {
+    for (const schema of inputSchema.oneOf ?? [inputSchema]) assert.equal(schema.properties?.port, undefined);
+  }
+  assert.equal((await send('tools/call', { name: 'session.list', arguments: { port: 12345 } })).error.code, -32602);
   assert.equal((await send('tools/call', { name: 'session.close', arguments: { session: ' ' } })).error.code, -32602);
   assert.equal(calls.length, 0);
   const target = { platform: 'android', deviceId: 'a', appId: 'b', endpoint: { port: 1234 } };
@@ -208,7 +212,7 @@ test('invalid tool arguments fail before contacting the backend', async () => {
     ['inspect.ui.screenshot', { session: 's', 'in-window': true }],
   ]) {
     const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } };
-    const reply = await handleMessage(JSON.stringify(request), 0);
+    const reply = await handleMessage(JSON.stringify(request));
     assert.equal(reply.error.code, -32602, name + ': ' + JSON.stringify(args));
   }
 });

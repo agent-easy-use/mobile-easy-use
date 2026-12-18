@@ -18,6 +18,4 @@ meu session list
 | [list](./list.md) | 查看就绪会话及其 ID |
 | [close](./close.md) | 关闭会话并释放资源 |
 
-通用选项 `--port` 选择后台，默认 48484。
-
 退出码非零时，读取 `error.code` 和 `error.message`。

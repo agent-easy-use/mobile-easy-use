@@ -62,11 +62,10 @@ WebSocket 收到消息 → JSON.parse → handleRequest(request, commands)
 
 ```bash
 npm run start:server
-# 等价于 node src/server/main.js，默认 ws://127.0.0.1:48484
-npm run start:server -- --port 48485
+# 等价于 node src/server/main.js
 ```
 
-启动后日志写 stderr。监听地址固定为 `127.0.0.1`，只能配置端口（1～65535），端口占用直接失败，不自动换端口。手动启动时前台运行；CLI 自动启动或 meu server start 时由 src/client/lifecycle.js 创建独立后台进程并将日志写入临时文件。服务不自动退出空闲进程；SIGINT/SIGTERM/SIGHUP 触发统一关闭。meu server stop/restart 通过 server.stop 管理后台，meu server status 和 meu session list 只查询，不自动启动。
+启动后日志写 stderr。后台固定监听 `127.0.0.1:48484`，端口占用时启动失败。只有测试通过独立入口注入临时端口。手动启动时前台运行；CLI 自动启动或 meu server start 时由 src/client/lifecycle.js 创建独立后台进程并将日志写入临时文件。服务不自动退出空闲进程；SIGINT/SIGTERM/SIGHUP 触发统一关闭。meu server stop/restart 通过 server.stop 管理后台，meu server status 和 meu session list 只查询，不自动启动。
 
 ### 清理日志
 

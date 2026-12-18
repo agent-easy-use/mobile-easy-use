@@ -1,6 +1,5 @@
 import { connect } from '../../help/session.js';
 import { connectParams } from '../../client/commands/session.js';
-import { requestWithServer } from '../../client/lifecycle.js';
 import { startProgress } from './progress.js';
 
 export const options = {
@@ -40,10 +39,10 @@ export function params(values) {
   return { ...target, ...(progress ? { progress: true } : {}) };
 }
 
-export async function connectSession(port, { progress, ...target }) {
+export async function connectSession(client, { progress, ...target }) {
   const display = progress ? startProgress() : null;
   try {
-    return await requestWithServer(port, 'session.connect', target, timeoutMs, display?.update);
+    return await client.requestWithServer('session.connect', target, timeoutMs, display?.update);
   } finally {
     display?.stop();
   }

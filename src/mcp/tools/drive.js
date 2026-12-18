@@ -1,5 +1,4 @@
 import * as help from '../../help/drive.js';
-import { requestWithServer } from '../../client/lifecycle.js';
 import { buildCommand } from '../../client/commands/drive.js';
 import { locator, states, sessionArguments } from '../schema.js';
 
@@ -20,9 +19,9 @@ function driveTool(action, description, inputSchema) {
     name: 'drive.' + (action === 'long-press' ? 'longPress' : action),
     description,
     inputSchema,
-    async run(port, options) {
+    async run(client, options) {
       const params = buildCommand({ ...options, action });
-      const response = await requestWithServer(port, 'execCommand', params, params.command.timeoutMs);
+      const response = await client.requestWithServer('execCommand', params, params.command.timeoutMs);
       return response.ok ? { ok: true, result: {} } : response;
     },
   };

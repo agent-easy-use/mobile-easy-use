@@ -17,7 +17,6 @@ meu drive wait --target R.id.api_input_root --state visible
 | `--timeout-ms` | Optional | Timeout for both the CLI response and the device check, in positive integer milliseconds (default 5000). |
 | `--interval-ms` | Optional | Polling interval in positive integer milliseconds (default 100). |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ## Return value
 

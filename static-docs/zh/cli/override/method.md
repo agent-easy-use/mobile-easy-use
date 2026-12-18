@@ -32,7 +32,6 @@ meu override method --class Cart --selector='- itemCount' --return 0
 | `--return-js` | 二选一 | 回调模块。函数接收原方法实参，返回替换值。 |
 | `--filter-js` | 可选 | 回调模块。函数按声明顺序接收实参（iOS 省略 self 和 _cmd）。返回 true 时替换，返回 false 时执行原方法。例如对 `- allowsCount:` 使用 `export default count => count > 10`。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ## 返回值
 

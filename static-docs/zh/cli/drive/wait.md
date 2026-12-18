@@ -17,7 +17,6 @@ meu drive wait --target R.id.api_input_root --state visible
 | `--timeout-ms` | 可选 | CLI 等待响应和设备等待控件状态都使用此时长，单位为毫秒，正整数，默认 5000。 |
 | `--interval-ms` | 可选 | 检查间隔，正整数毫秒，默认 100。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ## 返回值
 

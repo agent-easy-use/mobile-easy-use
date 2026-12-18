@@ -38,7 +38,6 @@ meu override source --file ./Cart.m --line 42 --early-return 'price + 1' --condi
 | `--early-return-js` | 可选 | Android 回调模块。命中并写入变量后调用函数，可用 `get` 读取局部值并计算提前返回值。与 `early-return` 互斥。 |
 | `--condition` | 可选 | Android 传回调模块，例如 `export default ({ get }) => get("count") > 0`。iOS 传 LLDB 表达式，例如 `count > 0`。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ## 返回值
 

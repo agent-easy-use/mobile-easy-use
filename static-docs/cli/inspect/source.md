@@ -28,7 +28,6 @@ Call `current` repeatedly for cumulative snapshots. Call `stop` to get the final
 | `--capture` | At most one | JSON object mapping output fields to Android local names or iOS expressions. Pass JSON text in the shell. |
 | `--capture-js` | At most one | Android callback module. A zero-argument function returns a capture map at installation. Each entry is a local name or synchronous function evaluated on hit. Excludes `capture`. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ## Return value
 

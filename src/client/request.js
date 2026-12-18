@@ -37,6 +37,10 @@ export function request(port, method, params, timeoutMs = 5000, onProgress) {
         fail('INVALID_RESPONSE', error.message);
       }
     });
+    socket.on('unexpected-response', (_request, response) => {
+      response.destroy();
+      fail('BACKEND_CONFLICT', 'Another service is using the MEU server address.');
+    });
     socket.on('error', error => fail(error.code === 'ECONNREFUSED' ? 'BACKEND_UNAVAILABLE' : 'CONNECTION_ERROR', error.message));
     socket.on('close', () => fail('CONNECTION_CLOSED', 'Backend disconnected before responding; operation outcome is unknown.'));
   });

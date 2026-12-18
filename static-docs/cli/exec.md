@@ -29,7 +29,6 @@ meu exec 'export default function(args) { return args.value + 1 }' --args '{"val
 | `<script>` | Required | Inline ES module source. Omit when using a script file. |
 | `--args` | Optional | One JSON value passed as a single argument. Use JSON text in the shell. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 
@@ -52,7 +51,6 @@ meu exec ./input-page.test.js#run
 | `<file>` (positional) | Required | ES module path relative to the CLI working directory or absolute. |
 | `--args` | Optional | One JSON value passed as a single argument. Use JSON text in the shell. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 

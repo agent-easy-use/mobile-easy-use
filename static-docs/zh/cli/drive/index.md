@@ -23,6 +23,6 @@ meu drive wait --target R.id.search_field --state visible
 | [scroll](./scroll.md) | 在目标区域滑动。 |
 | [wait](./wait.md) | 等待控件达到指定状态。 |
 
-通用选项`--port` 选择后台，默认 48484。可用 `--session` 指定会话；恰有一个就绪会话时可以省略。
+可用 `--session` 指定会话；恰有一个就绪会话时可以省略。
 
 退出码非零时，读取 `error.code` 和 `error.message`。

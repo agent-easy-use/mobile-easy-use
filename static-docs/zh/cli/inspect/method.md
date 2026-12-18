@@ -36,7 +36,6 @@ meu inspect stop "$watch_id"
 | `--enter-js` | 可选 | 回调模块。函数接收 `{ receiver, args }`，返回要记录的 JSON 字段对象。 |
 | `--leave-js` | 可选 | 回调模块。函数接收 `{ receiver, args, result, exception }`，返回要记录的 JSON 字段对象。iOS 的 `exception` 为 `undefined`。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ## 返回值
 

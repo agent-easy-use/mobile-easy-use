@@ -32,7 +32,6 @@ meu override method --class Cart --selector='- itemCount' --return 0
 | `--return-js` | Exactly one | Callback module receiving the original arguments and returning the replacement. |
 | `--filter-js` | Optional | Callback module receiving arguments in declaration order (excluding iOS self and _cmd). Return true to override or false to run the original. For `- allowsCount:`, try `export default count => count > 10`. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ## Return value
 

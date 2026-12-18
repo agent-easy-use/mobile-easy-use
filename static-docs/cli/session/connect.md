@@ -23,7 +23,6 @@ meu session connect --platform android \
 | `--endpoint` | Required | App endpoint such as `127.0.0.1:28484` or `[::1]:28484`. |
 | `--progress` | Optional | Print progress to stderr (default on iOS). |
 | `--no-progress` | Optional | Disable progress. Takes precedence when both flags are set. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ## Return value
 
@@ -32,4 +31,4 @@ meu session connect --platform android \
 | `sessionId` | string | The prefix `s-` followed by four lowercase letters or digits, such as `s-k7m2`. Use this ID for subsequent operations. |
 | `reused` | boolean | True for a reused session. |
 
-Configure the app `--endpoint` separately from the service `--port`. A different endpoint for an existing session produces `TARGET_CONFLICT`. An endpoint occupied by another target produces `ENDPOINT_IN_USE`.
+A different endpoint for an existing session produces `TARGET_CONFLICT`. An endpoint occupied by another target produces `ENDPOINT_IN_USE`.

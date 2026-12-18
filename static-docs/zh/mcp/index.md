@@ -21,4 +21,4 @@
 {"name":"session.list","arguments":{}}
 ```
 
-除 `help` 外的工具都接受可选的整数 `port`（1–65535），默认使用 MCP 启动时选择的后台端口。工具参数不符合 schema 时会收到 JSON-RPC 错误 `-32602`；请求进入工具后，业务错误通常由 `isError: true` 和 `structuredContent` 返回。客户端可用 `tools/list` 读取当前版本的完整 schema。
+工具参数不符合 schema 时会收到 JSON-RPC 错误 `-32602`；请求进入工具后，业务错误通常由 `isError: true` 和 `structuredContent` 返回。客户端可用 `tools/list` 读取当前版本的完整 schema。

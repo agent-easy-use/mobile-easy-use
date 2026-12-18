@@ -21,4 +21,4 @@ All fields are in `structuredContent`. JSON examples on tool pages show the `arg
 {"name":"session.list","arguments":{}}
 ```
 
-All tools except `help` accept an optional integer `port` (1–65535), defaulting to the service port selected at MCP startup. Schema violations return JSON-RPC error `-32602`. Tool failures usually return `isError: true` and `structuredContent`. Call `tools/list` for current schemas.
+Schema violations return JSON-RPC error `-32602`. Tool failures usually return `isError: true` and `structuredContent`. Call `tools/list` for current schemas.

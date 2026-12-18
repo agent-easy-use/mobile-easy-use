@@ -22,7 +22,7 @@
 
 [drive.click](#click) · [drive.longPress](#long-press) · [drive.input](#input) · [drive.scroll](#scroll) · [drive.wait](#wait)
 
-所有工具可传整数 `port` 选择后台。可用 `session` 指定会话；恰有一个就绪会话时可以省略。
+可用 `session` 指定会话；恰有一个就绪会话时可以省略。
 
 操作成功时 `isError` 为 false，`structuredContent` 为空对象。失败时从 `structuredContent` 读取错误信息。
 
@@ -40,7 +40,6 @@
 | --- | --- | --- |
 | `target` | 必填 | 控件标识、逐层查找路径或屏幕坐标。参见[元素定位](../intro/element.md)。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 Android 标识示例为 `R.id.search_button`，iOS 使用 accessibility identifier。目标也可为逐层查找路径，如 `["id::R.id.search_panel","text::Search"]`，或非负坐标 `{"x":180,"y":320}`。Android 的坐标单位为物理像素，iOS 为 points。路径和坐标直接传 JSON 数组或对象。
 
@@ -58,7 +57,6 @@ Android 标识示例为 `R.id.search_button`，iOS 使用 accessibility identifi
 | --- | --- | --- |
 | `target` | 必填 | 控件标识、逐层查找路径或屏幕坐标。参见[元素定位](../intro/element.md)。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ## drive.input {#input}
 
@@ -75,7 +73,6 @@ Android 标识示例为 `R.id.search_button`，iOS 使用 accessibility identifi
 | `target` | 必填 | 控件标识、逐层查找路径或屏幕坐标。参见[元素定位](../intro/element.md)。 |
 | `text` | 必填 | 要输入的文本。输入前会清空旧内容，传空字符串可清空输入框。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ## drive.scroll {#scroll}
 
@@ -92,7 +89,6 @@ Android 标识示例为 `R.id.search_button`，iOS 使用 accessibility identifi
 | `target` | 必填 | 控件标识、逐层查找路径或屏幕坐标。参见[元素定位](../intro/element.md)。 |
 | `direction` | 必填 | 手指滑动方向。要查看普通列表下方的内容，使用 `up`。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ## drive.wait {#wait}
 
@@ -111,6 +107,5 @@ Android 标识示例为 `R.id.search_button`，iOS 使用 accessibility identifi
 | `timeout-ms` | 可选 | MEU 等待响应和设备等待控件状态都使用此时长，单位为毫秒，正整数，默认 5000。 |
 | `interval-ms` | 可选 | 检查间隔，正整数毫秒，默认 100。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 如果工具先报告请求超时，设备上的等待可能仍在进行。

@@ -35,7 +35,6 @@ For async work, watch completion or failure logs. When adding logs, use stable e
 | --- | --- | --- |
 | `--tag` | Required | Exact Android tag or iOS NSLog tag prefix. Repeat for multiple tags. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ## Return value
 

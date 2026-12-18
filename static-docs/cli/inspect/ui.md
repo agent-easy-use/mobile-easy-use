@@ -18,7 +18,6 @@ meu inspect ui visible --target R.id.api_input_root
 | `--space` | Optional | Layout coordinates (local by default, parent, window, or screen). |
 | `--in-window` | Optional | For targeted screenshots only. Highlight the element in its window. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ## Return value
 

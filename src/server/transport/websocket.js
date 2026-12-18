@@ -1,10 +1,10 @@
 import { WebSocket, WebSocketServer } from 'ws';
 import { handleRequest } from './dispatch.js';
+import { BACKEND_PORT } from '../../backend.js';
 
-export const DEFAULT_PORT = 48484;
 export const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
 
-export async function listenWebSocket({ commands, port = DEFAULT_PORT, onError = error => console.error(error) }) {
+export async function listenWebSocket({ commands, port = BACKEND_PORT, onError = error => console.error(error) }) {
   const server = new WebSocketServer({
     host: '127.0.0.1', port, maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false,
   });

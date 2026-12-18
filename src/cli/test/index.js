@@ -1,6 +1,5 @@
 import { relative } from 'node:path';
 import { buildCommand } from '../../client/commands/exec.js';
-import { request } from '../../client/request.js';
 import * as connect from '../session/connect.js';
 import { findTestFiles } from './files.js';
 import { showProgress } from './output.js';
@@ -53,7 +52,7 @@ export function params(values) {
   return { file: values.file, dir: values.dir, target, progress: !values['no-progress'] };
 }
 
-export async function run(port, params) {
+export async function run(client, params) {
   const files = await findTestFiles(params);
   let sessionId;
   const counts = { passed: 0, failed: 0, notRun: 0 };
@@ -68,7 +67,7 @@ export async function run(port, params) {
   process.on('SIGINT', stopAfterFile);
   process.on('SIGTERM', stopAfterFile);
   try {
-    const connection = await connect.connectSession(port, params.target);
+    const connection = await connect.connectSession(client, params.target);
     if (!connection.ok) {
       console.error(connection.error.message);
       return 1;
@@ -80,7 +79,7 @@ export async function run(port, params) {
       const file = relative(process.cwd(), path);
       if (params.progress) console.error(file);
       const command = buildCommand({ session: sessionId, script: path + '#run' });
-      const response = await request(port, 'exec', command, null, params.progress ? showProgress : undefined);
+      const response = await client.request('exec', command, null, params.progress ? showProgress : undefined);
       if (!response.ok || !isTestReport(response.result)) {
         const error = response.error ?? { code: 'INVALID_REPORT', message: 'Expected a nonempty MEU Test report from run()' };
         fileErrors++;
@@ -94,7 +93,7 @@ export async function run(port, params) {
   } finally {
     try {
       if (sessionId) {
-        const closed = await request(port, 'session.close', { sessionId }, 60000);
+        const closed = await client.request('session.close', { sessionId }, 60000);
         if (!closed.ok) closeError = closed.error;
       }
     } finally {

@@ -2,35 +2,34 @@ import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { PROTOCOL_VERSION } from '../backend.js';
 import * as sessions from './sessions/manager.js';
-import { DEFAULT_PORT, listenWebSocket } from './transport/websocket.js';
+import { listenWebSocket } from './transport/websocket.js';
 import { log } from './log.js';
 import { exec, execCommand } from './exec/index.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 
 async function main() {
-  const { values } = parseArgs({ options: {
-    port: { type: 'string', default: String(DEFAULT_PORT) }, help: { type: 'boolean', short: 'h' },
-  } });
+  const { values } = parseArgs({ options: { help: { type: 'boolean', short: 'h' } } });
   if (values.help) {
-    console.log('Usage: node src/server/main.js [--port 48484]\nListens only on 127.0.0.1; no authentication.');
+    console.log('Usage: node src/server/main.js\nListens only on 127.0.0.1; no authentication.');
     return;
   }
-  const port = Number(values.port);
-  if (!/^\d+$/.test(values.port) || !Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error('--port must be an integer between 1 and 65535');
-  }
-  const server = await startServer({ port });
+  await runServer();
+}
+
+export async function runServer(options) {
+  const server = await startServer(options);
   process.on('SIGINT', () => server.shutdown('SIGINT'));
   process.on('SIGTERM', () => server.shutdown('SIGTERM'));
   process.on('SIGHUP', () => server.shutdown('SIGHUP'));
   log('server', `MEU server listening on ws://${server.address.address}:${server.address.port}`);
 }
 
-export async function startServer({ port = DEFAULT_PORT } = {}) {
+export async function startServer({ port } = {}) {
   const commands = new Map([
-    ['server.info', () => ({ name: 'meu', version, protocolVersion: 1 })],
+    ['server.info', () => ({ name: 'meu', version, protocolVersion: PROTOCOL_VERSION })],
     ['server.stop', () => shutdown('server.stop')],
     ['session.connect', (params, { onProgress }) => sessions.connect(params, onProgress)],
     ['session.list', sessions.listSessions],

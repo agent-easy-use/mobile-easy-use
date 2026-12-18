@@ -1,6 +1,5 @@
 import * as help from '../../help/session.js';
 import { connectParams, listSessions as readSessions } from '../../client/commands/session.js';
-import { requestWithServer } from '../../client/lifecycle.js';
 
 const selectSessionHint = 'With multiple ready sessions, pass the returned sessionId as "session" in subsequent calls.';
 const identifier = { type: 'string', minLength: 1 };
@@ -12,8 +11,8 @@ export const listSessions = {
   name: 'session.list',
   description: `${help.list.summary} Returns { sessions }. ${help.list.result} ${selectSessionHint}`,
   inputSchema: object({}),
-  async run(port) {
-    const response = await readSessions(port);
+  async run(client) {
+    const response = await readSessions(client);
     if (!response.ok) return response;
     return { ...response, result: { sessions: response.result } };
   },
@@ -39,7 +38,7 @@ export const connectSession = {
     },
     ['platform', 'device', 'app', 'endpoint']
   ),
-  async run(port, args) {
+  async run(client, args) {
     let endpoint = args.endpoint;
     if (typeof endpoint === 'object') {
       const host = endpoint.host ?? '127.0.0.1';
@@ -53,7 +52,7 @@ export const connectSession = {
     }
     const progress = !args['no-progress'] && (args.progress || args.platform === 'ios');
     const onProgress = progress ? (update) => process.stderr.write(JSON.stringify(update) + '\n') : undefined;
-    const response = await requestWithServer(port, 'session.connect', target, 360000, onProgress);
+    const response = await client.requestWithServer('session.connect', target, 360000, onProgress);
     if (!response.ok) return response;
     const { state, busy, ...connection } = response.result;
     return { ...response, result: connection };
@@ -64,8 +63,8 @@ export const closeSession = {
   name: 'session.close',
   description: `${help.close.summary} Returns { closed }: ${help.close.result}`,
   inputSchema: object({ session: { type: 'string', pattern: '\\S', description: help.close.session } }, []),
-  async run(port, { session }) {
-    const response = await requestWithServer(port, 'session.close', { sessionId: session });
+  async run(client, { session }) {
+    const response = await client.requestWithServer('session.close', { sessionId: session });
     return { ...response, result: { closed: response.result } };
   },
 };

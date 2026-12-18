@@ -19,7 +19,7 @@ test('CLI prints one command-specific JSON object and signals failures by exit c
 
   async function check(args, result, expected, code = 0) {
     reply = result;
-    const command = ['src/cli/main.js', ...args, '--port', String(server.address.port)];
+    const command = ['test/mcp/helpers/cli.js', String(server.address.port), ...args];
     const response = await execute(process.execPath, command, { timeout: 5000 }).catch(error => error);
     const label = args.join(' ');
     assert.equal(response.code ?? 0, code, label);

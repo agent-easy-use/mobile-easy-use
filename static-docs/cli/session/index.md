@@ -18,6 +18,4 @@ meu session list
 | [list](./list.md) | List ready sessions and their IDs |
 | [close](./close.md) | Close a session and release resources |
 
-Use `--port` to select the service (default 48484).
-
 On a nonzero exit, read `error.code` and `error.message`.

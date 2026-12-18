@@ -18,8 +18,6 @@ Call `session.list` to find the session ID for subsequent operations.
 | [session.list](#list) | List session states and IDs |
 | [session.close](#close) | Close a session and release resources |
 
-All three tools accept an integer `port` to select the service.
-
 Read results from `structuredContent`. Check `isError` on failure.
 
 ## session.connect {#connect}
@@ -49,7 +47,6 @@ Check ADB access and port forwarding after Android installation. MEU launches th
 | `endpoint` | Required | App endpoint such as `127.0.0.1:28484`, `[::1]:28484`, or `{"port":28484}`. Host defaults to 127.0.0.1. |
 | `progress` | Optional | Print progress to stderr (default on iOS). |
 | `no-progress` | Optional | Disable progress. Takes precedence when both flags are set. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ### Result
 
@@ -73,12 +70,6 @@ List all sessions on this service, including pending connections.
 ```json
 {}
 ```
-
-### Parameters
-
-| Parameter | Requirement | Description |
-| --- | --- | --- |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ### Result
 
@@ -109,7 +100,6 @@ Close a session and release its resources. Replace the sample ID with one from l
 | Parameter | Requirement | Description |
 | --- | --- | --- |
 | `session` | Optional | Session ID. Required when multiple sessions exist, including pending connections. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ### Result
 

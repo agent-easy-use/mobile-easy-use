@@ -27,7 +27,7 @@ export function buildCommand({ action, operation, watchId, ...values }) {
   const allowed = actionFlags.get(action);
   if (!allowed) throw new Error('Invalid inspect arguments');
   for (const key of Object.keys(values)) {
-    if (!['session', 'port', ...allowed].includes(key))
+    if (!['session', ...allowed].includes(key))
       throw new Error('Unexpected --' + key + ' for inspect ' + action);
   }
   if (values.stack !== undefined) {

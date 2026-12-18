@@ -25,7 +25,6 @@ meu override remove "$override_id"
 | `--value` | 二选一 | 字段的固定 JSON 值，和 value-js 互斥。 在 shell 中按 JSON 文本传入。 |
 | `--value-js` | 二选一 | Android 回调模块。安装时调用一次无参函数，以返回值设置静态字段。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ## 返回值
 

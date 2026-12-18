@@ -12,7 +12,7 @@ node src/cli/main.js session list
 ```
 
 通过 package.json 的 bin 暴露 meu，入口保留 Node shebang 和可执行权限。安装 npm 包后使用 `meu` 代替 `node src/cli/main.js`；本地可先 npm run build，再 npm link。`--help` 查看用法。
-`--port` 指定后台端口（默认 48484），`--endpoint` 指向事先准备好的 App Frida 地址；CLI 不管理转发。
+CLI 和 MCP 共用本地后台。`--endpoint` 指向事先准备好的 App Frida 地址；CLI 不管理转发。
 
 ## 设计与架构
 
@@ -22,7 +22,8 @@ CLI 是后台服务的薄客户端，只负责命令行参数转换、请求发�
 
 ```text
 src/cli/
-├── main.js           命令入口、参数解析、help、输出和退出码
+├── main.js           创建客户端并启动 CLI
+├── run.js            参数解析、help、输出和退出码
 ├── server/
 │   └── index.js      start/stop/restart/status 参数与分发
 ├── session/
@@ -35,7 +36,7 @@ src/cli/
 └── exec/index.js     模块参数和 JSON 实参解析
 ```
 
-`main.js` 使用 Map 选择命令。命令模块提供 `options`、`help` 和 `params(values, positionals)`；公共的后台端口参数与输出逻辑由入口处理。connect/close 映射到 session 命令；exec 声明自己的网络方法名及位置参数支持，不引入命令注册框架或连接池。
+`run.js` 使用 Map 选择命令。命令模块提供 `options`、`help` 和 `params(values, positionals)`。入口向命令传入客户端，测试通过独立入口注入隔离的传输配置。connect/close 映射到 session 命令；exec 声明自己的网络方法名及位置参数支持，不引入命令注册框架或连接池。
 
 ### 通信机制
 
@@ -44,7 +45,7 @@ CLI → src/server/transport（WebSocket、请求分发）→ 命令处理 → s
 CLI ← WebSocket ← {id, ok, result, error}
 ```
 
-CLI 和 MCP 共用仓库根目录下的 `src/client/request.js` 和 `src/client/lifecycle.js`。每次调用连接 `ws://127.0.0.1:<port>`，发送一条请求，等待对应响应：
+CLI 和 MCP 共用仓库根目录下的 `src/client/request.js` 和 `src/client/lifecycle.js`。每次调用连接 `ws://127.0.0.1:48484`，发送一条请求，等待对应响应：
 
 ```js
 { id, method: 'session.connect', params: { platform, deviceId, appId, endpoint } }
@@ -61,10 +62,11 @@ CLI 的 WebSocket 是短连接，后台持有的 App 会话独立于客户端连
 
 除帮助、版本和测试汇总外，CLI 向 stdout 写入一行 JSON 对象。成功退出码为 0，失败为 1。失败时读取顶层 `error.code` 和 `error.message`。
 
-每个命令模块自行定义成功输出。后台结果已经符合 CLI 约定时直接透传，需要转换时由模块导出 `output(result, params)`。例如，drive 返回 `{"ok":true}`，inspect ui visible 返回 `{"visible":false}`，connect 只返回 sessionId 和 reused。顶层 `error` 保留给失败信息，inspect 采集失败时可同时保留已有的 data。exec 用 `{result}` 隔离脚本自定义字段。新增命令无需在 main 中添加输出分支。
-普通请求默认等待 5 秒；connect 为 360 秒，以覆盖 iOS App runtime 加载及 Runner 首次构建和启动。connect/close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台（使用当前 --port），最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
+每个命令模块自行定义成功输出。后台结果已经符合 CLI 约定时直接透传，需要转换时由模块导出 `output(result, params)`。例如，drive 返回 `{"ok":true}`，inspect ui visible 返回 `{"visible":false}`，connect 只返回 sessionId 和 reused。顶层 `error` 保留给失败信息，inspect 采集失败时可同时保留已有的 data。exec 用 `{result}` 隔离脚本自定义字段。新增命令无需在入口中添加输出分支。
 
-后台使用当前 Node 可执行文件启动 src/server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-<port>.log，正常启动不额外打印提示，启动失败时日志路径包含在 JSON 错误中。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
+普通请求默认等待 5 秒；connect 为 360 秒，以覆盖 iOS App runtime 加载及 Runner 首次构建和启动。connect/close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台，最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
+
+后台使用当前 Node 可执行文件启动 src/server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-48484.log，正常启动不额外打印提示，启动失败时日志路径包含在 JSON 错误中。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
 
 ## connect 进度
 
@@ -88,7 +90,7 @@ meu server restart
 meu server stop
 ```
 
-所有命令支持 --port。start 已运行时直接成功；stop 未运行时直接成功；status 未运行时成功返回 running:false。session list 不启动后台，只列出就绪会话的 sessionId、platform、deviceId 和 appId。没有就绪会话时返回 `{"sessions":[]}`。
+start 已运行时直接成功；stop 未运行时直接成功；status 未运行时成功返回 running:false。session list 不启动后台，只列出就绪会话的 sessionId、platform、deviceId 和 appId。没有就绪会话时返回 `{"sessions":[]}`。
 
 server.stop 直接进入与进程信号相同的 shutdown → stop 流程，不保证返回普通请求响应。清理期间保留监听端口，新请求返回 SERVER_STOPPING；清理结束再关闭端口和连接。CLI 将该命令的断连视为关闭过程的一部分，再检查端口，只有确认停止监听才输出 running:false；总等待约 20 秒，后台自身有 15 秒关闭期限。其他请求错误或等待超时时不继续重启。restart 不恢复会话，需重新 connect。
 

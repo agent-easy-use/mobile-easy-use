@@ -10,7 +10,7 @@ export const help = {
     required: ['topic'],
     additionalProperties: false,
   },
-  run(port, { topic }) {
+  run(_client, { topic }) {
     if (topic === 'target') {
       const guide = formatTargetHelp('mcp');
       return { ok: true, result: { guide }, text: guide };

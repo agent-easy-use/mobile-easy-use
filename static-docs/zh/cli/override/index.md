@@ -34,6 +34,6 @@ meu override remove "$override_id"
 
 ## 会话与返回值
 
-通用选项 `--port` 选择后台，默认 48484。可用 `--session` 指定会话；恰有一个就绪会话时可以省略。
+可用 `--session` 指定会话；恰有一个就绪会话时可以省略。
 
 退出码非零时，读取 `error.code` 和 `error.message`。

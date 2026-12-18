@@ -1,7 +1,7 @@
 import * as info from '../../help/inspect.js';
 import { callbackSyntax } from '../../help/javascript.js';
 
-const session = 'Use --session <id> when multiple sessions are ready. Use --port <port> to select the server (default 48484).';
+const session = 'Use --session <id> when multiple sessions are ready.';
 const target = 'For element identifiers and paths, run: meu help target';
 const js = callbackSyntax + '\nFor the JavaScript guide, run: meu help js';
 const cleanup = 'Stop the watch as soon as you finish observing, even if the app action fails.\nAn active watch keeps collecting events from later actions and can affect app timing.';
@@ -48,8 +48,7 @@ Watch an app action
 For log, method, and source watches:
 ${cleanup}
 For platform examples and options, run: meu inspect <action> --help
-With multiple ready sessions, pass --session <id> from meu session list.
-Use --port <port> to select the server (default 48484).`;
+With multiple ready sessions, pass --session <id> from meu session list.`;
 
 const ui = `Usage: meu inspect ui <operation> [options]
 

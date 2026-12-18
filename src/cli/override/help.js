@@ -1,7 +1,7 @@
 import { callbackSyntax } from '../../help/javascript.js';
 import * as info from '../../help/override.js';
 
-const session = 'Use --session <id> from meu session list when multiple sessions are ready. Use --port <port> to select the server (default: 48484).';
+const session = 'Use --session <id> from meu session list when multiple sessions are ready.';
 const cleanup = `Save overrideId. ${info.cleanup} Run meu override remove <overrideId> in the same session.`;
 const jsGuide = `${callbackSyntax}
 Relative paths resolve from your current directory.

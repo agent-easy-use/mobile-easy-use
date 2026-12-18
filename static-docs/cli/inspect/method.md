@@ -36,7 +36,6 @@ To observe calls from Swift, use `@objc dynamic` on compatible signatures. `@obj
 | `--enter-js` | Optional | Callback module receiving `{ receiver, args }` and returning a JSON object of fields to record. |
 | `--leave-js` | Optional | Callback module receiving `{ receiver, args, result, exception }` and returning a JSON object of fields to record. On iOS, `exception` is `undefined`. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ## Return value
 

@@ -23,7 +23,6 @@ meu session connect --platform android \
 | `--endpoint` | 必填 | App 端点，例如 `127.0.0.1:28484` 或 `[::1]:28484`。 |
 | `--progress` | 可选 | 启用连接进度，写入 stderr。iOS 默认开启。 |
 | `--no-progress` | 可选 | 关闭进度；同时指定两个进度选项时优先关闭。 |
-| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ## 返回值
 
@@ -32,4 +31,4 @@ meu session connect --platform android \
 | `sessionId` | string | 后续操作使用的会话 ID，以 `s-` 开头，后接 4 位小写字母或数字，例如 `s-k7m2`。 |
 | `reused` | boolean | true 表示复用了同一目标的会话。 |
 
-App 的 `--endpoint` 与本机后台的 `--port` 分别配置。已有会话使用不同端点时会收到 `TARGET_CONFLICT`；端点被另一目标占用时会收到 `ENDPOINT_IN_USE`。
+已有会话使用不同端点时会收到 `TARGET_CONFLICT`；端点被另一目标占用时会收到 `ENDPOINT_IN_USE`。

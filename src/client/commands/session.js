@@ -1,8 +1,7 @@
 import { isIP } from 'node:net';
-import { request } from '../request.js';
 
-export async function listSessions(port) {
-  const response = await request(port, 'session.list', {});
+export async function listSessions(client) {
+  const response = await client.request('session.list', {});
   if (response.error?.code === 'BACKEND_UNAVAILABLE') {
     return { ...response, ok: true, result: [], error: null };
   }

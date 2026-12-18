@@ -36,6 +36,6 @@ Use `current` at any time to read all records so far without interrupting collec
 
 ## Sessions and results
 
-Use `--port` to select the service (default 48484). Specify `--session` unless exactly one session is ready.
+Specify `--session` unless exactly one session is ready.
 
 On a nonzero exit, read `error.code` and `error.message`.

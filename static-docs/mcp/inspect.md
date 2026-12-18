@@ -2,7 +2,7 @@
 
 Read the UI immediately or start a watch before triggering an action. Legacy `action` and UI `operation` fields are now part of tool names. Specify the desired state with `state`.
 
-Specify `session` unless exactly one session is ready. Select the service with integer `port`. For scripts, see [SDK · inspect](../sdk/inspect/).
+Specify `session` unless exactly one session is ready. For scripts, see [SDK · inspect](../sdk/inspect/).
 
 ## Immediate UI queries {#ui}
 
@@ -33,7 +33,6 @@ Collect new logs by tag.
 | --- | --- | --- |
 | `tag` | Required | Exact Android tag or iOS NSLog tag prefix. Pass a string or nonempty array. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 
@@ -72,7 +71,6 @@ Record calls to a method.
 | `enter-js` | Optional | Callback module receiving `{ receiver, args }` and returning a JSON object of fields to record. |
 | `leave-js` | Optional | Callback module receiving `{ receiver, args, result, exception }` and returning a JSON object of fields to record. On iOS, `exception` is `undefined`. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 
@@ -99,7 +97,6 @@ Capture source line hits and local values.
 | `capture` | At most one | Object mapping output fields to Android local names or iOS expressions. |
 | `capture-js` | At most one | Android callback module. A zero-argument function returns a capture map at installation. Each entry is a local name or synchronous function evaluated on hit. Excludes `capture`. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 
@@ -121,7 +118,6 @@ Read cumulative records and keep watching.
 | --- | --- | --- |
 | `watchId` | Required | Watch ID from this session. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 
@@ -144,7 +140,6 @@ Stop the watch and read final records.
 | --- | --- | --- |
 | `watchId` | Required | Watch ID from this session. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 

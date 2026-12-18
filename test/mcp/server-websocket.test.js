@@ -6,7 +6,8 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import { WebSocket, WebSocketServer } from 'ws';
 import { request } from '../../src/client/request.js';
 import { loadSessions, loadServer } from './helpers/server-modules.js';
-import { DEFAULT_PORT, MAX_MESSAGE_BYTES, listenWebSocket } from '../../src/server/transport/websocket.js';
+import { BACKEND_PORT } from '../../src/backend.js';
+import { MAX_MESSAGE_BYTES, listenWebSocket } from '../../src/server/transport/websocket.js';
 
 function deferred() {
   let resolve;
@@ -76,7 +77,7 @@ test('server validates the envelope, exposes registered methods and strips error
 });
 
 test('WebSocket accepts unauthenticated local clients and recovers after invalid JSON', async context => {
-  assert.equal(DEFAULT_PORT, 48484);
+  assert.equal(BACKEND_PORT, 48484);
   const transport = await listenWebSocket({ port: 0, commands: new Map([['test.list', () => []]]) });
   context.after(() => transport.close());
   assert.equal(transport.address.address, '127.0.0.1');
@@ -248,7 +249,7 @@ test('SIGTERM closes the connected client and exits cleanly', { timeout: 20000 }
   const reservation = await listenWebSocket({ port: 0, commands: new Map() });
   const port = reservation.address.port;
   await reservation.close();
-  const child = spawn(process.execPath, ['src/server/main.js', '--port', String(port)], {
+  const child = spawn(process.execPath, ['test/mcp/helpers/server.js', String(port)], {
     cwd: new URL('../../', import.meta.url), stdio: ['ignore', 'pipe', 'pipe'],
   });
   const exited = once(child, 'close');
@@ -276,8 +277,8 @@ test('SIGTERM closes the connected client and exits cleanly', { timeout: 20000 }
   assert.equal(stdout, '');
 });
 
-test('process rejects invalid ports and host override before starting the listener', async () => {
-  for (const args of [['--port', '0'], ['--port', '65536'], ['--port', 'abc'], ['--host', '0.0.0.0']]) {
+test('process rejects port and host overrides before starting the listener', async () => {
+  for (const args of [['--port', '12345'], ['--host', '0.0.0.0']]) {
     const child = spawn(process.execPath, ['src/server/main.js', ...args], {
       cwd: new URL('../../', import.meta.url), stdio: ['ignore', 'ignore', 'pipe'],
     });
@@ -285,7 +286,7 @@ test('process rejects invalid ports and host override before starting the listen
     child.stderr.on('data', chunk => { output += chunk; });
     const [code] = await once(child, 'close');
     assert.equal(code, 1);
-    assert.match(output, /port must|Unknown option/);
+    assert.match(output, /Unknown option/);
   }
 });
 

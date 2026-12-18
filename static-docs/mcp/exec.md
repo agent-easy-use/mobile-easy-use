@@ -29,7 +29,6 @@ Use `export default` to export a function. For async functions, `exec` waits for
 | `script` | Required | Inline ES module source. Omit when using a script file. |
 | `args` | Optional | One JSON value passed as a single argument. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 
@@ -52,7 +51,6 @@ Use an absolute path or start with `./` or `../`. Append `#functionName` to sele
 | `script` | Required | ES module path. Relative paths resolve from the MCP startup directory. |
 | `args` | Optional | One JSON value passed as a single argument. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 

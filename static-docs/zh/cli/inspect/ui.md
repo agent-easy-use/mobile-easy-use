@@ -18,7 +18,6 @@ meu inspect ui visible --target R.id.api_input_root
 | `--space` | 可选 | layout 的坐标系：local（默认）、parent、window 或 screen。 |
 | `--in-window` | 可选 | 仅用于带 target 的 screenshot；在所属窗口画面中标出元素。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ## 返回值
 

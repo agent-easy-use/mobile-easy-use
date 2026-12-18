@@ -10,7 +10,7 @@ import { create } from '../../sdk/common/test/index.js';
 import * as sessions from '../../src/server/sessions/manager.js';
 
 const execute = promisify(execFile);
-const entry = fileURLToPath(new URL('../../src/cli/main.js', import.meta.url));
+const entry = fileURLToPath(new URL('../mcp/helpers/cli.js', import.meta.url));
 
 async function waitForRunnerExit(pid, port) {
   const deadline = Date.now() + 5000;
@@ -34,7 +34,7 @@ export function runServerSuite({ platform, port, workspace, timeout, connect, fi
   const { describe, test, run } = create();
   async function cli(...args) {
     try {
-      const { stdout } = await execute(process.execPath, [entry, ...args, '--port', String(port)], { cwd: workspace, timeout });
+      const { stdout } = await execute(process.execPath, [entry, String(port), ...args], { cwd: workspace, timeout });
       const response = JSON.parse(stdout);
       assert.equal(response.error, undefined, stdout);
       return response;

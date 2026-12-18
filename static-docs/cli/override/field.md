@@ -25,7 +25,6 @@ meu override remove "$override_id"
 | `--value` | Exactly one | Fixed field value as JSON text in the shell. Excludes value-js. |
 | `--value-js` | Exactly one | Android callback module. Its zero-argument function runs once at installation to supply the static field value. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ## Return value
 

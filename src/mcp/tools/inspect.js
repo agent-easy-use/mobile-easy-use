@@ -1,4 +1,3 @@
-import { requestWithServer } from '../../client/lifecycle.js';
 import { buildCommand } from '../../client/commands/inspect.js';
 import * as info from '../../help/inspect.js';
 import { callbackSyntax } from '../../help/javascript.js';
@@ -15,7 +14,7 @@ function tool(action, description, inputSchema, operation) {
   const name = operation ? 'inspect.ui.' + operation : 'inspect.' + action;
   return {
     name, description, inputSchema,
-    async run(port, { state, ...options }) {
+    async run(client, { state, ...options }) {
       const input = { ...options, action };
       if (action === 'ui') input.operation = state ?? operation;
       if (action === 'log' && typeof input.tag === 'string') input.tag = [input.tag];
@@ -25,7 +24,7 @@ function tool(action, description, inputSchema, operation) {
       } catch (error) {
         return { ok: false, error: { code: 'INVALID_ARGUMENT', message: error.message } };
       }
-      const response = await requestWithServer(port, 'execCommand', params);
+      const response = await client.requestWithServer('execCommand', params);
       if (!response.ok) return response;
       if (action === 'ui') {
         return { ok: true, result: { result: response.result } };
