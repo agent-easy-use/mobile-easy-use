@@ -4,7 +4,6 @@ import { loadSession } from './helpers/server-modules.js';
 
 const target = {
   platform: 'android', deviceId: 'device', appId: 'example.app',
-  endpoint: { host: '127.0.0.1', port: 28484 }, address: '127.0.0.1:28484',
 };
 
 function signal() {
@@ -36,37 +35,40 @@ async function fixture({ platform = 'android', overrides = {} } = {}) {
     async detach() { order.push('detach'); this.detached.emit('application-requested'); },
   };
   const deviceManager = {
-    async addRemoteDevice(address) {
-      assert.equal(address, target.address);
-      order.push('addRemoteDevice');
-      return { async attach(name) {
-        assert.equal(name, 'Gadget');
-        order.push('attach');
-        return fridaSession;
-      } };
+    async getDeviceById(id) {
+      assert.equal(id, target.deviceId);
+      return {
+        overrideOption(key, value) {
+          assert.equal(key, 'control-endpoint');
+          order.push(value);
+        },
+        async attach(name) {
+          assert.equal(name, 'Gadget');
+          order.push('attach');
+          return fridaSession;
+        },
+      };
     },
-    async removeRemoteDevice(address) { assert.equal(address, target.address); order.push('removeRemoteDevice'); },
     async close() { order.push('deviceManager.close'); },
   };
-  const { Session, closeDeviceManager } = await loadSession(deviceManager, overrides);
-  return { session: new Session({ ...target, platform }), script, fridaSession, order, messages, closeDeviceManager };
+  const { Session } = await loadSession(deviceManager, overrides);
+  return { session: new Session({ ...target, platform }), script, fridaSession, order, messages };
 }
 
 test('Session owns Frida initialization, exposes itself to run, and closes resources once', async () => {
-  const { session, script, order, closeDeviceManager } = await fixture();
+  const { session, script, order } = await fixture();
   let disconnected = 0;
   await session.open(() => { disconnected++; });
   assert.equal(session.sdkScript, script);
   assert.equal(await session.run(current => current), session);
-  assert.deepEqual(order, ['addRemoteDevice', 'attach', 'createScript', 'load']);
+  assert.deepEqual(order, ['tcp:8484', 'attach', 'createScript', 'load']);
   const closing = session.close();
   assert.equal(session.close(), closing);
   await closing;
   await session.close();
-  await closeDeviceManager();
   assert.equal(disconnected, 0);
   assert.equal(session.state, 'closed');
-  assert.deepEqual(order.slice(4), ['unload', 'detach', 'removeRemoteDevice', 'deviceManager.close']);
+  assert.deepEqual(order.slice(4), ['unload', 'detach', 'deviceManager.close']);
 });
 
 test('a failed detach is reported and can be retried', async context => {
@@ -103,12 +105,12 @@ test('initialization validates target identity and partial resources can be rele
   script.exports.runtimeStatus = async () => ({ available: true, platform: 'android', appId: 'wrong.app' });
   await assert.rejects(session.open(() => {}), { code: 'RUNTIME_MISMATCH' });
   await session.close();
-  assert.deepEqual(order.slice(-3), ['unload', 'detach', 'removeRemoteDevice']);
+  assert.deepEqual(order.slice(-3), ['unload', 'detach', 'deviceManager.close']);
   const partial = await fixture();
   partial.fridaSession.createScript = async () => { throw new Error('createScript failed'); };
   await assert.rejects(partial.session.open(() => {}), /createScript failed/);
   await partial.session.close();
-  assert.deepEqual(partial.order, ['addRemoteDevice', 'attach', 'detach', 'removeRemoteDevice']);
+  assert.deepEqual(partial.order, ['tcp:8484', 'attach', 'detach', 'deviceManager.close']);
 });
 
 test('unconfigured host requests receive an explicit failure response', async () => {
@@ -156,6 +158,36 @@ for (const failedBranch of ['app', 'runner']) {
     await rejected;
     await session.close();
     assert.equal(runnerClosed, true);
-    if (failedBranch === 'runner') assert.deepEqual(order.slice(-3), ['unload', 'detach', 'removeRemoteDevice']);
+    if (failedBranch === 'runner') assert.deepEqual(order.slice(-3), ['unload', 'detach', 'deviceManager.close']);
   });
 }
+
+test('iOS preserves both startup failures even when the device is unavailable', async () => {
+  const appError = new Error('Loader failed');
+  const runnerError = Object.assign(new Error('Unknown device'), { code: 'DEVICE_UNAVAILABLE' });
+  const { session } = await fixture({ platform: 'ios', overrides: {
+    '../ios/loader/index.js': { loadIOSRuntime: async () => { throw appError; } },
+    '../ios/runner/index.js': { IOSRunner: class {
+      async open() { throw runnerError; }
+      async close() {}
+    } },
+  } });
+  await assert.rejects(session.open(() => {}), error => {
+    assert.ok(error instanceof AggregateError);
+    assert.deepEqual(error.errors, [appError, runnerError]);
+    return true;
+  });
+  await session.close();
+});
+
+test('device lookup failure releases the private manager before a new session', async () => {
+  let closed = 0;
+  const { Session } = await loadSession({
+    async getDeviceById() { throw new Error('offline'); },
+    async close() { closed++; },
+  });
+  const session = new Session(target);
+  await assert.rejects(session.open(() => {}), { code: 'DEVICE_UNAVAILABLE' });
+  await session.close();
+  assert.equal(closed, 1);
+});

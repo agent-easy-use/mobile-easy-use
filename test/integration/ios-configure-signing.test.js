@@ -7,6 +7,8 @@ import { configureSigning } from '../../skills/meu-integrate/ios/scripts/prepare
 import { resolveIOSSigning } from '../../skills/meu-integrate/ios/scripts/signing.mjs';
 import { createHash } from 'node:crypto';
 
+const udid = '00008110-001234567890001E';
+
 async function readSavedSigning({ hardwareUdid }, { directory }) {
   const key = createHash('sha256').update(hardwareUdid).digest('hex');
   return JSON.parse(await readFile(join(directory, 'devices', `${key}.json`), 'utf8'));
@@ -15,30 +17,30 @@ async function readSavedSigning({ hardwareUdid }, { directory }) {
 test('setup saves only verified signing; failed team replacement preserves previous choice', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'meu-configure-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const target = { hardwareUdid: 'hardware', appId: 'com.example.app' };
+  const target = { hardwareUdid: udid, appId: 'com.example.app' };
   const options = { directory, discoverTeams: async () => [{ teamId: 'AAAAAAAAAA' }] };
   const resolve = args => resolveIOSSigning(args, options);
   const runnerPath = join(directory, 'runner');
   await mkdir(join(runnerPath, 'MEUStandaloneRunner.xcodeproj'), { recursive: true });
   await writeFile(join(runnerPath, 'MEUStandaloneRunner.xcodeproj/project.pbxproj'), 'fixture');
-  const resolveDevice = async () => target.hardwareUdid;
   let fail = true;
   const build = async args => {
     assert.equal(args[args.indexOf('--runner') + 1], runnerPath);
-    assert.equal(args[1], 'hardware');
+    assert.equal(args[1], udid);
     if (fail) throw new Error('No account access');
   };
-  const input = { deviceId: 'core-device', appId: target.appId, runnerPath };
-  await assert.rejects(configureSigning(input, { resolveDevice, resolve, build }), /No account/);
+  const input = { deviceId: udid, appId: target.appId, runnerPath };
+  await assert.rejects(configureSigning({ ...input, deviceId: '12345678-1234-1234-1234-123456789012' }), /UDID/);
+  await assert.rejects(configureSigning(input, { resolve, build }), /No account/);
   await assert.rejects(readSavedSigning(target, options), { code: 'ENOENT' });
   fail = false;
-  const verified = await configureSigning(input, { resolveDevice, resolve, build });
+  const verified = await configureSigning(input, { resolve, build });
   assert.equal(verified.verified, true);
   fail = true;
-  await assert.rejects(configureSigning({ ...input, developmentTeam: 'BBBBBBBBBB' }, { resolveDevice, resolve, build }), /No account/);
+  await assert.rejects(configureSigning({ ...input, developmentTeam: 'BBBBBBBBBB' }, { resolve, build }), /No account/);
   assert.equal((await readSavedSigning(target, options)).teamId, 'AAAAAAAAAA');
   fail = false;
-  await configureSigning({ ...input, developmentTeam: 'BBBBBBBBBB' }, { resolveDevice, resolve, build });
+  await configureSigning({ ...input, developmentTeam: 'BBBBBBBBBB' }, { resolve, build });
   assert.equal((await readSavedSigning(target, options)).teamId, 'BBBBBBBBBB');
 });
 
@@ -58,12 +60,11 @@ test('skill scripts run outside the repository without npm or Host modules', asy
   await mkdir(join(runnerPath, 'MEUStandaloneRunner.xcodeproj'), { recursive: true });
   await writeFile(join(runnerPath, 'MEUStandaloneRunner.xcodeproj/project.pbxproj'), 'fixture');
   const configuration = join(directory, 'signing');
-  const result = await standalone.configureSigning({ deviceId: 'core-device', appId: 'com.example.app', runnerPath }, {
-    resolveDevice: async () => 'hardware',
+  const result = await standalone.configureSigning({ deviceId: udid, appId: 'com.example.app', runnerPath }, {
     resolve: args => discovery.resolveIOSSigning(args, { directory: configuration, discoverTeams: async () => [{ teamId: 'AAAAAAAAAA' }] }),
     build: async () => {},
   });
   assert.equal(result.verified, true);
-  const consumed = await readSavedSigning({ hardwareUdid: 'hardware' }, { directory: configuration });
+  const consumed = await readSavedSigning({ hardwareUdid: udid }, { directory: configuration });
   assert.equal(consumed.bundleId, result.bundleId);
 });

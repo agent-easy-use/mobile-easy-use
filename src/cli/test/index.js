@@ -14,14 +14,16 @@ export const options = {
 };
 
 export const help = `Usage: meu test (--file <path> | --dir <path>) --platform <android|ios>
-                --device <id> --app <id> --endpoint <IP:port> [options]
+                --app <id> [--device <id>] [options]
 
 Run MEU tests on your app. No separate connect step is needed. All files run in
 one session, which is closed afterward, even if it was already open.
 
-Run one file (replace the device, app ID and forwarded endpoint with yours):
+For device setup, run meu help device.
+
+Run one file (replace the device and app ID with yours):
   meu test --file ./tests/feed.test.js --platform android --device emulator-5554 \\
-    --app com.example.feed --endpoint 127.0.0.1:18484
+    --app com.example.feed
   For iOS, use --platform ios, the device UDID and the app's bundle ID.
 
 Choose what to run:

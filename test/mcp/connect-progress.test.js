@@ -15,7 +15,7 @@ test('CLI progress stays on stderr, final success/failure stays single JSON', as
     }],
   ]) });
   t.after(() => server.close());
-  const args = ['test/mcp/helpers/cli.js', String(server.address.port), 'session', 'connect', '--platform', 'ios', '--device', 'test', '--app', 'test', '--endpoint', '127.0.0.1:8484'];
+  const args = ['test/mcp/helpers/cli.js', String(server.address.port), 'session', 'connect', '--platform', 'ios', '--device', 'test', '--app', 'test'];
   const normal = await execute(process.execPath, args, { timeout: 3000 });
   assert.ok(normal.stderr.trim());
   const quiet = await execute(process.execPath, [...args, '--no-progress']);

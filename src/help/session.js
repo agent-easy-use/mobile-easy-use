@@ -1,9 +1,8 @@
 export const connect = {
-  summary: 'Open or reuse a connection to a MEU-enabled app.',
-  device: 'Android device serial, iOS Simulator UDID, or physical iOS CoreDevice ID.',
+  summary: 'Open or reuse a session on a debug-ready device with a MEU-enabled app installed.',
+  device: 'Optional when one device is available. Use an Android serial or iOS UDID.',
   app: 'Android application ID or iOS bundle ID.',
-  endpoint: 'App address reachable from this computer, e.g. 127.0.0.1:28484. Set up any required device port forwarding first.',
-  result: 'Reconnecting to the same device, app, and endpoint returns the same sessionId and sets reused to true.',
+  result: 'Reconnecting to the same device and app returns the same sessionId and sets reused to true.',
   progress: 'Progress goes to stderr; enabled by default on iOS.',
 };
 

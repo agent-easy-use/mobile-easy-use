@@ -44,7 +44,7 @@ const report = { platform, appId, deviceId: null, sdk: 'built from working tree'
   suites: [], errors: [], ok: false };
 const runStarted = Date.now();
 console.log(`E2E ${platform}: ${values.suite}`);
-let backend, sessionId, transport, workspace, stopApp;
+let backend, sessionId, workspace, stopApp;
 
 async function callBackend(method, params, timeoutMs) {
   const response = await request(backend.address.port, method, params, timeoutMs);
@@ -54,7 +54,7 @@ async function callBackend(method, params, timeoutMs) {
 
 async function connect() {
   const connection = await callBackend('session.connect', {
-    platform, deviceId: report.deviceId, appId, endpoint: { host: '127.0.0.1', port: transport.port },
+    platform, deviceId: report.deviceId, appId,
   }, 240000);
   sessionId = connection.sessionId;
   return connection;
@@ -116,7 +116,6 @@ try {
       `--alias:frida-java-bridge=${workspace}/java.js`, `--alias:frida-objc-bridge=${workspace}/objc.js`,
       `--define:__MEU_REPO_ROOT__=${JSON.stringify(root.replace(/\/$/, ''))}`, '--loader:.java=text', '--loader:.m=text', '--loader:.swift=text', `--outfile=${bundle}`, '--log-level=warning']);
   }
-  transport = await runtime.prepareConnection(report.deviceId);
   backend = await startServer({ port: 0 });
   console.log('Connect to App');
   await connect();
@@ -171,10 +170,6 @@ try {
   if (backend) {
     try { await bounded(backend.stop(), 20000, 'Stop E2E backend'); }
     catch (error) { report.errors.push(`Cleanup: ${error.message}`); }
-  }
-  if (transport?.cleanup) {
-    try { await transport.cleanup(); }
-    catch (error) { report.errors.push(`Transport cleanup: ${error.message}`); }
   }
   if (stopApp) {
     try { await stopApp(); }

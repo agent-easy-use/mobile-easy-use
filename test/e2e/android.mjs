@@ -71,11 +71,3 @@ export async function prepareApp(deviceId, reuseApp, artifact) {
 export function readSystem(deviceId) {
   return command(adb, ['-s', deviceId, 'shell', 'getprop', 'ro.build.version.release']);
 }
-
-export async function prepareConnection(deviceId) {
-  const forwarding = await command(adb, ['-s', deviceId, 'forward', 'tcp:0', 'tcp:8484']);
-  return {
-    port: Number(forwarding),
-    cleanup: () => command(adb, ['-s', deviceId, 'forward', '--remove', `tcp:${forwarding}`]),
-  };
-}

@@ -1,18 +1,19 @@
+import { deviceGuide } from '../../help/device.js';
 import { formatTargetHelp } from '../../help/target.js';
 import { javascriptHelp, formatJavascriptHelp } from '../../help/javascript.js';
 
 export const help = {
   name: 'help',
-  description: 'Read the target syntax guide for UI operations, or the JavaScript guide with local type declaration paths.',
+  description: 'Read a guide to device setup (USB and Wi-Fi), UI target syntax or JavaScript APIs.',
   inputSchema: {
     type: 'object',
-    properties: { topic: { enum: ['js', 'target'] } },
+    properties: { topic: { enum: ['js', 'target', 'device'] } },
     required: ['topic'],
     additionalProperties: false,
   },
   run(_client, { topic }) {
-    if (topic === 'target') {
-      const guide = formatTargetHelp('mcp');
+    if (topic === 'target' || topic === 'device') {
+      const guide = topic === 'device' ? deviceGuide : formatTargetHelp('mcp');
       return { ok: true, result: { guide }, text: guide };
     }
     const result = javascriptHelp();

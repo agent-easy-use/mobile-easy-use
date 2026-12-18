@@ -5,10 +5,10 @@ const steps = [
     title: 'Connect',
     purpose: 'Open or reuse a session with your app.',
     cli: [
-      'meu session connect --platform <android|ios> --device <device-id> --app <app-id> --endpoint <ip:port>',
-      'For device setup, see meu session connect --help.',
+      'meu session connect --platform <android|ios> --app <app-id> [--device <device-id>]',
+      'For device setup, run meu help device.',
     ],
-    mcp: 'Use session.connect to connect, or session.list to find an existing session.',
+    mcp: 'Use session.connect to connect, or session.list to find an existing session. For device setup, call help with {"topic":"device"}.',
   },
   {
     title: 'Drive',

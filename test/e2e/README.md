@@ -5,7 +5,7 @@ Host 壳复用 独立随机端口上的 server，通过 client 调用 `session.c
 文件职责：
 
 - `run.mjs`：共用的测试发现、SDK 构建、脚本打包、执行、超时、报告和清理编排。
-- `android.mjs`：Android 模拟器选择、预构建 App 安装启动、系统信息和端口转发清理。
+- `android.mjs`：Android 模拟器选择、预构建 App 安装启动和系统信息。
 - `ios.mjs`：iOS 模拟器选择、预构建 App 安装、Runner JS 构建、系统信息和连接端口。
 - `command.mjs`：共用的子进程命令执行。
 - `report.mjs`：按展示条数输出纯文本报告摘要。
@@ -89,7 +89,7 @@ npm run test:e2e -- --platform android --reuse-app
 - `--timeout 60000` 设置单个文件 run 的 Host 超时；连接和清理有独立超时。
 - 报告保存在 `artifacts/e2e/<时间>-<平台>-<进程号>/report.json`，包括设备、系统、源码状态、安装产物路径、App 内报告和基础设施错误。
 - 指定测试全部完成且通过才退出 0。断言失败、环境失败、超时或未完成均退出 1。
-- 最后断开测试连接并移除本次创建的 Android 端口转发；保留模拟器和 ApiDemo，便于查看。清理超时也报告失败。Host 超时不意味着 App 内操作已经被取消；失败后不要继续依赖其业务状态，应重置后重跑。
+- 最后断开测试连接；保留模拟器和 ApiDemo，便于查看。清理超时也报告失败。Host 超时不意味着 App 内操作已经被取消；失败后不要继续依赖其业务状态，应重置后重跑。
 
 ## 当前边界
 

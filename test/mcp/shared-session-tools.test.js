@@ -75,9 +75,14 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   assert.equal((await send('tools/call', { name: 'session.list', arguments: { port: 12345 } })).error.code, -32602);
   assert.equal((await send('tools/call', { name: 'session.close', arguments: { session: ' ' } })).error.code, -32602);
   assert.equal(calls.length, 0);
-  const target = { platform: 'android', deviceId: 'a', appId: 'b', endpoint: { port: 1234 } };
+  const target = { platform: 'android', deviceId: 'a', appId: 'b' };
+  const automatic = { platform: 'android', app: 'b' };
+  assert.equal((await send('tools/call', {
+    name: 'session.connect', arguments: { ...automatic, endpoint: '127.0.0.1:8484' },
+  })).error.code, -32602);
   for (const [action, args, expected] of [
-    ['connect', { platform: 'android', device: 'a', app: 'b', endpoint: '127.0.0.1:1234' }, { sessionId: 's', reused: true }],
+    ['connect', { platform: 'android', device: 'a', app: 'b' }, { sessionId: 's', reused: true }],
+    ['connect', automatic, { sessionId: 's', reused: true }],
     ['list', {}, { sessions: [] }],
     ['close', { session: 's' }, { closed: false }],
   ]) {
@@ -118,7 +123,8 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
     assert.equal(reply.result.isError, false);
   }
   assert.deepEqual(calls, [
-    { method: 'session.connect', params: { ...target, endpoint: { host: '127.0.0.1', port: 1234 } } },
+    { method: 'session.connect', params: target },
+    { method: 'session.connect', params: { platform: 'android', appId: 'b' } },
     { method: 'session.list', params: {} },
     { method: 'session.close', params: { sessionId: 's' } },
     {

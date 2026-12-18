@@ -5,9 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
-import { getDeviceManager } from 'frida';
+import { DeviceManager } from 'frida';
+import { getGadgetDevice } from '../../sessions/gadget.js';
 import { prepare, meuHome } from './environment.js';
 import { installedRunnerArgs } from './installed-runner.js';
+import { sessionError } from '../../sessions/target.js';
 import { log } from '../../log.js';
 
 const version = (await readFile(new URL('./version', import.meta.url), 'utf8')).trim();
@@ -19,12 +21,10 @@ export class IOSRunner {
     this.name = 'iOS XCTest Runner';
     this.target = target;
     this.onDisconnect = onDisconnect;
-    this.manager = getDeviceManager();
+    this.manager = null;
     this.child = null;
-    this.device = null;
     this.session = null;
     this.script = null;
-    this.address = null;
     this.reserved = false;
     this.ready = false;
     this.closing = false;
@@ -40,9 +40,8 @@ export class IOSRunner {
       // Runner assets use the independently maintained version in this directory.
       const root = join(meuHome(), 'ios', version, 'runner');
       const source = await readFile(new URL('../../../../sdk/dist/ios-xctest-driver.js', import.meta.url), 'utf8');
-      const { address, args, destination, runnerId } = await prepare(this.target);
+      const { args, destination, runnerId } = await prepare(this.target);
       this.destination = destination;
-      this.address = address;
       const launcher = fileURLToPath(new URL('./serve-runner.sh', import.meta.url));
       let installedArgs;
       if (destination.physical) {
@@ -57,14 +56,15 @@ export class IOSRunner {
       this.child.stderr.on('data', collect);
       this.child.on('exit', () => this.disconnected('Runner process exited'));
       await once(this.child, 'spawn');
-      log('runner', `starting ${installedArgs ? 'installed Runner' : 'version=' + version} device=${this.target.deviceId} endpoint=${address}`);
-      this.device = await this.manager.addRemoteDevice(address);
+      log('runner', `starting ${installedArgs ? 'installed Runner' : 'version=' + version} device=${this.target.deviceId}`);
+      this.manager = new DeviceManager();
+      const device = await getGadgetDevice(this.manager, this.target, 8485);
       const deadline = Date.now() + 180000;
       let lastError;
       while (Date.now() < deadline) {
         if (this.child.exitCode !== null || this.child.signalCode !== null) throw new Error('Runner process exited during startup');
         // Only retry transport readiness; driver loading/binding errors must surface directly.
-        try { this.session = await this.device.attach('Gadget'); break; }
+        try { this.session = await device.attach('Gadget'); break; }
         catch (error) { lastError = error; await delay(100); }
       }
       if (!this.session) throw new Error(`Timed out waiting for Runner: ${lastError?.message}`);
@@ -77,7 +77,8 @@ export class IOSRunner {
       this.script.destroyed.connect(() => this.disconnected('Runner driver destroyed'));
       await this.script.load();
     } catch (error) {
-      throw new Error(`Failed to start iOS Runner: ${error.message}\n${this.output}`, { cause: error });
+      if (error.code === 'DEVICE_UNAVAILABLE' || error.code === 'TRANSPORT_FAILED') throw error;
+      throw sessionError('RUNNER_START_FAILED', `Failed to start iOS Runner: ${error.message}\n${this.output}`, { cause: error });
     }
   }
 
@@ -126,8 +127,8 @@ export class IOSRunner {
       this.session = null;
     });
     await attempt(async () => {
-      if (this.device) await this.manager.removeRemoteDevice(this.address);
-      this.device = null;
+      if (this.manager) await this.manager.close();
+      this.manager = null;
     });
     await attempt(() => this.stopProcess());
     if (this.runDirectory) await attempt(() => rm(this.runDirectory, { recursive: true, force: true }));

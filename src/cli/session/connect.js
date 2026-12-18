@@ -1,3 +1,4 @@
+import { deviceHint, guideDeviceError } from '../../help/device.js';
 import { connect } from '../../help/session.js';
 import { connectParams } from '../../client/commands/session.js';
 import { startProgress } from './progress.js';
@@ -6,27 +7,27 @@ export const options = {
   platform: { type: 'string' },
   device: { type: 'string' },
   app: { type: 'string' },
-  endpoint: { type: 'string' },
   progress: { type: 'boolean' },
   'no-progress': { type: 'boolean' },
 };
 
-export const help = `Usage: meu session connect --platform <android|ios> --device <id> --app <id> --endpoint <IP:port>
+export const help = `Usage: meu session connect --platform <android|ios> --app <id> [--device <id>]
                            [--progress | --no-progress]
 
 ${connect.summary}
   --device     ${connect.device}
-               Find it with adb devices, xcrun simctl list devices, or xcrun devicectl list devices.
   --app        ${connect.app}
-  --endpoint   ${connect.endpoint}
 
-Android ApiDemo example (app running on emulator-5556):
-  adb -s emulator-5556 forward --no-rebind tcp:28484 tcp:8484
-  meu session connect --platform android --device emulator-5556 --app com.agenteasyuse.mobileeasyuse.apidemo --endpoint 127.0.0.1:28484
+Find a device:
+  Android         adb devices -l
+  iOS Simulator   xcrun simctl list devices booted
+  iOS device      xcrun devicectl list devices
 
-iOS Simulator (boot the simulator and replace both IDs):
-  meu session connect --platform ios --device <simulator-udid> --app <bundle-id> --endpoint 127.0.0.1:8484
-On a physical iOS device, forward the app port and the next port for the XCTest Runner.
+${deviceHint.cli}
+
+Examples:
+  meu session connect --platform android --app com.example.demo
+  meu session connect --platform ios --device <udid> --app <bundle-id>
 
 Use sessionId with --session <id> when several sessions are ready.
 ${connect.result}
@@ -42,7 +43,8 @@ export function params(values) {
 export async function connectSession(client, { progress, ...target }) {
   const display = progress ? startProgress() : null;
   try {
-    return await client.requestWithServer('session.connect', target, timeoutMs, display?.update);
+    const response = await client.requestWithServer('session.connect', target, timeoutMs, display?.update);
+    return guideDeviceError(response, 'cli');
   } finally {
     display?.stop();
   }

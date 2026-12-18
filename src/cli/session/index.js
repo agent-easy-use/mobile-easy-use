@@ -13,6 +13,6 @@ A session connects MEU to one app on one device. Connect once to use the app in 
   list      List ready sessions and their IDs.
   close     ${sessionHelp.close.summary}
 
-First connection? Run meu session connect --help for setup and examples.
+For USB or Wi-Fi setup, run meu help device. For examples, run meu session connect --help.
 Already connected? Run meu session list. App commands use the only ready session;
 with several ready sessions, pass --session <id> to select one.`;

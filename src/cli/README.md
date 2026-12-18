@@ -4,7 +4,7 @@
 
 ```bash
 node src/cli/main.js server status
-node src/cli/main.js session connect --platform android --device emulator-5556 --app com.example.app --endpoint 127.0.0.1:28484
+node src/cli/main.js session connect --platform android --device emulator-5556 --app com.example.app
 node src/cli/main.js session close --session <sessionId>
 node src/cli/main.js session close
 node src/cli/main.js exec ./probe.js --args '{"id":"123"}'
@@ -12,7 +12,7 @@ node src/cli/main.js session list
 ```
 
 通过 package.json 的 bin 暴露 meu，入口保留 Node shebang 和可执行权限。安装 npm 包后使用 `meu` 代替 `node src/cli/main.js`；本地可先 npm run build，再 npm link。`--help` 查看用法。
-CLI 和 MCP 共用本地后台。`--endpoint` 指向事先准备好的 App Frida 地址；CLI 不管理转发。
+CLI 和 MCP 共用本地后台。指定平台只有一台可用设备时可省略 `--device`。
 
 ## 设计与架构
 
@@ -48,7 +48,7 @@ CLI ← WebSocket ← {id, ok, result, error}
 CLI 和 MCP 共用仓库根目录下的 `src/client/request.js` 和 `src/client/lifecycle.js`。每次调用连接 `ws://127.0.0.1:48484`，发送一条请求，等待对应响应：
 
 ```js
-{ id, protocolVersion: 2, method: 'session.connect', params: { platform, deviceId, appId, endpoint } }
+{ id, protocolVersion: 2, method: 'session.connect', params: { platform, deviceId, appId } }
 { id, protocolVersion: 2, method: 'session.close', params: { sessionId } }
 ```
 
@@ -64,18 +64,18 @@ CLI 的 WebSocket 是短连接，后台持有的 App 会话独立于客户端连
 
 每个命令模块自行定义成功输出。后台结果已经符合 CLI 约定时直接透传，需要转换时由模块导出 `output(result, params)`。例如，drive 返回 `{"ok":true}`，inspect ui visible 返回 `{"visible":false}`，connect 只返回 sessionId 和 reused。顶层 `error` 保留给失败信息，inspect 采集失败时可同时保留已有的 data。exec 用 `{result}` 隔离脚本自定义字段。新增命令无需在入口中添加输出分支。
 
-普通请求默认等待 5 秒；connect 为 360 秒，以覆盖 iOS App runtime 加载及 Runner 首次构建和启动。connect/close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台，最多等待 5 秒就绪后发送命令。已发送的操作不重试；超时或连接中断不代表后台取消操作。
+普通请求默认等待 5 秒；connect 为 360 秒，以覆盖 iOS App runtime 加载及 Runner 首次构建和启动。connect 在发送目标前检查后台协议。close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台。后台启动最多等待 5 秒。已发送的操作不重试；超时或连接中断不代表后台取消操作。
 
 后台使用当前 Node 可执行文件启动 src/server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-48484.log，正常启动不额外打印提示，启动失败时日志路径包含在 JSON 错误中。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
 
 ## connect 进度
 
-Android 的 `session connect` 需要 server 能通过 adb 访问指定设备。已运行的 App 按主进程 PID 检查活动 Instrumentation。已有会话时直接复用，否则以 `am instrument --no-restart` 启用后复用原进程。冷启动时，server 使用 Android 集成库在宿主 APK 中声明的 Instrumentation，再打开该包的 launcher Activity。调用方仍需准备 Gadget endpoint 的端口转发。
+Android 的 `session connect` 需要 server 能通过 adb 访问指定设备。已运行的 App 按主进程 PID 检查活动 Instrumentation。已有会话时直接复用，否则以 `am instrument --no-restart` 启用后复用原进程。冷启动时，server 使用 Android 集成库在宿主 APK 中声明的 Instrumentation，再打开该包的 launcher Activity。
 
 iOS connect 默认将阶段提示写入 stderr，可用 `--no-progress` 关闭。Android 默认关闭，可用 `--progress` 开启。stdout 只输出最终 JSON。App 与 Runner 并行显示，等待期间每约 5 秒检查并提示尚未完成的阶段，不估算百分比。
 
 ```bash
-meu session connect --platform ios --device <udid> --app <bundle-id> --endpoint 127.0.0.1:8484 > result.json
+meu session connect --platform ios --device <udid> --app <bundle-id> > result.json
 ```
 
 阶段来自后台实时通知，等待时间由 CLI 计算，不代表后台健康检查。复用正在初始化的会话时只提示等待已有任务，不重放其阶段。最终成功、失败或断连后停止提示；断连不取消后台连接任务。
@@ -90,7 +90,9 @@ meu server restart
 meu server stop
 ```
 
-start 已运行时直接成功；stop 未运行时直接成功；status 未运行时成功返回 running:false。session list 不启动后台，只列出就绪会话的 sessionId、platform、deviceId 和 appId。没有就绪会话时返回 `{"sessions":[]}`。
+后台协议不兼容时返回 `INCOMPATIBLE_SERVER`。运行 `meu server restart` 可重启后台，这会关闭所有会话。
+
+`server status` 只查询状态，不触发重启。stop 未运行时直接成功，status 未运行时成功返回 running:false。session list 不启动后台，只列出就绪会话的 sessionId、platform、deviceId 和 appId。没有就绪会话时返回 `{"sessions":[]}`。
 
 server.stop 直接进入与进程信号相同的 shutdown → stop 流程，不保证返回普通请求响应。清理期间保留监听端口，新请求返回 SERVER_STOPPING；清理结束再关闭端口和连接。CLI 将该命令的断连视为关闭过程的一部分，再检查端口，只有确认停止监听才输出 running:false；总等待约 20 秒，后台自身有 15 秒关闭期限。其他请求错误或等待超时时不继续重启。restart 不恢复会话，需重新 connect。
 
@@ -100,10 +102,10 @@ CLI 确认的是后台停止监听，不能据此确认所有资源释放成功�
 
 iOS connect 并行加载 App runtime/SDK 和启动 XCTest Runner，两边就绪后绑定 App；App runtime 通过 LLDB 加载并 detach；exec 中的 drive 输入操作通过 Runner 执行。需提前启动设备并安装含 MEU 原生库的 App，无需手动运行加载脚本。Runner 从 `$MEU_HOME/ios/<runner version>/runner`（默认 `~/.meu`）读取，版本由 `src/server/ios/runner/version` 文件独立维护，不取 npm 包版本。一台设备同时只支持一个 Runner 会话；先 close 后切换 App。
 
-Runner 直接从 App endpoint 推导连接地址：host 相同，端口为 App 端口 + 1，不自动选择其他端口。模拟器的 Runner 在该端口启动；真机需调用方提前将该端口转发到设备 8485。后台读取已有的设备签名配置，管理 Runner 构建和进程，但不启动或关闭 iproxy。
+后台读取设备签名配置，管理 Runner 构建、进程和连接。真机与模拟器使用相同的连接命令。
 
 ```bash
-meu session connect --platform ios --device <udid> --app <bundle-id> --endpoint 127.0.0.1:28484
+meu session connect --platform ios --device <udid> --app <bundle-id>
 ```
 
 先连接目标会话，再执行合法 ES Module，默认调用其 default 导出：

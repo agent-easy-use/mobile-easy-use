@@ -125,7 +125,7 @@ test('clients share a session and disconnecting the creator does not cancel acce
   context.after(() => transport.stop());
   const first = await client(transport.address.port);
   const second = await client(transport.address.port);
-  const params = { platform: 'android', deviceId: 'device-1', appId: 'app', endpoint: { port: 8484 } };
+  const params = { platform: 'android', deviceId: 'device-1', appId: 'app' };
   first.send({ id: 'first-connect', method: 'session.connect', params });
   await entered.promise;
   const disconnected = once(first.socket, 'close');

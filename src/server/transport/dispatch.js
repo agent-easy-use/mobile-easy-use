@@ -39,6 +39,7 @@ export async function handleRequest(request, commands, onProgress) {
   } catch (error) {
     return { id, ok: false, result: null, error: {
       code: error.code ?? 'OPERATION_FAILED', message: String(error.message ?? error),
+      ...(error.devices ? { devices: error.devices } : {}),
     } };
   }
 }

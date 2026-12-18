@@ -7,11 +7,11 @@ Use for initial setup or repair without repeating App integration. Require macOS
 Use the `runnerPath` returned during integration. If the Runner artifacts are missing, follow [Release selection](../../SKILL.md#select-the-target-and-release): run `node scripts/ensure-artifacts.mjs ios --version <pinned-version>` for a pinned app, or omit `--version` for a new integration. Use the resulting path when preparing the device:
 
 ```bash
-node ios/scripts/prepare-signing.mjs --device '<CoreDevice-ID>' --app '<App-Bundle-ID>' \
+node ios/scripts/prepare-signing.mjs --device '<hardware-udid>' --app '<App-Bundle-ID>' \
   --runner '<runnerPath>'
 ```
 
-When available, append `--project-team '<Team-ID>'` from the selected App target's effective `DEVELOPMENT_TEAM`: inspect `xcodebuild -showBuildSettings -json` for the selected workspace/project, scheme, configuration, and physical-device destination. The helper resolves the hardware UDID itself; no Host/MCP installation is needed.
+When available, append `--project-team '<Team-ID>'` from the selected App target's effective `DEVELOPMENT_TEAM`: inspect `xcodebuild -showBuildSettings -json` for the selected workspace/project, scheme, configuration, and physical-device destination. Use the physical device’s hardware UDID. The helper runs without a Host or MCP installation.
 
 Selection order: saved device configuration → project team with a valid local development identity → Keychain/profile discovery. For `IOS_SIGNING_TEAM_REQUIRED`, show the returned team names and IDs, obtain a selection, and rerun with `--team '<Team-ID>'`. This explicit selection overrides saved configuration and permits Xcode to provision missing signing assets.
 

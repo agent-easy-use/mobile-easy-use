@@ -33,7 +33,7 @@ test('CLI prints one command-specific JSON object and signals failures by exit c
   const ready = { sessionId: 's-k7m2', platform: 'android', deviceId: 'device', appId: 'app' };
   await check(['session', 'list'], [
     { state: 'connecting' },
-    { ...ready, state: 'ready', busy: true, endpoint: { host: '127.0.0.1', port: 8484 } },
+    { ...ready, state: 'ready', busy: true },
     { state: 'closing', sessionId: 's-a3f8' },
   ], { sessions: [ready] });
   await check(['session', 'close'], true, { closed: true });

@@ -6,7 +6,7 @@ MCP 和 CLI 自动连接同一个本地后台。
 | 工具 | 参数示例 | 成功结果 |
 |---|---|---|
 | `session.list` | `{}` | `{sessions: [...]}`。没有会话时返回 `{sessions: []}` |
-| `session.connect` | `{"platform":"android","device":"emulator-5556","app":"com.example.app","endpoint":"127.0.0.1:28484"}` | 后台会话信息，含 `sessionId` 和 `reused`。可按需启动后台 |
+| `session.connect` | `{"platform":"android","device":"emulator-5556","app":"com.example.app"}` | 后台会话信息，含 `sessionId` 和 `reused`。可按需启动后台 |
 | `session.close` | `{"session":"<id>"}` | `{closed: true}`，会话不存在时为 `{closed: false}` |
 
 首次连接后，从返回值取出 `sessionId`。后续工具的 `session` 参数接受这个 ID。
