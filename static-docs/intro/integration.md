@@ -39,12 +39,11 @@ dependencies {
 
 For a specific variant such as `internalDebug`, use `add("internalDebugImplementation", …)`. The AAR initialization provider starts the runtime before `Application.onCreate()`.
 
-**3. Install and connect.** Run the variant’s install task (e.g. `./gradlew :app:installDebug`) from your app project root. Check that the merged debug APK manifest includes the integration library’s Instrumentation. Verify access with `adb devices`, then forward local port 18484 to app port 8484. Use the same device ID in both commands and connect to the forwarded address.
+**3. Install and connect.** Run the variant’s install task (e.g. `./gradlew :app:installDebug`) from your app project root. Check that the merged debug APK manifest includes the integration library’s Instrumentation. Verify access with `adb devices`.
 
 ```sh
-adb -s <deviceId> forward --no-rebind tcp:18484 tcp:8484
 meu session connect --platform android --device <deviceId> \
-  --app <applicationId> --endpoint 127.0.0.1:18484
+  --app <applicationId>
 ```
 
 For a stopped app, MEU starts Instrumentation and opens the launch Activity. For a running app, it reuses or enables Instrumentation in the main process and preserves the current screen.
@@ -85,29 +84,12 @@ ${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/MobileEasyUseRuntime.co
 
 The script selects simulator or device binaries, copies both libraries to Frameworks, and signs them. CocoaPods projects can add the same phase with `script_phase` in the Podfile and run `pod install`. See the [CocoaPods example](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/integration.md#cocoapods).
 
-**3. Install and connect.** Install the app with the configured scheme and build configuration. Choose the connection method for your device.
+**3. Install and connect.** Install the app with the configured scheme. For physical devices, prepare a development identity and provisioning profile for the XCTest Runner. [Runner signing](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/references/signing.md#setup).
 
-| Target | Device ID | Port setup |
-| --- | --- | --- |
-| Running simulator | Simulator UDID | Connect directly to local port 8484 |
-| USB device | Use the CoreDevice ID for connect and hardware UDID for iproxy | Forward adjacent local ports to the app and XCTest Runner |
-
-For a simulator, run the following command.
+Follow [Prepare a device](./device.md) to check the simulator or physical device. Add `--device <udid>` if several are available.
 
 ```sh
-meu session connect --platform ios --device <simulatorUDID> \
-  --app <bundle-id> --endpoint 127.0.0.1:8484
-```
-
-For USB devices, prepare a development signing identity and provisioning profile covering the device to install the separate XCTest Runner. Keep forwarding active in one terminal and connect from another. See [Runner signing](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/references/signing.md#setup).
-
-```sh
-iproxy -u <hardwareUDID> 28484:8484 28485:8485
-```
-
-```sh
-meu session connect --platform ios --device <CoreDevice-ID> \
-  --app <bundle-id> --endpoint 127.0.0.1:28484
+meu session connect --platform ios --app <bundle-id>
 ```
 
 ## Verify the integration

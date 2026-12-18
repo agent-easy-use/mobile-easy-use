@@ -25,10 +25,10 @@ Reuse a compatible `meu` CLI. For a global installation, `npm ls -g @agent-easy-
 npm install -g @agent-easy-use/mobile-easy-use@<maximumMcpVersion>
 ```
 
-After installing the app and preparing the endpoint, substitute the device ID, installed app ID and endpoint from the platform guide. Run both commands, using `sessionId` from the first response for the second.
+After installing the app and confirming device access, substitute the device ID and installed app ID. Run both commands, using `sessionId` from the first response for the second.
 
 ```sh
-meu session connect --platform <android|ios> --device <device-id> --app <app-id> --endpoint <host:port>
+meu session connect --platform <android|ios> --device <device-id> --app <app-id>
 meu exec 'export default function () { return runtimeStatus(); }' --session <sessionId>
 ```
 

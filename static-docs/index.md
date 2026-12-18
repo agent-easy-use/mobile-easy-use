@@ -28,7 +28,7 @@ features:
 
 ### 1. Integrate MEU
 
-Follow the [Android and iOS integration guide](./intro/integration.md) to add MEU to a debug build, install it on a device or simulator, and configure the connection for your platform.
+Follow the [Android and iOS integration guide](./intro/integration.md) to add MEU to a debug build, install it on a device or simulator, and [prepare the device](./intro/device.md).
 
 ### 2. Install the CLI
 
@@ -41,13 +41,12 @@ meu --help
 
 ### 3. Connect to your app and capture its window
 
-This example uses an Android emulator. Substitute your device ID, app ID, and forwarded port. You don't need a control ID to capture the window.
+This example uses an Android emulator. Substitute your device ID and app ID. You don't need a control ID to capture the window.
 
 ```sh
 meu session connect --platform android \
   --device emulator-5554 \
-  --app com.example.feed \
-  --endpoint 127.0.0.1:18484
+  --app com.example.feed
 
 meu inspect ui screenshot
 ```

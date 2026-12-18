@@ -39,12 +39,11 @@ dependencies {
 
 如果只接入某个 flavor，例如 `internalDebug`，使用对应配置 `add("internalDebugImplementation", …)`。AAR 中的初始化 Provider 会在 `Application.onCreate()` 前启动运行时。
 
-**3. 安装并连接。** 在应用工程根目录执行实际变体的安装任务（例如 `./gradlew :app:installDebug`），并确认调试 APK 的合并清单包含 MEU 集成库声明的 Instrumentation。用 `adb devices` 确认设备可访问，再将本机 18484 转发到应用端口 8484。两条命令使用同一设备 ID，连接端点填写转发后的本机地址：
+**3. 安装并连接。** 在应用工程根目录执行实际变体的安装任务（例如 `./gradlew :app:installDebug`），并确认调试 APK 的合并清单包含 MEU 集成库声明的 Instrumentation。用 `adb devices` 确认设备可访问。
 
 ```sh
-adb -s <设备ID> forward --no-rebind tcp:18484 tcp:8484
 meu session connect --platform android --device <设备ID> \
-  --app <applicationId> --endpoint 127.0.0.1:18484
+  --app <applicationId>
 ```
 
 连接时，MEU 会为尚未运行的应用启动 Instrumentation 并打开入口 Activity。应用已运行时，MEU 在现有主进程中复用或启用 Instrumentation，保留当前页面。
@@ -85,29 +84,12 @@ ${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/MobileEasyUseRuntime.co
 
 脚本根据构建目标选择模拟器或真机二进制，将两个动态库复制到 App 的 Frameworks 目录并签名。使用 CocoaPods 的项目也可用 Podfile 的 `script_phase` 添加同一个阶段，然后运行 `pod install`。[CocoaPods 配置示例](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/integration.md#cocoapods)
 
-**3. 安装并连接。** 用刚配置的 scheme 和构建配置安装 App。模拟器和 USB 真机的连接方式不同：
+**3. 安装并连接。** 用配置好的 scheme 安装 App。真机需要为 XCTest Runner 配置开发签名和覆盖该设备的 provisioning profile。[Runner 签名步骤](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/references/signing.md#setup)
 
-| 目标 | 设备标识 | 端口准备 |
-| --- | --- | --- |
-| 已启动的模拟器 | Simulator UDID | 直接连接本机 8484 |
-| USB 真机 | connect 使用 CoreDevice ID，iproxy 使用硬件 UDID | 将相邻的两个本机端口分别转发给 App 和 XCTest Runner |
-
-模拟器：
+通过[设备准备指南](./device.md)确认模拟器已启动或真机已连接。多台设备可用时添加 `--device <udid>`。
 
 ```sh
-meu session connect --platform ios --device <模拟器UDID> \
-  --app <bundle-id> --endpoint 127.0.0.1:8484
-```
-
-USB 真机先准备覆盖该设备的开发签名和 provisioning profile，以便安装独立的 XCTest Runner。然后在一个终端运行转发并保持它运行，在另一个终端连接。[Runner 签名步骤](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/references/signing.md#setup)
-
-```sh
-iproxy -u <硬件UDID> 28484:8484 28485:8485
-```
-
-```sh
-meu session connect --platform ios --device <CoreDevice-ID> \
-  --app <bundle-id> --endpoint 127.0.0.1:28484
+meu session connect --platform ios --app <bundle-id>
 ```
 
 ## 验证接入

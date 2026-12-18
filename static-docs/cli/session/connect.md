@@ -1,16 +1,17 @@
 # meu session connect
 
-Connect to a prepared app endpoint. Matching device, app, and endpoint reuse the existing session.
+Connect to an app with MEU integrated. Connecting to the same app on the same device reuses the session.
 
-After installation, check ADB access and set up port forwarding. MEU starts the Android app or uses its running main process. See the [integration guide](../../intro/integration.md).
+MEU selects the only available device on the requested platform. If several are available on that platform, specify `--device`.
+
+For `DEVICE_UNAVAILABLE`, see [Prepare a device](../../intro/device.md) or use `meu help device` for USB and Wi-Fi instructions.
 
 ## Example
 
 ```sh
 meu session connect --platform android \
   --device emulator-5556 \
-  --app com.agenteasyuse.mobileeasyuse.apidemo \
-  --endpoint 127.0.0.1:28484
+  --app com.agenteasyuse.mobileeasyuse.apidemo
 ```
 
 ## Parameters
@@ -18,9 +19,8 @@ meu session connect --platform android \
 | Parameter | Requirement | Description |
 | --- | --- | --- |
 | `--platform` | Required | android or ios. |
-| `--device` | Required | Device ID (UDID on iOS). |
+| `--device` | Optional | Android serial or iOS UDID. |
 | `--app` | Required | Android application ID or iOS bundle ID. |
-| `--endpoint` | Required | App endpoint such as `127.0.0.1:28484` or `[::1]:28484`. |
 | `--progress` | Optional | Print progress to stderr (default on iOS). |
 | `--no-progress` | Optional | Disable progress. Takes precedence when both flags are set. |
 
@@ -31,4 +31,4 @@ meu session connect --platform android \
 | `sessionId` | string | The prefix `s-` followed by four lowercase letters or digits, such as `s-k7m2`. Use this ID for subsequent operations. |
 | `reused` | boolean | True for a reused session. |
 
-A different endpoint for an existing session produces `TARGET_CONFLICT`. An endpoint occupied by another target produces `ENDPOINT_IN_USE`.
+`MULTIPLE_DEVICES` lists the candidates. For `TARGET_CONFLICT`, close the conflicting session first.

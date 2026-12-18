@@ -9,6 +9,7 @@
 
 | 工具 | 何时使用 | 成功时读取 |
 | --- | --- | --- |
+| [help](../intro/device.md) | 传入 `{"topic":"device"}` 查看设备准备指南 | `guide` |
 | [session.connect、session.list、session.close](./session.md) | 连接目标、查找已有会话、释放连接 | `sessionId`、`sessions` 或 `closed` |
 | [drive.click 等五个工具](./drive.md) | 点击、输入、滚动、等待控件 | `result` |
 | [inspect 系列工具](./inspect.md) | 读取 UI 或持续观察日志、方法、源码行 | UI 的 `result`、观察的 `watchId` 或快照 |

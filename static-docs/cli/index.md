@@ -4,6 +4,7 @@ Run `meu --help` to list commands. Start by [connecting to your app](./session/c
 
 | Command | Purpose |
 | --- | --- |
+| [help device](../intro/device.md) | Prepare a simulator, USB device or wireless device |
 | [session](./session/) | Connect to an app, list sessions, or close a session |
 | [drive](./drive/) | Tap, type, scroll, and wait |
 | [inspect](./inspect/) | Check UI state and read watch data |

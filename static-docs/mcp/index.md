@@ -9,6 +9,7 @@ MCP agents call MEU over stdio. Complete [installation](../index.md#quick-start)
 
 | Tool | When to use it | Success fields |
 | --- | --- | --- |
+| [help](../intro/device.md) | Request device setup with `{"topic":"device"}` | `guide` |
 | [session.connect、session.list、session.close](./session.md) | Connect, find sessions, or disconnect | `sessionId`, `sessions`, or `closed` |
 | [Five drive tools](./drive.md) | Tap, type, scroll, or wait | `result` |
 | [Inspect tools](./inspect.md) | Read the UI or watch logs, methods, and source lines | UI `result`, `watchId`, or snapshot |

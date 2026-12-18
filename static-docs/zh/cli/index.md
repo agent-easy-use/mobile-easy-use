@@ -4,6 +4,7 @@
 
 | 命令 | 用途 |
 | --- | --- |
+| [help device](../intro/device.md) | 查看模拟器、USB 和无线调试准备步骤 |
 | [session](./session/) | 连接应用，列出或关闭会话 |
 | [drive](./drive/) | 点击、输入、滚动和等待 |
 | [inspect](./inspect/) | 检查页面状态、读取观察记录 |

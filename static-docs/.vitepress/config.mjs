@@ -5,6 +5,7 @@ function navigation(prefix = '') {
   const sections = [
     { text: label('Introduction', '介绍'), link: '/', pages: [
       [label('Android and iOS integration', 'Android 与 iOS 应用集成'), 'intro/integration'],
+      [label('Prepare a device', '准备调试设备'), 'intro/device'],
       [label('Locating elements', '元素定位'), 'intro/element'],
       [label('How MEU works', 'MEU 的工作原理'), 'intro/how-it-works']
     ] },

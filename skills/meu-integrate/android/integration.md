@@ -41,5 +41,5 @@ The AAR manifest provider starts the runtime before `Application.onCreate()`. Fo
 ## Build and verify
 
 1. Build the selected variant. Check its merged manifest for Instrumentation targeting the variant’s application ID and for the initializer provider in automatic mode. Confirm the APK includes `libmobile_easy_use.so` and its config for each packaged ABI.
-2. Install and launch that APK. Find the device serial with `adb devices`. Use it for installation, forwarding and `--device`. For `--app`, use the installed variant’s final application ID, including any flavor or debug suffix (read it from the APK with `apkanalyzer manifest application-id <apk>`). Run `adb -s <serial> forward --no-rebind tcp:18484 tcp:8484` and use endpoint `127.0.0.1:18484` for the [shared runtime check](../SKILL.md#verify-the-installed-app).
+2. Install and launch that APK. Find the device serial with `adb devices`. Use it for installation and `--device`. For `--app`, use the installed variant’s final application ID, including any flavor or debug suffix (read it from the APK with `apkanalyzer manifest application-id <apk>`). Use those values for the [shared runtime check](../SKILL.md#verify-the-installed-app).
 3. Separately verify that a production APK excludes the MEU library and config when that build is available.

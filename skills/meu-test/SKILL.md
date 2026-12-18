@@ -34,10 +34,10 @@ describe('Sign in', () => {
 
 ## Run with meu test
 
-From the project root, substitute your connected device, app ID and forwarded endpoint. For iOS, pass `--platform ios`, the device UDID and the app bundle ID.
+From the project root, substitute your connected device and app ID. For iOS, pass `--platform ios`, the device UDID and the app bundle ID.
 
 ```sh
-meu test --file ./tests/sign-in.test.js --platform android --device emulator-5554 --app com.example.shop --endpoint 127.0.0.1:8484
+meu test --file ./tests/sign-in.test.js --platform android --device emulator-5554 --app com.example.shop
 ```
 
 To run the directory, replace `--file ./tests/sign-in.test.js` with `--dir ./tests`. Directory mode finds `*.test.js` and `*.test.mjs` recursively and runs them in path order. The command closes its session when finished, including a reused session. Read the summary on stdout and failures on stderr; a nonzero exit code signals an unsuccessful run.
