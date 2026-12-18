@@ -102,7 +102,7 @@ SIGKILL、进程崩溃或机器断电无法保证清理和日志输出。日志�
 每条 WebSocket 文本消息包含一个 JSON 请求，不使用 JSON-RPC，也不额外提供 HTTP API：
 
 ```json
-{"id":"1","method":"session.list","params":{}}
+{"id":"1","protocolVersion":2,"method":"session.list","params":{}}
 ```
 
 ```json
@@ -119,7 +119,7 @@ connect 请求可在顶层指定 `progress: true`。后台通过同一 WebSocket
 
 | method | params | result |
 | --- | --- | --- |
-| `server.info` | `{}` | `name`、包版本 `version`、`protocolVersion: 1` |
+| `server.info` | `{}` | `name`、包版本 `version`、`protocolVersion: 2` |
 | `server.stop` | `{}` | 直接执行 shutdown，关闭请求连接，不保证返回普通响应；CLI 另行确认端口停止监听 |
 | `session.connect` | `platform/deviceId/appId/endpoint` | 会话信息和 `reused` |
 | `session.list` | `{}` | 当前会话信息数组 |
@@ -129,7 +129,7 @@ connect 请求可在顶层指定 `progress: true`。后台通过同一 WebSocket
 例如连接预先准备好的 Android endpoint：
 
 ```json
-{"id":"2","method":"session.connect","params":{"platform":"android","deviceId":"emulator-5556","appId":"com.agenteasyuse.mobileeasyuse.apidemo","endpoint":{"host":"127.0.0.1","port":28484}}}
+{"id":"2","protocolVersion":2,"method":"session.connect","params":{"platform":"android","deviceId":"emulator-5556","appId":"com.agenteasyuse.mobileeasyuse.apidemo","endpoint":{"host":"127.0.0.1","port":28484}}}
 ```
 
 - `id` 为非空字符串；客户端保证同一连接中未完成的 ID 不重复。服务不维护请求注册表，不做去重或重放。
@@ -139,6 +139,7 @@ connect 请求可在顶层指定 `progress: true`。后台通过同一 WebSocket
 - 请求独立执行，响应可以乱序，通过 id 匹配；会话互斥由会话层管理。没有通信层队列、执行超时或自动重试。
 - 客户端断开不关闭会话、不取消已接受的请求。连接关闭后不再发送或缓存结果；重连后可以查询会话，但不能假定上一次请求没有执行。
 - 收发消息上限 16 MiB。过大响应返回 `RESPONSE_TOO_LARGE`；收到二进制消息关闭该连接（1003），收到超限消息由 WebSocket 库关闭连接（1009）。
+- 除 `server.info` 和 `server.stop` 外，请求必须携带匹配的 `protocolVersion`。版本缺失或不一致时返回 `INCOMPATIBLE_SERVER`，提示执行 `meu server restart`。
 - server.stop 和进程信号共用 shutdown → stop，包括 15 秒期限、错误日志与退出码。命令直接调用 shutdown；通信层保持普通的请求分发，不提供关闭回调机制。CLI 的 stop 方法负责处理预期断连并检查端口。
 - 退出先拒绝新请求（返回 SERVER_STOPPING），保留监听端口，然后 shutdown 会话（包括释放共享 DeviceManager），最后关闭监听并终止客户端连接。清理失败仍尝试其他步骤，进程非零退出；错误记录在日志中，不依赖原请求返回。主动停止服务可能使其他未返回的请求失去响应，不保证取消操作或回滚效果。
 

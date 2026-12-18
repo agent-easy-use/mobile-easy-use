@@ -9,7 +9,7 @@ Manage the local MEU server. To use an app, begin with meu session connect.
 MEU starts the server automatically when needed.
 
   status    Check whether the server is running and see its version.
-  start     Start the server in the background, or reuse the running server.
+  start     Start the server in the background.
   stop      Shut down the server.
   restart   Restart the local MEU server.
 
@@ -22,8 +22,9 @@ To close one session, use meu session close.
 const details = {
   status: `Check the server without starting it. When it is running, read version.
 If it is stopped, the query succeeds with running: false.`,
-  start: `Start the server in the background. You can close the terminal after startup.
-If already running, the server is reused. Success returns running: true.`,
+  start: `Start the server in the background or reuse it if it is already running.
+You can close the terminal after startup.
+Success returns running: true.`,
   stop: `Shut down the server. ${allSessions}
 To close one session, use meu session close.
 Success returns running: false, including when the server was already stopped.`,

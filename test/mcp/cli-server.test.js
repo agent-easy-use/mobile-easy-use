@@ -67,6 +67,7 @@ test('restart leaves an unrelated service alone and reports incompatible MEU pro
   assert.deepEqual(methods, ['info']);
   name = 'meu';
   assert.equal((await client.start()).error.code, 'INCOMPATIBLE_SERVER');
+  assert.deepEqual(methods, ['info', 'info']);
 });
 
 test('a non-WebSocket service does not trigger a server launch', async t => {

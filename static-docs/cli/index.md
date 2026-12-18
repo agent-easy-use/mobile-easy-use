@@ -13,7 +13,9 @@ Run `meu --help` to list commands. Start by [connecting to your app](./session/c
 
 With multiple sessions, select one with `--session <sessionId>`.
 
-The CLI and MCP share one local server that starts on demand. Use `meu server status` to check its status and version, or `meu server start` to start it manually. If the server has problems, try `meu server restart`. Both restart and `meu server stop` close all sessions, including those opened by other clients.
+The CLI and MCP share a local server. `meu server status` checks it without making changes. `meu server start` starts the server or reuses a compatible one.
+
+If you see `INCOMPATIBLE_SERVER`, check with other clients before running `meu server restart`. Manual restart and `meu server stop` close all sessions.
 
 ## Reading command output
 

@@ -48,8 +48,8 @@ CLI ← WebSocket ← {id, ok, result, error}
 CLI 和 MCP 共用仓库根目录下的 `src/client/request.js` 和 `src/client/lifecycle.js`。每次调用连接 `ws://127.0.0.1:48484`，发送一条请求，等待对应响应：
 
 ```js
-{ id, method: 'session.connect', params: { platform, deviceId, appId, endpoint } }
-{ id, method: 'session.close', params: { sessionId } }
+{ id, protocolVersion: 2, method: 'session.connect', params: { platform, deviceId, appId, endpoint } }
+{ id, protocolVersion: 2, method: 'session.close', params: { sessionId } }
 ```
 
 `id` 由客户端生成，用于匹配响应。`connect` 连接目标或复用已有会话；`close` 省略 sessionId 时，由后台关闭唯一会话。没有会话时返回 `{"closed":false}`。有多条记录时要求指定 ID。唯一记录尚在初始化时提示等待 connect 完成，不阻塞等待。后台响应格式为 `{id, ok, result, error}`。
