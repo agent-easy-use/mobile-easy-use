@@ -52,7 +52,9 @@ def fail(registration, message):
 
 def result(registration, ended=None):
     error = registration.get("error") or ended
-    return {"ok": error is None, "data": registration["records"], "error": error}
+    if error is not None:
+        return {"data": registration["records"], "error": error}
+    return {"data": registration["records"]}
 
 
 class Session:
@@ -265,11 +267,15 @@ class Session:
             if not definition.get("overrides") and "earlyReturn" not in definition:
                 return
         registration["sequence"] += 1
-        record = {"hitId": f'h{registration["sequence"]}',
-                  "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
-                  "threadId": thread.GetThreadID(), "threadName": thread.GetName()}
+        hit_number = registration["sequence"]
+        record = {
+            "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+            "threadId": thread.GetThreadID(),
+            "threadName": thread.GetName(),
+        }
+
         def error_at(stage, error):
-            fail(registration, f"{stage}, hit {record['hitId']}: {error}")
+            fail(registration, f"{stage}, hit h{hit_number}: {error}")
         try:
             if definition.get("stack"):
                 try:

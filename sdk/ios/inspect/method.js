@@ -30,16 +30,16 @@ async function watch(definition, options = {}) {
   if (!Number.isSafeInteger(stack) || stack < 0) throw new TypeError('stack must be a non-negative integer');
   const records = [];
   let closed = false, finished = false, stopping, remove, now;
-  let captureError = null, nextCallId = 1;
-  const fail = (phase, callId, error) => {
-    if (!closed) captureError ??= `method ${phase}${callId === undefined ? '' : ` call ${callId}`}: ${String(error?.message ?? error)}`;
+  let captureError = null;
+  const fail = (phase, error) => {
+    if (!closed) captureError ??= `method ${phase}: ${String(error?.message ?? error)}`;
   };
-  const attempt = (phase, callId, work) => {
-    try { return work(); } catch (error) { fail(phase, callId, error); }
+  const attempt = (phase, work) => {
+    try { return work(); } catch (error) { fail(phase, error); }
   };
   const capture = (phase, callback, record, context) => {
     if (!callback || closed) return;
-    const value = attempt(phase, record.callId, () => {
+    const value = attempt(phase, () => {
       const fields = callback(context);
       if (fields === null || typeof fields !== 'object' || Array.isArray(fields)
           || typeof fields.then === 'function'
@@ -51,10 +51,9 @@ async function watch(definition, options = {}) {
     if (!closed && value !== undefined) record[phase] = value;
   };
   function begin(receiver, args, cpuContext) {
-    const threadId = Process.getCurrentThreadId();
     if (closed) return null;
     if (filter) {
-      const accepted = attempt('filter', undefined, () => {
+      const accepted = attempt('filter', () => {
         const value = filter(...args);
         if (value && typeof value.then === 'function') throw new TypeError('filter must be synchronous');
         return value === true;
@@ -62,26 +61,28 @@ async function watch(definition, options = {}) {
       if (!accepted || closed) return null;
     }
     if (records.length >= MAX_RECORDS) {
-      fail('capacity', undefined, 'Method capture limit reached');
+      fail('capacity', 'Method capture limit reached');
       return null;
     }
-    const record = { callId: nextCallId++, timestamp: new Date().toISOString(),
-      threadId, threadName: null, status: 'running', durationMs: null };
+    const record = {
+      timestamp: new Date().toISOString(), threadId: Process.getCurrentThreadId(),
+      threadName: null, status: 'running', durationMs: null,
+    };
     records.push(record);
-    const threadName = attempt('thread', record.callId, currentThreadName);
+    const threadName = attempt('thread', currentThreadName);
     if (!closed) record.threadName = threadName ?? null;
     if (stack && !closed) {
-      const frames = attempt('stack', record.callId, () => readStack(stack, cpuContext));
+      const frames = attempt('stack', () => readStack(stack, cpuContext));
       if (!closed && frames !== undefined) record.stack = frames;
     }
     capture('enter', enter, record, { receiver, args: args.slice() });
-    const started = attempt('timing', record.callId, now);
+    const started = attempt('timing', now);
     return { record, started };
   }
   function end(call, receiver, args, result, exception, threw) {
     if (!call || closed) return;
     const { record, started } = call;
-    const ended = attempt('timing', record.callId, now);
+    const ended = attempt('timing', now);
     if (closed) return;
     record.status = threw ? 'threw' : 'returned';
     if (started !== undefined && ended !== undefined) record.durationMs = Number(ended - started) / 1e6;
@@ -100,7 +101,7 @@ async function watch(definition, options = {}) {
   // Typed replacement lets Frida handle scalar, floating-point and struct ABI
   // values. No ObjC high-level conversions are applied to business args/results.
   const replacement = ObjC.implement(selected, function (receiverPointer, command, ...args) {
-    const receiver = attempt('receiver', undefined, () => new ObjC.Object(receiverPointer));
+    const receiver = attempt('receiver', () => new ObjC.Object(receiverPointer));
     const call = receiver === undefined ? null : begin(receiver, args, this.context);
     // Objective-C exception unwinding through this JS replacement is unsupported.
     const result = original(receiverPointer, command, ...args);
@@ -114,18 +115,17 @@ async function watch(definition, options = {}) {
   };
 
   const snapshot = (error = captureError) => ({
-    ok: error === null,
     data: records.map(record => ({ ...record,
       ...(record.enter === undefined ? {} : { enter: { ...record.enter } }),
       ...(record.leave === undefined ? {} : { leave: { ...record.leave } }),
       ...(record.stack === undefined ? {} : { stack: record.stack.map(frame => ({ ...frame })) }),
     })),
-    error,
+    ...(error == null ? {} : { error }),
   });
   return {
     get status() { return finished ? 'removed' : 'registered'; },
     async current() {
-      return closed ? { ok: false, data: [], error: 'Method watcher has stopped' } : snapshot();
+      return closed ? { data: [], error: 'Method watcher has stopped' } : snapshot();
     },
     async stop() {
       closed = true;

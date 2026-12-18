@@ -6,7 +6,7 @@ loader 在 `meu session connect` 建立 Frida 连接之前，将 App 包内的 M
 
 ```text
 Session.open()
-  → loadIOSRuntime({ deviceId, appId })
+  → loadIOSRuntime({ deviceId, appId, simulator })
     → bash load-mobile-easy-use.sh
       → 定位或启动 App
       → LLDB attach
@@ -20,7 +20,7 @@ App 加载与 XCTest Runner 启动并行；两边就绪后 Session 才绑定 Run
 
 | 文件 | 职责 |
 | --- | --- |
-| [index.js](./index.js) | 识别模拟器或真机、执行 Shell、检查结果、记录加载及 detach 日志 |
+| [index.js](./index.js) | 按传入的设备类型和 UDID 执行 Shell、检查结果、记录加载及 detach 日志 |
 | [load-mobile-easy-use.sh](./load-mobile-easy-use.sh) | 通过 simctl/devicectl 定位和启动 App，配置并执行 LLDB |
 | [run_lldb.py](./run_lldb.py) | 创建临时 LLDB 实例，在单一命令线程中执行加载命令，返回退出状态并销毁实例 |
 | [load_mobile_easy_use.py](./load_mobile_easy_use.py) | 在 LLDB 中解析目标进程、调用 dlopen、处理初始化期间的调试协议、detach |
@@ -37,13 +37,13 @@ App.app/Frameworks/MobileEasyUse.dylib
 App.app/Frameworks/MobileEasyUseRuntime.dylib
 ```
 
-前者是 MEU Bridge，后者提供运行时及 Frida Gadget 能力。加载并初始化后，Server 才能连接 Gadget。这里不安装 App、不复制动态库，也不建立 iproxy 转发；设备需已启动，App 需已安装并具备调试及原生库加载条件。
+前者是 MEU Bridge，后者提供运行时及 Frida Gadget 能力。加载并初始化后，Server 才能连接 Gadget。这里不安装 App、不复制动态库；设备需已启动，App 需已安装并具备调试及原生库加载条件。
 
 ## 模拟器与真机的加载过程
 
 **模拟器：**通过 simctl 获取 App 路径，检查两个库是否存在。App 未运行时使用 `simctl launch --wait-for-debugger` 暂停启动，再按 PID 附加 LLDB，等待 `LC_MAIN` 入口后加载。已运行的 App 按已通过主入口处理，检查 MEU 模块后直接加载缺失的库，不再查询 dyld 状态。加载完成并 detach 后，Shell 还会等待该 App 进程监听本机 8484 端口。
 
-**真机：**通过 devicectl 获取设备身份、App 和进程信息，并检查 Developer Disk Image 服务。App 已运行时复用原进程，不重新启动。App 未运行时，以暂停且不激活的方式启动，LLDB 附加后等待主可执行文件的 `LC_MAIN` 入口，再加载原生库。加载并 detach 后激活同一进程，并检查 PID 与可执行文件身份没有改变。
+**真机：**使用硬件 UDID 通过 devicectl 获取 App 和进程信息，并检查 Developer Disk Image 服务。App 已运行时复用原进程，不重新启动。App 未运行时，以暂停且不激活的方式启动，LLDB 附加后等待主可执行文件的 `LC_MAIN` 入口，再加载原生库。加载并 detach 后激活同一进程，并检查 PID 与可执行文件身份没有改变。
 
 `LC_MAIN` 是 Mach-O 中记录的程序入口。loader 根据内存中的 Mach-O 信息计算入口地址，设置临时绝对地址断点，不依赖 `main` 符号或 dSYM。未命中预期入口、映像身份变化或等待超时都会失败；临时断点与计时器会被清理。
 

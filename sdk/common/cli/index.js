@@ -4,7 +4,7 @@ import { execOverride } from './override.js';
 
 /**
  * @param {{name: 'drive'|'inspect'|'override', action: string}} command 当前 App 会话的结构化命令。
- * @returns {Promise<boolean|object|Array>} 对应命令处理函数的执行结果。
+ * @returns {Promise<void|boolean|object|Array>} 对应命令处理函数的执行结果。
  */
 export function execCommand(command) {
   switch (command?.name) {

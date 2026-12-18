@@ -1,8 +1,8 @@
 import { callbackSyntax } from '../../help/javascript.js';
 import * as info from '../../help/override.js';
 
-const session = 'Use --session <id> from meu session list when multiple sessions are ready. Use --port <port> to select the server (default: 48484).';
-const cleanup = `Save result.overrideId. ${info.cleanup} Run meu override remove <overrideId> in the same session.`;
+const session = 'Use --session <id> from meu session list when multiple sessions are ready.';
+const cleanup = `Save overrideId. ${info.cleanup} Run meu override remove <overrideId> in the same session.`;
 const jsGuide = `${callbackSyntax}
 Relative paths resolve from your current directory.
 For the JavaScript guide, run: meu help js`;
@@ -11,7 +11,7 @@ export const help = `Usage: meu override <action> [options]
 
 Temporarily change behavior in a connected app.
 
-Save result.overrideId when you install an override. ${info.cleanup}
+Save overrideId when you install an override. ${info.cleanup}
 Leaving an override active can affect later app behavior and results.
 
 Install an override
@@ -21,7 +21,7 @@ Install an override
 
 Example (Android, replace the class and method with your own)
   meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0
-  Exercise the app, then use the saved result.overrideId:
+  Exercise the app, then use the saved overrideId:
   meu override remove <overrideId>
 
 Manage overrides
@@ -100,7 +100,7 @@ Example (iOS): save as ./cart-limit.js and substitute your app's model and prope
   }
 
   meu exec ./cart-limit.js
-  # Save result.overrideId. After the operation, even if it fails:
+  # Save overrideId. After the operation, even if it fails:
   meu override remove <overrideId>`,
   source: sourceHelp,
   list: `Usage: meu override list [--session <id>]
@@ -108,13 +108,13 @@ Example (iOS): save as ./cart-limit.js and substitute your app's model and prope
 ${info.list.summary}
   meu override list
 
-result is an array. ${info.list.entries}`,
+Read the overrides array. ${info.list.entries}`,
   remove: `Usage: meu override remove <overrideId> [--session <id>]
 
 ${info.remove.summary}
   meu override remove <overrideId>
 
-${info.remove.id} Success returns the removed ID.`,
+${info.remove.id} Success returns {"ok":true}.`,
 };
 
 export function helpFor([action]) {

@@ -30,10 +30,6 @@ export function readSystem(deviceId) {
   return command('xcrun', ['simctl', 'getenv', deviceId, 'SIMULATOR_RUNTIME_VERSION']);
 }
 
-export function prepareConnection() {
-  return { port: 8484 };
-}
-
 // Restore foreground after a lifecycle fixture deliberately backgrounds the App.
 // simctl launch preserves an already-running process; the shell also checks PID.
 export function activateApp(deviceId) {

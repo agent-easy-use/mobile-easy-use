@@ -8,7 +8,7 @@ describe('LLDB early return regression', () => {
     const stopInt = await installDebugger({ breakpoint: breakpoint('oc', 'BP_RETURN_INT'), earlyReturn: '(int)200' });
     try {
       const state = await runNative('returnInt');
-      expect((await stopInt()).ok).toBe(true);
+      expect((await stopInt()).error).toBe(undefined);
       expect(state.values).toEqual([200]);
       expect(state.tail).toBe(0);
     } finally { await stopInt(); }
@@ -17,7 +17,7 @@ describe('LLDB early return regression', () => {
     try {
       const state = await runNative('returnDouble');
       const result = await stopDouble();
-      expect(result.ok, result.error ?? 'new method frame is available').toBe(true);
+      expect(result.error).toBe(undefined);
       expect(state.values).toEqual([3.5]);
       expect(state.tail).toBe(0);
     } finally { await stopDouble(); }
@@ -28,7 +28,7 @@ describe('LLDB early return regression', () => {
     try {
       const state = await runNative('returnInt', 2);
       const result = await stop();
-      expect(result.ok, result.error ?? 'both returns succeed').toBe(true);
+      expect(result.error).toBe(undefined);
       expect(state.values).toEqual([200, 200]);
       expect(state.tail).toBe(0);
     } finally { await stop(); }
@@ -49,7 +49,7 @@ describe('LLDB early return regression', () => {
       try {
         const state = await runNative(operation);
         const result = await stop();
-        expect(result.ok, result.error ?? 'early return succeeds').toBe(true);
+        expect(result.error).toBe(undefined);
         expect(state.values, 'Native caller receives the requested value').toEqual([value]);
         expect(state.tail, 'Remaining native method body is skipped').toBe(0);
       } finally { await stop(); }

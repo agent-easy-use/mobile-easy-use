@@ -1,3 +1,4 @@
+import { driveError } from '../../ios/drive/error.js';
 // Runner-only backend: screen points -> native event records. No AX element calls.
 const TAP_SECONDS = 0.05;
 const DRAG_SECONDS = 0.3;
@@ -5,7 +6,7 @@ const TYPING_SPEED = 30;
 
 function required(object, selector) {
   if (!object || typeof object[selector] !== 'function') {
-    throw new Error(`UNSUPPORTED_SYNTHESIS: missing ${selector}`);
+    throw driveError('UNSUPPORTED_SYNTHESIS', `missing ${selector}`);
   }
 }
 
@@ -25,9 +26,9 @@ function createEventBackend(ObjC, onMain) {
   const pending = new Set();
   let uncertain = false;
   function assertReady(expiresAt) {
-    if (uncertain) throw new Error('SYNTHESIS_UNCERTAIN: previous dispatch did not complete; restart the Runner');
+    if (uncertain) throw driveError('SYNTHESIS_UNCERTAIN', 'previous dispatch did not complete; restart the Runner');
     if (!Number.isFinite(expiresAt) || Date.now() >= expiresAt) {
-      throw new Error('INPUT_TIMEOUT: input expired before event dispatch');
+      throw driveError('INPUT_TIMEOUT', 'input expired before event dispatch');
     }
   }
   function release(entry) {
@@ -102,7 +103,7 @@ function createEventBackend(ObjC, onMain) {
         };
         const timer = setTimeout(() => {
           uncertain = true;
-          finish(new Error('SYNTHESIS_UNCERTAIN: dispatch timed out; the event may still execute; restart the Runner'));
+          finish(driveError('SYNTHESIS_UNCERTAIN', 'dispatch timed out; the event may still execute; restart the Runner'));
         }, Math.max(1, expiresAt - Date.now()));
         const token = { entry, block: null, sender: null };
         try {
@@ -114,8 +115,8 @@ function createEventBackend(ObjC, onMain) {
               clearTimeout(timer);
               let error = null;
               try {
-                if (!errorPointer.isNull()) error = new Error(`SYNTHESIS_FAILED: ${String(new ObjC.Object(errorPointer))}`);
-                else if (!ok) error = new Error('SYNTHESIS_FAILED: native event synthesis returned false');
+                if (!errorPointer.isNull()) error = driveError('SYNTHESIS_FAILED', `${String(new ObjC.Object(errorPointer))}`);
+                else if (!ok) error = driveError('SYNTHESIS_FAILED', 'native event synthesis returned false');
               } catch (cause) { error = cause; }
               // Cleanup on a later main-queue turn, after the native block returns.
               onMain(() => {
@@ -135,7 +136,7 @@ function createEventBackend(ObjC, onMain) {
           clearTimeout(timer);
           if (entry.submitted && !completed) {
             uncertain = true; // An invocation error does not prove the daemon saw nothing.
-            finish(new Error(`SYNTHESIS_UNCERTAIN: ${String(error)}`));
+            finish(driveError('SYNTHESIS_UNCERTAIN', `${String(error)}`));
           } else {
             if (!completed && token.sender) token.sender.release();
             pending.delete(token);

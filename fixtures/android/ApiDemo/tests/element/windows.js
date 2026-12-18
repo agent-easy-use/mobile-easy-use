@@ -14,15 +14,14 @@ describe('focused window queries', () => {
           if (kind === 'dialog') controller().openDialog();
           else controller().openPopup(true);
         });
-        const ready = await drive.wait(target, 'visible');
-        expect(ready.ok, 'Overlay is visible').toBe(true);
+        await drive.wait(target, 'visible');
         const view = await element.findUiView(target);
         expect(await common.runOnMainThread(() => Number(view.getId()))).toBe(target);
         expect(await common.runOnMainThread(() => Boolean(view.hasWindowFocus()))).toBe(true);
       } finally {
         await common.runOnMainThread(() => controller().closeWindows());
       }
-      expect((await drive.wait(R.id.api_window_activity_target, 'visible')).ok).toBe(true);
+      await drive.wait(R.id.api_window_activity_target, 'visible');
       expect(await element.findUiView(target)).toBe(null);
     });
   }
@@ -46,8 +45,7 @@ describe('focused window queries', () => {
     const view = await element.findUiView(R.id.api_window_activity_target);
     try {
       await common.runOnMainThread(() => controller().moveTaskToBack());
-      const unfocused = await drive.waitUntil(() => common.runOnMainThread(() => !view.hasWindowFocus()));
-      expect(unfocused.ok, 'Native activity loses window focus').toBe(true);
+      await drive.waitUntil(() => common.runOnMainThread(() => !view.hasWindowFocus()));
       expect(await element.findUiView(R.id.api_window_activity_target)).toBe(null);
     } finally {
       await openScene('Window', 'no_focused_window', R.id.api_window_activity_target);

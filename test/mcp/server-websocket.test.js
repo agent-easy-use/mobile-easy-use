@@ -6,7 +6,8 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import { WebSocket, WebSocketServer } from 'ws';
 import { request } from '../../src/client/request.js';
 import { loadSessions, loadServer } from './helpers/server-modules.js';
-import { DEFAULT_PORT, MAX_MESSAGE_BYTES, listenWebSocket } from '../../src/server/transport/websocket.js';
+import { BACKEND_PORT, PROTOCOL_VERSION } from '../../src/backend.js';
+import { MAX_MESSAGE_BYTES, listenWebSocket } from '../../src/server/transport/websocket.js';
 
 function deferred() {
   let resolve;
@@ -26,7 +27,10 @@ async function client(port) {
   await once(socket, 'open');
   return {
     socket,
-    send(request) { socket.send(JSON.stringify(request)); },
+    send(request) {
+      const envelope = request && !Array.isArray(request) ? { protocolVersion: PROTOCOL_VERSION, ...request } : request;
+      socket.send(JSON.stringify(envelope));
+    },
     next() {
       if (messages.length) return Promise.resolve(messages.shift());
       return new Promise(resolve => waiting.push(resolve));
@@ -44,7 +48,7 @@ test('server validates the envelope, exposes registered methods and strips error
   const info = await dispatch({ id: 'info', method: 'server.info' });
   assert.equal(info.ok, true);
   assert.equal(info.result.name, 'meu');
-  assert.equal(info.result.protocolVersion, 1);
+  assert.equal(info.result.protocolVersion, 2);
   assert.equal(typeof info.result.version, 'string');
   assert.deepEqual(await dispatch({ id: 'list', method: 'session.list' }), {
     id: 'list', ok: true, result: [], error: null,
@@ -67,14 +71,16 @@ test('server validates the envelope, exposes registered methods and strips error
   for (const method of ['run', 'session.run', 'constructor']) {
     assert.equal((await dispatch({ id: 'unknown', method })).error.code, 'METHOD_NOT_FOUND');
   }
-  assert.equal((await dispatch({ id: 'empty', method: 'session.close' })).error.code, 'SESSION_REQUIRED');
+  assert.deepEqual(await dispatch({ id: 'empty', method: 'session.close' }), {
+    id: 'empty', ok: true, result: false, error: null,
+  });
   assert.deepEqual(await dispatch({ id: 'close', method: 'session.close', params: { sessionId: 'missing' } }), {
     id: 'close', ok: true, result: false, error: null,
   });
 });
 
 test('WebSocket accepts unauthenticated local clients and recovers after invalid JSON', async context => {
-  assert.equal(DEFAULT_PORT, 48484);
+  assert.equal(BACKEND_PORT, 48484);
   const transport = await listenWebSocket({ port: 0, commands: new Map([['test.list', () => []]]) });
   context.after(() => transport.close());
   assert.equal(transport.address.address, '127.0.0.1');
@@ -119,7 +125,7 @@ test('clients share a session and disconnecting the creator does not cancel acce
   context.after(() => transport.stop());
   const first = await client(transport.address.port);
   const second = await client(transport.address.port);
-  const params = { platform: 'android', deviceId: 'device-1', appId: 'app', endpoint: { port: 8484 } };
+  const params = { platform: 'android', deviceId: 'device-1', appId: 'app' };
   first.send({ id: 'first-connect', method: 'session.connect', params });
   await entered.promise;
   const disconnected = once(first.socket, 'close');
@@ -246,7 +252,7 @@ test('SIGTERM closes the connected client and exits cleanly', { timeout: 20000 }
   const reservation = await listenWebSocket({ port: 0, commands: new Map() });
   const port = reservation.address.port;
   await reservation.close();
-  const child = spawn(process.execPath, ['src/server/main.js', '--port', String(port)], {
+  const child = spawn(process.execPath, ['test/mcp/helpers/server.js', String(port)], {
     cwd: new URL('../../', import.meta.url), stdio: ['ignore', 'pipe', 'pipe'],
   });
   const exited = once(child, 'close');
@@ -264,7 +270,7 @@ test('SIGTERM closes the connected client and exits cleanly', { timeout: 20000 }
   });
   const peer = await client(port);
   peer.send({ id: 'info', method: 'server.info' });
-  assert.equal((await peer.next()).result.protocolVersion, 1);
+  assert.equal((await peer.next()).result.protocolVersion, 2);
   peer.send({ id: 'sessions', method: 'session.list' });
   assert.deepEqual((await peer.next()).result, []);
   const closed = once(peer.socket, 'close');
@@ -274,8 +280,8 @@ test('SIGTERM closes the connected client and exits cleanly', { timeout: 20000 }
   assert.equal(stdout, '');
 });
 
-test('process rejects invalid ports and host override before starting the listener', async () => {
-  for (const args of [['--port', '0'], ['--port', '65536'], ['--port', 'abc'], ['--host', '0.0.0.0']]) {
+test('process rejects port and host overrides before starting the listener', async () => {
+  for (const args of [['--port', '12345'], ['--host', '0.0.0.0']]) {
     const child = spawn(process.execPath, ['src/server/main.js', ...args], {
       cwd: new URL('../../', import.meta.url), stdio: ['ignore', 'ignore', 'pipe'],
     });
@@ -283,7 +289,7 @@ test('process rejects invalid ports and host override before starting the listen
     child.stderr.on('data', chunk => { output += chunk; });
     const [code] = await once(child, 'close');
     assert.equal(code, 1);
-    assert.match(output, /port must|Unknown option/);
+    assert.match(output, /Unknown option/);
   }
 });
 
@@ -318,4 +324,27 @@ test('client reports malformed responses, disconnects, timeouts and unavailable 
   await new Promise(resolve => server.close(resolve));
   const refused = await request(port, 'session.list', {});
   assert.equal(refused.error.code, 'BACKEND_UNAVAILABLE');
+});
+
+test('protocol mismatches block business requests but allow status and manual shutdown', async t => {
+  const calls = [];
+  const commands = new Map(['session.connect', 'session.list', 'session.close', 'exec', 'execCommand',
+    'server.info', 'server.stop'].map(method => [method, () => calls.push(method)]));
+  const server = await listenWebSocket({ port: 0, commands });
+  t.after(() => server.close());
+  const peer = await client(server.address.port);
+  t.after(() => peer.socket.terminate());
+  for (const protocolVersion of [undefined, PROTOCOL_VERSION - 1, PROTOCOL_VERSION + 1]) {
+    calls.length = 0;
+    for (const method of commands.keys()) {
+      peer.send({ id: method, method, protocolVersion });
+      const response = await peer.next();
+      if (method.startsWith('server.')) assert.equal(response.ok, true);
+      else {
+        assert.equal(response.error.code, 'INCOMPATIBLE_SERVER');
+        assert.match(response.error.message, /meu server restart/);
+      }
+    }
+    assert.deepEqual(calls, ['server.info', 'server.stop']);
+  }
 });

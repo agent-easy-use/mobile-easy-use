@@ -4,10 +4,10 @@ Change variables or return early at a source line.
 
 ## Example
 
-Save `result.overrideId` from installation. This example extracts it with `jq`. Remove the override in the same session after testing.
+Save `overrideId` from installation. This example extracts it with `jq`. Remove the override in the same session after testing.
 
 ```sh
-override_id=$(meu override source --file ./Cart.java --line 42 --values '{"count":0}' | jq -er '.result.overrideId')
+override_id=$(meu override source --file ./Cart.java --line 42 --values '{"count":0}' | jq -er '.overrideId')
 # Trigger the line and verify the override
 meu override remove "$override_id"
 ```
@@ -38,12 +38,11 @@ meu override source --file ./Cart.m --line 42 --early-return 'price + 1' --condi
 | `--early-return-js` | Optional | Android callback module invoked after assignments on hit. Use `get` to compute the return value from locals. Excludes `early-return`. |
 | `--condition` | Optional | Android callback module such as `export default ({ get }) => get("count") > 0` or iOS LLDB expression such as `count > 0`. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ## Return value
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.overrideId` | string | New override ID on installation. Removal returns the same ID. |
+| `overrideId` | string | New override ID on installation. |
 
 Both platforms accept text for `early-return`. Android parses JSON and uses synchronous JavaScript predicates for conditions. iOS evaluates native expressions in the current frame for both values and conditions.

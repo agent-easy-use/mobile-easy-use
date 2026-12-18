@@ -13,10 +13,8 @@ export default async function() {
   const watchId = await inspect.log.watch(['MEU.ApiDemo'])
   let snapshot
   try {
-    const click = await drive.click('R.id.api_menu_input')
-    if (!click.ok) throw new Error(click.error.message)
-    const ready = await drive.wait('R.id.api_input_root', 'visible')
-    if (!ready.ok) throw new Error(ready.error.message)
+    await drive.click('R.id.api_menu_input')
+    await drive.wait('R.id.api_input_root', 'visible')
   } finally {
     snapshot = await inspect.stop(watchId)
   }
@@ -55,27 +53,26 @@ Example Android snapshot with one log entry and illustrative values.
 
 ```json
 {
-  "ok": true,
-  "data": [{
-    "timestamp": "2026-01-15T09:30:00.000Z",
-    "threadId": 1024,
-    "threadName": "main",
-    "tag": "MEU.ApiDemo",
-    "level": "i",
-    "message": "Input page opened"
-  }],
-  "error": null
+  "data": [
+    {
+      "timestamp": "2026-12-17T10:00:00.123Z",
+      "threadId": 12345,
+      "threadName": "main",
+      "tag": "MEU.ApiDemo",
+      "level": "i",
+      "message": "Input page opened"
+    }
+  ]
 }
 ```
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `ok` | boolean | Whether reading or stopping succeeded. A successful read with no matches has an empty data array. |
 | `data` | Array of log records | Logs collected so far. Partial records may survive a failure. |
-| `error` | string or null | Null on success or a collection or cleanup error. |
-| `data[].timestamp` | string | Collection timestamp. |
-| `data[].threadId` | number | Logging thread ID. |
-| `data[].threadName` | string or null | Thread name when available. |
+| `error` | string | Only present on failure. The data array may still contain partial records. |
+| `data[].timestamp` | string | Log time in ISO 8601 format. |
+| `data[].threadId` | number | Thread ID. |
+| `data[].threadName` | string or null | Thread name, or null if unavailable. |
 | `data[].tag` | string | Matched tag. |
 | `data[].level` | string or null | Android log level. May be null on iOS. |
 | `data[].message` | string | Message body. |

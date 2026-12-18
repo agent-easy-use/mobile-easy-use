@@ -46,12 +46,11 @@ describe('inspect.source native read types', () => {
         fixture.result.value = '';
         // Native worker execution lets breakpoint callbacks run without blocking the Frida JS thread.
         fixture.start(instance);
-        const completed = await drive.waitUntil(() => String(fixture.result.value) !== '', { timeoutMs: 15000 });
-        expect(completed.ok, 'Native read matrix completes').toBe(true);
+        await drive.waitUntil(() => String(fixture.result.value) !== '', { timeoutMs: 15000 });
         expect(String(fixture.result.value)).toBe('ok:5');
         expect(Number(fixture.hits.value)).toBe(5);
         const result = await inspect.stop(watchId);
-        expect(result.ok, result.error ?? 'All capture fields succeed').toBe(true);
+        expect(result.error).toBe(undefined);
         watchId = undefined;
         expect(result.data.length).toBe(5);
         for (const [index, record] of result.data.entries()) {

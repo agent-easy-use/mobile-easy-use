@@ -31,7 +31,7 @@ if (args.includes('launch')) fs.writeFileSync(process.env.MEU_TEST_LAUNCHED, 'tr
 if (jsonIndex !== -1) {
   const proc = { processIdentifier: 1234, executable: 'file:///App/Test.app/Test' };
   let result = {};
-  if (args.includes('details')) result = { identifier: 'CORE', hardwareProperties: { udid: 'UDID' } };
+  if (args.includes('details') || args[args.indexOf('--device') + 1] !== 'UDID') process.exit(2);
   if (args.includes('apps')) result = { apps: [{ bundleIdentifier: 'app.test', url: 'file:///App/Test.app/' }] };
   if (args.includes('launch')) result = { process: proc };
   if (args.includes('processes')) {
@@ -48,7 +48,7 @@ if (jsonIndex !== -1) {
 if (args[0] === 'python3') console.log(JSON.stringify({ok: true}));
 `);
   await chmod(xcrun, 0o755);
-  const execute = () => execFileSync('/bin/bash', [script, '--device', 'CORE', '--bundle-id', 'app.test'], {
+  const execute = () => execFileSync('/bin/bash', [script, '--device', 'UDID', '--bundle-id', 'app.test'], {
     env: {
       ...process.env,
       PATH: `${directory}:${process.env.PATH}`,

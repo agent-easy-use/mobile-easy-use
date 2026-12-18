@@ -18,15 +18,15 @@
 | [session.list](#list) | 查看会话状态和 ID |
 | [session.close](#close) | 关闭会话并释放资源 |
 
-三个工具都可传整数 `port` 选择后台。
-
 下文返回值位于 `structuredContent`。业务调用失败时检查 `isError`。
 
 ## session.connect {#connect}
 
-连接已准备好的 App 端点。设备、应用和端点相同时，返回已有会话。
+连接已集成 MEU 的 App。同一设备上的同一 App 会复用已有会话。
 
-Android 应用安装后，先确认 ADB 可访问设备，并准备端口转发。连接时 MEU 会启动应用或使用已运行的主进程。安装与转发示例见[双端集成指南](../intro/integration.md)。
+指定平台上只有一台可用设备时，MEU 会自动选择它。若有多台，请通过 `device` 指定设备。
+
+遇到 `DEVICE_UNAVAILABLE` 时，查看[设备准备指南](../intro/device.md)，或使用 `help` (`{"topic":"device"}`) 获取 USB 和无线调试步骤。
 
 ### 使用示例
 
@@ -34,8 +34,7 @@ Android 应用安装后，先确认 ADB 可访问设备，并准备端口转发�
 {
   "platform": "android",
   "device": "emulator-5556",
-  "app": "com.agenteasyuse.mobileeasyuse.apidemo",
-  "endpoint": "127.0.0.1:28484"
+  "app": "com.agenteasyuse.mobileeasyuse.apidemo"
 }
 ```
 
@@ -44,12 +43,10 @@ Android 应用安装后，先确认 ADB 可访问设备，并准备端口转发�
 | 参数 | 要求 | 说明 |
 | --- | --- | --- |
 | `platform` | 必填 | android 或 ios。 |
-| `device` | 必填 | 设备标识；iOS 使用 UDID。 |
+| `device` | 可选 | Android 序列号或 iOS UDID。 |
 | `app` | 必填 | Android 应用 ID 或 iOS bundle ID。 |
-| `endpoint` | 必填 | App 端点，例如 `127.0.0.1:28484` 或 `[::1]:28484`。 也接受对象，例 `{"port":28484}`，默认 host 为 127.0.0.1。 |
 | `progress` | 可选 | 启用连接进度，写入 stderr。iOS 默认开启。 |
 | `no-progress` | 可选 | 关闭进度；同时指定两个进度选项时优先关闭。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ### 返回
 
@@ -59,10 +56,9 @@ Android 应用安装后，先确认 ADB 可访问设备，并准备端口转发�
 | `structuredContent.platform` | string | android 或 ios。 |
 | `structuredContent.deviceId` | string | 连接的设备。 |
 | `structuredContent.appId` | string | 连接的应用。 |
-| `structuredContent.endpoint` | object | 应用端点，含 host 和 port。 |
 | `structuredContent.reused` | boolean | true 表示复用了同一目标的会话。 |
 
-已有会话使用不同端点时会收到 `TARGET_CONFLICT`；端点被另一目标占用时会收到 `ENDPOINT_IN_USE`。
+指定平台上有多台可用设备且未指定 `device` 时，MEU 返回 `MULTIPLE_DEVICES` 和候选设备列表。出现 `TARGET_CONFLICT` 时，先关闭冲突的会话。
 
 ## session.list {#list}
 
@@ -74,12 +70,6 @@ Android 应用安装后，先确认 ADB 可访问设备，并准备端口转发�
 {}
 ```
 
-### 参数
-
-| 参数 | 要求 | 说明 |
-| --- | --- | --- |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
-
 ### 返回
 
 | 返回字段 | 类型 | 说明 |
@@ -90,7 +80,6 @@ Android 应用安装后，先确认 ADB 可访问设备，并准备端口转发�
 | `structuredContent.sessions[].platform` | string | 应用所在平台。 |
 | `structuredContent.sessions[].deviceId` | string | 设备标识。 |
 | `structuredContent.sessions[].appId` | string | 应用标识。 |
-| `structuredContent.sessions[].endpoint` | object | 应用端点，含 host 和 port。 |
 
 ## session.close {#close}
 
@@ -108,11 +97,10 @@ Android 应用安装后，先确认 ADB 可访问设备，并准备端口转发�
 
 | 参数 | 要求 | 说明 |
 | --- | --- | --- |
-| `session` | 可选 | 关闭的会话 ID。省略时后台必须恰有一条会话记录。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
+| `session` | 可选 | 关闭的会话 ID。后台有多条会话记录时必填，正在连接的记录也计入总数。 |
 
 ### 返回
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `structuredContent.closed` | boolean | 成功关闭为 true；显式指定的 ID 不存在时为 false。 |
+| `structuredContent.closed` | boolean | 成功关闭为 true。没有会话或指定的 ID 不存在时为 false。 |

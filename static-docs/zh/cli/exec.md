@@ -29,7 +29,6 @@ meu exec 'export default function(args) { return args.value + 1 }' --args '{"val
 | `<script>` | 必填 | 内联 ES 模块源码，与脚本文件二选一。 |
 | `--args` | 可选 | 一个 JSON 值，整个值作为一个实参传给导出函数。 在 shell 中按 JSON 文本传入。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 **返回**
 
@@ -52,7 +51,6 @@ meu exec ./input-page.test.js#run
 | `<file>`（位置参数） | 必填 | ES 模块文件路径；相对路径基于 CLI 当前工作目录。 |
 | `--args` | 可选 | 一个 JSON 值，整个值作为一个实参传给导出函数。 在 shell 中按 JSON 文本传入。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 **返回**
 

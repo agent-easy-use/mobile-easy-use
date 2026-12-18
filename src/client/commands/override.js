@@ -37,7 +37,7 @@ export function buildCommand({ action, overrideId, ...values }) {
   if (action !== 'source' && sourceFlags.some((k) => values[k] !== undefined))
     throw new Error('Source options require override source');
   if (action === 'source') {
-    const allowed = [...sourceFlags, 'value-js', 'session', 'port'];
+    const allowed = [...sourceFlags, 'value-js', 'session'];
     for (const key of Object.keys(values)) {
       if (!allowed.includes(key)) throw new Error('Unexpected --' + key + ' for override source');
     }

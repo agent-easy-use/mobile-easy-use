@@ -10,26 +10,18 @@ import { inspectTools } from './tools/inspect.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 const tools = [...driveTools, exec, help, ...inspectTools, ...overrideTools, connectSession, listSessions, closeSession];
-// --port is a client option on every CLI command. Keep it out of backend method parameters.
-const portSchema = { type: 'integer', minimum: 1, maximum: 65535 };
-function withPort(schema) {
-  if (schema.oneOf) return { ...schema, oneOf: schema.oneOf.map(withPort) };
-  return { ...schema, properties: { ...schema.properties, port: portSchema } };
-}
-
 const ajv = new Ajv();
 const handlers = new Map();
 const descriptions = tools.map(({ name, description, inputSchema, run }) => {
-  const schema = name === 'help' ? inputSchema : withPort(inputSchema);
-  handlers.set(name, { run, validate: ajv.compile(schema) });
-  return { name, description, inputSchema: schema };
+  handlers.set(name, { run, validate: ajv.compile(inputSchema) });
+  return { name, description, inputSchema };
 });
 
 function rpcError(id, code, message) {
   return { jsonrpc: '2.0', id, error: { code, message } };
 }
 
-async function callTool(id, params, port) {
+async function callTool(id, params, client) {
   const name = params?.name;
   const tool = handlers.get(name);
   if (!tool) return rpcError(id, -32602, 'Unknown tool: ' + name);
@@ -43,8 +35,7 @@ async function callTool(id, params, port) {
     );
   }
 
-  const { port: backendPort = port, ...options } = args;
-  const response = await tool.run(backendPort, options);
+  const response = await tool.run(client, args);
   let value = response.ok ? response.result : response.error;
   if (!response.ok && value.code === 'SESSION_REQUIRED') {
     value = { ...value, message: value.message + ' To select a session, pass a sessionId from session.list as "session".' };
@@ -60,7 +51,7 @@ async function callTool(id, params, port) {
   };
 }
 
-export async function handleMessage(line, port) {
+export async function handleMessage(line, client) {
   let message;
   try {
     message = JSON.parse(line);
@@ -90,7 +81,7 @@ export async function handleMessage(line, port) {
       break;
     case 'tools/call':
       try {
-        return await callTool(id, params, port);
+        return await callTool(id, params, client);
       } catch (error) {
         return rpcError(id, -32603, error.message);
       }

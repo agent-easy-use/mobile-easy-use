@@ -10,7 +10,7 @@ import { create } from '../../sdk/common/test/index.js';
 import * as sessions from '../../src/server/sessions/manager.js';
 
 const execute = promisify(execFile);
-const entry = fileURLToPath(new URL('../../src/cli/main.js', import.meta.url));
+const entry = fileURLToPath(new URL('../mcp/helpers/cli.js', import.meta.url));
 
 async function waitForRunnerExit(pid, port) {
   const deadline = Date.now() + 5000;
@@ -34,10 +34,10 @@ export function runServerSuite({ platform, port, workspace, timeout, connect, fi
   const { describe, test, run } = create();
   async function cli(...args) {
     try {
-      const { stdout } = await execute(process.execPath, [entry, ...args, '--port', String(port)], { cwd: workspace, timeout });
+      const { stdout } = await execute(process.execPath, [entry, String(port), ...args], { cwd: workspace, timeout });
       const response = JSON.parse(stdout);
-      assert.equal(response.ok, true, stdout);
-      return response.result;
+      assert.equal(response.error, undefined, stdout);
+      return response;
     } catch (error) {
       if (error.code !== 1 || !error.stdout) throw error;
       const failure = JSON.parse(error.stdout).error;
@@ -48,14 +48,14 @@ export function runServerSuite({ platform, port, workspace, timeout, connect, fi
     test('session reuse preserves runtime state and reconnect resets it', async () => {
       const first = await connect();
       const counter = 'export default function() { return globalThis.__meuReuseCount = (globalThis.__meuReuseCount ?? 0) + 1 }';
-      const increment = id => cli('exec', '--session', id, counter);
+      const increment = async id => (await cli('exec', '--session', id, counter)).result;
       assert.equal(await increment(first.sessionId), 1);
       assert.equal((await connect()).sessionId, first.sessionId);
       assert.equal(await increment(first.sessionId), 2);
       const runner = platform === 'ios' && await sessions.run(first.sessionId, ({ iosRunner }) => ({
         pid: iosRunner.child.pid, port: Number(iosRunner.address.split(':').at(-1)),
       }));
-      assert.equal(await cli('session', 'close', '--session', first.sessionId), true);
+      assert.deepEqual(await cli('session', 'close', '--session', first.sessionId), { closed: true });
       if (runner) await waitForRunnerExit(runner.pid, runner.port);
       const next = await connect();
       assert.notEqual(next.sessionId, first.sessionId);
@@ -65,14 +65,14 @@ export function runServerSuite({ platform, port, workspace, timeout, connect, fi
 
     test('CLI reloads changed files, recovers after errors and transfers binary data', async () => {
       const file = join(workspace, 'cli-roundtrip.js');
-      const runFile = () => cli('exec', './cli-roundtrip.js');
+      const runFile = async () => (await cli('exec', './cli-roundtrip.js')).result;
       await writeFile(file, 'let count = 0; export default function() { return ++count }');
       assert.equal(await runFile(), 1);
       assert.equal(await runFile(), 1);
       await writeFile(file, 'export default function() { return "updated" }');
       assert.equal(await runFile(), 'updated');
       await assert.rejects(cli('exec', 'export default function() { throw new Error("roundtrip failure") }'), /roundtrip failure/);
-      const path = await cli('exec', './' + binaryFixture);
+      const { result: path } = await cli('exec', './' + binaryFixture);
       assert.deepEqual(await readFile(path), Buffer.from([0, 1, 128, 255]));
     });
   });

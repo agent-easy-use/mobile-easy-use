@@ -1,9 +1,10 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { getDeviceManager } from 'frida';
+import { Cancellable, DeviceManager } from 'frida';
 import { sessionError } from './target.js';
+import { getGadgetDevice } from './gadget.js';
 import { log } from '../log.js';
 import { IOSDebuggerHost } from '../ios/debugger/index.js';
 import { IOSRunner } from '../ios/runner/index.js';
@@ -11,31 +12,28 @@ import { prepareAndroidApp } from '../android/app.js';
 import { loadIOSRuntime } from '../ios/loader/index.js';
 import { handleControllerRequest } from '../controller/index.js';
 
-let deviceManager;
+// Keep IDs reserved until server exit so a stale command cannot target a later session.
+const issuedIds = new Set();
+const idSpace = 36 ** 4;
 
-export async function closeDeviceManager() {
-  if (!deviceManager) {
-    log('server', 'DeviceManager close skipped: not created');
-    return;
+function allocateSessionId() {
+  if (issuedIds.size === idSpace) {
+    throw sessionError('SESSION_ID_EXHAUSTED', 'No session IDs left. Restart the MEU server.');
   }
-  try {
-    await deviceManager.close();
-    log('server', 'DeviceManager closed');
-  } catch (error) {
-    log('server', `DeviceManager close failed: ${error.message}`);
-    throw error;
-  }
+  let value = randomInt(idSpace);
+  while (issuedIds.has(value)) value = (value + 1) % idSpace;
+  issuedIds.add(value);
+  return `s-${value.toString(36).padStart(4, '0')}`;
 }
 
 export class Session {
   constructor(target) {
-    this.id = randomUUID();
-    this.evidenceDirectory = join(tmpdir(), 'meu', this.id);
+    this.id = allocateSessionId();
+    this.evidenceDirectory = join(tmpdir(), 'meu', randomUUID());
     this.activeCwd = null;
     this.progressRequest = null;
     this.target = target;
-    deviceManager ??= getDeviceManager();
-    this.device = null;
+    this.deviceManager = null;
     this.fridaSession = null;
     this.sdkScript = null;
     this.resources = [];
@@ -49,9 +47,9 @@ export class Session {
   }
 
   describe() {
-    const { platform, deviceId, appId, endpoint } = this.target;
+    const { platform, deviceId, appId } = this.target;
     return {
-      sessionId: this.id, platform, deviceId, appId, endpoint,
+      sessionId: this.id, platform, deviceId, appId,
       state: this.state, busy: this.busy,
       ...(this.failure ? { disconnected: this.failure.message } : {}),
       ...(this.cleanupError ? { cleanupError: this.cleanupError.message } : {}),
@@ -67,7 +65,7 @@ export class Session {
    * @returns {Promise<void>} 初始化及目标校验成功后完成，不返回业务结果。
    */
   async open(onDisconnect, onProgress = () => {}) {
-    log(`session:${this.id}`, `opening ${this.target.platform} ${this.target.deviceId} ${this.target.appId} endpoint=${this.target.address}`);
+    log(`session:${this.id}`, `opening ${this.target.platform} ${this.target.deviceId} ${this.target.appId}`);
     const disconnected = reason => {
       // 主动关闭也会触发底层事件；忽略它们及重复失联通知，避免重复调度清理。
       if (this.state === 'closed' || this.state === 'closing') return;
@@ -112,8 +110,7 @@ export class Session {
 
   // App 分支：加载原生 runtime、连接 Frida、加载 SDK 并校验目标身份。
   async openApp(disconnected, onProgress = () => {}) {
-    const { platform, address } = this.target;
-    // address 是调用方已准备好的 Frida 地址；这里不创建 ADB/iproxy 转发。
+    const { platform } = this.target;
     onProgress({ stage: 'app', message: platform === 'ios' ? '正在加载 runtime' : '正在检查 Android App' });
     const source = await readFile(new URL(`../../../sdk/dist/${platform}.js`, import.meta.url), 'utf8');
     const iosPid = platform === 'ios' ? await loadIOSRuntime(this.target) : null;
@@ -121,8 +118,14 @@ export class Session {
       onProgress({ stage: 'app', message: 'runtime 已加载，正在连接 Frida' });
     }
     if (platform === 'android') await prepareAndroidApp(this.target, onProgress);
-    this.device = await deviceManager.addRemoteDevice(address);
-    this.fridaSession = await this.device.attach('Gadget');
+    this.deviceManager = new DeviceManager();
+    try {
+      const device = await getGadgetDevice(this.deviceManager, this.target, 8484);
+      this.fridaSession = await device.attach('Gadget', {}, Cancellable.withTimeout(30000));
+    } catch (error) {
+      if (error.code === 'DEVICE_UNAVAILABLE') throw error;
+      throw sessionError('TRANSPORT_FAILED', `Cannot connect to the Runtime on ${this.target.deviceId}: ${error.message}`, { cause: error });
+    }
     this.fridaSession.detached.connect(disconnected);
     onProgress({ stage: 'app', message: '正在加载 SDK 并校验身份' });
     this.sdkScript = await this.fridaSession.createScript(source, { name: `meu-${platform}-sdk` });
@@ -255,10 +258,9 @@ export class Session {
 
   /**
    * 由 close 调用，实际释放本会话资源；不管理会话状态或 manager 中的记录。
-   * 顺序：宿主资源按登记逆序关闭 → 卸载 SDK Script → detach → 移除 remote device。
+   * 顺序：宿主资源按登记逆序关闭 → 卸载 SDK Script → detach → 关闭 App 的 DeviceManager。
    * 每一步都尝试执行，某一步失败不阻止后续清理；最终汇总为 CLEANUP_FAILED。
    * 成功释放后才移除引用，失败的资源保留，供下一次 close 重试。
-   * 不关闭共享 DeviceManager，由 manager.shutdown 在所有会话清理后统一触发。
    * @returns {Promise<void>} 全部清理成功后完成，否则抛出包含各项失败原因的错误。
    */
   async releaseResources() {
@@ -298,10 +300,9 @@ export class Session {
       this.fridaSession = null;
       return false;
     });
-    await attempt('remote device', async () => {
-      if (!this.device) return false;
-      await deviceManager.removeRemoteDevice(this.target.address);
-      this.device = null;
+    if (this.deviceManager) await attempt('DeviceManager', async () => {
+      await this.deviceManager.close();
+      this.deviceManager = null;
     });
     if (errors.length) {
       throw sessionError('CLEANUP_FAILED', errors.map(error => error.message).join('; '), {

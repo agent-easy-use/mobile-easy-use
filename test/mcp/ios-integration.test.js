@@ -55,10 +55,7 @@ if [[ "$1" == "devicectl" ]]; then
     shift
   done
   [[ -n "$json_output" && -n "$log_output" ]] || exit 2
-  if [[ " $command " == *" device info details "* ]]; then
-    printf '{"result":{"identifier":"CORE-DEVICE-ID","hardwareProperties":{"udid":"HARDWARE-UDID"}}}' > "$json_output"
-    exit 0
-  fi
+  [[ " $command " == *" --device HARDWARE-UDID "* ]] || exit 2
   if [[ " $command " == *" device process launch "* && " $command " == *" com.example.TestApp "* ]]; then
     printf '{"result":{"process":{"processIdentifier":2468,"executable":"file:///TestApp/TestApp"}}}' > "$json_output"
     exit 0
@@ -83,7 +80,7 @@ if [[ "$1" != "python3" || "$2" != */run_lldb.py ]]; then
   exit 2
 fi
 [[ "$MOBILE_EASY_USE_LLDB_MODE" == "device" ]] || exit 2
-[[ "$MOBILE_EASY_USE_LLDB_TARGET" == "Test iPhone" ]] || exit 2
+[[ "$MOBILE_EASY_USE_LLDB_TARGET" == "HARDWARE-UDID" ]] || exit 2
 [[ "$MOBILE_EASY_USE_LLDB_PID" == "2468" ]] || exit 2
 [[ "$MOBILE_EASY_USE_LLDB_TIMEOUT" == "5" ]] || exit 2
 [[ " $* " == *" settings set target.preload-symbols false "* ]] || exit 2
@@ -103,7 +100,7 @@ printf '{"ok":true,"pid":2468,"attachState":"stopped","images":{"MobileEasyUse.d
   const result = spawnSync(
     iosLoadScriptPath,
     [
-      '--device', 'Test iPhone',
+      '--device', 'HARDWARE-UDID',
       '--bundle-id', 'com.example.TestApp',
       '--timeout', '5',
     ],
@@ -115,7 +112,7 @@ printf '{"ok":true,"pid":2468,"attachState":"stopped","images":{"MobileEasyUse.d
   );
 
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-  assert.match(result.stdout, /device 'Test iPhone' and process 2468/);
+  assert.match(result.stdout, /device 'HARDWARE-UDID' and process 2468/);
   assert.match(result.stdout, /"attachState":"stopped"/);
   assert.match(result.stdout, /"MobileEasyUseRuntime\.dylib"/);
   assert.match(result.stdout, /"detachState":"detached"/);
@@ -124,7 +121,7 @@ printf '{"ok":true,"pid":2468,"attachState":"stopped","images":{"MobileEasyUse.d
 test('iOS Loader rejects the removed --process option', () => {
   const result = spawnSync(
     iosLoadScriptPath,
-    ['--device', 'Test iPhone', '--process', 'TestApp'],
+    ['--device', 'HARDWARE-UDID', '--process', 'TestApp'],
     { encoding: 'utf8' },
   );
 
@@ -220,10 +217,7 @@ if [[ "$1" == "devicectl" ]]; then
     shift
   done
   [[ -n "$json_output" && -n "$log_output" ]] || exit 2
-  if [[ " $command " == *" device info details "* ]]; then
-    printf '{"result":{"identifier":"CORE-DEVICE-ID","hardwareProperties":{"udid":"HARDWARE-UDID"}}}' > "$json_output"
-    exit 0
-  fi
+  [[ " $command " == *" --device HARDWARE-UDID "* ]] || exit 2
   if [[ " $command " == *" device info apps "* ]]; then
     printf '{"result":{"apps":[{"url":"file:///TestApp/"}]}}' > "$json_output"
     exit 0
@@ -255,7 +249,7 @@ if [[ "$1" != "python3" || "$2" != */run_lldb.py ]]; then
   exit 2
 fi
 [[ "$MOBILE_EASY_USE_LLDB_MODE" == "device" ]] || exit 2
-[[ "$MOBILE_EASY_USE_LLDB_TARGET" == "Test iPhone" ]] || exit 2
+[[ "$MOBILE_EASY_USE_LLDB_TARGET" == "HARDWARE-UDID" ]] || exit 2
 [[ "$MOBILE_EASY_USE_LLDB_PID" == "2468" ]] || exit 2
 [[ "$MOBILE_EASY_USE_LLDB_TIMEOUT" == "5" ]] || exit 2
 [[ " $* " != *" settings set target.process.run-all-threads "* ]] || exit 2
@@ -269,7 +263,7 @@ printf '{"ok":true,"pid":2468,"attachState":"stopped","images":{"MobileEasyUse.d
   const result = spawnSync(
     iosLoadScriptPath,
     [
-      '--device', 'Test iPhone',
+      '--device', 'HARDWARE-UDID',
       '--bundle-id', 'com.example.TestApp',
       '--timeout', '5',
     ],
@@ -316,15 +310,13 @@ if [[ "$1" == "devicectl" ]]; then
   echo "simulator flow must not call CoreDevice" >&2
   exit 2
 fi
-if [[ "$1" == "simctl" && "$2" == "getenv" ]]; then
-  echo "SIMULATOR-UDID"
-  exit 0
-fi
 if [[ "$1" == "simctl" && "$2" == "get_app_container" ]]; then
+  [[ "$3" == "SIMULATOR-UDID" ]] || exit 2
   echo "${fakeApp}"
   exit 0
 fi
 if [[ "$1" == "simctl" && "$2" == "launch" ]]; then
+  [[ "$4" == "SIMULATOR-UDID" ]] || exit 2
   printf 'launch-env=%s\n' "\${SIMCTL_CHILD_DYLD_INSERT_LIBRARIES:-}" > "${commandLog}"
   /usr/bin/python3 -c 'import socket,time; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(("127.0.0.1",8484)); s.listen(); time.sleep(30)' </dev/null >/dev/null 2>&1 &
   child_pid=$!
@@ -335,12 +327,12 @@ fi
 if [[ "$1 $2" == "lldb -P" ]]; then exit 0; fi
 if [[ "$1" == "python3" && "$2" == */run_lldb.py ]]; then
   [[ "$MOBILE_EASY_USE_LLDB_MODE" == "simulator" ]] || exit 2
-  [[ "$MOBILE_EASY_USE_LLDB_TARGET" == "iPhone Test" ]] || exit 2
+  [[ "$MOBILE_EASY_USE_LLDB_TARGET" == "SIMULATOR-UDID" ]] || exit 2
   printf 'lldb=%s\n' "$*" >> "${commandLog}"
   printf '%s\n' '${JSON.stringify({
     ok: true,
     mode: 'simulator',
-    target: 'iPhone Test',
+    target: 'SIMULATOR-UDID',
     pid: 1234,
     attachState: 'stopped',
     imagePath: `${fakeApp}/Frameworks/MobileEasyUse.dylib`,
@@ -363,7 +355,7 @@ exit 2
   const result = spawnSync(
     iosLoadScriptPath,
     [
-      '--simulator', 'iPhone Test',
+      '--simulator', 'SIMULATOR-UDID',
       '--bundle-id', 'com.example.TestApp',
       '--timeout', '5',
     ],

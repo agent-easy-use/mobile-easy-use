@@ -8,19 +8,13 @@ describe('drive input gestures', () => {
     const target = R.id.api_input_text;
     await openScene("text_input", target);
     expect(await readInputText()).toBe('');
-    const result = await drive.input(target, 'ApiDemo 123');
-    expect(result.ok, result.error?.message ?? 'input succeeds').toBe(true);
-    const completed = await drive.waitUntil(async () => (await readInputText()) === 'ApiDemo 123');
-    expect(completed.ok, 'Native text updated').toBe(true);
+    await drive.input(target, 'ApiDemo 123');
+    await drive.waitUntil(async () => (await readInputText()) === 'ApiDemo 123');
     expect(await readInputText()).toBe('ApiDemo 123');
-    expect((await drive.wait(target, 'focused')).ok).toBe(true);
+    await drive.wait(target, 'focused');
     expect(await inspect.ui.isFocused(target)).toBe(true);
-    // Two touch events for every tap, plus four keyboard events when clearing.
-    for (const [text, clearEvents] of [['replacement', 4], ['', 4], ['', 0]]) {
-      const input = await drive.input(target, text);
-      expect(input.ok, input.error?.message).toBe(true);
-      expect(input.textLength).toBe(text.length);
-      expect(input.injectedEvents).toBe(2 + clearEvents + 2 * text.length);
+    for (const text of ['replacement', '', '']) {
+      await drive.input(target, text);
       await drive.waitUntil(async () => (await readInputText()) === text);
       expect(await readInputText(), 'Native field after input').toBe(text);
     }
@@ -45,9 +39,9 @@ describe('drive input gestures', () => {
       editor.setFilters(Java.array('android.text.InputFilter', [blockDelete.$new()]));
     });
     const started = Date.now();
-    const result = await drive.input(target, 'new');
-    expect(result.ok, JSON.stringify({result, actual: await readInputText()})).toBe(false);
-    expect(result.error.code).toBe('INPUT_CLEAR_FAILED');
+    const result = await drive.input(target, 'new').catch(error => error);
+    expect(result instanceof Error).toBe(true);
+    expect(result.code).toBe('INPUT_CLEAR_FAILED');
     expect(Date.now() - started).toBeGreaterThanOrEqual(2000);
     expect(await readInputText()).toBe('old');
   });
@@ -55,10 +49,8 @@ describe('drive input gestures', () => {
     const target = R.id.api_input_long_press;
     await openScene('long_press', target);
     const before = await readLongPressCount();
-    const result = await drive.longPress(target);
-    expect(result.ok, result.error?.message ?? 'long press succeeds').toBe(true);
-    const completed = await drive.waitUntil(async () => (await readLongPressCount()) > before);
-    expect(completed.ok, 'Native long press completed').toBe(true);
+    await drive.longPress(target);
+    await drive.waitUntil(async () => (await readLongPressCount()) > before);
     expect(await readLongPressCount()).toBe(before + 1);
   });
   for (const [scenario, targetName, direction, axis] of [
@@ -69,10 +61,8 @@ describe('drive input gestures', () => {
       const target = R.id[targetName];
       await openScene(scenario, target);
       const before = await readOffset(target, axis);
-      const result = await drive.scroll(target, direction);
-      expect(result.ok, result.error?.message ?? 'scroll succeeds').toBe(true);
-      const moved = await drive.waitUntil(async () => (await readOffset(target, axis)) > before);
-      expect(moved.ok, 'Native content moved').toBe(true);
+      await drive.scroll(target, direction);
+      await drive.waitUntil(async () => (await readOffset(target, axis)) > before);
       expect(await readOffset(target, axis)).toBeGreaterThan(before);
     });
   }

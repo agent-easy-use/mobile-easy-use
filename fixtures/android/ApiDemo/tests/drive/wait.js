@@ -15,30 +15,35 @@ describe('drive.wait', () => {
       change = runOnMainThread(() => findUiView(target).setEnabled(true));
     }, 100);
     try {
-      const result = await drive.wait(target, 'enabled', { timeoutMs: 2000, intervalMs: 20 });
-      expect(result.ok, 'Wait observes the enabled control').toBe(true);
+      expect(await drive.wait(target, 'enabled', { timeoutMs: 2000, intervalMs: 20 })).toBe(undefined);
     } finally {
       clearTimeout(timer);
       if (change) await change;
     }
   });
   test('missing target times out and a later valid wait still succeeds', async () => {
-    const result = await drive.wait(["tag::p0.missing"], 'exists', { timeoutMs: 120, intervalMs: 20 });
-    expect(result.ok).toBe(false);
-    expect(result.error.code).toBe('TIMEOUT');
-    expect((await drive.wait(R.id.api_input_click, 'visible')).ok).toBe(true);
+    const result = await drive.wait(["tag::p0.missing"], 'exists', { timeoutMs: 120, intervalMs: 20 }).catch(error => error);
+    expect(result instanceof Error).toBe(true);
+    expect(result.code).toBe('TIMEOUT');
+    await drive.wait(R.id.api_input_click, 'visible');
+  });
+  test('waitUntil preserves the last predicate error on timeout', async () => {
+    const failure = await drive.waitUntil(() => {
+      throw new Error('unavailable');
+    }, { timeoutMs: 100, intervalMs: 20 }).catch(error => error);
+    expect(failure.code).toBe('TIMEOUT');
+    expect(failure.lastCheckError).toContain('unavailable');
   });
   test('waitUntil awaits asynchronous predicates and reports timeout', async () => {
     let attempts = 0;
-    const ready = await drive.waitUntil(async () => {
+    await drive.waitUntil(async () => {
       await runOnMainThread(() => findUiView(R.id.api_input_click));
       attempts += 1;
       return attempts === 3;
     }, { timeoutMs: 2000, intervalMs: 20 });
-    expect(ready.ok).toBe(true);
     expect(attempts).toBe(3);
-    const timeout = await drive.waitUntil(() => false, { timeoutMs: 100, intervalMs: 20 });
-    expect(timeout.ok).toBe(false);
-    expect(timeout.error.code).toBe('TIMEOUT');
+    const timeout = await drive.waitUntil(() => false, { timeoutMs: 100, intervalMs: 20 }).catch(error => error);
+    expect(timeout instanceof Error).toBe(true);
+    expect(timeout.code).toBe('TIMEOUT');
   });
 });

@@ -12,7 +12,7 @@ export function buildCommand({ action, ...values }) {
   const allowed = actionFlags.get(action);
   if (!allowed) throw new Error('Invalid drive arguments');
   for (const key of Object.keys(values)) {
-    if (!['target', 'port', 'session', ...allowed].includes(key))
+    if (!['target', 'session', ...allowed].includes(key))
       throw new Error('Unexpected --' + key + ' for ' + action);
   }
   if (values.session !== undefined && !values.session.trim()) throw new Error('--session must not be empty');

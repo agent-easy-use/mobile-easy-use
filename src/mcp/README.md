@@ -1,21 +1,21 @@
 # MEU MCP
 
 安装包后，在 MCP 宿主中配置 stdio 命令 `mobile-easy-use`。本地开发也可使用 `node /path/to/src/mcp/main.js`。
-可追加 `--port 48485` 选择端口，默认端口为 48484。
+MCP 和 CLI 自动连接同一个本地后台。
 
 | 工具 | 参数示例 | 成功结果 |
 |---|---|---|
 | `session.list` | `{}` | `{sessions: [...]}`。没有会话时返回 `{sessions: []}` |
-| `session.connect` | `{"platform":"android","device":"emulator-5556","app":"com.example.app","endpoint":"127.0.0.1:28484"}` | 后台会话信息，含 `sessionId` 和 `reused`。可按需启动后台 |
+| `session.connect` | `{"platform":"android","device":"emulator-5556","app":"com.example.app"}` | 后台会话信息，含 `sessionId` 和 `reused`。可按需启动后台 |
 | `session.close` | `{"session":"<id>"}` | `{closed: true}`，会话不存在时为 `{closed: false}` |
 
 首次连接后，从返回值取出 `sessionId`。后续工具的 `session` 参数接受这个 ID。
 
-除 `help` 外的工具均可传整数 `port` 覆盖启动端口。会话操作可省略 `session`，仅有一个就绪会话时自动选择。省略 `session` 的 `close` 要求后台恰有一条会话记录。`connect` 接受 `progress` 和 `no-progress`，进度输出至 stderr。
+会话操作可省略 `session`，仅有一个就绪会话时自动选择。有多条会话记录时，`close` 必须指定 `session`。`connect` 接受 `progress` 和 `no-progress`，进度输出至 stderr。
 
 ## 页面观察与操作
 
-这些工具均支持可选的 `session`，成功结果位于 `structuredContent.result`。
+这些工具均支持可选的 `session`。UI 查询结果位于 `structuredContent.result`。drive 操作成功时 `isError` 为 false，`structuredContent` 为空对象。
 `inspect.ui.state` 查询元素状态，`inspect.ui.tree`、`inspect.ui.layout`、`inspect.ui.screenshot` 分别读取子树、布局和截图。
 `drive.click`、`drive.longPress`、`drive.input`、`drive.scroll`、`drive.wait` 提供 UI 操作。目标可以是 Android 的
 `R.id.name`、iOS 的 accessibility identifier 或平台查询路径。点击、长按、输入和滚动也接受屏幕坐标。
@@ -42,7 +42,7 @@ UI 树内容与 CLI 相同，直接保留后台返回的节点字段。
 | `inspect.log` | `{"session":"<id>","tag":["Checkout"]}` | `{watchId}` |
 | `inspect.method` | `{"class":"Demo","method":"render","argument-types":["int"],"stack":2}`；iOS 使用 `selector` | `{watchId}` |
 | `inspect.source` | `{"file":"/path/to/Demo.java","line":42,"stack":2}` | `{watchId}` |
-| `inspect.current` | `{"session":"<id>","watchId":"<watchId>"}` | `{ok, data, error}`，包含启动以来的记录，可重复读取 |
+| `inspect.current` | `{"session":"<id>","watchId":"<watchId>"}` | `{data, error?}`，包含启动以来的记录，可重复读取 |
 | `inspect.stop` | `{"session":"<id>","watchId":"<watchId>"}` | 最终快照，成功停止后释放观察任务 |
 
 CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK 报告采集失败时，MCP 标记 `isError` 并保留快照中已采集的记录。
@@ -74,7 +74,7 @@ Android 的 `condition` 使用与 `*-js` 相同的模块语法，谓词接收 `{
 
 `exec` 复用 CLI 和 server 的脚本执行能力，`script` 接收完整模块源码或文件引用。两者都支持相对静态导入 .js/.mjs；内联源码从 MCP 进程工作目录解析，文件模块从自身目录解析。
 默认调用 default 导出，文件引用可以用 `#名称` 选择函数，`args` 直接传 JSON 值，作为导出函数的一个参数。
-`session` 和 `port` 可选。相对文件路径与脚本中的相对基准文件路径均以 MCP 启动时的工作目录为基准。
+`session` 可选。相对文件路径与脚本中的相对基准文件路径均以 MCP 启动时的工作目录为基准。
 
 ```json
 {"script":"export default function(args) { return { value: args.value + 1 }; }","args":{"value":41}}

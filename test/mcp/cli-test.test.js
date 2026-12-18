@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { listenWebSocket } from '../../src/server/transport/websocket.js';
 
 const invoke = promisify(execFile);
-const cli = resolve('src/cli/main.js');
+const cli = resolve('test/mcp/helpers/cli.js');
 
 test('meu test discovers, connects, runs each file once, reports and closes', async t => {
   const cwd = await realpath(await mkdtemp(join(tmpdir(), 'meu-tests-')));
@@ -46,8 +46,8 @@ test('meu test discovers, connects, runs each file once, reports and closes', as
 
   async function run(...args) {
     calls.length = 0;
-    const command = [cli, 'test', '--platform', 'android', '--deviceid', 'device1', '--app', 'shop',
-      '--endpoint', '127.0.0.1:8484', '--port', String(server.address.port), ...args];
+    const command = [cli, String(server.address.port), 'test', '--platform', 'android', '--deviceid', 'device1', '--app', 'shop',
+      ...args];
     const output = await invoke(process.execPath, command, { cwd }).catch(error => error);
     return { stdout: output.stdout.trim(), stderr: output.stderr, code: output.code ?? 0 };
   }

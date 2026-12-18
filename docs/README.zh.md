@@ -27,14 +27,16 @@ meu --help
 
 ### 3. 连接 App、操作界面并查看结果
 
-下面以 Android 模拟器为例。按集成指南配置好端口转发后，用 `meu session connect` 连接 App，用 `meu drive` 点击「刷新」并等待列表就绪，再用 `meu inspect` 查看列表的视图树。请替换示例中的设备 ID、应用 ID、转发端点和控件 ID。
+下面以 Android 信息流 App 为例，连接 App 后点击「刷新」，等待列表加载完成，再查看列表的视图树。请将示例中的应用 ID 和控件 ID 替换为实际值。
 
 ```sh
-meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484
+meu session connect --platform android --app com.example.feed
 meu drive click --target R.id.refresh
 meu drive wait --target R.id.feed_ready --state visible
 meu inspect ui tree --target R.id.feed_list
 ```
+
+> Android 和 iOS 的设备选择规则相同。若 `--platform` 指定的平台只有一台可用设备，MEU 会自动选择。有多台时，用 `--device` 指定其中一台。
 
 ## 常用命令
 
@@ -46,7 +48,7 @@ meu inspect ui tree --target R.id.feed_list
 
 | 命令 | 作用 | 示例 |
 | --- | --- | --- |
-| `session connect` | 连接 App；如果已有对应会话，则复用它。 | `meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484` |
+| `session connect` | 连接 App；如果已有对应会话，则复用它。 | `meu session connect --platform android --app com.example.feed` |
 | `drive click` | 点击指定控件。 | `meu drive click --target R.id.refresh` |
 | `drive long-press` | 长按控件。 | `meu drive long-press --target R.id.feed_item` |
 | `drive input` | 替换输入框里的文字。 | `meu drive input --target R.id.search_input --text 'MEU'` |
@@ -62,7 +64,7 @@ meu inspect ui tree --target R.id.feed_list
 | `override method` | 临时让方法返回固定值。 | `meu override method --class com.example.feed.Feed --method getItemCount --argument-types '[]' --return 0` |
 | `override field` | 临时修改 Android 静态字段。 | `meu override field --class com.example.feed.FeedSettings --field itemLimit --value 5` |
 | `override source` | 每次执行到该行时，把局部变量 `count` 改为 0。 | `meu override source --file ./Feed.java --line 42 --values '{"count":0}'` |
-| `test` | 在指定设备上运行目录中的测试用例。 | `meu test --dir ./tests --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484` |
+| `test` | 运行目录中的测试用例。 | `meu test --dir ./tests --platform android --app com.example.feed` |
 
 验证完成后，用 `meu inspect stop <watchId>` 停止观察，用 `meu override remove <overrideId>` 移除覆盖。ID 来自创建观察或覆盖时的返回值。
 

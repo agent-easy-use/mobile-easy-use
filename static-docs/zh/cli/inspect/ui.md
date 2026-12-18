@@ -18,13 +18,12 @@ meu inspect ui visible --target R.id.api_input_root
 | `--space` | 可选 | layout 的坐标系：local（默认）、parent、window 或 screen。 |
 | `--in-window` | 可选 | 仅用于带 target 的 screenshot；在所属窗口画面中标出元素。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `--port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 ## 返回值
 
 | 操作 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- | --- |
-| exists / visible / hidden / focused / enabled | `result` | boolean | 目标当前是否满足相应状态。 |
-| tree | `result` | object | 以目标元素为根的节点树。 |
-| layout | `result` | object | 所选坐标系下的尺寸和位置。 |
-| screenshot | `result` | object | 截图文件信息，含 filePath、width 和 height。 |
+| exists / visible / hidden / focused / enabled | 与操作同名，如 `visible` | boolean | 目标当前是否满足相应状态。 |
+| tree | 顶层对象 | object | 以目标元素为根的节点树。 |
+| layout | 顶层对象 | object | 所选坐标系下的尺寸和位置。 |
+| screenshot | 顶层对象 | object | 截图文件信息，含 filePath、width 和 height。 |

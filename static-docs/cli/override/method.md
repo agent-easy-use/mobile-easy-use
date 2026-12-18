@@ -4,10 +4,10 @@ Temporarily replace a method’s return value. Both constants and callback resul
 
 ## Example
 
-Save `result.overrideId` from installation. This example extracts it with `jq`. Remove the override in the same session after testing.
+Save `overrideId` from installation. This example extracts it with `jq`. Remove the override in the same session after testing.
 
 ```sh
-override_id=$(meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0 | jq -er '.result.overrideId')
+override_id=$(meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0 | jq -er '.overrideId')
 # Call the method and check its new return value
 meu override remove "$override_id"
 ```
@@ -32,10 +32,9 @@ meu override method --class Cart --selector='- itemCount' --return 0
 | `--return-js` | Exactly one | Callback module receiving the original arguments and returning the replacement. |
 | `--filter-js` | Optional | Callback module receiving arguments in declaration order (excluding iOS self and _cmd). Return true to override or false to run the original. For `- allowsCount:`, try `export default count => count > 10`. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ## Return value
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.overrideId` | string | New override ID on installation. Removal returns the same ID. |
+| `overrideId` | string | New override ID on installation. |

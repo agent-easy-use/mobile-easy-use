@@ -253,7 +253,6 @@ return { path: image.filePath, width: image.width, height: image.height }
 
 | Parameter | Description |
 | --- | --- |
-| None | Use the current app window. |
 
 ### Return value
 
@@ -261,10 +260,9 @@ return { path: image.filePath, width: image.width, height: image.height }
 | --- | --- | --- |
 | `filePath` | string | Image file path on the host. |
 | `width`、`height` | number | Output width and height in pixels. |
-| `format`、`unit` | string | Format png or jpeg, unit px. |
-| `region`、`sourceBounds` | Rectangle | Capture bounds on screen and source region in window coordinates, respectively. |
-| `highlight` | Rectangle or null | Null when no highlight is drawn. |
-| `capturedAt`、`captureMethod` | string | Capture time and platform rendering method. |
+
+For format, capture bounds, highlight, timestamp, and rendering method, use `inspect.ui.screenshotWindow({ detailed: true })`.
+
 
 ## inspect.ui.screenshotElement {#screenshotElement}
 
@@ -291,10 +289,9 @@ return { path: image.filePath, width: image.width, height: image.height }
 | --- | --- | --- |
 | `filePath` | string | Image file path on the host. |
 | `width`、`height` | number | Output width and height in pixels. |
-| `format`、`unit` | string | Format png or jpeg, unit px. |
-| `region`、`sourceBounds` | Rectangle | Capture bounds on screen and source region in window coordinates, respectively. |
-| `highlight` | Rectangle or null | Null when no highlight is drawn. |
-| `capturedAt`、`captureMethod` | string | Capture time and platform rendering method. |
+
+For format, capture bounds, highlight, timestamp, and rendering method, use `inspect.ui.screenshotElement(target, { detailed: true })`.
+
 
 ## inspect.ui.screenshotElementInWindow {#screenshotElementInWindow}
 
@@ -320,7 +317,5 @@ return { path: image.filePath, width: image.width, height: image.height }
 | --- | --- | --- |
 | `filePath` | string | Image file path on the host. |
 | `width`、`height` | number | Output width and height in pixels. |
-| `format`、`unit` | string | Format png or jpeg, unit px. |
-| `region`、`sourceBounds` | Rectangle | Capture bounds on screen and source region in window coordinates, respectively. |
-| `highlight` | Rectangle or null | Highlight bounds in output pixels, null when disabled. |
-| `capturedAt`、`captureMethod` | string | Capture time and platform rendering method. |
+
+For format, capture bounds, highlight, timestamp, and rendering method, use `inspect.ui.screenshotElementInWindow(target, true, { detailed: true })`.

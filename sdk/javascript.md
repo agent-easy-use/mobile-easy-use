@@ -34,15 +34,15 @@ The examples below use a shopping app. Substitute identifiers and class names fr
 
 ### drive — interact and wait
 
-Use `drive.click`, `drive.longPress`, `drive.input`, and `drive.scroll` to act on the UI. Use `drive.wait` for a target state or `drive.waitUntil` for a condition computed by your script. Await each result and check `ok` before continuing.
+Use `drive.click`, `drive.longPress`, `drive.input`, and `drive.scroll` to act on the UI. Use `drive.wait` for a target state or `drive.waitUntil` for a condition computed by your script. Actions and waits resolve to `undefined` on success. Await them directly. A failure rejects with an error, so execution stops unless you catch it. Check `error.code` for conditions such as `TIMEOUT` and `error.lastCheckError` for the last predicate failure when available.
 
 To open checkout, tap the checkout button and wait for the order summary to appear. A successful tap confirms input delivery. The wait tells you whether the destination became visible.
 
 ```js
 export default async function () {
-  const tap = await drive.click('R.id.checkout')
-  if (!tap.ok) return tap
-  return await drive.wait('R.id.order_summary', 'visible')
+  await drive.click('R.id.checkout')
+  await drive.wait('R.id.order_summary', 'visible')
+  return true
 }
 ```
 
@@ -63,6 +63,10 @@ export default async function () {
 
 For observations that span an interaction, `inspect.log.watch`, `inspect.method.watch`, and `inspect.source.watch` resolve to a session-scoped watch ID. Return that ID if a later command will collect the results. Use `await inspect.current(watchId)` to read the records so far and `await inspect.stop(watchId)` to collect the final snapshot.
 
+Snapshots contain `data` and an optional `error` string. Preserve partial records on failure. Log entries contain tag, level, and message. Method records contain status, duration, and any requested callback or stack data. Source records contain requested captures and stacks. Every record includes `timestamp`, `threadId`, and `threadName` (nullable). Android source snapshots can also include `location.status` (`waiting` or `bound`) and `location.method` (the bound method signature, or `null` if unavailable).
+
+Screenshots return `{ filePath, width, height }`. Request full capture metadata with `screenshotWindow({ detailed: true })`, `screenshotElement(target, { detailed: true })`, or `screenshotElementInWindow(target, true, { detailed: true })`.
+
 ### override — temporarily change app behavior
 
 Use `override.method` to replace a method result, `override.field` to set a field or property, or `override.source` to change a value at a source location. Successful installation returns an override ID. Keep it until you can call `override.remove(id)` in the same session. Removing the override ends the replacement. Business actions already triggered by it persist.
@@ -76,9 +80,9 @@ export default async function () {
     0
   )
   try {
-    const tap = await drive.click('R.id.refresh_cart')
-    if (!tap.ok) return tap
-    return await drive.wait('R.id.empty_cart', 'visible')
+    await drive.click('R.id.refresh_cart')
+    await drive.wait('R.id.empty_cart', 'visible')
+    return true
   } finally {
     await override.remove(overrideId)
   }

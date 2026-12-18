@@ -1,3 +1,5 @@
+import { deviceSetupHint } from './device.js';
+
 const introduction = 'Use MEU to exercise a scenario in an Android or iOS app, observe what happens, and, when needed, test how the app responds to a change.';
 
 const steps = [
@@ -5,10 +7,10 @@ const steps = [
     title: 'Connect',
     purpose: 'Open or reuse a session with your app.',
     cli: [
-      'meu session connect --platform <android|ios> --device <device-id> --app <app-id> --endpoint <ip:port>',
-      'For device setup, see meu session connect --help.',
+      'meu session connect --platform <android|ios> --app <app-id> [--device <device-id>]',
+      deviceSetupHint.cli,
     ],
-    mcp: 'Use session.connect to connect, or session.list to find an existing session.',
+    mcp: `Call session.connect with platform and app, or session.list to find existing sessions. ${deviceSetupHint.mcp}`,
   },
   {
     title: 'Drive',
@@ -26,7 +28,7 @@ const steps = [
       'meu inspect ui tree --target <screen-root-id>',
       'To capture logs, start the watch before the action and stop it afterward:',
       'meu inspect log --tag <app-log-tag>',
-      'meu inspect stop <watchId>    # use result.watchId to retrieve the captured logs',
+      'meu inspect stop <watchId>    # use watchId to retrieve the captured logs',
     ],
     mcp: 'Use inspect.ui.tree to read the UI tree, or call inspect.log before an action and inspect.stop afterward to retrieve the logs.',
   },

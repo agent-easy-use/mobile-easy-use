@@ -74,10 +74,8 @@ Simulator builds can proceed directly to installation. For a physical device, th
 1. Build the selected scheme and configuration. For a physical device use development signing with `get-task-allow = true`. Confirm the app bundle contains `Frameworks/MobileEasyUse.dylib`, `Frameworks/MobileEasyUseRuntime.dylib` and `MobileEasyUseRuntime.config`. Verify the signature with `codesign --verify --deep --strict <App>`.
 2. Install and launch that build. Use the built app’s `CFBundleIdentifier` for `--app`. Prepare the connection for the selected destination:
 
-   | Destination | Device ID for connect | Endpoint |
-   | --- | --- | --- |
-   | Simulator | Booted simulator UDID from `xcrun simctl list devices booted` | `127.0.0.1:8484` |
-   | USB device | CoreDevice ID from `xcrun devicectl list devices` | Keep `iproxy -u <hardware-udid> 28484:8484 28485:8485` running and connect to `127.0.0.1:28484`. Signing setup returns `hardwareUdid`. |
+   - Simulator: use a booted simulator UDID from `xcrun simctl list devices booted`.
+   - USB or Wi-Fi: select a connected device from `xcrun devicectl list devices`. Use its hardware UDID.
 
 3. Use those values for the [shared runtime check](../SKILL.md#verify-the-installed-app).
 4. Separately verify the production build excludes the MEU dylibs, config and object files.

@@ -11,6 +11,7 @@ export const help = `Usage: meu exec <module-source | ./file.js[#export]> [--arg
 
 Execute an ES module from a file or inline module source. Inline source must export a default function.
 For files, ./file.js uses the default export and ./file.js#run selects the named export run.
+Read the script return value in result, including false or null.
 For guidance on writing JavaScript for MEU, run: meu help js`;
 
 export function params(values, positionals) {
@@ -20,4 +21,8 @@ export function params(values, positionals) {
     script: positionals[0],
     args: values.args === undefined ? undefined : JSON.parse(values.args),
   });
+}
+
+export function output(result) {
+  return { result: result ?? null };
 }

@@ -13,9 +13,9 @@ export default async function() {
     0
   )
   try {
-    const click = await drive.click('R.id.refresh')
-    if (!click.ok) throw new Error(click.error.message)
-    return await drive.wait('R.id.empty_cart', 'visible')
+    await drive.click('R.id.refresh')
+    await drive.wait('R.id.empty_cart', 'visible')
+    return true
   } finally {
     await override.remove(overrideId)
   }
@@ -43,11 +43,7 @@ export default async function() {
 
 ### 如何读取示例的结果
 
-上例中的 `main()` 返回 `drive.wait` 的结果，并在返回前执行 finally。若刷新后空购物车控件可见且清理成功，脚本返回：
-
-```json
-{ "ok": true }
-```
+等待空状态成功后，示例显式返回 `true`。无论等待是否成功，`finally` 都会移除覆盖。
 
 这个布尔值描述空状态是否出现。要确认移除后的界面表现，可以再次刷新，读取真实数量对应的页面。安装时找不到目标方法、Android 重载无法唯一确定，或清理时报错时，对应的 await 会抛出异常。
 

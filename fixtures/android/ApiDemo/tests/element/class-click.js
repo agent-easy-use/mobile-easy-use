@@ -16,10 +16,9 @@ describe('ui.class', () => {
     expect(await inspect.ui.isVisible(classPath())).toBe(true);
     expect(await inspect.ui.isEnabled(classPath())).toBe(true);
     expect(await readText(classPath())).toBe('FIRST');
-    expect((await drive.click(classPath())).ok).toBe(true);
+    await drive.click(classPath());
 
-    const clicked = await drive.waitUntil(async () => (await readText(id('ui.class.first'))) === 'FIRST:1');
-    expect(clicked.ok, 'First button handled the click').toBe(true);
+    await drive.waitUntil(async () => (await readText(id('ui.class.first'))) === 'FIRST:1');
     expect(await readText(id('ui.class.second'))).toBe('SECOND');
   });
 });

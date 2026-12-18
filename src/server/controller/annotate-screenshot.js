@@ -51,8 +51,8 @@ export function annotateScreenshot(buffer, targetBounds, sourceBounds, pixelsPer
 
 export async function annotateScreenshotAction(payload, data, owner) {
   if (!data || !payload) throw new TypeError('Screenshot image and metadata are required');
-  const region = rectangle(payload.region, 'region');
-  if (typeof payload.capturedAt !== 'string' || !Number.isFinite(Date.parse(payload.capturedAt))) {
+  const region = payload.detailed ? rectangle(payload.region, 'region') : undefined;
+  if (payload.detailed && (typeof payload.capturedAt !== 'string' || !Number.isFinite(Date.parse(payload.capturedAt)))) {
     throw new TypeError('Screenshot capturedAt is required');
   }
   if (!['view-draw', 'draw-view-hierarchy'].includes(payload.captureMethod)) throw new TypeError('Invalid capture method');
@@ -62,6 +62,7 @@ export async function annotateScreenshotAction(payload, data, owner) {
   await mkdir(directory, { recursive: true });
   const filePath = resolve(directory, `${randomUUID()}.${image.format === 'jpeg' ? 'jpg' : 'png'}`);
   await writeFile(filePath, image.buffer);
+  if (!payload.detailed) return { filePath, width: image.width, height: image.height };
   return { filePath, width: image.width, height: image.height, format: image.format,
     region, sourceBounds: payload.sourceBounds, highlight: image.highlight, unit: 'px',
     capturedAt: payload.capturedAt, captureMethod: payload.captureMethod };

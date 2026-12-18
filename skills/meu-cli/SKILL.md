@@ -35,15 +35,15 @@ When an operation takes `--target`, run `meu help target` for locator syntax. Wh
 
 Suppose you want to know what happens when a user opens Settings. The Android example below uses illustrative IDs and a log tag. Take the actual identifiers from the app source or UI hierarchy.
 
-1. **Select the app.** Run `meu session list`. Reuse the ready session matching the device and app. If you need to connect, see `meu session connect --help` for device setup and run:
+1. **Select the app.** Run `meu session list`. Reuse the ready session matching the device and app. If no session matches, run `meu help device` to check USB or Wi-Fi setup and find the device ID. Confirm the intended device is ready for debugging. Leave pairing codes and trust prompts to the user. See `meu session connect --help` for connection arguments.
 
    ```sh
-   meu session connect --platform android --device <device-id> --app <app-id> --endpoint <host:port>
+   meu session connect --platform android --device <device-id> --app <app-id>
    ```
 
    The commands below assume one ready session. With several ready sessions, pass `--session <sessionId>` to each app command.
 
-2. **Capture the interaction.** Start the log watch before tapping Settings so it can capture events during navigation. Save `result.watchId`. After the tap, wait for an element specific to the destination screen.
+2. **Capture the interaction.** Start the log watch before tapping Settings so it can capture events during navigation. Save `watchId`. After the tap, wait for an element specific to the destination screen.
 
    ```sh
    meu inspect log --tag Settings
@@ -70,4 +70,4 @@ Suppose you want to know what happens when a user opens Settings. The Android ex
    meu override remove <overrideId>
    ```
 
-Session and app commands write JSON to stdout. Check `ok` before using `result`. On failure, read `error.code` and `error.message`. Connection progress goes to stderr.
+Session and app commands write JSON to stdout. Check the exit code. On success, read command-specific fields directly. `exec` keeps script output in `result`. On failure, read `error.code` and `error.message`. Connection progress goes to stderr.

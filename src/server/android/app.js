@@ -1,8 +1,14 @@
+import { sessionError } from '../sessions/target.js';
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
+
+export function adbPath() {
+  const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
+  return sdk ? join(sdk, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb') : 'adb';
+}
 
 // Only inspect the main process record; a package may have instrumented child processes.
 function hasActiveInstrumentation(dump, appId, pid) {
@@ -21,8 +27,7 @@ export async function prepareAndroidApp({ deviceId, appId }, onProgress) {
   if (!/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/.test(appId)) {
     throw new Error(`Invalid Android package name: ${appId}`);
   }
-  const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
-  const adb = sdk ? join(sdk, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb') : 'adb';
+  const adb = adbPath();
   async function run(...args) {
     try {
       const { stdout } = await exec(adb, ['-s', deviceId, ...args], { timeout: 30000 });
@@ -44,8 +49,6 @@ export async function prepareAndroidApp({ deviceId, appId }, onProgress) {
     }
   }
 
-  // 确认设备可用，再按主进程 PID 区分冷热启动。
-  await run('get-state');
   const pid = await mainPid();
 
   // 热启动先检查该 PID 的 mInstr。已有 Instrumentation 时直接复用，避免重复创建实例。
@@ -60,7 +63,7 @@ export async function prepareAndroidApp({ deviceId, appId }, onProgress) {
   if (!pid) {
     const packages = await shell('pm', 'list', 'packages', '--user', 'current', appId);
     if (!packages.split(/\r?\n/).includes('package:' + appId)) {
-      throw new Error(`Android package ${appId} is not installed on ${deviceId}`);
+      throw sessionError('APP_NOT_INSTALLED', `Android package ${appId} is not installed on ${deviceId}`);
     }
   }
 

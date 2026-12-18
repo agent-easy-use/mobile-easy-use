@@ -9,6 +9,7 @@
 
 | 工具 | 何时使用 | 成功时读取 |
 | --- | --- | --- |
+| [help](../intro/device.md) | 传入 `{"topic":"device"}` 查看设备准备指南 | `guide` |
 | [session.connect、session.list、session.close](./session.md) | 连接目标、查找已有会话、释放连接 | `sessionId`、`sessions` 或 `closed` |
 | [drive.click 等五个工具](./drive.md) | 点击、输入、滚动、等待控件 | `result` |
 | [inspect 系列工具](./inspect.md) | 读取 UI 或持续观察日志、方法、源码行 | UI 的 `result`、观察的 `watchId` 或快照 |
@@ -21,4 +22,4 @@
 {"name":"session.list","arguments":{}}
 ```
 
-除 `help` 外的工具都接受可选的整数 `port`（1–65535），默认使用 MCP 启动时选择的后台端口。工具参数不符合 schema 时会收到 JSON-RPC 错误 `-32602`；请求进入工具后，业务错误通常由 `isError: true` 和 `structuredContent` 返回。客户端可用 `tools/list` 读取当前版本的完整 schema。
+工具参数不符合 schema 时会收到 JSON-RPC 错误 `-32602`；请求进入工具后，业务错误通常由 `isError: true` 和 `structuredContent` 返回。客户端可用 `tools/list` 读取当前版本的完整 schema。

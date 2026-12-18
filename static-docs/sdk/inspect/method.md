@@ -16,10 +16,8 @@ export default async function() {
   )
   let snapshot
   try {
-    const click = await drive.click('R.id.refresh')
-    if (!click.ok) throw new Error(click.error.message)
-    const ready = await drive.wait('R.id.cart_ready', 'visible')
-    if (!ready.ok) throw new Error(ready.error.message)
+    await drive.click('R.id.refresh')
+    await drive.wait('R.id.cart_ready', 'visible')
   } finally {
     snapshot = await inspect.stop(watchId)
   }
@@ -53,46 +51,48 @@ In this Android snapshot, the method returned normally. The `leave` callback sav
 
 ```json
 {
-  "ok": true,
-  "data": [{
-    "callId": 1,
-    "timestamp": "2026-01-15T09:30:00.000Z",
-    "threadId": 1024,
-    "threadName": "main",
-    "status": "returned",
-    "durationMs": 1.4,
-    "leave": { "count": 3 },
-    "stack": [{
-      "className": "com.example.Cart",
-      "methodName": "getCount",
-      "signature": "Lcom/example/Cart;,getCount,()I",
-      "fileName": "Cart.kt",
-      "lineNumber": 25
-    }]
-  }],
-  "error": null
+  "data": [
+    {
+      "timestamp": "2026-12-17T10:00:00.123Z",
+      "threadId": 12345,
+      "threadName": "main",
+      "status": "returned",
+      "durationMs": 1.4,
+      "leave": {
+        "count": 3
+      },
+      "stack": [
+        {
+          "className": "com.example.Cart",
+          "methodName": "getCount",
+          "signature": "Lcom/example/Cart;,getCount,()I",
+          "fileName": "Cart.kt",
+          "lineNumber": 25
+        }
+      ]
+    }
+  ]
 }
 ```
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `ok` | boolean | Whether collection or cleanup succeeded. |
 | `data` | Record array | Records collected so far, possibly partial on failure. |
-| `error` | string or null | Null on success or a failure reason. |
+| `error` | string | Only present on failure. The data array may still contain partial records. |
 
 ### One method call in data
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `callId` | number | Call ID within this watch. Use it to correlate snapshots. |
-| `timestamp` | string | Method entry timestamp. |
-| `threadId`、`threadName` | number, string, or null | Calling thread ID and name. |
+| `timestamp` | string | Method entry time in ISO 8601 format. |
+| `threadId` | number | Thread ID. |
+| `threadName` | string or null | Thread name, or null if unavailable. |
 | `status` | string | running indicates an active call, returned a completed call, and threw an Android exception from the original method. |
 | `durationMs` | number or null | Duration in milliseconds, null while running or unavailable. |
 | `enter`、`leave` | optional object | Named fields returned by the callback. Explicitly extract arguments or results in the callback. |
 | `stack` | optional frame array | Present when requested and captured. Android includes class, method, and signature. iOS includes address, module, and symbol. Source file or line may be null. |
 
-A successful `data: []` means no matching calls yet. Later snapshots may show the same callId changing from running to returned. A final snapshot may still include running calls.
+A successful `data: []` means no matching calls yet. A call marked `running` can appear as `returned` in a later snapshot. A final snapshot may still include running calls.
 
 ## Notes
 

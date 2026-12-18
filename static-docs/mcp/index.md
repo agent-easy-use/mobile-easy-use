@@ -9,6 +9,7 @@ MCP agents call MEU over stdio. Complete [installation](../index.md#quick-start)
 
 | Tool | When to use it | Success fields |
 | --- | --- | --- |
+| [help](../intro/device.md) | Request device setup with `{"topic":"device"}` | `guide` |
 | [session.connect、session.list、session.close](./session.md) | Connect, find sessions, or disconnect | `sessionId`, `sessions`, or `closed` |
 | [Five drive tools](./drive.md) | Tap, type, scroll, or wait | `result` |
 | [Inspect tools](./inspect.md) | Read the UI or watch logs, methods, and source lines | UI `result`, `watchId`, or snapshot |
@@ -21,4 +22,4 @@ All fields are in `structuredContent`. JSON examples on tool pages show the `arg
 {"name":"session.list","arguments":{}}
 ```
 
-All tools except `help` accept an optional integer `port` (1–65535), defaulting to the service port selected at MCP startup. Schema violations return JSON-RPC error `-32602`. Tool failures usually return `isError: true` and `structuredContent`. Call `tools/list` for current schemas.
+Schema violations return JSON-RPC error `-32602`. Tool failures usually return `isError: true` and `structuredContent`. Call `tools/list` for current schemas.

@@ -20,7 +20,7 @@ Save `structuredContent.overrideId` and pass it to `override.remove` in the same
 
 [override.method](#method) · [override.field](#field) · [override.source](#source)
 
-All tools accept an integer `port` to select the service. Specify `session` unless exactly one session is ready.
+Specify `session` unless exactly one session is ready.
 
 Read results from `structuredContent`. Check `isError` on failure.
 
@@ -46,7 +46,6 @@ Temporarily replace a method’s return value. Both constants and callback resul
 | `return-js` | Exactly one | Callback module receiving the original arguments and returning the replacement. |
 | `filter-js` | Optional | Callback module receiving arguments in declaration order (excluding iOS self and _cmd). Return true to override or false to run the original. For `- allowsCount:`, try `export default count => count > 10`. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 
@@ -73,7 +72,6 @@ For Android instance fields or writable iOS Objective-C instance properties, use
 | `value` | Exactly one | Fixed JSON field value. Excludes value-js. |
 | `value-js` | Exactly one | Android callback module. Its zero-argument function runs once at installation to supply the static field value. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 
@@ -101,7 +99,6 @@ Change variables or return early at a source line.
 | `early-return-js` | Optional | Android callback module invoked after assignments on hit. Use `get` to compute the return value from locals. Excludes `early-return`. |
 | `condition` | Optional | Android callback module such as `export default ({ get }) => get("count") > 0` or iOS LLDB expression such as `count > 0`. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 
@@ -126,7 +123,6 @@ List overrides and targets in this session to investigate app behavior.
 | Parameter | Requirement | Description |
 | --- | --- | --- |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 
@@ -148,7 +144,6 @@ Remove an override using the ID saved at installation.
 | --- | --- | --- |
 | `overrideId` | Required | Installed override ID from this session. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 **Result**
 

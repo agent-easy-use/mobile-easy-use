@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { loadSession, loadSessions } from './helpers/server-modules.js';
 
-const target = { platform: 'android', deviceId: 'device-1', appId: 'example.app', endpoint: { port: 28484 } };
-const secondTarget = { ...target, appId: 'other.app', endpoint: { port: 28485 } };
+const target = { platform: 'android', deviceId: 'device-1', appId: 'example.app' };
+const secondTarget = { ...target, appId: 'other.app', deviceId: 'device-2' };
 
 function deferred() {
   let resolve;
@@ -34,6 +34,17 @@ async function fixture(context, hooks = {}) {
   return { manager, connections, errors };
 }
 
+test('short IDs handle collisions, wrap around and stay reserved after close', async () => {
+  const { Session } = await loadSession(undefined, {
+    'node:crypto': { randomInt: max => max - 1, randomUUID: () => 'artifacts' },
+  });
+  const first = new Session(target);
+  assert.equal(first.id, 's-zzzz');
+  assert.equal(new Session(secondTarget).id, 's-0000');
+  await first.close();
+  assert.equal(new Session(target).id, 's-0001');
+});
+
 test('close validates its own parameters before looking up a session', async context => {
   const { manager } = await fixture(context);
   for (const params of [{ sessionId: '' }, { sessionId: ' ' }, { sessionId: 42 }]) {
@@ -43,11 +54,12 @@ test('close validates its own parameters before looking up a session', async con
   await manager.shutdown();
 });
 
-test('close without an ID requires exactly one initialized record', async context => {
+test('close without an ID is idempotent and rejects ambiguous or pending sessions', async context => {
   const gate = deferred();
   const { manager } = await fixture(context, { open: () => gate.promise });
-  await assert.rejects(manager.close(), { code: 'SESSION_REQUIRED' });
+  assert.equal(await manager.close(), false);
   const pending = manager.connect(target);
+  await nextTurn();
   await assert.rejects(manager.close(), { code: 'SESSION_CONNECTING' });
   gate.resolve();
   const first = await pending;
@@ -65,11 +77,13 @@ test('same target shares one connection and concurrent connects join initializat
   const { manager, connections } = await fixture(context, { open: () => gate.promise });
   const first = manager.connect(target);
   const second = manager.connect(target);
+  await nextTurn();
   assert.equal(manager.listSessions()[0].state, 'connecting');
   await assert.rejects(manager.run(undefined, () => {}), { code: 'SESSION_REQUIRED' });
   assert.equal(manager.listSessions()[0].sessionId, undefined);
   gate.resolve();
   const [created, joined] = await Promise.all([first, second]);
+  assert.match(created.sessionId, /^s-[a-z0-9]{4}$/);
   assert.equal(created.sessionId, joined.sessionId);
   assert.equal(created.reused, false);
   assert.equal(joined.reused, true);
@@ -98,12 +112,12 @@ test('different targets initialize and execute independently', async context => 
   await manager.shutdown();
 });
 
-test('target configuration and endpoint reservations are checked while connecting', async context => {
+test('target configuration and device reservations are checked while connecting', async context => {
   const gate = deferred();
   const { manager } = await fixture(context, { open: () => gate.promise });
   const pending = manager.connect(target);
-  await assert.rejects(manager.connect({ ...target, endpoint: { port: 30000 } }), { code: 'TARGET_CONFLICT' });
-  await assert.rejects(manager.connect({ ...secondTarget, endpoint: target.endpoint }), { code: 'ENDPOINT_IN_USE' });
+  await assert.rejects(manager.connect({ ...target, endpoint: { port: 30000 } }), { code: 'INVALID_TARGET' });
+  await assert.rejects(manager.connect({ ...target, appId: 'other.app' }), { code: 'TARGET_CONFLICT' });
   gate.resolve();
   await pending;
   await manager.shutdown();
@@ -217,7 +231,7 @@ test('failed cleanup retains reservations until explicit close succeeds', async 
   assert.equal(manager.listSessions()[0].state, 'closing');
   assert.equal(manager.listSessions()[0].cleanupError, 'LLDB detach failed');
   await assert.rejects(manager.connect(target), { code: 'SESSION_CLOSING' });
-  await assert.rejects(manager.connect({ ...secondTarget, endpoint: target.endpoint }), { code: 'ENDPOINT_IN_USE' });
+  await assert.rejects(manager.connect({ ...target, appId: 'other.app' }), { code: 'TARGET_CONFLICT' });
   fail = false;
   await manager.close({ sessionId: session.sessionId });
   assert.deepEqual(manager.listSessions(), []);
@@ -238,7 +252,7 @@ test('connect failure preserves errors and supports explicit cleanup before reco
   assert.equal(failed.state, 'closing');
   assert.equal(failed.cleanupError, 'cleanup failed');
   await assert.rejects(manager.connect(target), { code: 'SESSION_CLOSING' });
-  await assert.rejects(manager.connect({ ...secondTarget, endpoint: target.endpoint }), { code: 'ENDPOINT_IN_USE' });
+  await assert.rejects(manager.connect({ ...target, appId: 'other.app' }), { code: 'TARGET_CONFLICT' });
   fail = false;
   await manager.close({ sessionId: failed.sessionId });
   const replacement = await manager.connect(target);
@@ -253,6 +267,7 @@ test('list and close of an established session do not wait for unrelated initial
   });
   const first = await manager.connect(target);
   const pending = manager.connect(secondTarget);
+  await nextTurn();
   try {
     const listed = manager.listSessions();
     assert.equal(Array.isArray(listed), true);
@@ -266,7 +281,7 @@ test('list and close of an established session do not wait for unrelated initial
   }
 });
 
-test('initialization cleanup keeps its endpoint reserved and is listed as closing', async context => {
+test('initialization cleanup keeps its device reserved and is listed as closing', async context => {
   const gate = deferred();
   const entered = deferred();
   const { manager } = await fixture(context, {
@@ -277,7 +292,7 @@ test('initialization cleanup keeps its endpoint reserved and is listed as closin
   await entered.promise;
   assert.equal(manager.listSessions()[0].state, 'closing');
   await assert.rejects(manager.connect(target), { code: 'SESSION_CLOSING' });
-  await assert.rejects(manager.connect({ ...secondTarget, endpoint: target.endpoint }), { code: 'ENDPOINT_IN_USE' });
+  await assert.rejects(manager.connect({ ...target, appId: 'other.app' }), { code: 'TARGET_CONFLICT' });
   gate.resolve();
   await rejected;
   assert.deepEqual(manager.listSessions(), []);
@@ -299,6 +314,7 @@ test('shutdown waits for initialization, refuses new work and closes the acquire
   const gate = deferred();
   const { manager, connections } = await fixture(context, { open: () => gate.promise });
   const pending = manager.connect(target);
+  await nextTurn();
   const rejected = assert.rejects(pending, { code: 'SERVER_STOPPING' });
   const stopping = manager.shutdown();
   await assert.rejects(manager.connect(secondTarget), { code: 'SERVER_STOPPING' });
@@ -386,29 +402,78 @@ test('cleanup after passive disconnect reports failure and keeps the target rese
   await manager.shutdown();
 });
 
-test('shutdown owns DeviceManager cleanup, coalesces calls and preserves cleanup failures', async () => {
+test('shutdown coalesces calls and preserves cleanup failures', async () => {
   const order = [];
   const manager = await loadSessions(() => ({
     async open() {},
     async close() { order.push('connection'); throw new Error('connection failed'); },
-  }), { async close() { order.push('deviceManager'); throw new Error('device manager failed'); } });
+  }));
   await manager.connect(target);
   const stopping = manager.shutdown();
   assert.equal(manager.shutdown(), stopping);
   await assert.rejects(stopping, error => {
-    assert.deepEqual(error.errors.map(failure => failure.message), ['connection failed', 'device manager failed']);
+    assert.deepEqual(error.errors.map(failure => failure.message), ['connection failed']);
     return true;
   });
-  assert.deepEqual(order, ['connection', 'deviceManager']);
+  assert.deepEqual(order, ['connection']);
   await assert.rejects(manager.connect(target), { code: 'SERVER_STOPPING' });
 });
 
-test('isolated module state starts empty and does not allocate DeviceManager for shutdown alone', async () => {
-  let closes = 0;
-  const manager = await loadSessions(() => { throw new Error('unexpected connection'); }, {
-    async close() { closes++; },
-  });
+test('an empty session manager can shut down without opening sessions', async () => {
+  const manager = await loadSessions(() => assert.fail('unexpected connection'));
   assert.deepEqual(manager.listSessions(), []);
   await manager.shutdown();
-  assert.equal(closes, 0);
+});
+
+test('automatic selection and explicit UDIDs share a session, and simulators reserve shared ports', async () => {
+  const manager = await loadSessions(() => ({ async open() {}, async close() {} }),
+    async ({ deviceId }) => ({ id: deviceId === 'other' ? 'other' : 'sim', simulator: true }));
+  const app = { platform: 'ios', appId: 'demo' };
+  const first = await manager.connect(app);
+  const second = await manager.connect({ ...app, deviceId: 'sim' });
+  assert.equal(first.deviceId, 'sim');
+  assert.equal(second.sessionId, first.sessionId);
+  assert.equal(second.reused, true);
+  await assert.rejects(manager.connect({ ...app, deviceId: 'other' }), { code: 'TARGET_CONFLICT' });
+  await manager.close();
+  assert.equal((await manager.connect({ ...app, deviceId: 'other' })).deviceId, 'other');
+  await manager.shutdown();
+});
+
+test('shutdown while discovering devices prevents late session creation', async () => {
+  const gate = deferred();
+  const manager = await loadSessions(() => assert.fail('session created after shutdown'), () => gate.promise);
+  const pending = manager.connect(target);
+  await manager.shutdown();
+  gate.resolve({ id: target.deviceId });
+  await assert.rejects(pending, { code: 'SERVER_STOPPING' });
+});
+
+test('explicit IDs reuse pending and ready sessions without queries, omitted IDs always rediscover', async () => {
+  const gate = deferred();
+  const queries = [];
+  const manager = await loadSessions(() => ({ open: () => gate.promise, async close() {} }),
+    async ({ deviceId }) => {
+      queries.push(deviceId);
+      if (!deviceId) throw Object.assign(new Error('Ambiguous'), { code: 'MULTIPLE_DEVICES' });
+      return { id: deviceId };
+    });
+  const app = { platform: 'ios', appId: 'demo' };
+  const first = manager.connect({ ...app, deviceId: 'udid' });
+  await nextTurn();
+  const join = manager.connect({ ...app, deviceId: 'udid' });
+  gate.resolve();
+  const [created, joined] = await Promise.all([first, join]);
+  assert.equal(joined.sessionId, created.sessionId);
+  assert.equal(joined.reused, true);
+  const reused = await manager.connect({ ...app, deviceId: 'udid' });
+  assert.equal(reused.sessionId, created.sessionId);
+  assert.equal(reused.reused, true);
+  assert.deepEqual(queries, ['udid']);
+  await assert.rejects(manager.connect(app), { code: 'MULTIPLE_DEVICES' });
+  assert.deepEqual(queries, ['udid', undefined]);
+  await manager.close();
+  assert.equal((await manager.connect({ ...app, deviceId: 'udid' })).reused, false);
+  assert.deepEqual(queries, ['udid', undefined, 'udid']);
+  await manager.shutdown();
 });

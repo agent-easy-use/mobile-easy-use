@@ -78,10 +78,10 @@ for (const platform of ['android', 'ios']) {
       const view = await element.findUiView(target);
       if (view) await drive.click(view);
       declare const inputTarget: ${prefix}InputTarget;
-      const click: ${prefix}ClickResult = await drive.click(inputTarget);
-      const press: ${prefix}LongPressResult = await drive.longPress(inputTarget);
-      const input: ${prefix}TargetInputResult = await drive.input(inputTarget, 'hello');
-      const scroll: ${prefix}ScrollResult = await drive.scroll(inputTarget, 'up');
+      const click: void = await drive.click(inputTarget);
+      const press: void = await drive.longPress(inputTarget);
+      const input: void = await drive.input(inputTarget, 'hello');
+      const scroll: void = await drive.scroll(inputTarget, 'up');
       // @ts-expect-error input targets require both coordinates
       drive.click({ x: 1 });
       await drive.click({ x: 1, y: 2 });
@@ -109,13 +109,33 @@ for (const platform of ['android', 'ios']) {
       // @ts-expect-error omitting both actions specifies no change
       override.source(location, undefined, undefined);
       const logs = await inspect.log.watch(['ApiDemo']);
-      const records: ${prefix}InspectResult<${prefix}LogRecord> = await inspect.current(logs);
-      await inspect.stop(logs);
+      const records: ${prefix}LogSnapshot = await inspect.current(logs);
+      // @ts-expect-error successful snapshots have no ok flag
+      records.ok;
+      // @ts-expect-error log records do not contain method status
+      records.data[0].status;
+      const threadId: number = (await inspect.stop(logs)).data[0].threadId;
+      // @ts-expect-error log watches take only tags
+      await inspect.log.watch(['ApiDemo'], { detailed: true });
+      // @ts-expect-error metadata is always included in method records
+      await inspect.method.watch(definition, { detailed: true });
+      // @ts-expect-error metadata is always included in source records
+      await inspect.source.watch(location, { detailed: true });
+      const sourceId = await inspect.source.watch(location);
+      const source: ${prefix}SourceSnapshot = await inspect.stop(sourceId);
+      const threadName: string | null = source.data[0].threadName;
+      // @ts-expect-error hits have no ID
+      source.data[0].hitId;
+      // @ts-expect-error a source snapshot cannot be assigned to a log snapshot
+      const wrong: ${prefix}LogSnapshot = source;
       const methods = await inspect.method.watch(definition, {
         stack: 5, enter: ({ receiver, args }) => ({ receiver, args }),
         leave: ({ result, exception }) => ({ result, exception }),
       });
-      await inspect.current(methods);
+      const snapshot: ${prefix}MethodSnapshot = await inspect.current(methods);
+      const timestamp: string = snapshot.data[0].timestamp;
+      // @ts-expect-error method calls have no ID
+      snapshot.data[0].callId;
       await inspect.stop(methods);
       // @ts-expect-error action-scoped overrides are no longer an entry point
       override.run([], () => {});
@@ -132,7 +152,7 @@ for (const platform of ['android', 'ios']) {
       // @ts-expect-error waits do not accept screen coordinates
       drive.wait({ x: 1, y: 2 }, 'visible');
       // @ts-expect-error watcher results must be awaited
-      const synchronous: ${prefix}InspectResult<${prefix}LogRecord> = inspect.current(logs);
+      const synchronous: ${prefix}LogSnapshot = inspect.current(logs);
       ${android ? `
       await override.source({ file: './Flags.java', line: 12 }, { local: 1 });
       // @ts-expect-error override.source requires a source location
@@ -185,6 +205,9 @@ for (const [platform, prefix] of [['android', 'Android'], ['ios', 'IOS']]) {
       expect(target).not.toMatchWindowScreenshot('baseline.png');
       const element: ${prefix}UIScreenshot = await ui.screenshotElement(target);
       const window: ${prefix}UIScreenshot = await ui.screenshotWindow();
+      // @ts-expect-error geometry is opt-in
+      window.region;
+      const width: number = (await ui.screenshotWindow({ detailed: true })).region.width;
       const marked: ${prefix}UIScreenshot = await ui.screenshotElementInWindow(target, false);
       // @ts-expect-error the ambiguous screenshot method was removed
       ui.screenshot(target);

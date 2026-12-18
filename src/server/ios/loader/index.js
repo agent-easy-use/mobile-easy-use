@@ -1,6 +1,7 @@
 import { execFile as execFileCallback } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { sessionError } from '../../sessions/target.js';
 import { log } from '../../log.js';
 
 const execFile = promisify(execFileCallback);
@@ -10,9 +11,7 @@ const script = fileURLToPath(new URL('./load-mobile-easy-use.sh', import.meta.ur
  * 在连接 Frida 前加载 App runtime。脚本负责启动 App、通过 LLDB 加载并 detach。
  * 已加载时复用；不持有长期资源，Session 关闭时不卸载 App 内的原生库。
  */
-export async function loadIOSRuntime({ deviceId, appId }) {
-  const simulator = await execFile('xcrun', ['simctl', 'getenv', deviceId, 'SIMULATOR_UDID'])
-    .then(() => true, () => false);
+export async function loadIOSRuntime({ deviceId, appId, simulator }) {
   log('loader', `loading device=${deviceId} app=${appId}`);
   let stdout;
   try {
@@ -22,16 +21,16 @@ export async function loadIOSRuntime({ deviceId, appId }) {
   } catch (error) {
     const detail = [error.stderr, error.stdout].filter(value => value?.trim()).join('\n') || error.message;
     log('loader', `failed device=${deviceId} app=${appId}\n${detail}`);
-    const reason = detail.trim().split(/\r?\n/, 1)[0];
+    const reason = detail.match(/NSLocalizedFailureReason = (.+)/)?.[1] ?? detail.trim().split(/\r?\n/, 1)[0];
     const summary = reason.length > 500 ? `${reason.slice(0, 500)}…` : reason;
-    throw new Error(`iOS runtime load failed: ${summary}\nSee server logs for full loader output.`, { cause: error });
+    throw sessionError('RUNTIME_LOAD_FAILED', `iOS runtime load failed: ${summary}\nSee server logs for full loader output.`, { cause: error });
   }
   const line = stdout.trim().split(/\r?\n/).findLast(line => line.startsWith('{'));
   if (!line) throw new Error('iOS runtime loader returned no result');
   const result = JSON.parse(line);
   if (result.ok !== true || !['loaded', 'already-loaded'].includes(result.loadState)
     || result.detachState !== 'detached') {
-    throw new Error(`iOS runtime load failed: ${line}`);
+    throw sessionError('RUNTIME_LOAD_FAILED', `iOS runtime load failed: ${line}`);
   }
   if (!Number.isSafeInteger(result.pid) || result.pid <= 0) throw new Error('iOS runtime loader returned an invalid PID');
   log('loader', `${result.loadState} device=${deviceId} app=${appId} pid=${result.pid}; LLDB detached`);

@@ -2,7 +2,7 @@
 
 读取当前 UI，或先启动观察，再触发应用行为并读取记录。旧版调用中的 `action` 和 UI 的 `operation` 已移入工具名，查询状态时用 `state` 指定要检查的状态。
 
-所有工具都可用 `session` 指定会话，只有一个就绪会话时可以省略。可用整数 `port` 选择后台。在应用内编写脚本见 [SDK · inspect](../sdk/inspect/)。
+所有工具都可用 `session` 指定会话，只有一个就绪会话时可以省略。在应用内编写脚本见 [SDK · inspect](../sdk/inspect/)。
 
 ## UI 即时查询 {#ui}
 
@@ -33,7 +33,6 @@
 | --- | --- | --- |
 | `tag` | 必填 | 日志标签；Android 精确匹配日志的 tag，iOS 匹配 NSLog 消息的标签前缀。可传一个字符串或非空数组。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 **返回**
 
@@ -72,7 +71,6 @@
 | `enter-js` | 可选 | 回调模块。函数接收 `{ receiver, args }`，返回要记录的 JSON 字段对象。 |
 | `leave-js` | 可选 | 回调模块。函数接收 `{ receiver, args, result, exception }`，返回要记录的 JSON 字段对象。iOS 的 `exception` 为 `undefined`。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 **返回**
 
@@ -99,7 +97,6 @@
 | `capture` | 二选一，可省略 | 对象，键为输出字段名，值为 Android 局部变量名或 iOS 表达式。 |
 | `capture-js` | 二选一，可省略 | Android 回调模块。安装时调用无参函数取得采集映射，每项填局部变量名或命中时执行的同步函数。与 `capture` 互斥。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 **返回**
 
@@ -121,15 +118,13 @@
 | --- | --- | --- |
 | `watchId` | 必填 | 启动观察时返回的 ID，必须属于当前会话。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 **返回**
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `structuredContent.ok` | boolean | 本次采集是否成功。 |
 | `structuredContent.data` | array | 累计记录；采集失败时仍可能有部分数据。 |
-| `structuredContent.error` | string / null | 失败原因，成功时为 null。 |
+| `structuredContent.error` | string | 仅在采集失败时出现，说明失败原因。 |
 
 ## inspect.stop {#stop}
 
@@ -145,12 +140,10 @@
 | --- | --- | --- |
 | `watchId` | 必填 | 启动观察时返回的 ID，必须属于当前会话。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
-| `port` | 可选 | 整数，选择本机后台；默认使用客户端配置的端口，通常为 48484。 |
 
 **返回**
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `structuredContent.ok` | boolean | 本次采集是否成功。 |
 | `structuredContent.data` | array | 累计记录；采集失败时仍可能有部分数据。 |
-| `structuredContent.error` | string / null | 失败原因，成功时为 null。 |
+| `structuredContent.error` | string | 仅在采集失败时出现，说明失败原因。 |

@@ -1,3 +1,4 @@
+import { driveError } from '../ios/drive/error.js';
 // Frida driver loaded into the standalone XCTest Runner process.
 import ObjC from 'frida-objc-bridge';
 import { createEventBackend } from './ios-input/events.js';
@@ -13,12 +14,8 @@ let operationTail = Promise.resolve();
 let boundBundleId = null;
 const events = createEventBackend(ObjC, runOnMainThread);
 
-function fail(action, code, message) {
-  return { ok: false, action, mode: 'semantic', error: { code, message } };
-}
-
-function success(action, details = {}) {
-  return { ok: true, action, mode: 'semantic', ...details };
+function fail(code, message) {
+  return { ok: false, error: { code, message } };
 }
 
 function errorMessage(error) {
@@ -42,24 +39,24 @@ function runOnMainThread(work) {
 
 function requireRequest(request) {
   if (request === null || typeof request !== 'object' || Array.isArray(request)) {
-    throw new Error('INVALID_ARGUMENT: request must be an object');
+    throw driveError('INVALID_ARGUMENT', 'request must be an object');
   }
   if (!ACTIONS.has(request.action)) {
-    throw new Error('INVALID_ARGUMENT: unsupported input action');
+    throw driveError('INVALID_ARGUMENT', 'unsupported input action');
   }
   return request;
 }
 
 function configuredBundleId() {
   if (boundBundleId === null) {
-    throw new Error('BACKEND_UNAVAILABLE: XCTest driver is not bound to a target App');
+    throw driveError('BACKEND_UNAVAILABLE', 'XCTest driver is not bound to a target App');
   }
   return boundBundleId;
 }
 
 function requireBundleId(bundleId) {
   if (typeof bundleId !== 'string' || bundleId.length === 0) {
-    throw new Error('INVALID_ARGUMENT: appId must be a non-empty string');
+    throw driveError('INVALID_ARGUMENT', 'appId must be a non-empty string');
   }
   return bundleId;
 }
@@ -97,28 +94,28 @@ function driverStatus() {
 
 function requireForeground(app, bundleId) {
   if (Number(app.state()) !== XCUI_APPLICATION_STATE_RUNNING_FOREGROUND) {
-    throw new Error(`TARGET_NOT_FOREGROUND: ${bundleId} is not running in foreground`);
+    throw driveError('TARGET_NOT_FOREGROUND', `${bundleId} is not running in foreground`);
   }
 }
 
 function validateCommand(request) {
   events.assertReady(request.expiresAt);
   if (request.action === 'input' && typeof request.text !== 'string') {
-    throw new Error('INVALID_ARGUMENT: text must be a string');
+    throw driveError('INVALID_ARGUMENT', 'text must be a string');
   }
   if (request.action === 'longPress' && (!Number.isFinite(request.duration) || request.duration <= 0)) {
-    throw new Error('INVALID_ARGUMENT: duration must be a positive finite number');
+    throw driveError('INVALID_ARGUMENT', 'duration must be a positive finite number');
   }
   requirePoint(request.point, request.bounds);
   if (![1, 2, 3, 4].includes(request.orientation)) {
-    throw new Error('INVALID_COORDINATES: a valid interface orientation is required');
+    throw driveError('INVALID_COORDINATES', 'a valid interface orientation is required');
   }
   if (request.action === 'scroll') {
     const gesture = request.gesture;
     requirePoint({ x: gesture?.startX, y: gesture?.startY }, request.bounds);
     requirePoint({ x: gesture?.endX, y: gesture?.endY }, request.bounds);
     if (gesture.startX === gesture.endX && gesture.startY === gesture.endY) {
-      throw new Error('INVALID_COORDINATES: scroll endpoints must differ');
+      throw driveError('INVALID_COORDINATES', 'scroll endpoints must differ');
     }
   }
 }
@@ -129,7 +126,7 @@ async function perform(rawRequest) {
   let bundleId;
   try {
     if (!ObjC.available || !ObjC.classes.XCUIApplication) {
-      return fail(rawRequest?.action ?? 'unknown', 'BACKEND_UNAVAILABLE', 'XCUIAutomation is unavailable');
+      return fail('BACKEND_UNAVAILABLE', 'XCUIAutomation is unavailable');
     }
     request = requireRequest(rawRequest);
     bundleId = configuredBundleId();
@@ -140,7 +137,7 @@ async function perform(rawRequest) {
     function beforeSubmit() {
       requireForeground(app, bundleId);
       if (Number(app.interfaceOrientation()) !== request.orientation) {
-        throw new Error('INVALID_COORDINATES: interface orientation changed before dispatch');
+        throw driveError('INVALID_COORDINATES', 'interface orientation changed before dispatch');
       }
       events.assertReady(request.expiresAt);
     }
@@ -158,17 +155,9 @@ async function perform(rawRequest) {
     if (request.action !== 'input' || request.text.length > 0) {
       await events.perform(request, { expiresAt: request.expiresAt, beforeSubmit });
     }
-    if (request.action === 'input') return success('input', { textLength: request.text.length });
-    if (request.action === 'scroll') return success('scroll', {
-      direction: request.direction, distance: request.distance, ...request.gesture,
-    });
-    return success(request.action);
+    return { ok: true };
   } catch (error) {
-    const message = errorMessage(error);
-    const separator = message.indexOf(':');
-    return fail(request?.action ?? rawRequest?.action ?? 'unknown', separator > 0
-      ? message.slice(0, separator)
-      : 'XCTEST_ERROR', message);
+    return fail(error.code ?? 'XCTEST_ERROR', errorMessage(error));
   } finally {
     if (app) await runOnMainThread(() => app.release());
   }

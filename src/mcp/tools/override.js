@@ -1,5 +1,4 @@
 import * as help from '../../help/override.js';
-import { requestWithServer } from '../../client/lifecycle.js';
 import { buildCommand } from '../../client/commands/override.js';
 import { callbackModule, condition, sessionArguments } from '../schema.js';
 
@@ -15,9 +14,9 @@ function tool(action, description, inputSchema) {
     name: 'override.' + action,
     description,
     inputSchema,
-    async run(port, options) {
+    async run(client, options) {
       const params = buildCommand({ ...options, action });
-      const response = await requestWithServer(port, 'execCommand', params);
+      const response = await client.requestWithServer('execCommand', params);
       if (response.ok && action === 'list') return { ok: true, result: { overrides: response.result } };
       return response;
     },

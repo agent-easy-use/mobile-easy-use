@@ -27,16 +27,16 @@ meu --help
 
 ### 3. Connect to your app, drive the UI, and inspect the result
 
-This example assumes an Android emulator with port forwarding set up as described in the integration guide. Replace the device ID, app ID, forwarded endpoint, and control IDs with your own.
-
-Use `meu session connect` to connect to the app, `meu drive` to tap **Refresh** and wait for the list to load, then `meu inspect` to read the list’s view hierarchy.
+In this Android example, you’ll connect to a feed app, tap **Refresh**, wait for the list to load, and inspect its view hierarchy. Replace the app ID and control IDs with your own.
 
 ```sh
-meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484
+meu session connect --platform android --app com.example.feed
 meu drive click --target R.id.refresh
 meu drive wait --target R.id.feed_ready --state visible
 meu inspect ui tree --target R.id.feed_list
 ```
+
+> On both Android and iOS, MEU automatically selects the only available device for the platform specified by `--platform`. If several are available, use `--device` to choose one.
 
 ## Common commands
 
@@ -48,7 +48,7 @@ The examples below use Android. For iOS, run the command with `--help` (for exam
 
 | Command | What it does | Example |
 | --- | --- | --- |
-| `session connect` | Open a session with your app, or reuse its existing session. | `meu session connect --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484` |
+| `session connect` | Open a session with your app, or reuse its existing session. | `meu session connect --platform android --app com.example.feed` |
 | `drive click` | Tap a control. | `meu drive click --target R.id.refresh` |
 | `drive long-press` | Press and hold a control. | `meu drive long-press --target R.id.feed_item` |
 | `drive input` | Replace the text in an input field. | `meu drive input --target R.id.search_input --text 'MEU'` |
@@ -64,7 +64,7 @@ The examples below use Android. For iOS, run the command with `--help` (for exam
 | `override method` | Temporarily make a method return a fixed value. | `meu override method --class com.example.feed.Feed --method getItemCount --argument-types '[]' --return 0` |
 | `override field` | Temporarily set an Android static field. | `meu override field --class com.example.feed.FeedSettings --field itemLimit --value 5` |
 | `override source` | Set the local variable `count` to zero each time execution reaches this line. | `meu override source --file ./Feed.java --line 42 --values '{"count":0}'` |
-| `test` | Run the test cases in a directory on the specified device. | `meu test --dir ./tests --platform android --device emulator-5554 --app com.example.feed --endpoint 127.0.0.1:18484` |
+| `test` | Run the test cases in a directory. | `meu test --dir ./tests --platform android --app com.example.feed` |
 
 After checking the app, stop each watch with `meu inspect stop <watchId>` and remove each override with `meu override remove <overrideId>`. Use the IDs returned when you started them.
 

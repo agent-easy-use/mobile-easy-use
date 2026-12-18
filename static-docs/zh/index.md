@@ -28,7 +28,7 @@ features:
 
 ### 1. 集成 MEU
 
-按 [Android 与 iOS 集成指南](./intro/integration.md) 将 MEU 加入 App 的调试构建，安装到设备或模拟器上，并按平台配置好连接端口。
+按 [Android 与 iOS 集成指南](./intro/integration.md) 将 MEU 加入 App 的调试构建，安装到设备或模拟器上，并[确认设备可用](./intro/device.md)。
 
 ### 2. 安装 CLI
 
@@ -41,18 +41,17 @@ meu --help
 
 ### 3. 连接 App 并截取当前窗口
 
-下面以 Android 模拟器为例。将设备 ID、应用 ID 和转发端口换成你的实际值。截图无需指定控件 ID。
+下面以 Android 模拟器为例。将设备 ID 和应用 ID 换成你的实际值。截图无需指定控件 ID。
 
 ```sh
 meu session connect --platform android \
   --device emulator-5554 \
-  --app com.example.feed \
-  --endpoint 127.0.0.1:18484
+  --app com.example.feed
 
 meu inspect ui screenshot
 ```
 
-打开返回结果中 `result.filePath` 指向的图片，确认它显示的是目标 App 的当前窗口。
+打开返回结果中 `filePath` 指向的图片，确认它显示的是目标 App 的当前窗口。
 
 ## 接下来可以做什么
 

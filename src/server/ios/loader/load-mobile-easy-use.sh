@@ -2,27 +2,27 @@
 
 set -euo pipefail
 
-device_name=""
-simulator_name=""
+device_udid=""
+simulator_udid=""
 bundle_id=""
 timeout_seconds="90"
 
 usage() {
   echo "Usage:"
-  echo "  load-mobile-easy-use.sh --device NAME --bundle-id ID [--timeout SECONDS]"
-  echo "  load-mobile-easy-use.sh --simulator NAME_OR_UDID --bundle-id ID [--timeout SECONDS]"
+  echo "  load-mobile-easy-use.sh --device UDID --bundle-id ID [--timeout SECONDS]"
+  echo "  load-mobile-easy-use.sh --simulator UDID --bundle-id ID [--timeout SECONDS]"
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --device)
       [[ $# -ge 2 ]] || { echo "Missing value for --device" >&2; exit 2; }
-      device_name="$2"
+      device_udid="$2"
       shift 2
       ;;
     --simulator)
       [[ $# -ge 2 ]] || { echo "Missing value for --simulator" >&2; exit 2; }
-      simulator_name="$2"
+      simulator_udid="$2"
       shift 2
       ;;
     --bundle-id)
@@ -47,12 +47,12 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ -n "${device_name}" && -n "${simulator_name}" ]]; then
+if [[ -n "${device_udid}" && -n "${simulator_udid}" ]]; then
   echo "--device and --simulator are mutually exclusive" >&2
   usage >&2
   exit 2
 fi
-if [[ -z "${device_name}" && -z "${simulator_name}" ]]; then
+if [[ -z "${device_udid}" && -z "${simulator_udid}" ]]; then
   echo "Either --device or --simulator is required" >&2
   usage >&2
   exit 2
@@ -75,9 +75,8 @@ run_lldb_loader() {
   local mode="$1"
   local target_name="$2"
   local attach_pid="$3"
-  local device_udid="${4:-}"
-  local wait_for_main="${5:-false}"
-  local device_udid_escaped="${device_udid//\\/\\\\}"
+  local wait_for_main="${4:-false}"
+  local device_udid_escaped="${target_name//\\/\\\\}"
   device_udid_escaped="${device_udid_escaped//\"/\\\"}"
 
   local -a attach_commands
@@ -115,19 +114,11 @@ run_lldb_loader() {
       -o "mobile-easy-use-load"
 }
 
-if [[ -n "${simulator_name}" ]]; then
-  if ! simulator_udid="$(
-    xcrun simctl getenv "${simulator_name}" SIMULATOR_UDID 2>&1
-  )"; then
-    echo "Simulator '${simulator_name}' is unavailable or not booted." >&2
-    echo "${simulator_udid}" >&2
-    exit 1
-  fi
-
+if [[ -n "${simulator_udid}" ]]; then
   if ! app_path="$(
     xcrun simctl get_app_container "${simulator_udid}" "${bundle_id}" app 2>&1
   )"; then
-    echo "Failed to resolve '${bundle_id}' on simulator '${simulator_name}'." >&2
+    echo "Failed to resolve '${bundle_id}' on simulator '${simulator_udid}'." >&2
     echo "${app_path}" >&2
     exit 1
   fi
@@ -157,7 +148,7 @@ if [[ -n "${simulator_name}" ]]; then
     if ! launch_output="$(
       xcrun simctl launch --wait-for-debugger "${simulator_udid}" "${bundle_id}" 2>&1
     )"; then
-      echo "Failed to launch '${bundle_id}' on simulator '${simulator_name}'." >&2
+      echo "Failed to launch '${bundle_id}' on simulator '${simulator_udid}'." >&2
       echo "${launch_output}" >&2
       exit 1
     fi
@@ -171,7 +162,7 @@ if [[ -n "${simulator_name}" ]]; then
   fi
 
   if loader_output="$(
-    run_lldb_loader simulator "${simulator_name}" "${simulator_pid}" "" "${simulator_was_launched}"
+    run_lldb_loader simulator "${simulator_udid}" "${simulator_pid}" "${simulator_was_launched}"
   )"; then
     :
   else
@@ -203,8 +194,6 @@ if [[ -n "${simulator_name}" ]]; then
 fi
 
 device_tmp_dir="$(mktemp -d -t mobile-easy-use-device)"
-device_details_json="${device_tmp_dir}/details.json"
-device_details_log="${device_tmp_dir}/details.log"
 device_launch_json="${device_tmp_dir}/launch.json"
 device_launch_log="${device_tmp_dir}/launch.log"
 device_activate_json="${device_tmp_dir}/activate.json"
@@ -223,36 +212,9 @@ cleanup_device_session() {
 }
 trap cleanup_device_session EXIT
 
-if xcrun devicectl device info details \
-  --quiet \
-  --device "${device_name}" \
-  --timeout "${timeout_seconds}" \
-  --json-output "${device_details_json}" \
-  --log-output "${device_details_log}"; then
-  :
-else
-  device_details_status=$?
-  echo "Failed to resolve device '${device_name}'." >&2
-  [[ -f "${device_details_log}" ]] && cat "${device_details_log}" >&2
-  exit "${device_details_status}"
-fi
-
-if ! core_device_identifier="$(
-  /usr/bin/plutil -extract result.identifier raw -o - "${device_details_json}" 2>/dev/null
-)" || [[ -z "${core_device_identifier}" ]]; then
-  echo "Could not resolve the CoreDevice identifier for '${device_name}'." >&2
-  exit 1
-fi
-if ! hardware_udid="$(
-  /usr/bin/plutil -extract result.hardwareProperties.udid raw -o - "${device_details_json}" 2>/dev/null
-)" || [[ -z "${hardware_udid}" ]]; then
-  echo "Could not resolve CoreDevice and hardware identifiers for '${device_name}'." >&2
-  exit 1
-fi
-
 if xcrun devicectl device info apps \
     --quiet \
-    --device "${core_device_identifier}" \
+    --device "${device_udid}" \
     --bundle-id "${bundle_id}" \
     --timeout "${timeout_seconds}" \
     --json-output "${device_apps_json}" \
@@ -260,21 +222,21 @@ if xcrun devicectl device info apps \
   :
 else
   device_apps_status=$?
-  echo "Could not resolve '${bundle_id}' on device '${device_name}'." >&2
+  echo "Could not resolve '${bundle_id}' on device '${device_udid}'." >&2
   [[ -f "${device_apps_log}" ]] && cat "${device_apps_log}" >&2
   exit "${device_apps_status}"
 fi
 
 if xcrun devicectl device info processes \
     --quiet \
-    --device "${core_device_identifier}" \
+    --device "${device_udid}" \
     --timeout "${timeout_seconds}" \
     --json-output "${device_process_snapshot_json}" \
     --log-output "${device_process_snapshot_log}"; then
   :
 else
   device_process_snapshot_status=$?
-  echo "Could not inspect running processes on device '${device_name}'." >&2
+  echo "Could not inspect running processes on device '${device_udid}'." >&2
   [[ -f "${device_process_snapshot_log}" ]] && cat "${device_process_snapshot_log}" >&2
   exit "${device_process_snapshot_status}"
 fi
@@ -310,7 +272,7 @@ if [[ -n "${running_process}" ]]; then
 else
   if xcrun devicectl device process launch \
       --quiet \
-      --device "${core_device_identifier}" \
+      --device "${device_udid}" \
       --no-activate \
       --start-stopped \
       --timeout "${timeout_seconds}" \
@@ -320,7 +282,7 @@ else
     :
   else
     device_launch_status=$?
-    echo "Failed to launch '${bundle_id}' in a stopped state on device '${device_name}'." >&2
+    echo "Failed to launch '${bundle_id}' in a stopped state on device '${device_udid}'." >&2
     [[ -f "${device_launch_log}" ]] && cat "${device_launch_log}" >&2
     exit "${device_launch_status}"
   fi
@@ -348,21 +310,21 @@ fi
 
 if xcrun devicectl device info ddiServices \
   --quiet \
-  --device "${core_device_identifier}" \
+  --device "${device_udid}" \
   --timeout "${timeout_seconds}" \
   --json-output "${device_ddi_json}" \
   --log-output "${device_ddi_log}"; then
   :
 else
   device_ddi_status=$?
-  echo "Developer Disk Image services are unavailable for '${device_name}'." >&2
+  echo "Developer Disk Image services are unavailable for '${device_udid}'." >&2
   [[ -f "${device_ddi_log}" ]] && cat "${device_ddi_log}" >&2
   exit "${device_ddi_status}"
 fi
 
 if xcrun devicectl device info processes \
     --quiet \
-    --device "${core_device_identifier}" \
+    --device "${device_udid}" \
     --timeout "${timeout_seconds}" \
     --filter "processIdentifier == ${device_pid}" \
     --json-output "${device_process_json}" \
@@ -399,7 +361,7 @@ if ! ready_executable="$(
 fi
 
 if loader_output="$(
-  run_lldb_loader device "${device_name}" "${device_pid}" "${hardware_udid}" "${wait_for_main}"
+  run_lldb_loader device "${device_udid}" "${device_pid}" "${wait_for_main}"
 )"; then
   :
 else
@@ -411,7 +373,7 @@ fi
 if [[ "${wait_for_main}" == true ]]; then
   if xcrun devicectl device process launch \
       --quiet \
-      --device "${core_device_identifier}" \
+      --device "${device_udid}" \
       --activate \
       --timeout "${timeout_seconds}" \
       --json-output "${device_activate_json}" \

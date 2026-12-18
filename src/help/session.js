@@ -1,9 +1,9 @@
 export const connect = {
-  summary: 'Open or reuse a connection to a MEU-enabled app.',
-  device: 'Android device serial, iOS Simulator UDID, or physical iOS CoreDevice ID.',
+  summary: 'Connect to an installed MEU-enabled app on a device visible to ADB or Xcode.',
+  selection: 'MEU automatically selects the only available device on the requested platform.',
+  device: 'Android serial or iOS UDID. Required for multiple devices.',
   app: 'Android application ID or iOS bundle ID.',
-  endpoint: 'App address reachable from this computer, e.g. 127.0.0.1:28484. Set up any required device port forwarding first.',
-  result: 'Reconnecting to the same device, app, and endpoint returns the same sessionId and sets reused to true.',
+  result: 'For the same app and device, MEU returns the existing sessionId and sets reused to true.',
   progress: 'Progress goes to stderr; enabled by default on iOS.',
 };
 
@@ -14,6 +14,6 @@ export const list = {
 
 export const close = {
   summary: 'Disconnect an app and release its session resources.',
-  session: 'Use the sessionId from connect or list. Omit only when exactly one session exists and it has finished connecting.',
-  result: 'True on close, or false if the specified ID no longer exists.',
+  session: 'Use the sessionId from connect or list. Required when multiple sessions exist. Wait for a pending connection to finish before closing it.',
+  result: 'True on close, or false if there is no matching session.',
 };

@@ -22,18 +22,18 @@ meu override method --class com.example.Cart --method getCount --argument-types 
 
 ## 查看与移除覆盖
 
-安装覆盖后，调用者保存 `result.overrideId`。排查应用行为时，`meu override list` 会列出当前会话登记的覆盖及目标。
+安装覆盖后，调用者保存 `overrideId`。排查应用行为时，`meu override list` 在 `overrides` 数组中列出当前会话登记的覆盖及目标。
 
 ```sh
-override_id=$(meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0 | jq -er '.result.overrideId')
+override_id=$(meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0 | jq -er '.overrideId')
 # 在应用中验证商品数量为零时的表现
 meu override remove "$override_id"
 ```
 
-验证完成后，在创建覆盖的会话中用 `remove` 移除该项。成功响应中的 `result.overrideId` 是已移除的覆盖 ID。
+验证完成后，在创建覆盖的会话中用 `remove` 移除该项。移除成功时返回 `{"ok":true}`。
 
 ## 会话与返回值
 
-通用选项 `--port` 选择后台，默认 48484。可用 `--session` 指定会话；恰有一个就绪会话时可以省略。
+可用 `--session` 指定会话；恰有一个就绪会话时可以省略。
 
-各子命令页的返回值指成功响应中的 `result`；失败时检查外层 `ok` 和 `error`。
+退出码非零时，读取 `error.code` 和 `error.message`。

@@ -27,7 +27,9 @@ src/server/
 └── sessions/
     ├── manager.js                多会话索引、connect/list/run/close/shutdown
     ├── session.js                单会话状态、Frida/SDK、操作互斥与资源清理
-    └── target.js                 目标与 endpoint 校验、错误码
+    ├── devices.js                枚举设备、选择目标和统一 iOS ID
+    ├── gadget.js                 按设备和端口配置 Frida Gadget 连接
+    └── target.js                 连接参数校验、错误码
 ```
 
 1. 网络入口：`main.js` 组装命令表；`transport/websocket.js` 直接导入 `transport/dispatch.js`。两者共同构成通信层，不导入会话层或 Frida。
@@ -41,9 +43,9 @@ src/server/
 
 `main.js` 直接导入会话模块，`startServer()` 用 Map 将模块方法映射为命令，通过 `listenWebSocket({ port, commands })` 启动监听。不创建或传递 SessionManager 实例。
 
-manager 在一个后台进程中持有唯一的会话索引，只通过 `new Session(target)` 创建会话。Session 直接持有 device、fridaSession、sdkScript 和宿主资源；不再有 FridaConnection 中间对象。`session.js` 内部获取共享的 Frida DeviceManager，manager 不导入 Frida，也不持有或传递 DeviceManager。`shutdown()` 关闭所有会话后调用 session 模块的 `closeDeviceManager()`，即使会话清理失败也会尝试释放。重复 shutdown 共享同一次清理；关闭后不接受新工作，需要重新启动后台进程。
+manager 在后台进程中维护会话索引，通过 `new Session(target)` 创建会话。每个 Session 持有 App 的 Frida DeviceManager、fridaSession、sdkScript 和宿主资源。iOS Runner 持有独立的 DeviceManager。重复调用 `shutdown()` 共享同一次会话清理，关闭后不再接受新请求。
 
-索引只有一个 Map：`targetKey → { target, promise, session }`。同目标 connect 共享初始化 Promise；初始化成功后保存 session。按 sessionId 查询及 endpoint 冲突检查直接遍历记录，不维护第二个索引。正常初始化期间 session 为空；初始化失败进入清理时也会保存失效 session，便于展示 closing 状态、清理错误，并通过 sessionId 重试 close。
+索引只有一个 Map：`targetKey → { target, promise, session }`。同目标 connect 共享初始化 Promise；初始化成功后保存 session。按 sessionId 查询及设备冲突检查直接遍历记录，不维护第二个索引。正常初始化期间 session 为空；初始化失败进入清理时也会保存失效 session，便于展示 closing 状态、清理错误，并通过 sessionId 重试 close。
 
 每条请求沿以下链路执行；`main()` 不参与逐条请求处理：
 
@@ -62,11 +64,10 @@ WebSocket 收到消息 → JSON.parse → handleRequest(request, commands)
 
 ```bash
 npm run start:server
-# 等价于 node src/server/main.js，默认 ws://127.0.0.1:48484
-npm run start:server -- --port 48485
+# 等价于 node src/server/main.js
 ```
 
-启动后日志写 stderr。监听地址固定为 `127.0.0.1`，只能配置端口（1～65535），端口占用直接失败，不自动换端口。手动启动时前台运行；CLI 自动启动或 meu server start 时由 src/client/lifecycle.js 创建独立后台进程并将日志写入临时文件。服务不自动退出空闲进程；SIGINT/SIGTERM/SIGHUP 触发统一关闭。meu server stop/restart 通过 server.stop 管理后台，meu server status 和 meu session list 只查询，不自动启动。
+启动后日志写 stderr。后台固定监听 `127.0.0.1:48484`，端口占用时启动失败。只有测试通过独立入口注入临时端口。手动启动时前台运行；CLI 自动启动或 meu server start 时由 src/client/lifecycle.js 创建独立后台进程并将日志写入临时文件。服务不自动退出空闲进程；SIGINT/SIGTERM/SIGHUP 触发统一关闭。meu server stop/restart 通过 server.stop 管理后台，meu server status 和 meu session list 只查询，不自动启动。
 
 ### 清理日志
 
@@ -87,9 +88,8 @@ tail -f /tmp/meu-server.log
 [session:...] closing force=true
 [session:...] SDK Script: released
 [session:...] Frida session: released
-[session:...] remote device: released
+[session:...] DeviceManager: released
 [session:...] closed
-[server] DeviceManager closed
 [server] WebSocket closed
 [server] shutdown completed
 ```
@@ -98,12 +98,12 @@ tail -f /tmp/meu-server.log
 
 SIGKILL、进程崩溃或机器断电无法保证清理和日志输出。日志只能确认宿主释放调用完成，不能证明 App 内所有副作用都已撤销。
 
-不使用 token，不做客户端身份或 Origin 校验。只适用于可信本机开发环境；本机其他进程以及能连接该地址的浏览器网页也可能访问或关闭共享会话。监听地址与 `session.connect` 中的 Frida endpoint 是两回事。
+不使用 token，不做客户端身份或 Origin 校验。只适用于可信本机开发环境；本机其他进程以及能连接该地址的浏览器网页也可能访问或关闭共享会话。
 
 每条 WebSocket 文本消息包含一个 JSON 请求，不使用 JSON-RPC，也不额外提供 HTTP API：
 
 ```json
-{"id":"1","method":"session.list","params":{}}
+{"id":"1","protocolVersion":2,"method":"session.list","params":{}}
 ```
 
 ```json
@@ -120,17 +120,17 @@ connect 请求可在顶层指定 `progress: true`。后台通过同一 WebSocket
 
 | method | params | result |
 | --- | --- | --- |
-| `server.info` | `{}` | `name`、包版本 `version`、`protocolVersion: 1` |
+| `server.info` | `{}` | `name`、包版本 `version`、`protocolVersion: 2` |
 | `server.stop` | `{}` | 直接执行 shutdown，关闭请求连接，不保证返回普通响应；CLI 另行确认端口停止监听 |
-| `session.connect` | `platform/deviceId/appId/endpoint` | 会话信息和 `reused` |
+| `session.connect` | `platform/appId，deviceId 可选` | 会话信息和 `reused` |
 | `session.list` | `{}` | 当前会话信息数组 |
-| `session.close` | `{ "sessionId": "..." }` 或 `{}` | 省略 ID 时只关闭唯一会话，否则报 SESSION_REQUIRED；成功返回 `true`，指定 ID 不存在返回 `false` |
+| `session.close` | `{ "sessionId": "..." }` 或 `{}` | 多条记录且省略 ID 时报 SESSION_REQUIRED。成功返回 `true`，没有会话或指定 ID 不存在时返回 `false` |
 | `exec` | `{ script, cwd?, args?, sessionId? }` | callModule 经 Frida RPC 传回的结果，由 WebSocket 输出 JSON |
 
-例如连接预先准备好的 Android endpoint：
+例如连接 Android App：
 
 ```json
-{"id":"2","method":"session.connect","params":{"platform":"android","deviceId":"emulator-5556","appId":"com.agenteasyuse.mobileeasyuse.apidemo","endpoint":{"host":"127.0.0.1","port":28484}}}
+{"id":"2","protocolVersion":2,"method":"session.connect","params":{"platform":"android","deviceId":"emulator-5556","appId":"com.agenteasyuse.mobileeasyuse.apidemo"}}
 ```
 
 - `id` 为非空字符串；客户端保证同一连接中未完成的 ID 不重复。服务不维护请求注册表，不做去重或重放。
@@ -140,8 +140,9 @@ connect 请求可在顶层指定 `progress: true`。后台通过同一 WebSocket
 - 请求独立执行，响应可以乱序，通过 id 匹配；会话互斥由会话层管理。没有通信层队列、执行超时或自动重试。
 - 客户端断开不关闭会话、不取消已接受的请求。连接关闭后不再发送或缓存结果；重连后可以查询会话，但不能假定上一次请求没有执行。
 - 收发消息上限 16 MiB。过大响应返回 `RESPONSE_TOO_LARGE`；收到二进制消息关闭该连接（1003），收到超限消息由 WebSocket 库关闭连接（1009）。
+- 除 `server.info` 和 `server.stop` 外，请求必须携带匹配的 `protocolVersion`。版本缺失或不一致时返回 `INCOMPATIBLE_SERVER`，提示执行 `meu server restart`。
 - server.stop 和进程信号共用 shutdown → stop，包括 15 秒期限、错误日志与退出码。命令直接调用 shutdown；通信层保持普通的请求分发，不提供关闭回调机制。CLI 的 stop 方法负责处理预期断连并检查端口。
-- 退出先拒绝新请求（返回 SERVER_STOPPING），保留监听端口，然后 shutdown 会话（包括释放共享 DeviceManager），最后关闭监听并终止客户端连接。清理失败仍尝试其他步骤，进程非零退出；错误记录在日志中，不依赖原请求返回。主动停止服务可能使其他未返回的请求失去响应，不保证取消操作或回滚效果。
+- 退出先拒绝新请求（返回 SERVER_STOPPING），保留监听端口，然后 shutdown 会话，最后关闭监听并终止客户端连接。清理失败仍尝试其他步骤，进程非零退出；错误记录在日志中，不依赖原请求返回。主动停止服务可能使其他未返回的请求失去响应，不保证取消操作或回滚效果。
 
 ## 内部接口
 
@@ -153,7 +154,6 @@ try {
     platform: 'android',
     deviceId: 'emulator-5556',
     appId: 'com.example.app',
-    endpoint: { host: '127.0.0.1', port: 28484 },
   });
   const status = await sessions.run(session.sessionId,
     session => session.sdkScript.exports.runtimeStatus());
@@ -174,13 +174,15 @@ try {
 
 ### 身份与选择
 
-- `platform + deviceId + appId` 是目标身份。调用方提供确定、规范化的设备 ID，不接受带首尾空白的别名；本层不探测设备。
-- endpoint 是预先准备好的 Frida IP/端口，默认 host 为 `127.0.0.1`。不做域名解析，也不管理 ADB、iproxy 或外部转发。
+- `platform + deviceId + appId` 标识目标。设备可省略，只有一个可用设备时自动选中。iOS 真机和模拟器均使用 UDID。
+- Android 设备及 iOS 真机通过 Frida 的 `getDeviceById` 获取设备，在首次 attach 前用 `overrideOption` 设置 `control-endpoint`。App 使用 `tcp:8484`，XCTest Runner 使用 `tcp:8485`。两个 DeviceManager 分别管理同一 UDID 的连接，端口配置相互独立。iOS 模拟器通过 `addRemoteDevice` 连接本机对应端口。
+- 指定 deviceId 时先按目标查找会话。命中时跳过设备查询。未命中时，Android 直接使用序列号，iOS 用 `simctl list devices <UDID> -j` 定向匹配模拟器及其启动状态，未匹配时按真机连接。解析后再次查找，避免并发创建重复会话。
+- 省略 deviceId 时，每次 connect 都枚举指定平台的设备。即便仅有一条匹配的会话，多台设备可用时仍返回 MULTIPLE_DEVICES。
 - ready 会话重复 connect 直接返回相同 sessionId，不检查 busy，不做健康探测；不同客户端连接的概念不进入会话内核。ready 表示后台当前状态，不承诺目标在返回瞬间一定在线。
-- 同目标建连中，请求等待同一次初始化；不同目标可同时初始化。目标和 endpoint 在初始化前就被占用。
-- 同目标改 endpoint 报 `TARGET_CONFLICT`；不同目标使用相同 endpoint 报 `ENDPOINT_IN_USE`。
+- 同目标建连中，请求等待同一次初始化；不同目标可同时初始化。目标设备在初始化前就被占用。
+- 同一设备上的不同 App 或多个 iOS 模拟器争用固定端口时返回 `TARGET_CONFLICT`。
 - 指定 ID 精确寻址；不指定时只有一个 ready 会话才自动选择。忙碌的 ready 会话仍计入数量。
-- sessionId 是一次执行环境的身份。关闭或失联清理完成后重新 connect 会生成新 ID，旧 ID 不跳转到新环境。connect 不自动清理或递归重建已有记录。
+- sessionId 以 `s-` 开头，后接 4 位小写字母或数字，例如 `s-k7m2`。后台随机选择起点，遇到冲突时依次查找空位。同一进程内已分配的 ID 不再发放，重启后可能重复。关闭或失联清理完成后重新 connect 会生成新 ID，旧 ID 不跳转到新环境。connect 不自动清理或递归重建已有记录。
 - list 同步返回，不等待初始化 Promise。列表包含 connecting/ready/closing，不包含已成功关闭的记录；connecting 由 session 为空推导，只展示目标信息，不暴露 sessionId。closing 的 sessionId 和清理错误可被查询。
 
 ### 状态、并发与清理
@@ -197,7 +199,7 @@ try {
 - close 按 sessionId 查找已保存的 Session，不等待其他目标初始化。省略 ID 时仅在恰好一条记录时自动选择（计入初始化和关闭中的记录）；唯一记录尚在初始化时报 SESSION_CONNECTING。正在执行时仍拒绝普通 close。关闭请求并发到达时合并同一次清理。
 - 失联立即使会话不可执行，并使正在等待的调用收到 `SESSION_DISCONNECTED`，不等待原操作自行返回、不重放操作。
 - 初始化期间失联，先等初始化停止获取资源，再清理，避免清理后继续产生新资源。
-- 成功清理后才释放 target 和 endpoint 占位。清理失败保留 closing 记录，通过 list 获取 sessionId 后显式 close 重试；connect 不再代为重试清理。
+- 成功清理后才释放 目标设备 占位。清理失败保留 closing 记录，通过 list 获取 sessionId 后显式 close 重试；connect 不再代为重试清理。
 - shutdown 禁止新工作、等待初始化收尾，并强制关闭所有会话。会话内核不设置运行超时；`main.js` 负责进程的最终退出期限。
 - 首次初始化仍验证 Frida 存活与 runtime 的 available/platform/appId，不包含发布版本兼容策略；移除的只是复用会话时的重复健康检查。
 
@@ -209,7 +211,7 @@ loader 的 Shell/Python 实现沿用原 MCP 加载流程，独立放在 server �
 
 真机连接先按设备签名配置中的 bundle ID 查询已安装的 Runner。找到时用 `UseDestinationArtifacts` 直接启动设备上的 XCTest，不检查构建版本、不重新签名或安装；driver 加载并绑定目标 App 成功才算就绪。查询、启动或握手失败直接报错，不因超时或权限问题覆盖安装。只有确认未安装时才走 `serve-runner.sh` 的部署流程。模拟器仍使用原启动流程。
 
-部署使用 `MEU_HOME/ios/<version>/runner` 下的资源，版本由 `src/server/ios/runner/version` 独立维护。Runner 端点与 App 使用相同主机、端口加一。真机设备端口为 8485，可以直接访问，也可以由调用方转发；服务不创建 iproxy。每台设备只允许一个绑定 App 的 Runner，已有就绪会话会直接复用。
+Runner 资源位于 `MEU_HOME/ios/<version>/runner`，版本由 `src/server/ios/runner/version` 维护。Runner 使用设备端 8485，独立于 App 的 8484。
 
 当前不保留未使用的 prepareHost、handleMessage、onError 构造注入接口。后续平台能力直接接入 Session 的初始化和消息处理流程，不引入资源插件注册系统。
 
@@ -219,13 +221,13 @@ loader 的 Shell/Python 实现沿用原 MCP 加载流程，独立放在 server �
 
 Session 只保留一套 state；closePromise 仅用于合并并发关闭，不是另一份关闭状态。`close()` 管理互斥、状态和失败重试，`releaseResources()` 逐项释放资源。初始化的 runtime 校验直接放在 openApp 内，不再保留独立 check 方法及状态缓存。
 
-资源按登记的逆序关闭，然后卸载 SDK、detach、移除本进程的 remote device。LLDB 等应晚于 Runner 登记，以便优先恢复/分离调试进程。每步都尝试清理；只保留未成功释放的资源供后续重试。单个会话不关闭 DeviceManager；会话模块统一在 shutdown 时关闭，main 不再管理它。
+资源按登记的逆序关闭，然后卸载 SDK、detach、关闭 App 的 DeviceManager。LLDB 等应晚于 Runner 登记，以便优先恢复/分离调试进程。每步都尝试清理；只保留未成功释放的资源供后续重试。
 
-Android 的 App/Gadget 必须已经可达。iOS connect 自动加载 App runtime 并准备 XCTest Runner（首次可能需要构建）。Runner 在 App SDK 卸载之前释放，包括 driver Script、Frida Session、remote device 和自身进程组。平台接入不在基座里创建 ADB/iproxy 转发。
+Android connect 检查并启用 Instrumentation。iOS connect 并行加载 App runtime 和准备 XCTest Runner。两个分支都结束后再处理初始化结果。若两边都失败，使用 `AggregateError` 保留两个错误。
 
 ### 文件与截图
 
-每个 Session 的产物目录为系统临时目录下的 meu/<sessionId>，首次写入时创建。file.write 的相对路径基于该目录，绝对路径也必须在目录内；保留二进制原始内容。截图保存在 screenshots 子目录，返回绝对 filePath 及图片元信息。close/shutdown 不删除产物。
+每个 Session 的产物目录为系统临时目录下的 meu/<uuid>，首次写入时创建。目录使用独立 UUID，避免不同后台进程使用相同短 ID 时混用产物。file.write 的相对路径基于该目录，绝对路径也必须在目录内；保留二进制原始内容。截图保存在 screenshots 子目录，返回绝对 filePath 及图片元信息。close/shutdown 不删除产物。
 
 标注和对比算法沿用原 MCP 实现，源码独立放在 controller/。支持 PNG/JPEG：有标注的图片输出 PNG；无标注保留原始图片。对比支持 maxDiffPixelRatio，尺寸不同返回 matches:false。
 

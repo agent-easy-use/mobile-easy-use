@@ -19,11 +19,18 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
       if (method === 'execCommand') {
         let result;
         switch (params.command.name) {
-          case 'inspect': result = false; break;
+          case 'inspect':
+            if (params.command.action === 'ui') result = false;
+            else if (params.command.watchId === 'partial') result = { data: [{ message: 'first' }], error: 'limit' };
+            else if (params.command.watchId) result = { data: [] };
+            else result = { watchId: 'w' };
+            break;
           case 'drive':
-            result = params.command.action === 'click'
-              ? { ok: false, error: { code: 'TARGET_NOT_FOUND' } }
-              : { ok: true };
+            if (params.command.action === 'click') {
+              socket.send(JSON.stringify({ id, ok: false, result: null, error: { code: 'TARGET_NOT_FOUND' } }));
+              return;
+            }
+            result = null;
             break;
           case 'override': result = params.command.action === 'list' ? [{ overrideId: 'o' }] : { overrideId: 'o' }; break;
           default: assert.fail('Unexpected command: ' + params.command.name);
@@ -43,7 +50,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   );
   t.after(() => backend.close());
   const manifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
-  const child = spawn(process.execPath, [manifest.bin['mobile-easy-use'], '--port', String(backend.address().port)], {
+  const child = spawn(process.execPath, ['test/mcp/helpers/mcp.js', String(backend.address().port)], {
     stdio: ['pipe', 'pipe', 'inherit'],
   });
   t.after(() => child.kill());
@@ -62,11 +69,20 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
     result.tools.map((tool) => tool.name),
     ['drive.click', 'drive.longPress', 'drive.input', 'drive.scroll', 'drive.wait', 'exec', 'help', 'inspect.ui.state', 'inspect.ui.tree', 'inspect.ui.layout', 'inspect.ui.screenshot', 'inspect.log', 'inspect.method', 'inspect.source', 'inspect.current', 'inspect.stop', 'override.method', 'override.field', 'override.source', 'override.list', 'override.remove', 'session.connect', 'session.list', 'session.close']
   );
+  for (const { inputSchema } of result.tools) {
+    for (const schema of inputSchema.oneOf ?? [inputSchema]) assert.equal(schema.properties?.port, undefined);
+  }
+  assert.equal((await send('tools/call', { name: 'session.list', arguments: { port: 12345 } })).error.code, -32602);
   assert.equal((await send('tools/call', { name: 'session.close', arguments: { session: ' ' } })).error.code, -32602);
   assert.equal(calls.length, 0);
-  const target = { platform: 'android', deviceId: 'a', appId: 'b', endpoint: { port: 1234 } };
+  const target = { platform: 'android', deviceId: 'a', appId: 'b' };
+  const automatic = { platform: 'android', app: 'b' };
+  assert.equal((await send('tools/call', {
+    name: 'session.connect', arguments: { ...automatic, endpoint: '127.0.0.1:8484' },
+  })).error.code, -32602);
   for (const [action, args, expected] of [
-    ['connect', { platform: 'android', device: 'a', app: 'b', endpoint: '127.0.0.1:1234' }, { sessionId: 's', reused: true }],
+    ['connect', { platform: 'android', device: 'a', app: 'b' }, { sessionId: 's', reused: true }],
+    ['connect', automatic, { sessionId: 's', reused: true }],
     ['list', {}, { sessions: [] }],
     ['close', { session: 's' }, { closed: false }],
   ]) {
@@ -107,7 +123,8 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
     assert.equal(reply.result.isError, false);
   }
   assert.deepEqual(calls, [
-    { method: 'session.connect', params: { ...target, endpoint: { host: '127.0.0.1', port: 1234 } } },
+    { method: 'session.connect', params: target },
+    { method: 'session.connect', params: { platform: 'android', appId: 'b' } },
     { method: 'session.list', params: {} },
     { method: 'session.close', params: { sessionId: 's' } },
     {
@@ -150,7 +167,8 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
     ['drive.wait', 'wait', { state: 'visible', 'timeout-ms': 8000 }, { state: 'visible', timeoutMs: 8000 }],
   ]) {
     const reply = await send('tools/call', { name, arguments: { target: 'button', ...args } });
-    assert.deepEqual(reply.result.structuredContent, { result: { ok: true } });
+    assert.equal(reply.result.isError, false);
+    assert.deepEqual(reply.result.structuredContent, {});
     assert.deepEqual(calls.at(-1).params.command, { name: 'drive', action, target: 'button', ...fields });
   }
   for (const [tool, args, command] of [
@@ -164,6 +182,9 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
     assert.equal(reply.result.isError, false);
     assert.deepEqual(calls.at(-1).params.command, { name: 'inspect', ...command });
   }
+  const partial = await send('tools/call', { name: 'inspect.stop', arguments: { watchId: 'partial' } });
+  assert.equal(partial.result.isError, true);
+  assert.deepEqual(partial.result.structuredContent, { data: [{ message: 'first' }], error: 'limit' });
   const exit = once(child, 'exit');
   child.stdin.end();
   assert.deepEqual(await exit, [0, null]);
@@ -197,7 +218,7 @@ test('invalid tool arguments fail before contacting the backend', async () => {
     ['inspect.ui.screenshot', { session: 's', 'in-window': true }],
   ]) {
     const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } };
-    const reply = await handleMessage(JSON.stringify(request), 0);
+    const reply = await handleMessage(JSON.stringify(request));
     assert.equal(reply.error.code, -32602, name + ': ' + JSON.stringify(args));
   }
 });

@@ -17,10 +17,8 @@ export default async function() {
   )
   let snapshot
   try {
-    const click = await drive.click('R.id.refresh')
-    if (!click.ok) throw new Error(click.error.message)
-    const ready = await drive.wait('R.id.cart_ready', 'visible')
-    if (!ready.ok) throw new Error(ready.error.message)
+    await drive.click('R.id.refresh')
+    await drive.wait('R.id.cart_ready', 'visible')
   } finally {
     snapshot = await inspect.stop(watchId)
   }
@@ -54,42 +52,49 @@ This Android snapshot corresponds to `{ quantity: 'count' }`. Read the local cou
 
 ```json
 {
-  "ok": true,
-  "location": { "status": "bound", "method": "Lcom/example/Cart;.refresh()V" },
-  "data": [{
-    "hitId": "h1",
-    "timestamp": "2026-01-15T09:30:00.000Z",
-    "threadId": 1024,
-    "threadName": "main",
-    "capture": { "quantity": 3 },
-    "stack": [{
-      "className": "com.example.Cart",
-      "methodName": "refresh",
-      "sourceFile": "Cart.kt",
-      "line": 25
-    }]
-  }],
-  "error": null
+  "location": {
+    "status": "bound",
+    "method": "Lcom/example/Cart;.refresh()V"
+  },
+  "data": [
+    {
+      "timestamp": "2026-12-17T10:00:00.123Z",
+      "threadId": 12345,
+      "threadName": "main",
+      "capture": {
+        "quantity": 3
+      },
+      "stack": [
+        {
+          "className": "com.example.Cart",
+          "methodName": "refresh",
+          "sourceFile": "Cart.kt",
+          "line": 25
+        }
+      ]
+    }
+  ]
 }
 ```
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `ok` | boolean | Whether collection or cleanup succeeded. |
 | `data` | Record array | Records collected so far, possibly partial on failure. |
-| `error` | string or null | Null on success or a failure reason. |
+| `error` | string | Only present on failure. The data array may still contain partial records. |
 | `location.status` | `'waiting'` or `'bound'` | Optional on Android. waiting means pending binding, e.g. until class loading. bound means installed. |
-| `location.method` | string or null | Optional on Android. Check the resolved signature after binding. Null before a match. |
+| `location.method` | string or null | Bound method signature on Android, or null if unavailable. |
 
 On Android, `bound` with `data: []` means no matching hits yet. iOS omits location. Both platforms report records in data.
 
 ### One source hit in data
 
+Without capture or stack options, each hit still records the time and thread. Use `data.length` to count recorded hits.
+
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `hitId` | string | Hit ID within this watch. |
-| `timestamp` | string | Hit timestamp. |
-| `threadId`、`threadName` | number, string, or null | Thread ID and name at the hit. |
+| `timestamp` | string | Breakpoint hit time in ISO 8601 format. |
+| `threadId` | number | Thread ID. |
+| `threadName` | string or null | Thread name, or null if unavailable. |
 | `capture` | optional object | Keys from options.capture and values from locals or expressions at the hit. iOS returns JSON values. |
 | `stack` | optional frame array | Present when requested and captured. Android frames include className and methodName, iOS frames include function and module. Both may have null sourceFile or line. |
 
@@ -99,7 +104,7 @@ Android bound means binding used the APK line table. Verify the method signature
 
 ### Which Android variables are available?
 
-`get('count')` first looks for visible arguments and locals in the current frame, then an instance field of the same name. Missing debug information, scope, or optimization can prevent access. Check `ok`, `error`, and available records before interpreting missing values as zero.
+`get('count')` first looks for visible arguments and locals in the current frame, then an instance field of the same name. Missing debug information, scope, or optimization can prevent access. Check `error` and available records before interpreting missing values as zero.
 
 `get` accepts one name. Compute expressions in synchronous JavaScript, e.g. `({ get }) => get('count') > 0`. Copy fields inside the callback. A native reference allows later access but does not preserve field values at the hit.
 

@@ -22,18 +22,18 @@ meu override method --class com.example.Cart --method getCount --argument-types 
 
 ## List and remove overrides
 
-Save `result.overrideId` after installation. Use `meu override list` to see the current session’s overrides and targets.
+Save `overrideId` after installation. `meu override list` returns the current session’s overrides and targets in the `overrides` array.
 
 ```sh
-override_id=$(meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0 | jq -er '.result.overrideId')
+override_id=$(meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0 | jq -er '.overrideId')
 # Check how the app handles zero items
 meu override remove "$override_id"
 ```
 
-Use `remove` in the original session after testing. On success, `result.overrideId` identifies the removed override.
+Use `remove` in the original session after testing. Removal returns `{"ok":true}` on success.
 
 ## Sessions and results
 
-Use `--port` to select the service (default 48484). Specify `--session` unless exactly one session is ready.
+Specify `--session` unless exactly one session is ready.
 
-Each subcommand documents the `result` of a successful response. On failure, check the top-level `ok` and `error`.
+On a nonzero exit, read `error.code` and `error.message`.

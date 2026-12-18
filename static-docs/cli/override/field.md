@@ -6,10 +6,10 @@ For Android instance fields and writable iOS Objective-C instance properties, us
 
 ## Example
 
-Save `result.overrideId` from installation. This example extracts it with `jq`. Remove the override in the same session after testing.
+Save `overrideId` from installation. This example extracts it with `jq`. Remove the override in the same session after testing.
 
 ```sh
-override_id=$(meu override field --class com.example.CartSettings --field itemLimit --value 5 | jq -er '.result.overrideId')
+override_id=$(meu override field --class com.example.CartSettings --field itemLimit --value 5 | jq -er '.overrideId')
 # Check the app behavior when it reads the field
 meu override remove "$override_id"
 ```
@@ -25,10 +25,9 @@ meu override remove "$override_id"
 | `--value` | Exactly one | Fixed field value as JSON text in the shell. Excludes value-js. |
 | `--value-js` | Exactly one | Android callback module. Its zero-argument function runs once at installation to supply the static field value. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ## Return value
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.overrideId` | string | New override ID on installation. Removal returns the same ID. |
+| `overrideId` | string | New override ID on installation. |

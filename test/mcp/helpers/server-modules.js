@@ -20,13 +20,14 @@ async function loadModule(path, overrides) {
 export function loadSession(deviceManager = { async close() {} }, overrides = {}) {
   return loadModule('../../../src/server/sessions/session.js', {
     '../android/app.js': { prepareAndroidApp: async () => {} },
-    frida: { getDeviceManager: () => deviceManager },
+    frida: { DeviceManager: class { constructor() { return deviceManager; } }, Cancellable: { withTimeout: () => null } },
     ...overrides,
   });
 }
 
-export async function loadSessions(createLifecycle, deviceManager = { async close() {} }) {
-  const sessionModule = await loadSession(deviceManager);
+export async function loadSessions(createLifecycle,
+  resolveDevice = async target => ({ id: target.deviceId })) {
+  const sessionModule = await loadSession();
   class TestSession extends sessionModule.Session {
     constructor(target) {
       super(target);
@@ -47,7 +48,8 @@ export async function loadSessions(createLifecycle, deviceManager = { async clos
     }
   }
   return loadModule('../../../src/server/sessions/manager.js', {
-    './session.js': { Session: TestSession, closeDeviceManager: sessionModule.closeDeviceManager },
+    './devices.js': { resolveDevice },
+    './session.js': { Session: TestSession },
   });
 }
 

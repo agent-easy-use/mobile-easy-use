@@ -4,10 +4,10 @@ Record calls to a method.
 
 ## Example
 
-Save `result.watchId` from the initial response. The example extracts it with `jq`. Run subsequent commands in the same session.
+Save `watchId` from the initial response. The example extracts it with `jq`. Run subsequent commands in the same session.
 
 ```sh
-watch_id=$(meu inspect method --class CartViewController --selector='- refresh:' | jq -er '.result.watchId')
+watch_id=$(meu inspect method --class CartViewController --selector='- refresh:' | jq -er '.watchId')
 # Trigger the target method in the app
 meu inspect current "$watch_id"
 meu inspect stop "$watch_id"
@@ -36,18 +36,16 @@ To observe calls from Swift, use `@objc dynamic` on compatible signatures. `@obj
 | `--enter-js` | Optional | Callback module receiving `{ receiver, args }` and returning a JSON object of fields to record. |
 | `--leave-js` | Optional | Callback module receiving `{ receiver, args, result, exception }` and returning a JSON object of fields to record. On iOS, `exception` is `undefined`. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
-| `--port` | Optional | Local service port (integer). Defaults to the client setting, usually 48484. |
 
 ## Return value
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.watchId` | string | Watch ID valid only in the session that created it. |
+| `watchId` | string | Watch ID valid only in the session that created it. |
 
 `current` and `stop` return snapshots with the same structure.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result.ok` | boolean | Whether collection succeeded. |
-| `result.data` | array | Cumulative records. May contain partial data on failure. |
-| `result.error` | string / null | Failure reason, or null on success. |
+| `data` | array | Cumulative records. May contain partial data on failure. |
+| `error` | object | On capture failure, `code` is `CAPTURE_FAILED` and `message` explains why. The command keeps partial `data` and exits with 1. |

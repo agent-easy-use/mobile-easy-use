@@ -8,13 +8,10 @@ export { list, run }
 
 describe('ApiDemo input demo', () => {
   test('the input screen opens after tapping the menu item', async () => {
-    const clicked = await drive.click(R.id.api_menu_input)
-    expect(clicked.ok, 'tap the input demo').toBe(true)
+    await drive.click(R.id.api_menu_input)
 
-    const visible = await drive.waitUntil(() =>
-      inspect.ui.isVisible(R.id.api_input_root)
-    )
-    expect(visible.ok, 'input screen appears before timeout').toBe(true)
+    await drive.wait(R.id.api_input_root, 'visible')
+    expect(await inspect.ui.isVisible(R.id.api_input_root)).toBe(true)
   })
 })
 ```
@@ -33,16 +30,18 @@ describe('Input screen logs', () => {
     if (watchId) {
       const snapshot = await inspect.stop(watchId)
       watchId = undefined
-      expect(snapshot.ok, snapshot.error ?? 'stop log collection').toBe(true)
+      expect(snapshot.error).toBe(undefined)
     }
   })
   test('logs after a tap', async () => {
-    expect((await drive.click(R.id.api_menu_input)).ok).toBe(true)
-    const observed = await drive.waitUntil(async () => {
+    await drive.click(R.id.api_menu_input)
+    await drive.waitUntil(async () => {
       const snapshot = await inspect.current(watchId)
-      return snapshot.ok && snapshot.data.length > 0
+      return snapshot.data.length > 0 || snapshot.error !== undefined
     })
-    expect(observed.ok).toBe(true)
+    const snapshot = await inspect.current(watchId)
+    expect(snapshot.error).toBe(undefined)
+    expect(snapshot.data.length).toBeGreaterThan(0)
   })
 })
 ```
