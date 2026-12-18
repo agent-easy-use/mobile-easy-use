@@ -1,4 +1,4 @@
-import { deviceHint, guideDeviceError } from '../../help/device.js';
+import { deviceChecks, deviceSetupHint, guideDeviceError } from '../../help/device.js';
 import { connect } from '../../help/session.js';
 import { connectParams } from '../../client/commands/session.js';
 import { startProgress } from './progress.js';
@@ -15,23 +15,22 @@ export const help = `Usage: meu session connect --platform <android|ios> --app <
                            [--progress | --no-progress]
 
 ${connect.summary}
+${connect.selection}
+
   --device     ${connect.device}
   --app        ${connect.app}
 
-Find a device:
-  Android         adb devices -l
-  iOS Simulator   xcrun simctl list devices booted
-  iOS device      xcrun devicectl list devices
+Before connecting, check that your device is listed in the expected state.
 
-${deviceHint.cli}
+${deviceChecks}
+
+${deviceSetupHint.cli}
 
 Examples:
   meu session connect --platform android --app com.example.demo
   meu session connect --platform ios --device <udid> --app <bundle-id>
 
-Use sessionId with --session <id> when several sessions are ready.
-${connect.result}
-${connect.progress}`;
+${connect.result}`;
 export const timeoutMs = 360000; // Allow App runtime loading and the first Runner build/start.
 
 export function params(values) {

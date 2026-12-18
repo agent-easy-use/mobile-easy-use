@@ -1,4 +1,4 @@
-import { deviceHint, guideDeviceError } from '../../help/device.js';
+import { deviceChecks, deviceSetupHint, guideDeviceError } from '../../help/device.js';
 import * as help from '../../help/session.js';
 import { connectParams, listSessions as readSessions } from '../../client/commands/session.js';
 
@@ -21,7 +21,19 @@ export const listSessions = {
 
 export const connectSession = {
   name: 'session.connect',
-  description: `${help.connect.summary} ${deviceHint.mcp} Returns sessionId and reused. ${selectSessionHint} ${help.connect.result}`,
+  description: `${help.connect.summary}
+
+${help.connect.selection}
+On MULTIPLE_DEVICES, pass the matching devices[].id as "device" and retry.
+
+To find a device manually, run the command on the computer hosting MEU.
+${deviceChecks}
+
+For "device", use the Android serial in the first column, the simulator UDID,
+or the hardware UDID from the Identifier column without the (UDID) label.
+
+${deviceSetupHint.mcp}
+${help.connect.result}`,
   inputSchema: object(
     {
       platform: { type: 'string', enum: ['android', 'ios'] },

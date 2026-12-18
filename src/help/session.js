@@ -1,8 +1,9 @@
 export const connect = {
-  summary: 'Open or reuse a session on a debug-ready device with a MEU-enabled app installed.',
-  device: 'Optional when one device is available. Use an Android serial or iOS UDID.',
+  summary: 'Connect to an installed MEU-enabled app on a device visible to ADB or Xcode.',
+  selection: 'MEU automatically selects the only available device on the requested platform.',
+  device: 'Android serial or iOS UDID. Required for multiple devices.',
   app: 'Android application ID or iOS bundle ID.',
-  result: 'Reconnecting to the same device and app returns the same sessionId and sets reused to true.',
+  result: 'For the same app and device, MEU returns the existing sessionId and sets reused to true.',
   progress: 'Progress goes to stderr; enabled by default on iOS.',
 };
 

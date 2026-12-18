@@ -20,13 +20,36 @@ test('device setup is available offline through CLI and MCP', async () => {
   assert.equal(result.isError, false);
   assert.equal(result.structuredContent.guide, stdout.trim());
   assert.equal(result.content[0].text, stdout.trim());
-  for (const command of ['adb devices -l', 'adb pair', 'adb connect', 'simctl list devices booted', 'devicectl list devices']) {
+  const connectHelp = (await cli('session', 'connect', '--help')).stdout;
+  const tools = await handleMessage(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }));
+  const connect = tools.result.tools.find(tool => tool.name === 'session.connect');
+  for (const [command, state] of [
+    ['adb devices -l', 'device'],
+    ['xcrun simctl list devices booted', 'Booted'],
+    ['xcrun devicectl list devices', 'connected'],
+  ]) {
     assert.ok(stdout.includes(command));
+    assert.ok(stdout.includes(`"${state}"`));
+    const check = new RegExp(`${command} +${state}$`, 'm');
+    assert.match(connectHelp, check);
+    assert.match(connect.description, check);
+  }
+  for (const step of ['USB debugging', 'adb pair', 'adb connect', 'simctl boot', 'Developer Mode']) {
+    assert.ok(stdout.includes(step));
   }
   assert.match((await cli('help')).stdout, /device/);
-  assert.match((await cli('session', 'connect', '--help')).stdout, /meu help device/);
-  const tools = await handleMessage(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }));
-  assert.match(tools.result.tools.find(tool => tool.name === 'session.connect').description, /"topic":"device"/);
+  assert.match(connectHelp, /If your device is not listed, run "meu help device"/);
+  assert.match(connect.description, /MULTIPLE_DEVICES.*"device"/);
+  assert.match(connect.description, /Android serial in the first column/);
+  assert.match(connect.description, /hardware UDID/);
+  assert.match(connect.description, /If no device is available, call help with .*"topic":"device"/);
+  assert.match(connect.description, /ADB or Xcode/);
+  assert.match(connect.description, /automatically selects/);
+  assert.ok(connectHelp.includes(connect.inputSchema.properties.device.description));
+  const help = tools.result.tools.find(tool => tool.name === 'help');
+  assert.match(help.inputSchema.properties.topic.description, /"device".*verify/);
+  const init = await handleMessage(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'initialize' }));
+  assert.match(init.result.instructions, /If no device is available, call help with .*"topic":"device"/);
   assert.equal((await call('help', { topic: 'unknown' })).error.code, -32602);
 });
 

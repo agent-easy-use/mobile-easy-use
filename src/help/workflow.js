@@ -1,3 +1,5 @@
+import { deviceSetupHint } from './device.js';
+
 const introduction = 'Use MEU to exercise a scenario in an Android or iOS app, observe what happens, and, when needed, test how the app responds to a change.';
 
 const steps = [
@@ -6,9 +8,9 @@ const steps = [
     purpose: 'Open or reuse a session with your app.',
     cli: [
       'meu session connect --platform <android|ios> --app <app-id> [--device <device-id>]',
-      'For device setup, run meu help device.',
+      deviceSetupHint.cli,
     ],
-    mcp: 'Use session.connect to connect, or session.list to find an existing session. For device setup, call help with {"topic":"device"}.',
+    mcp: `Call session.connect with platform and app, or session.list to find existing sessions. ${deviceSetupHint.mcp}`,
   },
   {
     title: 'Drive',

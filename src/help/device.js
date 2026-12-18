@@ -1,6 +1,11 @@
-export const deviceHint = {
+const deviceHint = {
   cli: 'Run "meu help device" for device setup.',
   mcp: 'Call help with {"topic":"device"} for device setup.',
+};
+
+export const deviceSetupHint = {
+  cli: 'If your device is not listed, run "meu help device".',
+  mcp: 'If no device is available, call help with {"topic":"device"}.',
 };
 
 export function guideDeviceError(response, surface) {
@@ -13,46 +18,52 @@ export function guideDeviceError(response, surface) {
   return { ...response, error: { ...error, message: error.message.trimEnd() + '\n' + deviceHint[surface] } };
 }
 
+export const deviceChecks = `  Platform        Command                            Expected state
+  Android         adb devices -l                     device
+  iOS Simulator   xcrun simctl list devices booted   Booted
+  iPhone or iPad  xcrun devicectl list devices       connected`;
+
 export const deviceGuide = `Prepare a device for MEU
 
-Install the app with MEU integrated. Run the commands below on the computer
-hosting MEU. Replace angle-bracket placeholders with your own values.
-MEU starts or reuses the app. Device pairing and authorization happen outside MEU.
+Integrate MEU into your app and install it on the target device before connecting.
 
 Android
-  Emulator    Start an AVD in Android Studio's Device Manager.
-  USB         Enable USB debugging, unlock the phone and approve the computer.
+  Emulator    Start an Android emulator.
+
+  USB         Enable USB debugging in Developer options. Connect the phone
+              with a data cable, unlock it and approve the debugging prompt.
+
   Wi-Fi       On Android 11+, use the same Wi-Fi network. In Developer options,
-              enable Wireless debugging and choose Pair device with pairing code.
-              Run adb pair <ip>:<pairing-port> and enter the code at the prompt.
-              If the device does not appear automatically, run
-              adb connect <ip>:<connection-port> using the address on the main
-              Wireless debugging screen. The two ports can differ.
+              enable Wireless debugging and select Pair device with pairing code.
+              Run adb pair <ip>:<pairing-port> and enter the code.
+              If needed, run adb connect <ip>:<connection-port> using the
+              address on the main Wireless debugging screen.
 
   Verify      adb devices -l
-              Use the first column of a row in state "device" as the device ID.
-              For "unauthorized", approve debugging on the phone. For "offline",
-              reconnect and check the device list again.
-              adb -s <device-id> get-state
-              Expected output: device.
+              Look for "device" in the second column. The first is the ID.
+              If "unauthorized", approve the prompt on the phone.
+              If "offline", reconnect and check again.
 
 iOS Simulator
-  Start       Open Simulator, or find the UDID and boot a stopped simulator:
+  Start       Start an iOS simulator, or boot one from the command line:
               xcrun simctl list devices available
-              xcrun simctl boot <simulator-udid>
+              xcrun simctl boot <udid>
+
   Verify      xcrun simctl list devices booted
-              Use the booted simulator UDID.
+              Find the simulator marked "Booted" and copy its UDID.
 
 iPhone or iPad
-  USB         Pair with Xcode, trust the Mac and enable Developer Mode.
-              Install a development-signed app that allows LLDB attachment.
-              Configure development signing for the XCTest Runner on this device.
-  Wi-Fi       After pairing, enable network debugging in Xcode if required.
-              Keep both devices on the same Wi-Fi network with IPv6 enabled.
-  Verify      xcrun devicectl list devices
-              xcrun devicectl device info details --device <udid>
-              Use the connected device’s hardware UDID. If unavailable, unlock it
-              and check pairing, Developer Mode and connectivity in Xcode.
+  USB         Connect the unlocked device to your Mac and trust the Mac.
+              Pair it in Xcode and enable Developer Mode on the device.
 
-If LLDB cannot attach, check the app's debug entitlement and detach any other
-debugger. If the Runner fails to install, check its signing and device profile.`;
+  Wi-Fi       After pairing, connect both devices to the same Wi-Fi network
+              with IPv6 enabled. Unplug USB and check the state again.
+
+  Verify      xcrun devicectl list devices
+              Look for "connected" and copy the hardware UDID from Identifier
+              without the (UDID) label. If unavailable, unlock the device
+              and check its pairing in Xcode.
+
+If only one device is available on the requested platform, MEU selects it
+automatically. If several are available, use --device (CLI) or device (MCP)
+to select one.`;

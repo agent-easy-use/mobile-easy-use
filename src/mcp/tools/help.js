@@ -4,10 +4,15 @@ import { javascriptHelp, formatJavascriptHelp } from '../../help/javascript.js';
 
 export const help = {
   name: 'help',
-  description: 'Read a guide to device setup (USB and Wi-Fi), UI target syntax or JavaScript APIs.',
+  description: 'Get help with device setup and availability checks, UI target syntax, or JavaScript APIs.',
   inputSchema: {
     type: 'object',
-    properties: { topic: { enum: ['js', 'target', 'device'] } },
+    properties: {
+      topic: {
+        enum: ['js', 'target', 'device'],
+        description: 'Choose "device" to prepare and verify a device, "target" for UI selectors, or "js" for JavaScript APIs and type declarations.',
+      },
+    },
     required: ['topic'],
     additionalProperties: false,
   },
