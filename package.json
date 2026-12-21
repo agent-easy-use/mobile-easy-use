@@ -11,7 +11,7 @@
   "type": "module",
   "files": [
     "src",
-    "integration/VERSION",
+    "distribution/compatibility.json",
     "sdk/dist",
     "sdk/javascript.md",
     "sdk/android/index.d.ts",
@@ -27,7 +27,7 @@
     "build:android": "frida-compile sdk/android/index.js -o sdk/dist/android.js -S",
     "build:ios": "frida-compile sdk/ios/index.js -o sdk/dist/ios.js -S",
     "build:ios-runner": "frida-compile sdk/runners/ios-xctest-driver.js -o sdk/dist/ios-xctest-driver.js -S",
-    "prepack": "npm run build",
+    "prepack": "node distribution/check.mjs && npm run build",
     "prestart": "npm run build",
     "start": "node src/mcp/main.js",
     "start:server": "node src/server/main.js",
@@ -35,7 +35,8 @@
     "test": "node --experimental-vm-modules --test test/framework/*.test.js test/mcp/*.test.js test/integration/*.test.js test/e2e/*.test.js",
     "test:framework": "node --test test/framework/*.test.js",
     "test:e2e": "node test/e2e/run.mjs",
-    "test:integration": "node --experimental-vm-modules --test test/integration/*.test.js"
+    "test:integration": "node --experimental-vm-modules --test test/integration/*.test.js",
+    "release:checksums": "node distribution/checksums.mjs"
   },
   "dependencies": {
     "@types/frida-gum": "18.7.2",
@@ -49,6 +50,7 @@
     "pixelmatch": "7.2.0",
     "plist": "5.2.2",
     "pngjs": "7.0.0",
+    "semver": "7.8.5",
     "ws": "8.23.0",
     "yauzl": "3.4.0",
     "yazl": "3.3.1"

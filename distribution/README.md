@@ -1,6 +1,6 @@
 # Distribution compatibility
 
-`compatibility.json` is the public catalog consumed by MCP and integration skills. It describes published, validated combinations only. npm carries Host code, SDK bundles and declarations; the integration Release carries native App libraries and the iOS Runner distribution.
+The npm package includes a snapshot of `distribution/compatibility.json`. Both package integration and `meu integrate --prepare <android|ios>` select the newest Release whose inclusive npm range contains the package version. The CLI verifies downloaded archives against the bundled SHA256 values. The iOS Runner follows the server pin in `src/server/ios/runner/version` independently.
 
 - A Release entry uses an inclusive MCP version range. Expand it only after compatibility validation, not automatically after every npm publication.
 - Native ABI changes require a new integration version. Do not overwrite old Release assets or reuse an old version for different native capabilities.
@@ -10,7 +10,7 @@
 
 ## Published release 1.0.0
 
-Integration 1.0.0 supports npm 1.0.0 through 1.2.0 for both the CLI and MCP. The Android Maven repository, iOS integration and iOS Runner archives have been published and verified against the release checksums. The installation skills read this catalog from `master` to select the default for a new installation. [npm package](https://www.npmjs.com/package/@agent-easy-use/mobile-easy-use/v/1.2.0) · [GitHub Release and checksums](https://github.com/agent-easy-use/mobile-easy-use/releases/tag/v1.0.0)
+Integration 1.0.0 supports npm 1.0.0 through 1.2.0 for both the CLI and MCP. The Android Maven repository, iOS integration and iOS Runner archives have been published and verified against the release checksums. [npm package](https://www.npmjs.com/package/@agent-easy-use/mobile-easy-use/v/1.2.0) · [GitHub Release and checksums](https://github.com/agent-easy-use/mobile-easy-use/releases/tag/v1.0.0)
 
 When upgrading to npm 1.2.0, remove `--port` and `--endpoint` from CLI commands and `endpoint` from MCP connection arguments. Use a hardware UDID for physical iOS devices. CLI scripts should read command-specific results directly and check the process exit code. See the [CLI guide](../static-docs/cli/index.md) for examples.
 
@@ -22,15 +22,16 @@ During the npm 1.0.0 release validation, two simulator E2E cases failed. On Andr
 
 ## Release sequence
 
-1. Update package.json/package-lock.json and integration/VERSION. Build SDK bundles via npm run build; npm prepack also rebuilds them.
-2. Build Android with integration/android/gradlew :mobile-easy-use:publishReleasePublicationToLocalRepository from integration/android. Build iOS with bash integration/ios/Scripts/build-mobile-easy-use.sh from the repository root.
-3. Package the Maven subtree for the new version only, iOS integration files, and the iOS Runner source/runtime dependencies. Asset layouts must match the platform ensure-artifacts.mjs consumers. Include SHA256SUMS.
-4. Run Host/integration tests and simulator E2E against Apps rebuilt with the candidate integration. Check actual callback results, not only successful installation. Build success does not establish runtime compatibility.
-5. Publish the npm package and GitHub Release v1.0.0 with these assets:
-   - mobile-easy-use-android-maven-1.0.0.tar.gz
-   - mobile-easy-use-ios-integration-1.0.0.tar.gz
-   - mobile-easy-use-ios-runner-1.0.0.tar.gz
-   - SHA256SUMS
-6. Verify downloadable assets/checksums and npm availability. Commit the catalog update to the public master branch only after the combination is available.
+### New native Release
 
-Keep the catalog at its previous published state if any publication or validation step fails. The catalog being unavailable currently allows connection with a warning; it is not a substitute for native capability validation.
+1. Update `integration/VERSION`. Build Android with `./gradlew :mobile-easy-use:publishReleasePublicationToLocalRepository` in `integration/android`. Build iOS with `bash integration/ios/Scripts/build-mobile-easy-use.sh` from the repository root.
+2. Package only the new Maven version subtree and the two iOS bundles. Use `mobile-easy-use-android-maven-<version>.tar.gz`, `mobile-easy-use-ios-integration-<version>.tar.gz` and `mobile-easy-use-ios-runner-<version>.tar.gz`. Check their layouts against `src/cli/integrate/artifacts.js`.
+3. Validate the candidate builds and npm range. Add the Release entry locally and run `npm run release:checksums -- <archive-directory>`. This writes `SHA256SUMS` beside the archives and fills in the entry's `sha256` values. It refuses to replace a recorded digest with a different one.
+4. Publish the three archives and `SHA256SUMS` under the matching GitHub tag. Verify the downloads before updating the public catalog. Update `latestReleaseVersion` when promoting the new Release.
+
+### npm package
+
+1. Update the npm version and lockfile. For a CLI-only release, keep the native version unchanged and extend the relevant compatibility range locally after validation.
+2. Run tests and simulator E2E against the selected builds. Check actual callback results and test both platforms with an empty `MEU_HOME`.
+3. Run `npm pack`. The prepack hook verifies that a compatible Release and the required checksums exist before rebuilding the SDK. Confirm the tarball includes the catalog. Once published, a package uses its own snapshot even when the public catalog changes.
+4. Publish the npm package, verify availability and then merge the validated catalog update. Leave the public catalog unchanged if any validation or publication step fails.
