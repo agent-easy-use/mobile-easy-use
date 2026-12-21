@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'plist';
 import { run } from './tools.js';
-import { withZip } from './zip.js';
 
 // Keychain lists signing identities by the SHA-1 fingerprint of the leaf certificate.
 function fingerprint(certificate) {
@@ -69,16 +68,12 @@ function embed(app, identity, script) {
   }
 }
 
-export async function integrate(options, { work, home, version }) {
+export async function integrate(options, { appPath, work, home, version }) {
   if (process.platform !== 'darwin') throw new Error('IPA integration requires macOS and Xcode');
   const archive = join(work, 'archive');
-  // Validate entry paths before ditto extracts the archive with executable permissions intact.
-  await withZip(options.input, () => run('ditto', ['-x', '-k', options.input, archive]));
-  const payload = join(archive, 'Payload');
-  const apps = readdirSync(payload).filter(name => name.endsWith('.app'));
-  if (apps.length !== 1) throw new Error('Expected one app in Payload');
-  const app = join(payload, apps[0]);
-  if (existsSync(join(app, 'MobileEasyUseRuntime.config'))) throw new Error('IPA already contains MEU');
+  // ZIP paths were checked before extraction. Keep executable permissions intact.
+  run('ditto', ['-x', '-k', options.input, archive]);
+  const app = join(archive, appPath);
 
   run('codesign', ['--verify', '--deep', '--strict', app]);
   const xml = run('codesign', ['-d', '--entitlements', '-', '--xml', app]);

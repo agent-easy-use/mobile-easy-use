@@ -21,7 +21,7 @@ function cli(...args) {
 test('integrate exposes platform options without opening a session', () => {
   const { status, stdout } = cli('--help');
   assert.equal(status, 0);
-  for (const flag of ['output', 'no-sign', 'signing-config', 'identity', 'profile']) {
+  for (const flag of ['check', 'output', 'no-sign', 'signing-config', 'identity', 'profile']) {
     assert.ok(stdout.includes('--' + flag));
   }
 });
@@ -69,11 +69,11 @@ test('packaging failure produces one JSON error and preserves previous output', 
   assert.deepEqual(readdirSync(dir).sort(), ['test-meu.ipa', 'test.ipa']);
 });
 
-test('signing config is non-interactive, resolves relative paths and keeps passwords out of errors', t => {
+test('signing config is non-interactive, resolves relative paths and keeps passwords out of errors', async t => {
   const dir = directory(t);
   const apk = join(dir, 'test.apk');
   const config = join(dir, 'keystore.properties');
-  writeFileSync(apk, '');
+  await packageWith(apk, ['AndroidManifest.xml']);
   const base = '# Android\nstoreFile=dev.jks\nkeyAlias=dev\nstorePassword=private=value\n';
   for (const [extra, expected] of [
     ['', 'Missing keyPassword'],
@@ -130,4 +130,67 @@ test('archive inspection rejects duplicate paths and symlinks before extraction'
     });
     await assert.rejects(withZip(file, () => assert.fail('unexpected extraction')), /Symlink or duplicate/);
   }
+});
+
+async function packageWith(file, paths) {
+  await writeZip(file, zip => {
+    for (const path of paths) zip.addBuffer(Buffer.from('fixture'), path);
+  });
+}
+
+test('--check reads only APK paths, requires each native ABI and creates no output', async t => {
+  const dir = directory(t);
+  const file = join(dir, 'app.APK');
+  const host = ['AndroidManifest.xml', 'lib/x86/libhost.so', 'assets/libmobile_easy_use.so'];
+  const libraries = abi => ['libmobile_easy_use.so', 'libmobile_easy_use.config.so', 'libmobile_easy_use_native.so']
+    .map(name => 'lib/' + abi + '/' + name);
+  await packageWith(file, host);
+  assert.deepEqual(JSON.parse(cli('--check', file).stdout), { integrated: false });
+  await packageWith(file, [...host, ...libraries('arm64-v8a')]);
+  for (const args of [[file, '--check'], [file]]) {
+    const result = cli(...args);
+    assert.equal(result.status, 1);
+    const { error } = JSON.parse(result.stdout);
+    assert.equal(error.code, 'INCOMPLETE_INTEGRATION');
+    assert.match(error.message, /lib\/x86\/libmobile_easy_use.so/);
+  }
+  await packageWith(file, [...host, ...libraries('x86'), ...libraries('arm64-v8a')]);
+  const result = cli(file, '--check');
+  assert.equal(result.status, 0);
+  assert.deepEqual(JSON.parse(result.stdout), { integrated: true });
+  assert.match(JSON.parse(cli(file).stdout).error.message, /already contains MEU/);
+  assert.deepEqual(readdirSync(dir), ['app.APK']);
+});
+
+test('--check only counts files in the main IPA bundle, independently of signing tools', async t => {
+  const dir = directory(t);
+  const file = join(dir, 'app.ipa');
+  const root = 'Payload/Demo.app/';
+  const paths = ['Frameworks/MobileEasyUse.dylib', 'Frameworks/MobileEasyUseRuntime.dylib', 'MobileEasyUseRuntime.config'];
+  const host = [root + 'Info.plist', ...paths.map(name => root + 'Watch/Other.app/' + name)];
+  await packageWith(file, host);
+  assert.deepEqual(JSON.parse(cli(file, '--check').stdout), { integrated: false });
+  await packageWith(file, [...host, root + paths[0]]);
+  assert.equal(JSON.parse(cli(file, '--check').stdout).error.code, 'INCOMPLETE_INTEGRATION');
+  await packageWith(file, [...host, ...paths.map(path => root + path)]);
+  const result = cli(file, '--check');
+  assert.equal(result.status, 0);
+  assert.deepEqual(JSON.parse(result.stdout), { integrated: true });
+  assert.match(JSON.parse(cli(file).stdout).error.message, /already contains MEU/);
+  assert.deepEqual(readdirSync(dir), ['app.ipa']);
+});
+
+test('--check rejects signing and output options, unreadable archives and invalid package layouts', async t => {
+  const dir = directory(t);
+  for (const key of ['output', 'no-sign', 'identity', 'profile', 'signing-config']) {
+    assert.throws(() => params({ check: true, [key]: 'x' }, ['app.apk']), /--check conflicts/);
+  }
+  const file = join(dir, 'invalid.ipa');
+  writeFileSync(file, 'invalid');
+  assert.equal(JSON.parse(cli(file, '--check').stdout).error.code, 'INTEGRATION_FAILED');
+  await packageWith(file, ['Payload/A.app/Info.plist', 'Payload/B.app/Info.plist']);
+  assert.equal(JSON.parse(cli(file, '--check').stdout).error.code, 'INTEGRATION_FAILED');
+  const apk = join(dir, 'invalid.apk');
+  await packageWith(apk, ['assets/other']);
+  assert.equal(JSON.parse(cli(apk, '--check').stdout).error.code, 'INTEGRATION_FAILED');
 });

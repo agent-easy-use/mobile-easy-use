@@ -29,7 +29,7 @@ function androidTools() {
 // The standalone APK supplies the final app ID, resources and business code.
 // The matching MEU AAR supplies the manifest declarations, Java classes and native libraries.
 // Build a new aligned APK first so external signing and local signing use the same input.
-export async function integrate(options, { work, home, version }) {
+export async function integrate(options, { archive, work, home, version }) {
   const { input, 'signing-config': path, 'no-sign': unsigned } = options;
   let config;
   if (!unsigned) config = path ? loadSigningConfig(path) : defaultSigningConfig();
@@ -39,8 +39,7 @@ export async function integrate(options, { work, home, version }) {
 
   const repository = join(home, 'android/maven/com/agenteasyuse/mobile-easy-use');
   const library = join(repository, version, `mobile-easy-use-${version}.aar`);
-  const aligned = await withZip(input, apk =>
-    withZip(library, aar => buildApk(apk, aar, tools, work)));
+  const aligned = await withZip(library, aar => buildApk(archive, aar, tools, work));
   return config ? sign(tools.signer, aligned, config) : aligned;
 }
 
@@ -111,7 +110,6 @@ async function buildApk(apk, aar, tools, work) {
 function writeApk(original, aar, manifest, work, packed) {
   const names = [...original.entries.keys()];
   if (!names.includes('classes.dex')) throw new Error('Expected a standalone APK with classes.dex');
-  if (names.some(n => n.endsWith('/libmobile_easy_use.so'))) throw new Error('APK already contains MEU');
   // Match the host's native architectures. When the host has no native code,
   // include every ABI shipped in the AAR so the APK keeps broad device support.
   const abis = architectures(names, 'lib/');

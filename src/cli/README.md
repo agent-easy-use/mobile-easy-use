@@ -16,6 +16,15 @@ CLI 和 MCP 共用本地后台。指定平台只有一台可用设备时可省�
 
 ## integrate
 
+先用 `--check` 检查安装包中是否已有 MEU 文件。该选项单独使用，只读取 ZIP 目录，无需 SDK、签名或本地集成产物，不生成文件。
+
+```bash
+meu integrate app.apk --check
+meu integrate app.ipa --check
+```
+
+Android 按每个含原生库的 ABI 检查，iOS 只检查主应用。文件齐全时返回 `{"integrated":true}`，全部缺失时返回 `{"integrated":false}`。仅存在部分文件时报 `INCOMPLETE_INTEGRATION`，正常集成也会停止。检查结果不代表签名或运行时可用，安装后可通过 `meu session connect` 和 `runtimeStatus()` 验证。
+
 `meu integrate` 在本地处理自己的开发包，无需后台或设备。默认在原文件旁输出 `app-meu.apk` 或 `app-meu.ipa`，成功后自动覆盖同名输出文件，失败时保留上次产物。输出路径不能指向原始输入包。需要 `MEU_HOME`（默认 `~/.meu`）中的对应平台集成产物。
 
 ```bash
