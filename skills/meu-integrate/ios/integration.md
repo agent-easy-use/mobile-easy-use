@@ -2,7 +2,7 @@
 
 On macOS, identify the app target, scheme and internal build configuration. Use the configuration requested by the user or the only debug configuration. If several match, confirm the intended one.
 
-Set `MEU_VERSION` to the selected `releaseVersion` and `MEU_HOME` to `$(HOME)/.meu` (or the helper’s custom cache root) on the app target. Add **one** embed phase for the selected configuration. Use the Xcode procedure for a project-managed phase or the CocoaPods procedure when the project manages app build phases in its Podfile. Update an existing MEU phase in place. The embed script selects device or simulator binaries, copies them and signs the dylibs using the app build settings.
+Set `MEU_VERSION` to the selected `releaseVersion` and `MEU_HOME` to `$(HOME)/.meu` (or the custom cache root used by `meu integrate --prepare ios`) on the app target. Add **one** embed phase for the selected configuration. Keep MEU libraries, configuration and object files out of production builds. Use the Xcode procedure for a project-managed phase or the CocoaPods procedure when the project manages app build phases in its Podfile. Update an existing MEU phase in place. The embed script selects device or simulator binaries, copies them and signs the dylibs using the app build settings.
 
 ## Xcode
 
@@ -69,16 +69,13 @@ Map a custom configuration to `:debug` in the Podfile `project` declaration when
 
 Simulator builds can proceed directly to installation. For a physical device, the separate XCTest Runner needs development signing and a provisioning profile covering that device. Follow [Setup](references/signing.md#setup) for a new device or [Repair](references/signing.md#repair) after a signing failure. If the requested device is unavailable, report its signing verification as pending.
 
-## Build and verify
+## Build
 
-1. Build the selected scheme and configuration. For a physical device use development signing with `get-task-allow = true`. Confirm the app bundle contains `Frameworks/MobileEasyUse.dylib`, `Frameworks/MobileEasyUseRuntime.dylib` and `MobileEasyUseRuntime.config`. Verify the signature with `codesign --verify --deep --strict <App>`.
-2. Install and launch that build. Use the built app’s `CFBundleIdentifier` for `--app`. Prepare the connection for the selected destination:
+Build the selected scheme and configuration. For physical devices, use development signing with `get-task-allow = true`.
 
-   - Simulator: use a booted simulator UDID from `xcrun simctl list devices booted`.
-   - USB or Wi-Fi: select a connected device from `xcrun devicectl list devices`. Use its hardware UDID.
+Run `meu integrate MyApp.app --check` on the Xcode build for either destination.
 
-3. Use those values for the [shared runtime check](../SKILL.md#verify-the-installed-app).
-4. Separately verify the production build excludes the MEU dylibs, config and object files.
+Continue with [runtime verification](../SKILL.md#verify-the-installed-app).
 
 ## Diagnose a loading failure
 

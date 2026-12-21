@@ -1,6 +1,6 @@
 interface:
   display_name: "Integrate Mobile Easy Use"
-  short_description: "Set up and verify MEU in Android or iOS apps"
-  default_prompt: "Use $meu-integrate to integrate Mobile Easy Use into this app’s debug build."
+  short_description: "Integrate and verify MEU in an Android APK or iOS .app"
+  default_prompt: "Use $meu-integrate to integrate Mobile Easy Use using the CLI first. If packaging is blocked, explain why and ask before changing the app project."
 policy:
   allow_implicit_invocation: false
