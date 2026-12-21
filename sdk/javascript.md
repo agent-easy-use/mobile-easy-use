@@ -140,4 +140,4 @@ Scripts can use Frida's JavaScript APIs directly. This module returns the curren
 export default () => Process.id
 ```
 
-Run `meu help js` or call the MCP `help` tool with `{"topic":"js"}` to get the absolute paths to the installed declarations for MEU Android, MEU iOS, Frida GumJS, Android Java, and iOS ObjC.
+Run `meu help js` to get the absolute paths to the installed declarations for MEU Android, MEU iOS, Frida GumJS, Android Java, and iOS ObjC.

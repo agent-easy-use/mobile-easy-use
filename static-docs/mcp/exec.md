@@ -1,6 +1,6 @@
 # exec
 
-Run an ES module in the app session and get an exported function’s result. Call `help` with `{"topic":"js"}` for runtime details, SDK usage, and type declaration paths.
+Run an ES module in the app session and get an exported function’s result. Run `meu help js` in a terminal for runtime details, SDK usage, and type declaration paths.
 
 ## Typical usage
 

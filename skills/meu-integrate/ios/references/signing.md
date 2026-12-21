@@ -4,7 +4,7 @@ Use for initial setup or repair without repeating App integration. Require macOS
 
 ## Setup
 
-Use the `runnerPath` returned during integration. If the Runner artifacts are missing, follow [Release selection](../../SKILL.md#select-the-target-and-release): run `node scripts/ensure-artifacts.mjs ios --version <pinned-version>` for a pinned app, or omit `--version` for a new integration. Use the resulting path when preparing the device:
+Run `meu integrate --prepare ios` and use the returned `runnerPath` when preparing the device.
 
 ```bash
 node ios/scripts/prepare-signing.mjs --device '<hardware-udid>' --app '<App-Bundle-ID>' \

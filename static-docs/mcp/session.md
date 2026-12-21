@@ -26,7 +26,7 @@ Connect to an app with MEU integrated. Connecting to the same app on the same de
 
 MEU selects the only available device on the requested platform. If several are available on that platform, specify `device`.
 
-For `DEVICE_UNAVAILABLE`, see [Prepare a device](../intro/device.md) or use `help` (`{"topic":"device"}`) for USB and Wi-Fi instructions.
+For `DEVICE_UNAVAILABLE`, see [Prepare a device](../intro/device.md) or run `meu help device` in a terminal for USB and Wi-Fi instructions.
 
 ### Example
 

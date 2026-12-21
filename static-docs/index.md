@@ -26,17 +26,22 @@ features:
 
 ## Get started {#quick-start}
 
-### 1. Integrate MEU
-
-Follow the [Android and iOS integration guide](./intro/integration.md) to add MEU to a debug build, install it on a device or simulator, and [prepare the device](./intro/device.md).
-
-### 2. Install the CLI
+### 1. Install the CLI
 
 Install MEU with npm on your development machine using Node.js 20 or later.
 
 ```sh
 npm install -g @agent-easy-use/mobile-easy-use
 meu --help
+```
+
+### 2. Integrate MEU
+
+Run the command for your platform, then [check and install the output](./intro/integration.md#check).
+
+```sh
+meu integrate app.apk
+meu integrate MyApp.app
 ```
 
 ### 3. Connect to your app and capture its window

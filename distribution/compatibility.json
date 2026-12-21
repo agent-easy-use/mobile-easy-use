@@ -4,19 +4,39 @@
   "releases": {
     "0.1.0": {
       "minimumMcpVersion": "0.1.0",
-      "maximumMcpVersion": "0.1.3"
+      "maximumMcpVersion": "0.1.3",
+      "sha256": {
+        "android-maven": "757555d36aed98023646ab1da440e87e65429b82c04add96794355cf02cc140e",
+        "ios-integration": "1b9c352f908cde2fbac2efe30f1f0037b2f57e2f2347ec9c3530ad098ccc1090",
+        "ios-runner": "ed7454794b254dccd845530f2757574b0e939465773605ebdae27517a9d46aef"
+      }
     },
     "0.2.0": {
       "minimumMcpVersion": "0.2.0",
-      "maximumMcpVersion": "0.2.1"
+      "maximumMcpVersion": "0.2.1",
+      "sha256": {
+        "android-maven": "b75c17bea5e47af900c2087526b617216cebb4578db1895b23696464fafd7201",
+        "ios-integration": "9af4edebc29241e2267239a8fd50e322f5cc9d64979dbed91cd70693e2dfd5a8",
+        "ios-runner": "c7b8c598eaa206bca797fa5ec0c2dfe735a2101fb0bc508a0a6b2fa3ef1deef0"
+      }
     },
     "0.3.0": {
       "minimumMcpVersion": "0.3.0",
-      "maximumMcpVersion": "0.3.0"
+      "maximumMcpVersion": "0.3.0",
+      "sha256": {
+        "android-maven": "b661cdfe3fe6e06d1e75c6c4633fdd586d9c0be288d2d47c251f9efce82008d6",
+        "ios-integration": "110c94ec8058c833f32b2c7cbf2dc7d5483c68ecb83107408cb6c1ce6b8be59b",
+        "ios-runner": "96c34dbdb83162bde58cbfdaa72e6162e7e397f9b40aff02c6ba28c20621fdec"
+      }
     },
     "1.0.0": {
       "minimumMcpVersion": "1.0.0",
-      "maximumMcpVersion": "1.2.0"
+      "maximumMcpVersion": "1.3.0",
+      "sha256": {
+        "android-maven": "ac06cba1cb610dd306762ace0fbc9ace955886e02f7c6d9ac108834317bfc676",
+        "ios-integration": "12e1ae7d35b0b816b23d5fee9227ed91424fbfdbed0a694b0e5b2e9af7866c09",
+        "ios-runner": "edf3207e6701831e1c44f01a758adb9483dabd290230f5ad7d7877a50c30145d"
+      }
     }
   }
 }

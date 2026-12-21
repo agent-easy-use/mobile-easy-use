@@ -1,39 +1,62 @@
 ---
 name: meu-integrate
-description: Integrate Mobile Easy Use into an existing Android or iOS app’s debug build, verify the installed runtime with meu exec, or prepare physical iOS device Runner signing.
+description: Integrate Mobile Easy Use into an Android APK or iOS .app with the CLI, check a package, verify the installed runtime, or prepare iOS Runner signing. Offer source integration when packaging is blocked.
 ---
 
 # Integrate Mobile Easy Use
 
-## Select the target and Release
+Use the CLI first. Keep the app project unchanged unless the user requests [source integration](#source-integration) or accepts that fallback. For Runner signing alone, go to [Runner signing](ios/references/signing.md). For an installed app that only needs verification, go to [Verify the installed app](#verify-the-installed-app).
 
-1. Identify the requested app target in the project. For Android, look for an application module in Gradle. For iOS, look for an app target in an Xcode project or workspace. If both exist, use the platform named in the request or ask which app to integrate. For an iOS Runner signing request, go directly to [Runner signing](ios/references/signing.md).
-2. Check whether the app already pins a Runtime Release (the Android Maven dependency or the iOS `MEU_VERSION` setting). Use Node.js 20+. Resolve the helper relative to this SKILL.md when working in the app repository. From the skill directory, run:
+## Integrate the app
 
-   ```sh
-   node scripts/ensure-artifacts.mjs <android|ios>
-   ```
+Use the requested build. For Android, use a standalone APK. For iOS, use the Xcode `.app` built for the selected device or simulator. If only a project is available, locate its build output or build the selected target using its existing workflow. Prefer a development build for debugging. If no suitable build can be produced, offer [source integration](#source-integration).
 
-   Pass the selected platform. Append `--version <pinned-version>` when the app already specifies a Release. Otherwise omit the option to select the catalog’s latest recommended Release. The helper reuses complete local artifacts for that exact version or downloads and verifies them under `MEU_HOME` (default `~/.meu`).
-3. Use the returned artifact paths and pin `releaseVersion` in the app’s build configuration. Follow only the selected platform guide: [Android Gradle integration](android/integration.md) or [iOS Xcode or CocoaPods integration](ios/integration.md). Keep the dependency or embed phase scoped to the requested debug build.
+Use Node.js 20 or later. If `meu` is missing, install it with `npm install -g @agent-easy-use/mobile-easy-use`.
+
+Run the command for the selected package. MEU prepares missing artifacts automatically.
+
+```sh
+meu integrate app.apk
+meu integrate MyApp.app
+```
+
+- Android needs a JDK, Android SDK Build Tools 35+ and an SDK Platform. By default the signer must match `~/.android/debug.keystore`. For a supplied configuration use `--signing-config <file>`. Keep credentials out of commands and logs.
+- iOS needs macOS and Xcode. Simulator builds use ad hoc signing. Device builds use the original Keychain identity and embedded profile by default. Use `--identity <name-or-SHA1>` or `--profile <path>` only for device builds.
+- Use `--output <path>` to override the sibling `*-meu.apk` or `*-meu.app` destination. Success replaces an existing output.
+- Use `--no-sign` only for external signing. On iOS, keep the original `.app` available for entitlement extraction. The signer must sign both new dylibs before the main app and preserve the main app's original entitlements.
+
+Read `output` and `signed` from the JSON response. Verify the generated package using the returned path.
+
+```sh
+meu integrate "<output>" --check
+```
+
+Require `{"integrated":true}` before reporting success. For a packaging-only request or an unsigned output, report the path and signing status and stop. Otherwise [verify the installed app](#verify-the-installed-app).
+
+- If integration reports that the package already contains MEU, check the original package and reuse it only if the check succeeds.
+- For `INCOMPLETE_INTEGRATION`, report the missing files and use a clean build before retrying.
+- For a check-only request, run only `meu integrate "<input>" --check` and report the result.
+
+## Source integration
+
+If packaging remains blocked after addressing recoverable issues, explain why and offer the relevant source workflow. **Ask before editing project files** unless the user already requested source integration. If source is unavailable, identify the project or clean build needed.
+
+Run only the selected platform command. Use the returned paths and `releaseVersion` directly in the linked guide.
+
+- Android — `meu integrate --prepare android` returns `repositoryPath` for [Gradle](android/integration.md).
+- iOS — `meu integrate --prepare ios` returns `integrationPath` and `runnerPath` for [Xcode or CocoaPods](ios/integration.md).
+
+Scope changes to the requested build. Verify the resulting app directly without repackaging it.
 
 ## Verify the installed app
 
-Reuse a compatible `meu` CLI. For a global installation, `npm ls -g @agent-easy-use/mobile-easy-use --depth=0` shows the installed version. If it is missing or outside the helper’s `minimumMcpVersion`–`maximumMcpVersion` range, install the returned `maximumMcpVersion`:
+Install the signed result if needed. For an iOS .app use `xcrun simctl install <udid> <output.app>` on a simulator or `xcrun devicectl device install app --device <udid> <output.app>` on a device. Use the final application ID or bundle ID. See `meu help device` for device discovery. Omit `--device` for a single available target. For a physical iOS device, see [Runner setup and repair](ios/references/signing.md) if needed.
 
 ```sh
-npm install -g @agent-easy-use/mobile-easy-use@<maximumMcpVersion>
-```
-
-After installing the app and confirming device access, substitute the device ID and installed app ID. Run both commands, using `sessionId` from the first response for the second.
-
-```sh
-meu session connect --platform <android|ios> --device <device-id> --app <app-id>
+meu session connect --platform <android|ios> --app <app-id> --device <serial-or-UDID>
 meu exec 'export default function () { return runtimeStatus(); }' --session <sessionId>
 ```
 
-Check that exec exits with code 0 and that `result.platform`, `result.appId` and `result.releaseVersion` match the selected build, with `result.available: true`. After verification (including failure), close the session with `meu session close --session <sessionId>` if connect returned `reused: false`. Leave a reused session open.
+Use the returned `sessionId`. Require exit code 0 and `result.available: true`. Confirm `result.platform` and `result.appId`. Close with `meu session close --session <sessionId>` even after a failed exec if connect returned `reused: false`. Leave reused sessions open.
 
-Report the target, build variant or configuration, selected Release, changed files, actual connect command and runtime result. If a build or device is unavailable, report the last verified step. For MCP users, include the helper’s `mcpCommand`.
-
-**Other CLI setups.** For one-off use, prefix each CLI command with `npm exec --package=@agent-easy-use/mobile-easy-use@<maximumMcpVersion> --`. For an app pinned to a pre-1.0 Runtime, first check whether its compatible npm package provides the `meu` binary.
+Report the output or changed source files, signing status, actual connect command and runtime result. If verification is blocked, report the last verified step. Device access, Runner signing and runtime errors alone do not justify editing the app project.

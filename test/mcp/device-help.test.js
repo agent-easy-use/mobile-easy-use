@@ -14,12 +14,8 @@ function call(name, args, client) {
   }), client);
 }
 
-test('device setup is available offline through CLI and MCP', async () => {
+test('MCP points to the offline CLI guides without registering a help tool', async () => {
   const { stdout } = await cli('help', 'device');
-  const { result } = await call('help', { topic: 'device' });
-  assert.equal(result.isError, false);
-  assert.equal(result.structuredContent.guide, stdout.trim());
-  assert.equal(result.content[0].text, stdout.trim());
   const connectHelp = (await cli('session', 'connect', '--help')).stdout;
   const tools = await handleMessage(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }));
   const connect = tools.result.tools.find(tool => tool.name === 'session.connect');
@@ -42,15 +38,22 @@ test('device setup is available offline through CLI and MCP', async () => {
   assert.match(connect.description, /MULTIPLE_DEVICES.*"device"/);
   assert.match(connect.description, /Android serial in the first column/);
   assert.match(connect.description, /hardware UDID/);
-  assert.match(connect.description, /If no device is available, call help with .*"topic":"device"/);
+  assert.match(connect.description, /meu help device/);
   assert.match(connect.description, /ADB or Xcode/);
   assert.match(connect.description, /automatically selects/);
   assert.ok(connectHelp.includes(connect.inputSchema.properties.device.description));
-  const help = tools.result.tools.find(tool => tool.name === 'help');
-  assert.match(help.inputSchema.properties.topic.description, /"device".*verify/);
+  assert.doesNotMatch(connect.description, /meu integrate --help/);
+  assert.ok(!tools.result.tools.some(tool => tool.name === 'help'));
+  const properties = name => tools.result.tools.find(tool => tool.name === name).inputSchema.properties;
+  assert.match(properties('drive.click').target.description, /meu help target/);
+  assert.match(properties('inspect.ui.tree').target.description, /meu help target/);
+  assert.match(properties('exec').script.description, /meu help js/);
+  assert.match((await cli('help', 'target')).stdout, /meu drive click --target/);
+  assert.match((await cli('help', 'js')).stdout, /Local declaration files/);
   const init = await handleMessage(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'initialize' }));
-  assert.match(init.result.instructions, /If no device is available, call help with .*"topic":"device"/);
-  assert.equal((await call('help', { topic: 'unknown' })).error.code, -32602);
+  assert.match(init.result.instructions, /meu integrate --help".\n\nTypical workflow/);
+  assert.match(init.result.instructions, /meu help device/);
+  assert.equal((await call('help', {})).error.message, 'Unknown tool: help');
 });
 
 test('device errors keep their code and suggest the correct help entry point', async t => {
@@ -72,5 +75,5 @@ test('device errors keep their code and suggest the correct help entry point', a
   const { result } = await call('session.connect', args, testClient(port));
   assert.equal(result.isError, true);
   assert.equal(result.structuredContent.code, 'DEVICE_UNAVAILABLE');
-  assert.match(result.structuredContent.message, /^Device offline.\n.*"topic":"device"/);
+  assert.match(result.structuredContent.message, /^Device offline.\n.*meu help device/);
 });

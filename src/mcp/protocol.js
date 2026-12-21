@@ -1,7 +1,6 @@
 import Ajv from 'ajv';
 import { readFileSync } from 'node:fs';
 import { formatWorkflow } from '../help/workflow.js';
-import { help } from './tools/help.js';
 import { exec } from './tools/exec.js';
 import { connectSession, listSessions, closeSession } from './tools/session.js';
 import { driveTools } from './tools/drive.js';
@@ -9,7 +8,7 @@ import { overrideTools } from './tools/override.js';
 import { inspectTools } from './tools/inspect.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
-const tools = [...driveTools, exec, help, ...inspectTools, ...overrideTools, connectSession, listSessions, closeSession];
+const tools = [...driveTools, exec, ...inspectTools, ...overrideTools, connectSession, listSessions, closeSession];
 const ajv = new Ajv();
 const handlers = new Map();
 const descriptions = tools.map(({ name, description, inputSchema, run }) => {
@@ -44,7 +43,7 @@ async function callTool(id, params, client) {
     jsonrpc: '2.0',
     id,
     result: {
-      content: [{ type: 'text', text: response.text ?? JSON.stringify(value) }],
+      content: [{ type: 'text', text: JSON.stringify(value) }],
       structuredContent: value,
       isError: !response.ok,
     },

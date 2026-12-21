@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadSession } from './helpers/server-modules.js';
+import { loadModule, loadSession } from './helpers/server-modules.js';
 
 const target = {
   platform: 'android', deviceId: 'device', appId: 'example.app',
@@ -187,7 +187,51 @@ test('device lookup failure releases the private manager before a new session', 
     async close() { closed++; },
   });
   const session = new Session(target);
-  await assert.rejects(session.open(() => {}), { code: 'DEVICE_UNAVAILABLE' });
+  await assert.rejects(session.open(() => {}), {
+    code: 'DEVICE_UNAVAILABLE', message: 'Frida cannot reach device: offline',
+  });
   await session.close();
   assert.equal(closed, 1);
+});
+
+test('missing Android instrumentation points to app integration help', async () => {
+  const { prepareAndroidApp } = await loadModule('../../../src/server/android/app.js', {
+    'node:child_process': { execFile(command, args, options, done) {
+      done(null, { stdout: args.includes('packages') ? 'package:example.app' : '' });
+    } },
+  });
+  await assert.rejects(prepareAndroidApp(target), /Missing MEU instrumentation in example\.app\.[\s\S]*meu integrate --help/);
+});
+
+test('App transport failure preserves the Frida cause and suggests checking integration', async () => {
+  const cause = new Error('Connection refused');
+  const { session } = await fixture({ overrides: {
+    './gadget.js': { getGadgetDevice: async () => ({ attach: async () => { throw cause; } }) },
+  } });
+  await assert.rejects(session.open(() => {}), {
+    code: 'TRANSPORT_FAILED', cause, message: /Connection refused[\s\S]*meu integrate --help/,
+  });
+  await session.close();
+});
+
+test('iOS loader suggests integration help for missing images and Runtime failures only', async () => {
+  for (const [stderr, expected] of [
+    ['MobileEasyUse simulator image is missing: /App/Frameworks/MobileEasyUse.dylib', true],
+    ['MobileEasyUse simulator Runtime did not listen on port 8484 within 90 seconds.', true],
+    ['Starting LLDB...\nerror: direct dlopen returned a null image handle', true],
+    ['error: direct dlopen failed: invalid signature', true],
+    ['Device App process 42 exited before LLDB attach.', false],
+    ['Developer Disk Image services are unavailable', false],
+  ]) {
+    const cause = Object.assign(new Error('loader failed'), { stderr });
+    const { loadIOSRuntime } = await loadModule('../../../src/server/ios/loader/index.js', {
+      'node:child_process': { execFile(command, args, options, done) { done(cause); } },
+    });
+    await assert.rejects(loadIOSRuntime({ ...target, platform: 'ios' }), error => {
+      assert.equal(error.code, 'RUNTIME_LOAD_FAILED');
+      assert.equal(error.cause, cause);
+      assert.equal(error.message.includes('meu integrate --help'), expected, stderr);
+      return true;
+    });
+  }
 });

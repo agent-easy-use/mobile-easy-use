@@ -12,7 +12,7 @@ const ms = { type: 'integer', minimum: 1, maximum: 2147483647 };
 
 const target = {
   anyOf: [locator, point],
-  description: 'Use a control identifier, a UI path, or a screen point such as {"x":180,"y":320} (Android pixels, iOS points). Call help with {"topic":"target"} for syntax and examples.',
+  description: 'Use a control identifier, a UI path, or a screen point such as {"x":180,"y":320} (Android pixels, iOS points). Run "meu help target" for examples.',
 };
 function driveTool(action, description, inputSchema) {
   return {

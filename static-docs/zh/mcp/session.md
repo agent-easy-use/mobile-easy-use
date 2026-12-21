@@ -26,7 +26,7 @@
 
 指定平台上只有一台可用设备时，MEU 会自动选择它。若有多台，请通过 `device` 指定设备。
 
-遇到 `DEVICE_UNAVAILABLE` 时，查看[设备准备指南](../intro/device.md)，或使用 `help` (`{"topic":"device"}`) 获取 USB 和无线调试步骤。
+遇到 `DEVICE_UNAVAILABLE` 时，查看[设备准备指南](../intro/device.md)，或在终端运行 `meu help device` 获取 USB 和无线调试步骤。
 
 ### 使用示例
 

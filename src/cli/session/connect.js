@@ -24,7 +24,7 @@ Before connecting, check that your device is listed in the expected state.
 
 ${deviceChecks}
 
-${deviceSetupHint.cli}
+${deviceSetupHint}
 
 Examples:
   meu session connect --platform android --app com.example.demo

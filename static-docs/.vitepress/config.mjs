@@ -4,7 +4,10 @@ function navigation(prefix = '') {
   const label = (en, zh) => prefix === '/zh' ? zh : en
   const sections = [
     { text: label('Introduction', '介绍'), link: '/', pages: [
-      [label('Android and iOS integration', 'Android 与 iOS 应用集成'), 'intro/integration'],
+      [label('Integrate MEU', '集成 MEU'), 'intro/integration', [
+        [label('Android source integration', 'Android 源码集成'), '/intro/integration-android'],
+        [label('iOS source integration', 'iOS 源码集成'), '/intro/integration-ios']
+      ]],
       [label('Prepare a device', '准备调试设备'), 'intro/device'],
       [label('Locating elements', '元素定位'), 'intro/element'],
       [label('How MEU works', 'MEU 的工作原理'), 'intro/how-it-works']

@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { javascriptHelp, formatJavascriptHelp } from '../help/javascript.js';
+import { javascriptHelp } from '../help/javascript.js';
 import { deviceGuide } from '../help/device.js';
-import { formatTargetHelp } from '../help/target.js';
+import { targetGuide } from '../help/target.js';
 import { formatWorkflow } from '../help/workflow.js';
 import { parseArgs } from 'node:util';
 import * as drive from './drive/index.js';
 import * as exec from './exec/index.js';
+import * as integrate from './integrate/index.js';
 import * as inspect from './inspect/index.js';
 import * as override from './override/index.js';
 import * as server from './server/index.js';
@@ -13,6 +14,7 @@ import * as session from './session/index.js';
 import * as test from './test/index.js';
 
 const commands = new Map([
+  ['integrate', integrate],
   ['session', session],
   ['drive', drive],
   ['inspect', inspect],
@@ -49,8 +51,8 @@ async function execute([name, ...args], client) {
   if (name === 'help') {
     const usage = 'Usage: meu help <device|js|target>';
     if (args.length === 1 && args[0] === 'device') console.log(deviceGuide);
-    else if (args.length === 1 && args[0] === 'target') console.log(formatTargetHelp('cli'));
-    else if (args.length === 1 && args[0] === 'js') console.log(formatJavascriptHelp(javascriptHelp()));
+    else if (args.length === 1 && args[0] === 'target') console.log(targetGuide);
+    else if (args.length === 1 && args[0] === 'js') console.log(javascriptHelp());
     else if (!args.length || (args.length === 1 && ['--help', '-h'].includes(args[0]))) console.log(usage);
     else throw new Error(usage);
     return;

@@ -26,17 +26,22 @@ features:
 
 ## 快速上手 {#quick-start}
 
-### 1. 集成 MEU
-
-按 [Android 与 iOS 集成指南](./intro/integration.md) 将 MEU 加入 App 的调试构建，安装到设备或模拟器上，并[确认设备可用](./intro/device.md)。
-
-### 2. 安装 CLI
+### 1. 安装 CLI
 
 在开发机上使用 Node.js 20 或更高版本，通过 npm 安装 MEU。
 
 ```sh
 npm install -g @agent-easy-use/mobile-easy-use
 meu --help
+```
+
+### 2. 集成 MEU
+
+根据平台运行一条命令，然后按[集成指南](./intro/integration.md#check)检查并安装生成的应用。
+
+```sh
+meu integrate app.apk
+meu integrate MyApp.app
 ```
 
 ### 3. 连接 App 并截取当前窗口

@@ -32,7 +32,7 @@ ${deviceChecks}
 For "device", use the Android serial in the first column, the simulator UDID,
 or the hardware UDID from the Identifier column without the (UDID) label.
 
-${deviceSetupHint.mcp}
+${deviceSetupHint}
 ${help.connect.result}`,
   inputSchema: object(
     {

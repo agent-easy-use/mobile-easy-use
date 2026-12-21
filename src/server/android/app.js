@@ -71,7 +71,7 @@ export async function prepareAndroidApp({ deviceId, appId }, onProgress) {
   const component = appId + '/android.app.Instrumentation';
   const registrations = await shell('pm', 'list', 'instrumentation', appId);
   if (!registrations.split(/\r?\n/).includes(`instrumentation:${component} (target=${appId})`)) {
-    throw new Error(`Missing MEU instrumentation in ${appId}. Install an APK built with the Android integration.`);
+    throw new Error(`Missing MEU instrumentation in ${appId}.\nRun "meu integrate --help" for app integration instructions.`);
   }
   async function startInstrumentation(...flags) {
     const result = await shell('am', 'instrument', ...flags, component);

@@ -5,11 +5,12 @@ MCP agents call MEU over stdio. Complete [installation](../index.md#quick-start)
 - [Configure a client](./setup.md)
 - [Reuse a session](./shared-session.md)
 
+On the computer running MEU, use `meu help device` for device setup, `meu help target` for UI selectors, and `meu help js` for scripting and type declarations.
+
 ## Tool index
 
 | Tool | When to use it | Success fields |
 | --- | --- | --- |
-| [help](../intro/device.md) | Request device setup with `{"topic":"device"}` | `guide` |
 | [session.connect、session.list、session.close](./session.md) | Connect, find sessions, or disconnect | `sessionId`, `sessions`, or `closed` |
 | [Five drive tools](./drive.md) | Tap, type, scroll, or wait | `result` |
 | [Inspect tools](./inspect.md) | Read the UI or watch logs, methods, and source lines | UI `result`, `watchId`, or snapshot |

@@ -124,7 +124,9 @@ export class Session {
       this.fridaSession = await device.attach('Gadget', {}, Cancellable.withTimeout(30000));
     } catch (error) {
       if (error.code === 'DEVICE_UNAVAILABLE') throw error;
-      throw sessionError('TRANSPORT_FAILED', `Cannot connect to the Runtime on ${this.target.deviceId}: ${error.message}`, { cause: error });
+      const message = `Cannot connect to the Runtime on ${this.target.deviceId}: ${error.message}`;
+      throw sessionError('TRANSPORT_FAILED',
+        `${message}\nEnsure MEU is integrated into the installed app.\nRun "meu integrate --help" for app integration instructions.`, { cause: error });
     }
     this.fridaSession.detached.connect(disconnected);
     onProgress({ stage: 'app', message: '正在加载 SDK 并校验身份' });
