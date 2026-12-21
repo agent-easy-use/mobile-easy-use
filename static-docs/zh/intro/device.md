@@ -1,6 +1,6 @@
 # 准备调试设备
 
-先[安装已集成 MEU 的应用](./integration.md)，再确认运行 MEU 的电脑可以调试目标设备。设备配对和授权由你完成，MEU 负责启动或复用应用。
+先确认运行 MEU 的电脑可以调试目标设备。连接应用前，请[安装已集成 MEU 的应用](./integration.md#install)。设备配对和授权由你完成，MEU 负责启动或复用应用。
 
 指定平台上只有一台可用设备时，MEU 会自动选择它。若有多台，请用 CLI 的 `--device` 或 MCP 的 `device` 指定目标。iOS 的候选设备包括已连接的真机和已启动的模拟器。
 
@@ -36,4 +36,4 @@ meu session connect --platform ios --device <udid> --app com.example.demo
 meu session connect --platform ios --device <udid> --app com.example.demo
 ```
 
-如果 LLDB 无法附加，请检查应用是否使用开发签名，以及是否已有其他调试器附加。Runner 安装失败时，检查 [Runner 签名](./integration.md)和设备对应的描述文件。
+如果 LLDB 无法附加，请检查应用是否使用开发签名，以及是否已有其他调试器附加。Runner 安装失败时，检查 [Runner 签名](./integration.md#ios-device)和设备对应的描述文件。

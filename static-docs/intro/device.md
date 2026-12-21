@@ -1,6 +1,6 @@
 # Prepare a device
 
-[Install an app with MEU integrated](./integration.md) and confirm that the computer running MEU can debug the device. MEU starts or reuses the app. You handle device pairing and authorization.
+Confirm that the computer running MEU can debug the device. Before connecting, [install the app with MEU integrated](./integration.md#install). MEU starts or reuses the app. You handle device pairing and authorization.
 
 MEU automatically selects the only available device on the requested platform. If several are available, specify `--device` in the CLI or `device` in MCP. For iOS, MEU counts both connected physical devices and booted simulators.
 
@@ -36,4 +36,4 @@ Run `xcrun devicectl list devices` and find the physical device in the `connecte
 meu session connect --platform ios --device <udid> --app com.example.demo
 ```
 
-If LLDB cannot attach, check the app's development signing and whether another debugger is attached. If the Runner cannot install, check [Runner signing](./integration.md) and the device's provisioning profile.
+If LLDB cannot attach, check the app's development signing and whether another debugger is attached. If the Runner cannot install, check [Runner signing](./integration.md#ios-device) and the device's provisioning profile.
