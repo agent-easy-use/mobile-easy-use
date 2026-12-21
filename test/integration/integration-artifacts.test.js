@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, symlinkSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import test from 'node:test';
+import { resolveRelease } from '../../src/cli/integrate/artifacts.js';
+import { writeZip } from '../../src/cli/integrate/zip.js';
 
-const catalogUrl = 'https://raw.githubusercontent.com/agent-easy-use/mobile-easy-use/master/distribution/compatibility.json';
-const releaseUrl = 'https://github.com/agent-easy-use/mobile-easy-use/releases/download/v0.1.0';
 const artifactFiles = {
   'android-maven': [
-    'com/agenteasyuse/mobile-easy-use/0.1.0/mobile-easy-use-0.1.0.aar',
-    'com/agenteasyuse/mobile-easy-use/0.1.0/mobile-easy-use-0.1.0.pom',
+    'com/agenteasyuse/mobile-easy-use/1.0.0/mobile-easy-use-1.0.0.aar',
+    'com/agenteasyuse/mobile-easy-use/1.0.0/mobile-easy-use-1.0.0.pom',
   ],
   'ios-integration': [
     'Binaries/iphoneos/MobileEasyUse.dylib', 'Binaries/iphoneos/MobileEasyUseRuntime.dylib',
@@ -27,117 +27,152 @@ const artifactFiles = {
   ],
 };
 
-function fixture(t, platform, failure = null) {
-  const directory = mkdtempSync(join(tmpdir(), 'meu-public-artifacts-'));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const routes = {};
-  const checksums = [];
+const sums = Object.fromEntries(Object.keys(artifactFiles).map(kind => [kind, 'a'.repeat(64)]));
+const range = { minimumMcpVersion: '1.0.0', maximumMcpVersion: '1.2.0', sha256: sums };
+
+test('select the newest compatible release by semver and keep the server Runner pin', () => {
+  const catalog = { schemaVersion: 1, latestReleaseVersion: '2.0.0', releases: {
+    '1.10.0': range, '1.9.0': range, '2.0.0': { ...range, minimumMcpVersion: '2.0.0', maximumMcpVersion: '2.2.0' },
+  } };
+  for (const version of ['1.0.0', '1.2.0']) {
+    const result = resolveRelease(catalog, version, '1.9.0');
+    assert.equal(result.releaseVersion, '1.10.0');
+    assert.equal(result.runner.version, '1.9.0');
+  }
+  assert.throws(() => resolveRelease(catalog, '1.3.0', '1.9.0'), /No compatible/);
+  assert.throws(() => resolveRelease(catalog, '1.2.0', '0.1.0'), /SHA256 for ios-runner/);
+  catalog.releases['1.10.0'] = { ...range, sha256: {} };
+  assert.throws(() => resolveRelease(catalog, '1.2.0', '1.9.0'), /SHA256 for android-maven/);
+});
+
+// Run the real CLI against a private copy of its bundled catalog and tiny tarballs.
+function fixture(t, failure) {
+  const dir = mkdtempSync(join(tmpdir(), 'meu-artifacts-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cache = join(dir, 'cache');
+  const requests = join(dir, 'requests.jsonl');
+  cpSync('src', join(dir, 'src'), { recursive: true });
+  symlinkSync(resolve('node_modules'), join(dir, 'node_modules'), 'junction');
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ type: 'module', version: '1.2.0' }));
+  writeFileSync(join(dir, 'src/server/ios/runner/version'), '1.0.0');
+  const sha256 = {};
   for (const [kind, paths] of Object.entries(artifactFiles)) {
-    if (!kind.startsWith(platform)) continue;
-    const source = join(directory, kind);
+    const source = join(dir, kind);
     for (const relative of paths) {
+      if (failure === 'incomplete' && relative.endsWith('.pom')) continue;
       const file = join(source, relative);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, 'artifact fixture');
     }
-    const name = `mobile-easy-use-${kind}-0.1.0.tar.gz`;
-    const archive = join(directory, name);
+    const archive = join(dir, `mobile-easy-use-${kind}-1.0.0.tar.gz`);
     execFileSync('tar', ['-czf', archive, '-C', source, '.']);
-    const bytes = readFileSync(archive);
-    checksums.push(`${createHash('sha256').update(bytes).digest('hex')}  ${name}`);
-    routes[`${releaseUrl}/${name}`] = {
-      body: (failure === 'corrupt' ? Buffer.from('corrupt archive') : bytes).toString('base64'),
-    };
+    sha256[kind] = createHash('sha256').update(readFileSync(archive)).digest('hex');
   }
-  routes[catalogUrl] = { body: Buffer.from(JSON.stringify({
-    schemaVersion: 1, latestReleaseVersion: '0.1.0',
-    releases: {
-      '0.0.9': { minimumMcpVersion: '0.0.9', maximumMcpVersion: '0.0.9' },
-      '0.1.0': { minimumMcpVersion: '0.1.0', maximumMcpVersion: '0.1.1' },
-    },
-  })).toString('base64') };
-  routes[`${releaseUrl}/SHA256SUMS`] = {
-    status: failure === 'missing' ? 404 : 200,
-    body: Buffer.from(checksums.join('\n')).toString('base64'),
-  };
-  const requests = join(directory, 'requests.jsonl');
-  const preload = join(directory, 'fetch.mjs');
-  writeFileSync(preload, `
-import assert from 'node:assert/strict';
-import { appendFileSync } from 'node:fs';
-const routes = ${JSON.stringify(routes)};
-globalThis.fetch = async (url, options) => {
-  assert.equal(new Headers(options.headers).has('authorization'), false);
-  assert.ok(Object.hasOwn(routes, url), 'Unexpected request: ' + url);
-  appendFileSync(${JSON.stringify(requests)}, JSON.stringify(url) + '\\n');
-  const route = routes[url];
-  return new Response(Buffer.from(route.body, 'base64'), { status: route.status ?? 200 });
-};
-`);
+  mkdirSync(join(dir, 'distribution'));
+  writeFileSync(join(dir, 'distribution/compatibility.json'), JSON.stringify({
+    schemaVersion: 1, releases: { '1.0.0': { ...range, sha256 }, '0.9.0': range },
+  }));
+  writeFileSync(requests, '');
+  writeFileSync(join(dir, 'fetch.mjs'), `
+import { appendFileSync, readFileSync } from 'node:fs';
+const prefix = 'https://github.com/agent-easy-use/mobile-easy-use/releases/download/v1.0.0/';
+globalThis.fetch = async url => {
+  appendFileSync('requests.jsonl', url + '\\n');
+  if (!url.startsWith(prefix)) throw new Error('Unexpected URL ' + url);
+  const failure = process.env.TEST_FAILURE;
+  if (failure === 'missing') return new Response(null, { status: 404 });
+  if (failure === 'interrupted') return new Response(new ReadableStream({ start(c) { c.error(new Error('interrupted')); } }));
+  const bytes = readFileSync(url.slice(prefix.length));
+  if (failure === 'tty') {
+    Object.defineProperty(process.stderr, 'isTTY', { value: true });
+    Object.defineProperty(process.stderr, 'columns', { value: 100 });
+    process.env.TERM = 'xterm';
+    return new Response(bytes, { headers: { 'Content-Length': String(bytes.length) } });
+  }
+  return new Response(failure === 'corrupt' ? 'corrupt' : bytes);
+};`);
   return {
-    cache: join(directory, 'cache'),
-    run: (...args) => spawnSync(process.execPath, [
-      '--import', preload, resolve("skills/meu-integrate/scripts/ensure-artifacts.mjs"), platform,
-      ...args,
-    ], {
-      encoding: 'utf8', timeout: 15000,
-      env: { ...process.env, MEU_HOME: join(directory, 'cache'), GITHUB_TOKEN: 'unused-test-token' },
+    dir, cache,
+    run: (...args) => spawnSync(process.execPath, ['--import', './fetch.mjs', 'src/cli/main.js', 'integrate', ...args], {
+      cwd: dir, encoding: 'utf8', timeout: 15000,
+      env: { ...process.env, MEU_HOME: cache, TEST_FAILURE: failure || '' },
     }),
-    requests: () => readFileSync(requests, 'utf8').trim().split('\n').map(JSON.parse),
+    requests: () => readFileSync(requests, 'utf8').split('\n').filter(Boolean).map(url => basename(url)),
   };
 }
 
-for (const platform of ['android', 'ios']) {
-  test(`${platform}: public downloads need no token or Release API and reuse the verified cache`, t => {
-    const setup = fixture(t, platform);
-    const result = setup.run();
-    assert.equal(result.status, 0, result.stderr);
-    const installed = JSON.parse(result.stdout);
-    assert.equal(installed.releaseVersion, '0.1.0');
-    assert.equal(installed.cacheHit, false);
-    assert.equal(installed.mcpCommand, 'npx -y @agent-easy-use/mobile-easy-use@0.1.1');
-    assert.deepEqual(setup.requests().map(url => basename(url)), [
-      'compatibility.json', 'SHA256SUMS',
-      ...(platform === 'android' ? ['android-maven'] : ['ios-integration', 'ios-runner'])
-        .map(kind => `mobile-easy-use-${kind}-0.1.0.tar.gz`),
-    ]);
-    const requestCount = setup.requests().length;
-    const cached = setup.run();
-    assert.equal(cached.status, 0, cached.stderr);
-    assert.equal(JSON.parse(cached.stdout).cacheHit, true);
-    assert.deepEqual(setup.requests().slice(requestCount), [catalogUrl]);
-  });
-
-  test(`${platform}: an older cached release is used only when pinned`, t => {
-    const setup = fixture(t, platform);
-    for (const [kind, files] of Object.entries(artifactFiles)) {
-      if (!kind.startsWith(platform)) continue;
-      const root = platform === 'android'
-        ? join(setup.cache, 'android', 'maven')
-        : join(setup.cache, 'ios', '0.0.9', kind.slice('ios-'.length));
-      for (const file of files) {
-        const path = join(root, file.replaceAll('0.1.0', '0.0.9'));
-        mkdirSync(dirname(path), { recursive: true });
-        writeFileSync(path, 'cached fixture');
-      }
-    }
-    const pinned = setup.run('--version', '0.0.9');
-    assert.equal(pinned.status, 0, pinned.stderr);
-    assert.equal(JSON.parse(pinned.stdout).releaseVersion, '0.0.9');
-    assert.equal(JSON.parse(pinned.stdout).cacheHit, true);
-    const latest = setup.run();
-    assert.equal(latest.status, 0, latest.stderr);
-    assert.equal(JSON.parse(latest.stdout).releaseVersion, '0.1.0');
-    assert.equal(JSON.parse(latest.stdout).cacheHit, false);
-  });
-
-  for (const failure of ['corrupt', 'missing']) {
-    test(`${platform}: public download rejects ${failure === 'corrupt' ? 'a checksum mismatch' : 'a missing checksum file'}`, t => {
-      const setup = fixture(t, platform, failure);
-      const result = setup.run();
-      assert.equal(result.status, 1);
-      assert.equal(result.stdout, '');
-      assert.match(result.stderr, failure === 'corrupt' ? /Checksum mismatch/ : /Download failed \(404/);
-    });
+test('prepare downloads only missing archives, repairs partial caches and stays offline on reuse', t => {
+  const { cache, run, requests } = fixture(t);
+  const repo = join(cache, 'android/maven');
+  const legacy = join(repo, 'com/agenteasyuse/mobile-easy-use/0.9.0');
+  mkdirSync(legacy, { recursive: true });
+  for (const ext of ['aar', 'pom']) writeFileSync(join(legacy, 'mobile-easy-use-0.9.0.' + ext), 'old');
+  const android = run('--prepare', 'android');
+  assert.equal(android.status, 0, android.stdout + android.stderr);
+  assert.match(android.stderr, /Downloading android-maven/);
+  assert.deepEqual(JSON.parse(android.stdout), { releaseVersion: '1.0.0', repositoryPath: repo });
+  assert.equal(readdirSync(legacy).length, 2);
+  assert.deepEqual(requests(), ['mobile-easy-use-android-maven-1.0.0.tar.gz']);
+  const ios = run('--prepare', 'iOS');
+  assert.equal(ios.status, 0, ios.stdout + ios.stderr);
+  const integrationPath = join(cache, 'ios/1.0.0/integration'), runnerPath = join(cache, 'ios/1.0.0/runner');
+  assert.deepEqual(JSON.parse(ios.stdout), { releaseVersion: '1.0.0', integrationPath, runnerPath });
+  assert.deepEqual(requests().slice(1), ['mobile-easy-use-ios-integration-1.0.0.tar.gz', 'mobile-easy-use-ios-runner-1.0.0.tar.gz']);
+  for (const platform of ['android', 'ios']) {
+    const cached = run('--prepare', platform);
+    assert.equal(cached.status, 0);
+    assert.equal(cached.stderr, '');
   }
+  assert.equal(requests().length, 3);
+  rmSync(join(runnerPath, 'MobileEasyUseRuntime.config'));
+  assert.equal(run('--prepare', 'ios').status, 0);
+  assert.deepEqual(requests().slice(3), ['mobile-easy-use-ios-runner-1.0.0.tar.gz']);
+  assert.ok(!existsSync(join(cache, 'downloads')));
+  assert.ok(!readdirSync(cache, { recursive: true }).some(s => /\.meu-|\.tar\.gz/.test(s)));
+});
+
+test('interactive progress reports transferred bytes on stderr and keeps stdout machine-readable', t => {
+  const { run } = fixture(t, 'tty');
+  const result = run('--prepare', 'android');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stderr, /MB .* MB \(100%\)/);
+  assert.equal(JSON.parse(result.stdout).releaseVersion, '1.0.0');
+});
+
+test('check needs no catalog and prepare accepts only a platform', async t => {
+  const { dir, run, requests } = fixture(t);
+  rmSync(join(dir, 'distribution/compatibility.json'));
+  const apk = join(dir, 'app.apk');
+  await writeZip(apk, zip => zip.addBuffer(Buffer.from('fixture'), 'AndroidManifest.xml'));
+  assert.deepEqual(JSON.parse(run(apk, '--check').stdout), { integrated: false });
+  for (const args of [['windows'], ['ios', '--check'], ['android', apk], ['ios', '--output', apk], ['ios', '--release', '1.0.0']]) {
+    assert.equal(JSON.parse(run('--prepare', ...args).stdout).error.code, 'INVALID_ARGUMENT');
+  }
+  assert.deepEqual(requests(), []);
+});
+
+for (const [failure, message] of Object.entries({
+  corrupt: /Checksum mismatch/, missing: /Download failed \(404/, incomplete: /Incomplete archive/, interrupted: /interrupted/,
+})) {
+  test(`failed preparation cleans up and preserves existing files: ${failure}`, t => {
+    const { cache, run } = fixture(t, failure);
+    const aar = join(cache, 'android/maven', artifactFiles['android-maven'][0]);
+    mkdirSync(dirname(aar), { recursive: true });
+    writeFileSync(aar, 'existing');
+    const result = run('--prepare', 'android');
+    assert.equal(result.status, 1);
+    assert.match(JSON.parse(result.stdout).error.message, message);
+    assert.equal(readFileSync(aar, 'utf8'), 'existing');
+    assert.deepEqual(readdirSync(dirname(dirname(aar))), ['1.0.0']);
+  });
 }
+
+test('npm tarball carries the compatibility snapshot and Runner pin used by the CLI', () => {
+  const npm = process.env.npm_execpath ? [process.execPath, process.env.npm_execpath] : ['npm'];
+  const [pkg] = JSON.parse(execFileSync(npm[0], [...npm.slice(1), 'pack', '--ignore-scripts', '--dry-run', '--json'], { encoding: 'utf8' }));
+  const paths = new Set(pkg.files.map(file => file.path));
+  assert.ok(paths.has('distribution/compatibility.json'));
+  assert.ok(paths.has('src/server/ios/runner/version'));
+  assert.ok(!paths.has('integration/VERSION'));
+  assert.ok(resolveRelease().releaseVersion);
+});
