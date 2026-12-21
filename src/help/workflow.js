@@ -45,7 +45,11 @@ const steps = [
 ];
 
 export function formatWorkflow(surface) {
-  const lines = ['Typical workflow', introduction];
+  const lines = [];
+  if (surface === 'mcp') {
+    lines.push('The app must have MEU integrated and be installed on the target device. For first-time integration, run "meu integrate --help".', '');
+  }
+  lines.push('Typical workflow', introduction);
   if (surface === 'cli') lines.push('Replace <...> with values for your device and app.');
   for (const [index, step] of steps.entries()) {
     const heading = (index + 1) + '. ' + step.title + ' — ' + step.purpose;

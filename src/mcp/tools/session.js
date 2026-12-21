@@ -33,7 +33,6 @@ For "device", use the Android serial in the first column, the simulator UDID,
 or the hardware UDID from the Identifier column without the (UDID) label.
 
 ${deviceSetupHint}
-For app integration, run "meu integrate --help".
 ${help.connect.result}`,
   inputSchema: object(
     {

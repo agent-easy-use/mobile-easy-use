@@ -42,7 +42,7 @@ test('MCP points to the offline CLI guides without registering a help tool', asy
   assert.match(connect.description, /ADB or Xcode/);
   assert.match(connect.description, /automatically selects/);
   assert.ok(connectHelp.includes(connect.inputSchema.properties.device.description));
-  assert.match(connect.description, /meu integrate --help/);
+  assert.doesNotMatch(connect.description, /meu integrate --help/);
   assert.ok(!tools.result.tools.some(tool => tool.name === 'help'));
   const properties = name => tools.result.tools.find(tool => tool.name === name).inputSchema.properties;
   assert.match(properties('drive.click').target.description, /meu help target/);
@@ -51,6 +51,7 @@ test('MCP points to the offline CLI guides without registering a help tool', asy
   assert.match((await cli('help', 'target')).stdout, /meu drive click --target/);
   assert.match((await cli('help', 'js')).stdout, /Local declaration files/);
   const init = await handleMessage(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'initialize' }));
+  assert.match(init.result.instructions, /meu integrate --help".\n\nTypical workflow/);
   assert.match(init.result.instructions, /meu help device/);
   assert.equal((await call('help', {})).error.message, 'Unknown tool: help');
 });
