@@ -4,7 +4,7 @@ Confirm that the computer running MEU can debug the device. Before connecting, [
 
 MEU automatically selects the only available device on the requested platform. If several are available, specify `--device` in the CLI or `device` in MCP. For iOS, MEU counts both connected physical devices and booted simulators.
 
-Run `meu help device` for the offline guide. MCP clients can call `help` with `{"topic":"device"}` and read `structuredContent.guide`.
+Run `meu help device` for the offline guide.
 
 ## Android
 

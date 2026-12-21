@@ -12,4 +12,4 @@ For clients using `mcpServers`, add this configuration and reload tools. In a fo
 }
 ```
 
-The client exposes these tools: `session.connect`, `session.list`, `session.close`, `help`, `drive.click`, `drive.longPress`, `drive.input`, `drive.scroll`, `drive.wait`, `inspect.ui.state`, `inspect.ui.tree`, `inspect.ui.layout`, `inspect.ui.screenshot`, `inspect.log`, `inspect.method`, `inspect.source`, `inspect.current`, `inspect.stop`, `override.method`, `override.field`, `override.source`, `override.list`, `override.remove`, and `exec`.
+The client exposes these tools: `session.connect`, `session.list`, `session.close`, `drive.click`, `drive.longPress`, `drive.input`, `drive.scroll`, `drive.wait`, `inspect.ui.state`, `inspect.ui.tree`, `inspect.ui.layout`, `inspect.ui.screenshot`, `inspect.log`, `inspect.method`, `inspect.source`, `inspect.current`, `inspect.stop`, `override.method`, `override.field`, `override.source`, `override.list`, `override.remove`, and `exec`.

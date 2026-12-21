@@ -8,9 +8,9 @@ const steps = [
     purpose: 'Open or reuse a session with your app.',
     cli: [
       'meu session connect --platform <android|ios> --app <app-id> [--device <device-id>]',
-      deviceSetupHint.cli,
+      deviceSetupHint,
     ],
-    mcp: `Call session.connect with platform and app, or session.list to find existing sessions. ${deviceSetupHint.mcp}`,
+    mcp: `Call session.connect with platform and app, or session.list to find existing sessions. ${deviceSetupHint}`,
   },
   {
     title: 'Drive',

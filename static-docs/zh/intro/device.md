@@ -4,7 +4,7 @@
 
 指定平台上只有一台可用设备时，MEU 会自动选择它。若有多台，请用 CLI 的 `--device` 或 MCP 的 `device` 指定目标。iOS 的候选设备包括已连接的真机和已启动的模拟器。
 
-在终端执行 `meu help device` 可离线查看指南。MCP 客户端可以调用 `help`，传入 `{"topic":"device"}`，从 `structuredContent.guide` 读取指南。
+在终端执行 `meu help device` 可离线查看指南。
 
 ## Android
 

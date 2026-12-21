@@ -1,12 +1,4 @@
-const deviceHint = {
-  cli: 'Run "meu help device" for device setup.',
-  mcp: 'Call help with {"topic":"device"} for device setup.',
-};
-
-export const deviceSetupHint = {
-  cli: 'If your device is not listed, run "meu help device".',
-  mcp: 'If no device is available, call help with {"topic":"device"}.',
-};
+export const deviceSetupHint = 'If your device is not listed, run "meu help device".';
 
 export function guideDeviceError(response, surface) {
   const { error } = response;
@@ -15,7 +7,7 @@ export function guideDeviceError(response, surface) {
     return { ...response, error: { ...error, message: error.message + ' Specify ' + option + ' to select one.' } };
   }
   if (error?.code !== 'DEVICE_UNAVAILABLE') return response;
-  return { ...response, error: { ...error, message: error.message.trimEnd() + '\n' + deviceHint[surface] } };
+  return { ...response, error: { ...error, message: error.message.trimEnd() + '\nRun "meu help device" for device setup.' } };
 }
 
 export const deviceChecks = `  Platform        Command                            Expected state

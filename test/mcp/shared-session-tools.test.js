@@ -67,7 +67,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   const { result } = await send('tools/list');
   assert.deepEqual(
     result.tools.map((tool) => tool.name),
-    ['drive.click', 'drive.longPress', 'drive.input', 'drive.scroll', 'drive.wait', 'exec', 'help', 'inspect.ui.state', 'inspect.ui.tree', 'inspect.ui.layout', 'inspect.ui.screenshot', 'inspect.log', 'inspect.method', 'inspect.source', 'inspect.current', 'inspect.stop', 'override.method', 'override.field', 'override.source', 'override.list', 'override.remove', 'session.connect', 'session.list', 'session.close']
+    ['drive.click', 'drive.longPress', 'drive.input', 'drive.scroll', 'drive.wait', 'exec', 'inspect.ui.state', 'inspect.ui.tree', 'inspect.ui.layout', 'inspect.ui.screenshot', 'inspect.log', 'inspect.method', 'inspect.source', 'inspect.current', 'inspect.stop', 'override.method', 'override.field', 'override.source', 'override.list', 'override.remove', 'session.connect', 'session.list', 'session.close']
   );
   for (const { inputSchema } of result.tools) {
     for (const schema of inputSchema.oneOf ?? [inputSchema]) assert.equal(schema.properties?.port, undefined);

@@ -18,10 +18,6 @@ export function javascriptHelp() {
     'Android Java': resolve('frida-java-bridge/index.d.ts'),
     'iOS ObjC': resolve('frida-objc-bridge/index.d.ts'),
   };
-  return { guide, declarations };
-}
-
-export function formatJavascriptHelp({ guide, declarations }) {
   const paths = Object.entries(declarations).map(([name, path]) => `- ${name}: \`${path}\``);
   return [guide, '', '## Local declaration files', '', ...paths].join('\n');
 }
