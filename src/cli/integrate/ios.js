@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'plist';
+import { ensureArtifacts } from './artifacts.js';
 import { run } from './tools.js';
 
 // Keychain lists signing identities by the SHA-1 fingerprint of the leaf certificate.
@@ -68,7 +69,7 @@ function embed(app, identity, script) {
   }
 }
 
-export async function integrate(options, { appPath, work, home, version }) {
+export async function integrate(options, { appPath, work }) {
   if (process.platform !== 'darwin') throw new Error('IPA integration requires macOS and Xcode');
   const archive = join(work, 'archive');
   // ZIP paths were checked before extraction. Keep executable permissions intact.
@@ -86,7 +87,8 @@ export async function integrate(options, { appPath, work, home, version }) {
   } else {
     identity = signingIdentity(app, work, options, parse(xml));
   }
-  embed(app, identity, join(home, 'ios', version, 'integration/Scripts/embed-mobile-easy-use.sh'));
+  const { integrationPath } = await ensureArtifacts('ios');
+  embed(app, identity, join(integrationPath, 'Scripts/embed-mobile-easy-use.sh'));
   const output = join(work, 'package.ipa');
   run('ditto', ['-c', '-k', '--norsrc', archive, output]);
   return output;

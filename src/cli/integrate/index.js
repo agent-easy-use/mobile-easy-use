@@ -1,6 +1,5 @@
 import { statSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { checkApk, checkIpa } from './check.js';
 
@@ -8,17 +7,19 @@ export const summary = 'Add MEU to your APK or IPA.';
 export const allowPositionals = true;
 const string = { type: 'string' };
 export const options = {
-  output: string, 'signing-config': string, identity: string, profile: string,
+  prepare: string, output: string, 'signing-config': string, identity: string, profile: string,
   check: { type: 'boolean' }, 'no-sign': { type: 'boolean' },
 };
 export const help = `Usage: meu integrate <app.apk|app.ipa> [options]
+       meu integrate --prepare <android|ios>
 
 Integrate MEU into your app for runtime exploration and test automation.
 By default the original signer must match.
-  --check               Check whether MEU is integrated into the app.
-                        Use alone. No SDK, signing or local artifacts required.
-  --output <path>       Write or replace the output (default: <name>-meu.apk or .ipa).
-  --no-sign             Leave the package for external signing.
+  --check                  Check whether MEU is integrated into the app.
+                           Use alone. No SDK, signing or local artifacts required.
+  --prepare <android|ios>  Prepare MEU artifacts for source integration.
+  --output <path>          Write or replace the output (default: <name>-meu.apk or .ipa).
+  --no-sign                Leave the package for external signing.
 
 Android (standalone APK, Android SDK and JDK)
   --signing-config <path>  Read storeFile, storePassword, keyAlias and keyPassword
@@ -32,9 +33,16 @@ iOS (signed IPA, macOS and Xcode)
   With --no-sign, read the main app's original MEU-Entitlements.plist at the
   IPA root. Sign both MEU libraries before the main app.
 
-Packaging requires local MEU integration artifacts under MEU_HOME (default ~/.meu).`;
+Missing artifacts are downloaded automatically to MEU_HOME (default ~/.meu).`;
 
 export function params(values, files) {
+  if (values.prepare !== undefined) {
+    const platform = values.prepare.toLowerCase();
+    if (files.length || Object.keys(values).length !== 1 || !['android', 'ios'].includes(platform)) {
+      throw new Error('Use meu integrate --prepare <android|ios> without a package or other options.');
+    }
+    return { prepare: platform };
+  }
   const ext = extname(files[0] ?? '').toLowerCase();
   if (files.length !== 1 || !['.apk', '.ipa'].includes(ext)) throw new Error(help);
   for (const [key, value] of Object.entries(values)) {
@@ -60,8 +68,12 @@ export function params(values, files) {
 }
 
 export async function run(_, options) {
-  const android = options.input.toLowerCase().endsWith('.apk');
   try {
+    if (options.prepare) {
+      const { ensureArtifacts } = await import('./artifacts.js');
+      return { ok: true, result: await ensureArtifacts(options.prepare) };
+    }
+    const android = options.input.toLowerCase().endsWith('.apk');
     const { withZip } = await import('./zip.js');
     return await withZip(options.input, async archive => {
       const { integrated, appPath } = android ? checkApk(archive.entries) : checkIpa(archive.entries);
@@ -80,11 +92,9 @@ async function packageApp(options, integrate, source) {
   const { output } = options;
   let work;
   try {
-    const home = resolve(process.env.MEU_HOME || join(homedir(), '.meu'));
-    const version = await readFile(new URL('../../../integration/VERSION', import.meta.url), 'utf8');
     await mkdir(dirname(output), { recursive: true });
     work = await mkdtemp(join(dirname(output), '.meu-'));
-    const artifact = await integrate(options, { ...source, work, home, version: version.trim() });
+    const artifact = await integrate(options, { ...source, work });
     // Replace the previous output atomically only after packaging succeeds.
     await rename(artifact, output);
     return { ok: true, result: { output, signed: !options['no-sign'] } };

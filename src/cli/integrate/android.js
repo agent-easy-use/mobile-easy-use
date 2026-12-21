@@ -5,6 +5,7 @@ import { DOMParser } from '@xmldom/xmldom';
 import { defaultSigningConfig, loadSigningConfig, sign, verifyOriginalSigner } from './android-signing.js';
 import { run } from './tools.js';
 import { copyEntry, withZip, writeZip } from './zip.js';
+import { ensureArtifacts } from './artifacts.js';
 import { readManifest } from './axml.js';
 
 const android = 'http://schemas.android.com/apk/res/android';
@@ -29,7 +30,7 @@ function androidTools() {
 // The standalone APK supplies the final app ID, resources and business code.
 // The matching MEU AAR supplies the manifest declarations, Java classes and native libraries.
 // Build a new aligned APK first so external signing and local signing use the same input.
-export async function integrate(options, { archive, work, home, version }) {
+export async function integrate(options, { archive, work }) {
   const { input, 'signing-config': path, 'no-sign': unsigned } = options;
   let config;
   if (!unsigned) config = path ? loadSigningConfig(path) : defaultSigningConfig();
@@ -37,7 +38,8 @@ export async function integrate(options, { archive, work, home, version }) {
   // Only the implicit debug keystore needs a guard against signing with the wrong key.
   if (config && !path) verifyOriginalSigner(tools.signer, input, config);
 
-  const repository = join(home, 'android/maven/com/agenteasyuse/mobile-easy-use');
+  const { repositoryPath, releaseVersion: version } = await ensureArtifacts('android');
+  const repository = join(repositoryPath, 'com/agenteasyuse/mobile-easy-use');
   const library = join(repository, version, `mobile-easy-use-${version}.aar`);
   const aligned = await withZip(library, aar => buildApk(archive, aar, tools, work));
   return config ? sign(tools.signer, aligned, config) : aligned;
