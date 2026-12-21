@@ -10,7 +10,11 @@ The npm package includes a snapshot of `distribution/compatibility.json`. Both p
 
 ## Published release 1.0.0
 
-Integration 1.0.0 supports npm 1.0.0 through 1.2.0 for both the CLI and MCP. The Android Maven repository, iOS integration and iOS Runner archives have been published and verified against the release checksums. [npm package](https://www.npmjs.com/package/@agent-easy-use/mobile-easy-use/v/1.2.0) · [GitHub Release and checksums](https://github.com/agent-easy-use/mobile-easy-use/releases/tag/v1.0.0)
+Integration 1.0.0 supports npm 1.0.0 through 1.3.0 for both the CLI and MCP. The Android Maven repository, iOS integration and iOS Runner archives have been published and verified against the release checksums. [npm package](https://www.npmjs.com/package/@agent-easy-use/mobile-easy-use/v/1.3.0) · [GitHub Release and checksums](https://github.com/agent-easy-use/mobile-easy-use/releases/tag/v1.0.0)
+
+With npm 1.3.0, use `meu integrate app.apk` or `meu integrate MyApp.app` to integrate a compiled app. Check the output with `--check`. For source integration, use `meu integrate --prepare android` or `meu integrate --prepare ios`. The CLI downloads missing artifacts and verifies their checksums. See the [integration guide](../static-docs/intro/integration.md).
+
+The MCP `help` tool was removed in 1.3.0. Update agents that called it to run `meu help device`, `meu help target` or `meu help js` on the host.
 
 When upgrading to npm 1.2.0, remove `--port` and `--endpoint` from CLI commands and `endpoint` from MCP connection arguments. Use a hardware UDID for physical iOS devices. CLI scripts should read command-specific results directly and check the process exit code. See the [CLI guide](../static-docs/cli/index.md) for examples.
 
