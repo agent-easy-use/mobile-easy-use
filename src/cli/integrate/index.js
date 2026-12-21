@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { checkApk, checkApp, checkIpa } from './check.js';
 
-export const summary = 'Add MEU to an Android APK, iOS .app or IPA.';
+export const summary = 'Add MEU to an Android APK or iOS .app.';
 export const allowPositionals = true;
 const string = { type: 'string' };
 export const options = {
