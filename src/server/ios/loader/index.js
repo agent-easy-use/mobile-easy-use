@@ -23,7 +23,13 @@ export async function loadIOSRuntime({ deviceId, appId, simulator }) {
     log('loader', `failed device=${deviceId} app=${appId}\n${detail}`);
     const reason = detail.match(/NSLocalizedFailureReason = (.+)/)?.[1] ?? detail.trim().split(/\r?\n/, 1)[0];
     const summary = reason.length > 500 ? `${reason.slice(0, 500)}…` : reason;
-    throw sessionError('RUNTIME_LOAD_FAILED', `iOS runtime load failed: ${summary}\nSee server logs for full loader output.`, { cause: error });
+    // LLDB can print startup logs before the actual image loading error.
+    const imageFailure = detail.includes('MobileEasyUse simulator image is missing:')
+      || detail.includes('MobileEasyUse simulator Runtime did not listen on port 8484')
+      || detail.includes('MobileEasyUse images are in an inconsistent state')
+      || /(?:direct|continued) dlopen (?:failed|returned a null|did not return)/.test(detail);
+    const message = `iOS runtime load failed: ${summary}\nSee server logs for full loader output.`;
+    throw sessionError('RUNTIME_LOAD_FAILED', imageFailure ? `${message}\nRun "meu integrate --help" for app integration instructions.` : message, { cause: error });
   }
   const line = stdout.trim().split(/\r?\n/).findLast(line => line.startsWith('{'));
   if (!line) throw new Error('iOS runtime loader returned no result');

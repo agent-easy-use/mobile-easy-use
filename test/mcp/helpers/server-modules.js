@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { SourceTextModule, SyntheticModule } from 'node:vm';
 
-async function loadModule(path, overrides) {
+export async function loadModule(path, overrides) {
   const url = new URL(path, import.meta.url);
   const module = new SourceTextModule(await readFile(url, 'utf8'), {
     identifier: url.href,
