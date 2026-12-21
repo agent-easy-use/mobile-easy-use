@@ -1,24 +1,24 @@
-import { statSync } from 'node:fs';
+import { lstatSync, realpathSync, statSync } from 'node:fs';
 import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
-import { checkApk, checkIpa } from './check.js';
+import { checkApk, checkApp, checkIpa } from './check.js';
 
-export const summary = 'Add MEU to your APK or IPA.';
+export const summary = 'Add MEU to an Android APK, iOS .app or IPA.';
 export const allowPositionals = true;
 const string = { type: 'string' };
 export const options = {
   prepare: string, output: string, 'signing-config': string, identity: string, profile: string,
   check: { type: 'boolean' }, 'no-sign': { type: 'boolean' },
 };
-export const help = `Usage: meu integrate <app.apk|app.ipa> [options]
+export const help = `Usage: meu integrate <app.apk|MyApp.app|app.ipa> [options]
        meu integrate --prepare <android|ios>
 
 Integrate MEU into your app for runtime exploration and test automation.
-By default the original signer must match.
+Use the Xcode .app build for iOS devices and simulators.
   --check                  Check whether MEU is integrated into the app.
                            Use alone. No SDK, signing or local artifacts required.
   --prepare <android|ios>  Prepare MEU artifacts for source integration.
-  --output <path>          Write or replace the output (default: <name>-meu.apk or .ipa).
+  --output <path>          Write or replace the output (default: <name>-meu.<ext>).
   --no-sign                Leave the package for external signing.
 
 Android (standalone APK, Android SDK and JDK)
@@ -27,11 +27,12 @@ Android (standalone APK, Android SDK and JDK)
                            resolve from that file's directory.
   Default signing requires the input signer to match ~/.android/debug.keystore.
 
-iOS (signed IPA, macOS and Xcode)
+iOS (.app or signed device IPA, macOS and Xcode)
+  Simulator builds use ad hoc signing. Device builds use the original identity by default.
   --identity <name|sha1>  Use a signing identity in Keychain.
   --profile <path>        Replace the embedded provisioning profile.
-  With --no-sign, read the main app's original MEU-Entitlements.plist at the
-  IPA root. Sign both MEU libraries before the main app.
+  With --no-sign, preserve entitlements from the original .app or the IPA's
+  MEU-Entitlements.plist. Sign both MEU libraries before the main app.
 
 Missing artifacts are downloaded automatically to MEU_HOME (default ~/.meu).`;
 
@@ -44,7 +45,7 @@ export function params(values, files) {
     return { prepare: platform };
   }
   const ext = extname(files[0] ?? '').toLowerCase();
-  if (files.length !== 1 || !['.apk', '.ipa'].includes(ext)) throw new Error(help);
+  if (files.length !== 1 || !['.apk', '.app', '.ipa'].includes(ext)) throw new Error(help);
   for (const [key, value] of Object.entries(values)) {
     if (values.check && key !== 'check') throw new Error(`--check conflicts with --${key}`);
     if (typeof value === 'string' && !value.trim()) throw new Error(`Missing value for --${key}`);
@@ -59,12 +60,31 @@ export function params(values, files) {
   const output = resolve(values.output ?? input.slice(0, -4) + '-meu' + ext);
   if (extname(output).toLowerCase() !== ext) throw new Error(`Expected a ${ext} output`);
   const source = statSync(input);
-  if (!source.isFile()) throw new Error(`Expected a file: ${input}`);
+  if (ext === '.app') {
+    if (!source.isDirectory()) throw new Error('Expected an iOS .app directory');
+    validateBundleOutput(input, output);
+  } else if (!source.isFile()) throw new Error(`Expected a file: ${input}`);
   const target = statSync(output, { throwIfNoEntry: false });
   if (target && source.dev === target.dev && source.ino === target.ino) {
     throw new Error('Output must differ from the input package.');
   }
   return { ...values, input, output };
+}
+
+// Staging inside the source would recursively copy it. Replacing an ancestor
+// would delete the input. Resolve existing parents, including symlink aliases.
+function validateBundleOutput(input, output) {
+  const target = lstatSync(output, { throwIfNoEntry: false });
+  if (target && (!target.isDirectory() || !lstatSync(join(output, 'Info.plist'), { throwIfNoEntry: false })?.isFile())) {
+    throw new Error('Expected an app bundle at the output path');
+  }
+  let parent = dirname(output);
+  while (!statSync(parent, { throwIfNoEntry: false })) parent = dirname(parent);
+  const source = realpathSync(input);
+  const dir = realpathSync(parent);
+  if (dir === source || dir.startsWith(source + '/') || (target && source.startsWith(realpathSync(output) + '/'))) {
+    throw new Error('Input and output app bundles must not contain one another.');
+  }
 }
 
 export async function run(_, options) {
@@ -73,14 +93,12 @@ export async function run(_, options) {
       const { ensureArtifacts } = await import('./artifacts.js');
       return { ok: true, result: await ensureArtifacts(options.prepare) };
     }
-    const android = options.input.toLowerCase().endsWith('.apk');
+    const ext = extname(options.input).toLowerCase();
+    if (ext === '.app') return await processInput(options, ext, checkApp(options.input));
     const { withZip } = await import('./zip.js');
-    return await withZip(options.input, async archive => {
-      const { integrated, appPath } = android ? checkApk(archive.entries) : checkIpa(archive.entries);
-      if (options.check) return { ok: true, result: { integrated } };
-      if (integrated) throw new Error(`${android ? 'APK' : 'IPA'} already contains MEU`);
-      const { integrate } = android ? await import('./android.js') : await import('./ios.js');
-      return packageApp(options, integrate, { archive, appPath });
+    return await withZip(options.input, archive => {
+      const check = ext === '.apk' ? checkApk : checkIpa;
+      return processInput(options, ext, check(archive.entries), archive);
     });
   } catch (error) {
     const code = error.code === 'INCOMPLETE_INTEGRATION' ? error.code : 'INTEGRATION_FAILED';
@@ -88,17 +106,33 @@ export async function run(_, options) {
   }
 }
 
-async function packageApp(options, integrate, source) {
+async function processInput(options, ext, { integrated, appPath }, archive) {
+  if (options.check) return { ok: true, result: { integrated } };
+  if (integrated) throw new Error(`${ext.slice(1).toUpperCase()} already contains MEU`);
+  const { integrate } = ext === '.apk' ? await import('./android.js') : await import('./ios.js');
   const { output } = options;
-  let work;
+  await mkdir(dirname(output), { recursive: true });
+  const work = await mkdtemp(join(dirname(output), '.meu-'));
+  let backupPending = false;
   try {
-    await mkdir(dirname(output), { recursive: true });
-    work = await mkdtemp(join(dirname(output), '.meu-'));
-    const artifact = await integrate(options, { ...source, work });
-    // Replace the previous output atomically only after packaging succeeds.
-    await rename(artifact, output);
+    const artifact = await integrate(options, { archive, appPath, work });
+    // rename cannot replace a nonempty directory. Retain the previous bundle
+    // until the new one is in place, including if restoring the old one fails.
+    const previous = join(work, 'previous.app');
+    if (ext === '.app' && lstatSync(output, { throwIfNoEntry: false })) {
+      await rename(output, previous);
+      backupPending = true;
+    }
+    try {
+      await rename(artifact, output);
+    } catch (error) {
+      if (backupPending) await rename(previous, output);
+      backupPending = false;
+      throw error;
+    }
+    backupPending = false;
     return { ok: true, result: { output, signed: !options['no-sign'] } };
   } finally {
-    if (work) await rm(work, { recursive: true, force: true });
+    if (!backupPending) await rm(work, { recursive: true, force: true });
   }
 }

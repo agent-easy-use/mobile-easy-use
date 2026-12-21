@@ -16,32 +16,34 @@ CLI 和 MCP 共用本地后台。指定平台只有一台可用设备时可省�
 
 ## integrate
 
-先用 `--check` 检查安装包中是否已有 MEU 文件。该选项单独使用，只读取 ZIP 目录，无需 SDK、签名或本地集成产物，不生成文件。
+使用 `--check` 检查产物中是否包含 MEU 文件。该选项单独使用，只检查文件路径，无需 SDK、签名或本地集成产物，不生成文件。
 
 ```bash
 meu integrate app.apk --check
+meu integrate MyApp.app --check
 meu integrate app.ipa --check
 ```
 
 Android 按每个含原生库的 ABI 检查，iOS 只检查主应用。文件齐全时返回 `{"integrated":true}`，全部缺失时返回 `{"integrated":false}`。仅存在部分文件时报 `INCOMPLETE_INTEGRATION`，正常集成也会停止。检查结果不代表签名或运行时可用，安装后可通过 `meu session connect` 和 `runtimeStatus()` 验证。
 
-`meu integrate` 在本地处理自己的开发包，无需后台或设备。默认在原文件旁输出 `app-meu.apk` 或 `app-meu.ipa`，成功后自动覆盖同名输出文件，失败时保留上次产物。输出路径不能指向原始输入包。需要 `MEU_HOME`（默认 `~/.meu`）中的对应平台集成产物。
+`meu integrate` 在本地处理自己的开发包，无需后台或设备。默认在输入旁输出 `app-meu.apk`、`MyApp-meu.app` 或 `app-meu.ipa`，成功后自动覆盖同名输出文件，失败时保留上次产物。输出路径不能指向原始输入包。需要 `MEU_HOME`（默认 `~/.meu`）中的对应平台集成产物。
 
 ```bash
 meu integrate app.apk
 meu integrate app.apk --signing-config ./keystore.properties
+meu integrate MyApp.app
 meu integrate app.ipa
-meu integrate app.ipa --identity "<certificate SHA-1>" --profile dev.mobileprovision
+meu integrate MyApp.app --identity "<certificate SHA-1>" --profile dev.mobileprovision
 meu integrate app.apk --no-sign --output dist/unsigned.apk
 ```
 
 - Android 需要 JDK、Android SDK Build Tools 35+ 和 SDK Platform。支持独立 APK。默认核对 `~/.android/debug.keystore` 和输入包的证书。自定义签名通过 `--signing-config` 提供，命令不会交互询问密码。
   - 直接编辑二进制 Manifest，仅补充 MEU 所需的 uses-permission、instrumentation 和 provider，保留宿主原有节点和资源 ID。
   - 保留宿主的 `android:extractNativeLibs` 配置。新增的 MEU 原生库不压缩，并按 16 KB 对齐，支持直接从 APK 加载。
-- iOS 需要 macOS、Xcode 和自有的已签名 IPA。默认用原证书指纹匹配钥匙串身份并复用内嵌描述文件。可分别指定身份和描述文件，须兼容原团队、应用标识和权限。保留原扩展签名。
+- iOS 需要 macOS 和 Xcode。优先使用 Xcode 构建的 `.app` 目录，也可传入已签名的真机 IPA。CLI 用 `CFBundleExecutable` 定位主程序，从 Mach-O 识别平台。模拟器使用 ad hoc 签名。真机需要已签名的输入，默认用原证书指纹匹配钥匙串身份并复用内嵌描述文件。可分别指定身份和描述文件，须兼容原团队、应用标识和权限。保留原扩展签名。
 - 集成不改变应用的调试标记，签名成功不保证 LLDB 或 JVMTI 可以附加。
 - `--no-sign` 与签名选项互斥，安装前由外部系统完成签名。
-  - iOS 会将主应用原签名中的权限保存为 IPA 根目录下的 `MEU-Entitlements.plist`。外部签名系统应读取此文件，先签署新增的两个动态库，再用原权限签署主应用。该文件仅供签名交接使用，最终打包时可移除。`embedded.mobileprovision` 中的授权范围不能替代主应用的实际权限。
+  - iOS 的 `.app` 目录模式下，外部签名系统从未修改的原始 App 读取权限。IPA 模式下，CLI 将权限保存到 IPA 根目录的 `MEU-Entitlements.plist`。外部系统应先签署新增的两个动态库，再用原权限签署主应用。`embedded.mobileprovision` 中的授权范围不能替代主应用的实际权限。
 
 Android 自定义签名文件采用 UTF-8，每行一个 `key=value`，以下四项必填。`storeFile` 可以是绝对路径或相对于配置文件所在目录的路径。请勿将含密码的文件提交到版本库。
 

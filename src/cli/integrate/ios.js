@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'plist';
 import { ensureArtifacts } from './artifacts.js';
@@ -50,10 +50,10 @@ export function selectIdentity(requested, certificates, identities) {
   return matches.values().next().value;
 }
 
-function embed(app, identity, script) {
+function embed(app, platform, identity, script) {
   // Reuse the Xcode build phase. CONFIGURATION selects the script branch only.
   run('bash', [script], { env: {
-    CONFIGURATION: 'Debug', PLATFORM_NAME: 'iphoneos', TARGET_BUILD_DIR: app,
+    CONFIGURATION: 'Debug', PLATFORM_NAME: platform, TARGET_BUILD_DIR: app,
     FRAMEWORKS_FOLDER_PATH: 'Frameworks', UNLOCALIZED_RESOURCES_FOLDER_PATH: '.',
     CODE_SIGNING_ALLOWED: identity ? 'YES' : 'NO', EXPANDED_CODE_SIGN_IDENTITY: identity || '',
   } });
@@ -69,26 +69,63 @@ function embed(app, identity, script) {
   }
 }
 
-export async function integrate(options, { appPath, work }) {
-  if (process.platform !== 'darwin') throw new Error('IPA integration requires macOS and Xcode');
-  const archive = join(work, 'archive');
-  // ZIP paths were checked before extraction. Keep executable permissions intact.
-  run('ditto', ['-x', '-k', options.input, archive]);
-  const app = join(archive, appPath);
-
-  run('codesign', ['--verify', '--deep', '--strict', app]);
-  const xml = run('codesign', ['-d', '--entitlements', '-', '--xml', app]);
-  if (!xml.trim()) throw new Error('Missing main app entitlements in the original IPA.');
-  let identity;
-  if (options['no-sign']) {
-    // Removing the signature also removes the app's entitlements. Keep the exact
-    // original plist outside Payload for the external signer, never in the app.
-    writeFileSync(join(archive, 'MEU-Entitlements.plist'), xml, { flag: 'wx' });
-  } else {
-    identity = signingIdentity(app, work, options, parse(xml));
+// CPU architecture alone is ambiguous on Apple silicon. All slices must
+// target the same platform before we can choose the two MEU libraries.
+export function buildPlatform(buildInfo) {
+  const platforms = new Set(Array.from(buildInfo.matchAll(/^\s*platform\s+(\S+)/gm), match => match[1]));
+  if (platforms.size === 1) {
+    if (platforms.has('IOS')) return 'iphoneos';
+    if (platforms.has('IOSSIMULATOR')) return 'iphonesimulator';
   }
+  throw new Error('Expected a Mach-O executable built for iOS or the iOS Simulator');
+}
+
+function appPlatform(app) {
+  const executable = run('plutil', ['-extract', 'CFBundleExecutable', 'raw', join(app, 'Info.plist')]).trim();
+  if (!executable || executable.includes('/') || !lstatSync(join(app, executable)).isFile()) {
+    throw new Error('Invalid CFBundleExecutable in app bundle');
+  }
+  return buildPlatform(run('xcrun', ['vtool', '-show-build', join(app, executable)]));
+}
+
+export async function integrate(options, { appPath, work }) {
+  if (process.platform !== 'darwin') throw new Error('iOS integration requires macOS and Xcode');
+  const archive = join(work, 'archive');
+  const app = appPath ? join(archive, appPath) : join(work, 'package.app');
+  if (appPath) {
+    run('ditto', ['-x', '-k', options.input, archive]);
+  } else {
+    run('ditto', [realpathSync(options.input), app]);
+    // Never write through a copied link into the original bundle.
+    for (const path of ['Frameworks', '_CodeSignature', 'embedded.mobileprovision', 'MobileEasyUseRuntime.config',
+      'Frameworks/MobileEasyUse.dylib', 'Frameworks/MobileEasyUseRuntime.dylib']) {
+      if (lstatSync(join(app, path), { throwIfNoEntry: false })?.isSymbolicLink()) {
+        throw new Error(`Unexpected symlink in app bundle: ${path}`);
+      }
+    }
+  }
+
+  const platform = appPlatform(app);
+  let identity;
+  if (platform === 'iphonesimulator') {
+    if (options.identity || options.profile) throw new Error('--identity and --profile require a device build');
+    if (!options['no-sign']) identity = '-';
+  } else {
+    run('codesign', ['--verify', '--deep', '--strict', app]);
+    const xml = run('codesign', ['-d', '--entitlements', '-', '--xml', app]);
+    if (!xml.trim()) throw new Error('Missing main app entitlements in the original iOS app.');
+    if (options['no-sign']) {
+      // External signers can read the original .app directly. For IPA handoff,
+      // keep the original plist outside Payload before stripping the signature.
+      if (appPath) writeFileSync(join(archive, 'MEU-Entitlements.plist'), xml, { flag: 'wx' });
+    } else {
+      identity = signingIdentity(app, work, options, parse(xml));
+    }
+  }
+
   const { integrationPath } = await ensureArtifacts('ios');
-  embed(app, identity, join(integrationPath, 'Scripts/embed-mobile-easy-use.sh'));
+  embed(app, platform, identity, join(integrationPath, 'Scripts/embed-mobile-easy-use.sh'));
+  if (!appPath) return app;
   const output = join(work, 'package.ipa');
   run('ditto', ['-c', '-k', '--norsrc', archive, output]);
   return output;

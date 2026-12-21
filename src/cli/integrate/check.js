@@ -1,3 +1,6 @@
+import { lstatSync } from 'node:fs';
+import { join } from 'node:path';
+
 const androidFiles = [
   'libmobile_easy_use.so',
   'libmobile_easy_use.config.so',
@@ -9,10 +12,10 @@ const iosFiles = [
   'MobileEasyUseRuntime.config',
 ];
 
-// Only inspect ZIP paths. A partial installation is unsafe to reuse or overwrite.
-function complete(entries, expected) {
-  if (!expected.some(path => entries.has(path))) return false;
-  const missing = expected.filter(path => !entries.has(path));
+// Only inspect file paths. A partial installation is unsafe to reuse or overwrite.
+function complete(expected, has) {
+  if (!expected.some(has)) return false;
+  const missing = expected.filter(path => !has(path));
   if (missing.length) {
     const error = new Error(`Incomplete MEU integration. Missing: ${missing.join(', ')}`);
     error.code = 'INCOMPLETE_INTEGRATION';
@@ -30,7 +33,7 @@ export function checkApk(entries) {
     if (match) directories.add(match[1]);
   }
   const expected = [...directories].flatMap(dir => androidFiles.map(file => dir + file));
-  return { integrated: complete(entries, expected) };
+  return { integrated: complete(expected, path => entries.has(path)) };
 }
 
 export function checkIpa(entries) {
@@ -45,5 +48,11 @@ export function checkIpa(entries) {
     throw new Error('Expected one app with Info.plist in Payload');
   }
   const expected = iosFiles.map(file => appPath + '/' + file);
-  return { appPath, integrated: complete(entries, expected) };
+  return { appPath, integrated: complete(expected, path => entries.has(path)) };
+}
+
+export function checkApp(input) {
+  const has = path => lstatSync(join(input, path), { throwIfNoEntry: false })?.isFile();
+  if (!has('Info.plist')) throw new Error('Expected Info.plist in the app bundle');
+  return { integrated: complete(iosFiles, has) };
 }

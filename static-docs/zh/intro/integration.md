@@ -1,6 +1,13 @@
 # Android 与 iOS 应用集成
 
-安装 `meu` 后，还需要把 MEU 运行时加入要调试的应用，并将这个构建安装到设备上。Android 通过 Gradle 引入 AAR，iOS 通过 Xcode 构建阶段嵌入运行库。两端接入后都可以用 CLI 或 MCP 建立会话。
+iOS 优先使用 Xcode 构建的 `.app` 目录，真机和模拟器使用相同的命令。MEU 根据主程序的 Mach-O 目标平台选择动态库。模拟器使用 ad hoc 签名。真机需要已签名的 App，默认复用原签名身份。
+
+```sh
+meu integrate MyApp.app
+meu integrate MyApp-meu.app --check
+```
+
+已有签名的真机 IPA 时，可执行 `meu integrate MyApp.ipa`。Android 使用独立 APK，执行 `meu integrate app.apk`。输出与原产物格式相同，保存在同一目录下。安装签名后的输出产物再连接。
 
 如果由 Agent 操作，可以在应用工程中告诉它：「用 `meu-integrate` 接入 app 模块的 debug 变体」，或「用 `meu-integrate` 接入 MyApp target 的 InternalDebug 配置」。手动接入按下面对应平台的步骤进行。
 

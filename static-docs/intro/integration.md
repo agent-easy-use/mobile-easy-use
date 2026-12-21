@@ -1,6 +1,13 @@
 # Android and iOS integration
 
-After installing `meu`, add the runtime to your app and install that build on the device. Android uses a Gradle AAR dependency. iOS embeds libraries in an Xcode build phase. Connect with the CLI or MCP.
+On iOS, use the Xcode `.app` build directly for either a device or a simulator. MEU reads the main executable’s Mach-O platform and selects the matching libraries. Simulator builds use ad hoc signing. Device builds require a signed app and default to its original signing identity.
+
+```sh
+meu integrate MyApp.app
+meu integrate MyApp-meu.app --check
+```
+
+For a signed device IPA, use `meu integrate MyApp.ipa`. For Android, use `meu integrate app.apk` with a standalone APK. MEU writes the result alongside the original in the same format. Install the signed output before connecting.
 
 In your app project, ask your agent to use `meu-integrate` for the app module’s debug variant or the MyApp target’s InternalDebug configuration. For manual setup, follow the platform instructions below.
 
