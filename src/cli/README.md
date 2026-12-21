@@ -14,9 +14,38 @@ node src/cli/main.js session list
 通过 package.json 的 bin 暴露 meu，入口保留 Node shebang 和可执行权限。安装 npm 包后使用 `meu` 代替 `node src/cli/main.js`；本地可先 npm run build，再 npm link。`--help` 查看用法。
 CLI 和 MCP 共用本地后台。指定平台只有一台可用设备时可省略 `--device`。
 
+## integrate
+
+`meu integrate` 在本地处理自己的开发包，无需后台或设备。默认在原文件旁输出 `app-meu.apk` 或 `app-meu.ipa`，成功后自动覆盖同名输出文件，失败时保留上次产物。输出路径不能指向原始输入包。需要 `MEU_HOME`（默认 `~/.meu`）中的对应平台集成产物。
+
+```bash
+meu integrate app.apk
+meu integrate app.apk --signing-config ./keystore.properties
+meu integrate app.ipa
+meu integrate app.ipa --identity "<certificate SHA-1>" --profile dev.mobileprovision
+meu integrate app.apk --no-sign --output dist/unsigned.apk
+```
+
+- Android 需要 JDK、Android SDK Build Tools 35+ 和 SDK Platform。支持独立 APK。默认核对 `~/.android/debug.keystore` 和输入包的证书。自定义签名通过 `--signing-config` 提供，命令不会交互询问密码。
+  - 直接编辑二进制 Manifest，仅补充 MEU 所需的 uses-permission、instrumentation 和 provider，保留宿主原有节点和资源 ID。
+  - 保留宿主的 `android:extractNativeLibs` 配置。新增的 MEU 原生库不压缩，并按 16 KB 对齐，支持直接从 APK 加载。
+- iOS 需要 macOS、Xcode 和自有的已签名 IPA。默认用原证书指纹匹配钥匙串身份并复用内嵌描述文件。可分别指定身份和描述文件，须兼容原团队、应用标识和权限。保留原扩展签名。
+- 集成不改变应用的调试标记，签名成功不保证 LLDB 或 JVMTI 可以附加。
+- `--no-sign` 与签名选项互斥，安装前由外部系统完成签名。
+  - iOS 会将主应用原签名中的权限保存为 IPA 根目录下的 `MEU-Entitlements.plist`。外部签名系统应读取此文件，先签署新增的两个动态库，再用原权限签署主应用。该文件仅供签名交接使用，最终打包时可移除。`embedded.mobileprovision` 中的授权范围不能替代主应用的实际权限。
+
+Android 自定义签名文件采用 UTF-8，每行一个 `key=value`，以下四项必填。`storeFile` 可以是绝对路径或相对于配置文件所在目录的路径。请勿将含密码的文件提交到版本库。
+
+```properties
+storeFile=keystore/development.jks
+storePassword=<store-password>
+keyAlias=development
+keyPassword=<key-password>
+```
+
 ## 设计与架构
 
-CLI 是后台服务的薄客户端，只负责命令行参数转换、请求发送和结果输出。不依赖 `src/server/` 模块，不直接调用 Frida，也不持有 App 会话。
+除本地打包命令外，CLI 是后台服务的薄客户端，只负责命令行参数转换、请求发送和结果输出。不依赖 `src/server/` 模块，不直接调用 Frida，也不持有 App 会话。
 
 ### 模块职责
 

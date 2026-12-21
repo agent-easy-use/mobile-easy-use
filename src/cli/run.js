@@ -6,6 +6,7 @@ import { formatWorkflow } from '../help/workflow.js';
 import { parseArgs } from 'node:util';
 import * as drive from './drive/index.js';
 import * as exec from './exec/index.js';
+import * as integrate from './integrate/index.js';
 import * as inspect from './inspect/index.js';
 import * as override from './override/index.js';
 import * as server from './server/index.js';
@@ -13,6 +14,7 @@ import * as session from './session/index.js';
 import * as test from './test/index.js';
 
 const commands = new Map([
+  ['integrate', integrate],
   ['session', session],
   ['drive', drive],
   ['inspect', inspect],
