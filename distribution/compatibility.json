@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "latestReleaseVersion": "1.0.0",
+  "latestReleaseVersion": "1.1.0",
   "releases": {
     "0.1.0": {
       "minimumMcpVersion": "0.1.0",
@@ -36,6 +36,15 @@
         "android-maven": "ac06cba1cb610dd306762ace0fbc9ace955886e02f7c6d9ac108834317bfc676",
         "ios-integration": "12e1ae7d35b0b816b23d5fee9227ed91424fbfdbed0a694b0e5b2e9af7866c09",
         "ios-runner": "edf3207e6701831e1c44f01a758adb9483dabd290230f5ad7d7877a50c30145d"
+      }
+    },
+    "1.1.0": {
+      "minimumMcpVersion": "1.4.0",
+      "maximumMcpVersion": "1.4.0",
+      "sha256": {
+        "android-maven": "14a987c42b3526fc38b842a46f569076ed44fba2318584ef24a9ff3048a27da1",
+        "ios-integration": "aa728b1e0ecc46f68379fc21867b7439de5852d377eb1f5055537b97a1791f91",
+        "ios-runner": "5d2a9ff173eb9224323115a046338df312f8d51cf755f3d7cb21c5f795f004cf"
       }
     }
   }

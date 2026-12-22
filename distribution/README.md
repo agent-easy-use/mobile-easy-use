@@ -8,6 +8,12 @@ The npm package includes a snapshot of `distribution/compatibility.json`. Both p
 - Keep integration/VERSION, GitHub tag and artifact filenames aligned. Package and integration versions are independent, though 0.2.0 intentionally aligns both.
 - Publish and verify all artifacts before exposing their combination in compatibility.json.
 
+## Integration 1.1.0 and npm 1.4.0
+
+The Android AAR includes a precompiled `classes.dex` for APK integration and `classes.jar` for Gradle. The CLI needs Build Tools 35+ and a JDK for signing. It defaults to the local debug key without comparing the input signer. Use the original key for in-place updates.
+
+iOS integration preserves the main app’s entitlements and delegates signing to `codesign`. For external signing on either platform, pass `--no-sign`. Verify installability and runtime access on the target device.
+
 ## Published release 1.0.0
 
 Integration 1.0.0 supports npm 1.0.0 through 1.3.0 for both the CLI and MCP. The Android Maven repository, iOS integration and iOS Runner archives have been published and verified against the release checksums. [npm package](https://www.npmjs.com/package/@agent-easy-use/mobile-easy-use/v/1.3.0) · [GitHub Release and checksums](https://github.com/agent-easy-use/mobile-easy-use/releases/tag/v1.0.0)
@@ -29,6 +35,7 @@ During the npm 1.0.0 release validation, two simulator E2E cases failed. On Andr
 ### New native Release
 
 1. Update `integration/VERSION`. Build Android with `./gradlew :mobile-easy-use:publishReleasePublicationToLocalRepository` in `integration/android`. Build iOS with `bash integration/ios/Scripts/build-mobile-easy-use.sh` from the repository root.
+   Confirm the release AAR contains both `classes.jar` for Gradle and a single root `classes.dex` for APK integration.
 2. Package only the new Maven version subtree and the two iOS bundles. Use `mobile-easy-use-android-maven-<version>.tar.gz`, `mobile-easy-use-ios-integration-<version>.tar.gz` and `mobile-easy-use-ios-runner-<version>.tar.gz`. Check their layouts against `src/cli/integrate/artifacts.js`.
 3. Validate the candidate builds and npm range. Add the Release entry locally and run `npm run release:checksums -- <archive-directory>`. This writes `SHA256SUMS` beside the archives and fills in the entry's `sha256` values. It refuses to replace a recorded digest with a different one.
 4. Publish the three archives and `SHA256SUMS` under the matching GitHub tag. Verify the downloads before updating the public catalog. Update `latestReleaseVersion` when promoting the new Release.

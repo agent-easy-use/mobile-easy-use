@@ -44,13 +44,13 @@ meu integrate MyApp.app --identity "<certificate SHA-1>" --profile dev.mobilepro
 meu integrate app.apk --no-sign --output dist/unsigned.apk
 ```
 
-- Android 需要 JDK、Android SDK Build Tools 35+ 和 SDK Platform。支持独立 APK。默认核对 `~/.android/debug.keystore` 和输入包的证书。自定义签名通过 `--signing-config` 提供，命令不会交互询问密码。
+- Android 需要 JDK、Android SDK Build Tools 35+。支持独立 APK，直接追加 MEU AAR 内的 `classes.dex`。默认使用 `~/.android/debug.keystore` 重签，覆盖安装时请使用原签名密钥。自定义签名通过 `--signing-config` 提供，命令不会交互询问密码。
   - 直接编辑二进制 Manifest，仅补充 MEU 所需的 uses-permission、instrumentation 和 provider，保留宿主原有节点和资源 ID。
   - 保留宿主的 `android:extractNativeLibs` 配置。新增的 MEU 原生库不压缩，并按 16 KB 对齐，支持直接从 APK 加载。
-- iOS 需要 macOS 和 Xcode。使用 Xcode 构建的 `.app` 目录。CLI 用 `CFBundleExecutable` 定位主程序，从 Mach-O 识别平台。模拟器使用 ad hoc 签名。真机需要已签名的输入，默认用原证书指纹匹配钥匙串身份并复用内嵌描述文件。可分别指定身份和描述文件，须兼容原团队、应用标识和权限。保留原扩展签名。
+- iOS 需要 macOS 和 Xcode。支持 Xcode 构建的 `.app` 目录和已签名的真机 `.ipa`。CLI 用 `CFBundleExecutable` 定位主程序，从 Mach-O 识别平台。模拟器使用 ad hoc 签名。真机需要已签名的输入，默认用原证书指纹匹配钥匙串身份并复用内嵌描述文件。指定的签名身份直接交给 `codesign`，指定的描述文件直接替换内嵌文件。CLI 仅签署两个 MEU 动态库和主应用，保留主应用原权限，不预检签名材料兼容性或自动迁移团队。
 - 集成不改变应用的调试标记，签名成功不保证 LLDB 或 JVMTI 可以附加。
 - `--no-sign` 与签名选项互斥，安装前由外部系统完成签名。
-  - iOS 外部签名系统从原始 `.app` 读取权限。应先签署新增的两个动态库，再用原权限签署主应用。`embedded.mobileprovision` 中的授权范围不能替代主应用的实际权限。
+  - iOS 外部签名系统从原始 `.app` 或输出 IPA 根目录的 `MEU-Entitlements.plist` 读取权限。应先签署新增的两个动态库，再用原权限签署主应用。`embedded.mobileprovision` 中的授权范围不能替代主应用的实际权限。
 
 Android 自定义签名文件采用 UTF-8，每行一个 `key=value`，以下四项必填。`storeFile` 可以是绝对路径或相对于配置文件所在目录的路径。请勿将含密码的文件提交到版本库。
 
