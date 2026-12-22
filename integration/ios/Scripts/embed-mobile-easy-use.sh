@@ -43,7 +43,8 @@ esac
 
 bridge_source="${binaries_dir}/MobileEasyUse.dylib"
 runtime_source="${binaries_dir}/MobileEasyUseRuntime.dylib"
-for source_path in "${bridge_source}" "${runtime_source}"; do
+host_source="${binaries_dir}/MEUTestHost.xctest"
+for source_path in "${bridge_source}" "${runtime_source}" "$host_source/MEUTestHost" "$host_source/Info.plist"; do
   if [[ ! -f "${source_path}" ]]; then
     echo "error: MobileEasyUse binary is missing: ${source_path}" >&2
     exit 1
@@ -54,8 +55,10 @@ frameworks_dir="${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}"
 resources_dir="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
 bridge_destination="${frameworks_dir}/MobileEasyUse.dylib"
 runtime_destination="${frameworks_dir}/MobileEasyUseRuntime.dylib"
+host_destination="${resources_dir}/PlugIns/MEUTestHost.xctest"
 
-mkdir -p "${frameworks_dir}" "${resources_dir}"
+mkdir -p "${frameworks_dir}" "${resources_dir}/PlugIns"
+/usr/bin/ditto "$host_source" "$host_destination"
 /usr/bin/ditto "${bridge_source}" "${bridge_destination}"
 /usr/bin/ditto "${runtime_source}" "${runtime_destination}"
 /usr/bin/ditto \
@@ -80,4 +83,5 @@ if [[ "${CODE_SIGNING_ALLOWED:-NO}" == "YES" ]]; then
   /usr/bin/codesign --force --sign "${signing_identity}" \
     --preserve-metadata=identifier,entitlements,flags \
     "${bridge_destination}"
+  /usr/bin/codesign --force --sign "$signing_identity" "$host_destination"
 fi

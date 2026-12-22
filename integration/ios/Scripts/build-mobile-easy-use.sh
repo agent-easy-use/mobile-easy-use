@@ -27,6 +27,10 @@ build_platform() {
   local temporary_dir
   local architecture
   local -a slices=()
+  local bundle="${binaries_dir}/MEUTestHost.xctest"
+  local developer
+  developer="$(xcrun --sdk "$sdk_name" --show-sdk-platform-path)/Developer"
+  local -a host_slices=()
 
   if [[ ! -f "${runtime_path}" ]]; then
     echo "error: MobileEasyUse runtime is missing: ${runtime_path}" >&2
@@ -55,11 +59,32 @@ build_platform() {
       -Wl,-install_name,@loader_path/MobileEasyUse.dylib \
       -o "${slice_path}"
     slices+=("${slice_path}")
+
+    # XCTest loads a separate bundle inside the app. Match the Runtime's architectures.
+    local host_slice="${temporary_dir}/MEUTestHost-${architecture}"
+    xcrun --sdk "$sdk_name" clang -fobjc-arc -bundle -arch "$architecture" \
+      "$minimum_version_flag" \
+      -F"$developer/Library/Frameworks" -F"$developer/Library/PrivateFrameworks" \
+      -framework XCTest -framework Foundation -Wl,-rpath,@executable_path/Frameworks \
+      "$integration_dir/Sources/MEUTestHost.m" -o "$host_slice"
+    host_slices+=("$host_slice")
   done
 
   /usr/bin/lipo -create "${slices[@]}" -output "${output_path}"
   /usr/bin/codesign --force --sign - "${output_path}"
 
+  mkdir -p "$bundle"
+  /usr/bin/lipo -create "${host_slices[@]}" -output "$bundle/MEUTestHost"
+  cat >"$bundle/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>org.mobileeasyuse.MEUTestHost</string>
+  <key>CFBundleExecutable</key><string>MEUTestHost</string>
+  <key>CFBundlePackageType</key><string>BNDL</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+</dict></plist>
+PLIST
   if /usr/bin/otool -L "${output_path}" \
     | /usr/bin/grep -q '@loader_path/MobileEasyUseRuntime.dylib'; then
     echo "error: ${output_path} must not link MobileEasyUseRuntime directly" >&2

@@ -13,7 +13,6 @@ function read(path) {
 export function resolveRelease(
   catalog = JSON.parse(read('../../../distribution/compatibility.json')),
   version = JSON.parse(read('../../../package.json')).version,
-  runner = read('../../server/ios/runner/version'),
 ) {
   if (catalog.schemaVersion !== 1) throw new Error('Unsupported MEU compatibility catalog');
   const compatible = Object.keys(catalog.releases).filter(release => {
@@ -31,27 +30,22 @@ export function resolveRelease(
     releaseVersion: release,
     android: asset('android-maven', release),
     ios: asset('ios-integration', release),
-    // Keep the Runner version in sync with the server's independent pin.
-    runner: asset('ios-runner', runner),
   };
 }
 
 const integrationFiles = [
   'Scripts/embed-mobile-easy-use.sh', 'MobileEasyUseRuntime.config',
-  'Binaries/iphoneos/MobileEasyUse.dylib', 'Binaries/iphoneos/MobileEasyUseRuntime.dylib',
-  'Binaries/iphonesimulator/MobileEasyUse.dylib', 'Binaries/iphonesimulator/MobileEasyUseRuntime.dylib',
-];
-const runnerFiles = [
-  'MEUStandaloneRunner.xcodeproj/project.pbxproj',
-  'MEUStandaloneRunner.xcodeproj/xcshareddata/xcschemes/MEUStandaloneRunner.xcscheme',
-  'MEUStandaloneRunner/MEUStandaloneRunner.swift', 'MobileEasyUseRuntime.config',
-  'scripts/embed-runtime.sh', 'Binaries/iphoneos/MobileEasyUseRuntime.dylib',
-  'Binaries/iphonesimulator/MobileEasyUseRuntime.dylib',
+  ...['iphoneos', 'iphonesimulator'].flatMap(platform => [
+    `Binaries/${platform}/MobileEasyUse.dylib`,
+    `Binaries/${platform}/MobileEasyUseRuntime.dylib`,
+    `Binaries/${platform}/MEUTestHost.xctest/Info.plist`,
+    `Binaries/${platform}/MEUTestHost.xctest/MEUTestHost`,
+  ]),
 ];
 
 export async function ensureArtifacts(platform) {
   const home = resolve(process.env.MEU_HOME || join(homedir(), '.meu'));
-  const { releaseVersion, android, ios, runner } = resolveRelease();
+  const { releaseVersion, android, ios } = resolveRelease();
   if (platform === 'android') {
     const repositoryPath = join(home, 'android', 'maven');
     const subtree = join('com', 'agenteasyuse', 'mobile-easy-use', releaseVersion);
@@ -60,8 +54,6 @@ export async function ensureArtifacts(platform) {
     return { releaseVersion, repositoryPath };
   }
   const integrationPath = join(home, 'ios', releaseVersion, 'integration');
-  const runnerPath = join(home, 'ios', runner.version, 'runner');
   await installArtifact(ios, integrationPath, integrationFiles);
-  await installArtifact(runner, runnerPath, runnerFiles);
-  return { releaseVersion, integrationPath, runnerPath };
+  return { releaseVersion, integrationPath };
 }

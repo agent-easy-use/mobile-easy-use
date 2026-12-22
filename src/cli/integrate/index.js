@@ -32,7 +32,8 @@ iOS (.app or signed device IPA, macOS and Xcode)
   --identity <name|sha1>  Use a signing identity in Keychain.
   --profile <path>        Replace the embedded provisioning profile.
   With --no-sign, preserve entitlements from the original .app or the IPA's
-  MEU-Entitlements.plist. Sign both MEU libraries before the main app.
+  MEU-Entitlements.plist. Sign both MEU libraries and PlugIns/MEUTestHost.xctest
+  before signing the main app.
 
 Missing artifacts are downloaded automatically to MEU_HOME (default ~/.meu).`;
 
