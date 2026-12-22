@@ -1,42 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { parse } from 'plist';
-import { buildPlatform, selectIdentity, validateProfile } from '../../src/cli/integrate/ios.js';
-
-test('iOS checks team, exact or wildcard application ID, expiry and requested debug entitlement', () => {
-  const original = {
-    'application-identifier': 'PREFIX.org.example.app',
-    'com.apple.developer.team-identifier': 'TEAM',
-    'get-task-allow': true,
-  };
-  const profile = {
-    TeamIdentifier: ['TEAM'], ExpirationDate: new Date('2100-01-01'),
-    Entitlements: { 'application-identifier': 'PREFIX.org.example.*', 'get-task-allow': true },
-  };
-  validateProfile(profile, original);
-  validateProfile({ ...profile, Entitlements: original }, original);
-  assert.throws(() => validateProfile({ ...profile, ExpirationDate: new Date(0) }, original), /valid profile/);
-  assert.throws(() => validateProfile({ ...profile, TeamIdentifier: ['OTHER'] }, original), /valid profile/);
-  assert.throws(() => validateProfile(profile, { ...original, 'application-identifier': 'PREFIX.org.example2.app' }), /valid profile/);
-  const distribution = { ...profile, Entitlements: { ...profile.Entitlements, 'get-task-allow': false } };
-  assert.throws(() => validateProfile(distribution, original), /debug entitlement/);
-  validateProfile(distribution, { ...original, 'get-task-allow': false });
-});
-
-test('iOS selects a unique profile-authorized identity by name or fingerprint', () => {
-  const certs = [Buffer.from('first'), Buffer.from('second')];
-  const [a, b] = certs.map(c => createHash('sha1').update(c).digest('hex').toUpperCase());
-  const identities = `1) ${a} "Example"\n2) ${b} "Example"`;
-  assert.equal(selectIdentity(a.toLowerCase(), certs, identities), a);
-  assert.equal(selectIdentity('Example', [certs[1]], identities), b);
-  assert.throws(() => selectIdentity('Example', certs, identities), /one matching/);
-  assert.throws(() => selectIdentity(a, [certs[1]], identities), /one matching/);
-});
+import { buildPlatform } from '../../src/cli/integrate/ios.js';
 
 // Opt in with a signed fixture whose original signing key is in the local Keychain.
 test('iOS preserves main app entitlements for local and external signing', t => {
@@ -81,6 +50,21 @@ function integrate(...args) {
   const stdout = execFileSync(process.execPath, ['src/cli/main.js', 'integrate', ...args], { encoding: 'utf8', stdio: 'pipe' });
   return JSON.parse(stdout);
 }
+
+test('iOS passes explicit signing materials through without validating the input signature or profile', t => {
+  const input = process.env.MEU_TEST_DEVICE_APP;
+  if (process.platform !== 'darwin' || !input) return t.skip('Set MEU_TEST_DEVICE_APP to a device build');
+  const dir = mkdtempSync(join(tmpdir(), 'meu-sign-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const app = join(dir, 'Original.app');
+  execFileSync('ditto', [input, app]);
+  writeFileSync(join(app, 'extra.txt'), 'invalidate the resource seal');
+  const profile = join(dir, 'replacement.mobileprovision');
+  writeFileSync(profile, 'opaque profile fixture');
+  const { output } = integrate(app, '--identity', '-', '--profile', profile);
+  assert.deepEqual(readFileSync(join(output, 'embedded.mobileprovision')), readFileSync(profile));
+  execFileSync('codesign', ['--verify', '--deep', '--strict', output]);
+});
 
 test('Mach-O platform distinguishes device and simulator builds, including universal executables', () => {
   assert.equal(buildPlatform(' platform IOS\n'), 'iphoneos');

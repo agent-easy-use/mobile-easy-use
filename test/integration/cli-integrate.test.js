@@ -78,7 +78,6 @@ test('signing config is non-interactive, resolves relative paths and keeps passw
   for (const [extra, expected] of [
     ['', 'Missing keyPassword'],
     ['keyPassword private', 'Expected key=value'],
-    ['keyPassword=private', join(dir, 'dev.jks')],
   ]) {
     writeFileSync(config, base + extra);
     const result = cli(apk, '--signing-config', config);
@@ -92,7 +91,6 @@ test('signing config preserves embedded equals and resolves the store relative t
   const dir = directory(t);
   const file = join(dir, 'keystore.properties');
   const storeFile = join(dir, 'dev.jks');
-  writeFileSync(storeFile, '');
   writeFileSync(file, '\uFEFF# debug\r\nstoreFile = dev.jks\r\nkeyAlias=dev\r\nstorePassword=a=b\r\nkeyPassword=c=d');
   assert.deepEqual({ ...loadSigningConfig(file) }, {
     storeFile, keyAlias: 'dev', storePassword: 'a=b', keyPassword: 'c=d',

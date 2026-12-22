@@ -6,13 +6,13 @@
 
 ### Android
 
-准备独立 APK，并安装 JDK、Android SDK Build Tools 35 或更高版本以及 Android SDK Platform。
+准备独立 APK，并安装 JDK 和 Android SDK Build Tools 35 或更高版本。MEU 直接使用 AAR 中预编译的 DEX。
 
 ```sh
 meu integrate app.apk
 ```
 
-默认情况下，APK 的签名密钥须与 `~/.android/debug.keystore` 中的密钥一致。使用其他密钥时，添加 `--signing-config ./keystore.properties`。这个 UTF-8 文件需包含 `storeFile`、`storePassword`、`keyAlias` 和 `keyPassword`。相对路径以配置文件所在目录为基准。请勿将该文件提交到版本库。
+默认使用 `~/.android/debug.keystore` 签名。覆盖安装时请使用原签名密钥。使用其他密钥时，添加 `--signing-config ./keystore.properties`。这个 UTF-8 文件需包含 `storeFile`、`storePassword`、`keyAlias` 和 `keyPassword`。相对路径以配置文件所在目录为基准。请勿将该文件提交到版本库。
 
 ### iOS
 

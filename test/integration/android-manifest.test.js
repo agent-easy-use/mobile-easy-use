@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { resolveRelease } from '../../src/cli/integrate/artifacts.js';
 import { mergeManifest } from '../../src/cli/integrate/android.js';
 import { readManifest } from '../../src/cli/integrate/axml.js';
 import { withZip, writeZip } from '../../src/cli/integrate/zip.js';
@@ -87,13 +88,47 @@ test('preserve system references and native extraction policy while adding all t
   }
 });
 
+test('APK integration rejects a JAR-only AAR without invoking D8', async t => {
+  const dir = directory(t);
+  const { releaseVersion: version } = resolveRelease();
+  const repo = join(dir, 'android/maven/com/agenteasyuse/mobile-easy-use', version);
+  mkdirSync(repo, { recursive: true });
+  mkdirSync(join(dir, 'build-tools/35.0.0'), { recursive: true });
+  const base = join(repo, `mobile-easy-use-${version}`);
+  writeFileSync(base + '.pom', '<project/>');
+  await writeZip(base + '.aar', zip => zip.addBuffer(Buffer.from('fixture'), 'classes.jar'));
+  const apk = join(dir, 'input.apk');
+  await writeZip(apk, zip => zip.addBuffer(Buffer.from('fixture'), manifest));
+  assert.throws(() => execFileSync(process.execPath, ['src/cli/main.js', 'integrate', apk, '--no-sign'], {
+    env: { ...process.env, MEU_HOME: dir, ANDROID_HOME: dir },
+  }), error => JSON.parse(error.stdout).error.message.includes('missing classes.dex'));
+  assert.equal(existsSync(join(dir, 'input-meu.apk')), false);
+});
+
 test('ApiDemo keeps the original resource IDs even when resource names are collapsed', async t => {
   const fixture = 'fixtures/android/ApiDemo/app/build/outputs/apk/none/debug/app-none-debug.apk';
   if (!existsSync(fixture) || !aapt) return t.skip('Requires Android SDK and ApiDemo :app:assembleNoneDebug');
   const dir = directory(t);
+  const { releaseVersion: version } = resolveRelease();
+  const repo = 'integration/android/build/maven-repository';
+  const aar = join(repo, 'com/agenteasyuse/mobile-easy-use', version, `mobile-easy-use-${version}.aar`);
+  if (!existsSync(aar)) return t.skip('Publish the local release AAR first');
+  const tools = join(dir, 'build-tools/35.0.0');
+  mkdirSync(tools, { recursive: true });
+  mkdirSync(join(dir, 'android'));
+  symlinkSync(realpathSync(repo), join(dir, 'android/maven'), 'junction');
+  symlinkSync(latest('build-tools', /^\d+\.\d+\.\d+$/, 'zipalign'), join(tools, 'zipalign'));
+  const env = { ...process.env, MEU_HOME: dir, ANDROID_HOME: dir };
   const input = join(dir, 'collapsed.apk'), output = join(dir, 'integrated.apk');
   execFileSync(aapt, ['optimize', '--collapse-resource-names', '-o', input, fixture]);
-  execFileSync(process.execPath, ['src/cli/main.js', 'integrate', input, '--no-sign', '--output', output]);
+  execFileSync(process.execPath, ['src/cli/main.js', 'integrate', input, '--no-sign', '--output', output], { env });
+  const dex = await withZip(aar, archive => archive.read('classes.dex'));
+  assert.equal(dex.subarray(0, 4).toString(), 'dex\n');
+  await withZip(input, original => withZip(output, async result => {
+    const files = [...original.entries.keys()].filter(name => /^classes\d*\.dex$/.test(name));
+    for (const name of files) assert.deepEqual(await result.read(name), await original.read(name));
+    assert.deepEqual(await result.read(`classes${files.length + 1}.dex`), dex);
+  }));
   const after = dump(output);
   for (const line of dump(input).trimEnd().split('\n')) assert.ok(after.includes(line), line);
   assert.equal(after.match(/"android.permission.INTERNET" \(Raw:/g)?.length, 1);

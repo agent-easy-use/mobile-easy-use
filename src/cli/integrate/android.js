@@ -1,8 +1,8 @@
-import { readdirSync, writeFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { DOMParser } from '@xmldom/xmldom';
-import { defaultSigningConfig, loadSigningConfig, sign, verifyOriginalSigner } from './android-signing.js';
+import { defaultSigningConfig, loadSigningConfig, sign } from './android-signing.js';
 import { run } from './tools.js';
 import { copyEntry, withZip, writeZip } from './zip.js';
 import { ensureArtifacts } from './artifacts.js';
@@ -11,37 +11,28 @@ import { readManifest } from './axml.js';
 const android = 'http://schemas.android.com/apk/res/android';
 const manifestName = 'AndroidManifest.xml';
 
-function latest(directory, pattern) {
-  const versions = readdirSync(directory).filter(name => pattern.test(name));
-  if (!versions.length) throw new Error(`No Android SDK tools in ${directory}. Check ANDROID_HOME.`);
-  return join(directory, versions.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1));
-}
-
 function androidTools() {
   const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || join(homedir(), 'Library/Android/sdk');
-  const tools = latest(join(sdk, 'build-tools'), /^\d+(\.\d+)*$/);
-  return {
-    platform: join(latest(join(sdk, 'platforms'), /^android-\d+$/), 'android.jar'),
-    signer: join(tools, 'apksigner'), align: join(tools, 'zipalign'),
-    d8: join(tools, 'd8'),
-  };
+  const directory = join(sdk, 'build-tools');
+  const versions = readdirSync(directory).filter(name => /^\d+(\.\d+)*$/.test(name));
+  if (!versions.length) throw new Error(`No Android SDK tools in ${directory}. Check ANDROID_HOME.`);
+  const tools = join(directory, versions.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1));
+  return { signer: join(tools, 'apksigner'), align: join(tools, 'zipalign') };
 }
 
-// The standalone APK supplies the final app ID, resources and business code.
-// The matching MEU AAR supplies the manifest declarations, Java classes and native libraries.
-// Build a new aligned APK first so external signing and local signing use the same input.
 export async function integrate(options, { archive, work }) {
-  const { input, 'signing-config': path, 'no-sign': unsigned } = options;
+  const { 'signing-config': path, 'no-sign': unsigned } = options;
   let config;
   if (!unsigned) config = path ? loadSigningConfig(path) : defaultSigningConfig();
   const tools = androidTools();
-  // Only the implicit debug keystore needs a guard against signing with the wrong key.
-  if (config && !path) verifyOriginalSigner(tools.signer, input, config);
-
   const { repositoryPath, releaseVersion: version } = await ensureArtifacts('android');
   const repository = join(repositoryPath, 'com/agenteasyuse/mobile-easy-use');
   const library = join(repository, version, `mobile-easy-use-${version}.aar`);
-  const aligned = await withZip(library, aar => buildApk(archive, aar, tools, work));
+  const packed = join(work, 'package.apk');
+  await withZip(library, aar => writeApk(archive, aar, packed));
+
+  const aligned = join(work, 'aligned.apk');
+  run(tools.align, ['-P', '16', '4', packed, aligned]);
   return config ? sign(tools.signer, aligned, config) : aligned;
 }
 
@@ -89,27 +80,11 @@ function architectures(names, folder) {
   return new Set(names.filter(n => n.startsWith(folder) && n.endsWith('.so')).map(n => n.split('/')[1]));
 }
 
-async function buildApk(apk, aar, tools, work) {
-  const document = readManifest(await apk.read(manifestName));
+async function writeApk(original, aar, packed) {
+  if (!aar.entries.has('classes.dex')) throw new Error('MEU AAR is missing classes.dex. Use a release with precompiled DEX.');
+  const document = readManifest(await original.read(manifestName));
   const template = (await aar.read(manifestName)).toString();
   const manifest = document.insert(mergeManifest(document.host, template));
-  // D8 compiles only the AAR's classes.jar. Its output is a separate DEX, so
-  // the original multidex layout and class indices stay intact.
-  const jar = join(work, 'classes.jar');
-  writeFileSync(jar, await aar.read('classes.jar'));
-  run(tools.d8, ['--min-api', '24', '--lib', tools.platform, '--output', work, jar]);
-
-  const packed = join(work, 'package.apk');
-  await writeApk(apk, aar, manifest, work, packed);
-  // Align the final ZIP layout before signing. Changing offsets after signing
-  // would invalidate the APK signature. Verify alignment even for --no-sign.
-  const aligned = join(work, 'aligned.apk');
-  run(tools.align, ['-P', '16', '4', packed, aligned]);
-  run(tools.align, ['-c', '-P', '16', '4', aligned]);
-  return aligned;
-}
-
-function writeApk(original, aar, manifest, work, packed) {
   const names = [...original.entries.keys()];
   if (!names.includes('classes.dex')) throw new Error('Expected a standalone APK with classes.dex');
   // Match the host's native architectures. When the host has no native code,
@@ -132,7 +107,7 @@ function writeApk(original, aar, manifest, work, packed) {
       copyEntry(output, original, name);
     }
     output.addBuffer(manifest, manifestName);
-    output.addFile(join(work, 'classes.dex'), `classes${lastDex + 1}.dex`);
+    copyEntry(output, aar, 'classes.dex', `classes${lastDex + 1}.dex`);
     // Map AAR jni/<abi>/ to APK lib/<abi>/. Copy the runtime, its .config.so
     // configuration file and the native debugger library together for each ABI.
     for (const name of aar.entries.keys()) {
