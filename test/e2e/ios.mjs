@@ -19,7 +19,6 @@ export async function selectDevice(requested) {
 }
 
 export async function prepareApp(deviceId, reuseApp, artifact) {
-  await command('npm', ['run', 'build:ios-runner']);
   if (!reuseApp) {
     await command('xcrun', ['simctl', 'install', deviceId, artifact]);
   }

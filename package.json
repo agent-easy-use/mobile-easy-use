@@ -12,7 +12,8 @@
   "files": [
     "src",
     "distribution/compatibility.json",
-    "sdk/dist",
+    "sdk/dist/android.js",
+    "sdk/dist/ios.js",
     "sdk/javascript.md",
     "sdk/android/index.d.ts",
     "sdk/ios/index.d.ts",
@@ -23,10 +24,9 @@
     "mobile-easy-use": "src/mcp/main.js"
   },
   "scripts": {
-    "build": "npm run build:android && npm run build:ios && npm run build:ios-runner",
+    "build": "npm run build:android && npm run build:ios",
     "build:android": "frida-compile sdk/android/index.js -o sdk/dist/android.js -S",
     "build:ios": "frida-compile sdk/ios/index.js -o sdk/dist/ios.js -S",
-    "build:ios-runner": "frida-compile sdk/runners/ios-xctest-driver.js -o sdk/dist/ios-xctest-driver.js -S",
     "prepack": "node distribution/check.mjs && npm run build",
     "prestart": "npm run build",
     "start": "node src/mcp/main.js",

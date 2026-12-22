@@ -10,10 +10,6 @@ const actions = new Map([
   ['file.write', writeFileAction],
   ['screenshot.annotate', annotateScreenshotAction],
   ['screenshot.compare', compareScreenshotAction],
-  ['ios.input.perform', ({ command }, _data, session) => {
-    if (!session.iosRunner) throw new Error('RUNNER_UNAVAILABLE: iOS Runner is not configured');
-    return session.iosRunner.perform(command);
-  }],
 ]);
 
 export function handleControllerRequest(session, request, data) {

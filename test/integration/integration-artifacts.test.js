@@ -171,6 +171,9 @@ test('npm tarball carries the compatibility snapshot and Runner pin used by the 
   const npm = process.env.npm_execpath ? [process.execPath, process.env.npm_execpath] : ['npm'];
   const [pkg] = JSON.parse(execFileSync(npm[0], [...npm.slice(1), 'pack', '--ignore-scripts', '--dry-run', '--json'], { encoding: 'utf8' }));
   const paths = new Set(pkg.files.map(file => file.path));
+  assert.deepEqual([...paths].filter(path => path.startsWith('sdk/dist/')).sort(), [
+    'sdk/dist/android.js', 'sdk/dist/ios.js',
+  ]);
   assert.ok(paths.has('distribution/compatibility.json'));
   assert.ok(paths.has('src/server/ios/runner/version'));
   assert.ok(!paths.has('integration/VERSION'));
