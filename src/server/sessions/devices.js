@@ -126,7 +126,7 @@ export function selectDevice(devices, platform) {
 
 /**
  * Determine which iOS connection path to use before the session reserves
- * ports or starts the App and XCTest Runner.
+ * ports or starts the XCTest host.
  *
  * With a UDID, query only simctl. Reject a matching simulator if it is
  * shut down or unavailable. A successful query with no exact match sends
