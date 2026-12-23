@@ -4,6 +4,14 @@ import { rectValue } from '../../common/geometry.js';
 import { intersectBounds, requirePoint, scrollCoordinates, validBounds } from './input-geometry.js';
 import { resolveView } from '../../element/target.js';
 
+export function requireActiveApp() {
+  const state = Number(ObjC.classes.UIApplication.sharedApplication().applicationState());
+  if (state === 1) {
+    throw driveError('TARGET_INACTIVE', 'The app is inactive. Retry when the app is active.');
+  }
+  if (state !== 0) throw driveError('TARGET_NOT_FOREGROUND', 'The app is not in the foreground.');
+}
+
 function rectOnScreen(view, space) {
   return rectValue(view.convertRect_toCoordinateSpace_(view.bounds(), space));
 }
@@ -102,6 +110,7 @@ function requireScreenHit(view, point, targetWindow = view.window()) {
 
 // Runs entirely in one App main-queue turn: lookup, visibility and screen geometry.
 function prepareInputCommand(action, target, parameters = {}) {
+  requireActiveApp();
   const { text, duration, direction, distance } = parameters;
   if (action === 'input' && typeof text !== 'string') {
     throw driveError('INVALID_ARGUMENT', 'text must be a string');
@@ -131,10 +140,11 @@ function prepareInputCommand(action, target, parameters = {}) {
     resolved = viewInputTarget(view);
   }
 
-  const command = { action, ...resolved, ...parameters,
-    ...(action === 'scroll'
-      ? { gesture: scrollCoordinates(resolved.bounds, resolved.point, direction, distance) } : {}),
-  };
+  const { point, bounds, orientation } = resolved;
+  const command = { action, point, orientation };
+  if (action === 'scroll') command.gesture = scrollCoordinates(bounds, point, direction, distance);
+  if (action === 'input') command.text = text;
+  if (action === 'longPress') command.duration = duration;
   let hit;
   if (view) hit = requireScreenHit(view, command.gesture
     ? { x: command.gesture.startX, y: command.gesture.startY } : command.point);

@@ -1,6 +1,6 @@
 # Distribution compatibility
 
-The npm package includes a snapshot of `distribution/compatibility.json`. Both package integration and `meu integrate --prepare <android|ios>` select the newest Release whose inclusive npm range contains the package version. The CLI verifies downloaded archives against the bundled SHA256 values. The iOS Runner follows the server pin in `src/server/ios/runner/version` independently.
+The npm package includes a snapshot of `distribution/compatibility.json`. Both package integration and `meu integrate --prepare <android|ios>` select the newest Release whose inclusive npm range contains the package version. The CLI verifies downloaded archives against the bundled SHA256 values. The iOS Release supplies the embed script, both libraries and a prebuilt MEUTestHost.xctest for each platform. Run integration again on a clean app when upgrading from the standalone Runner.
 
 - A Release entry uses an inclusive MCP version range. Expand it only after compatibility validation, not automatically after every npm publication.
 - Native ABI changes require a new integration version. Do not overwrite old Release assets or reuse an old version for different native capabilities.
@@ -26,7 +26,7 @@ When upgrading to npm 1.2.0, remove `--port` and `--endpoint` from CLI commands 
 
 When upgrading to npm 1.1.0, await drive actions directly and catch failures. Read watch snapshots from `data` and check the optional `error` for partial results. Records retain timestamps and thread information. Method and source records no longer include `callId` or `hitId`. See the [SDK guide](../sdk/javascript.md) for examples.
 
-Rebuild Android debug apps with the 1.0.0 AAR to include the Instrumentation declaration. The iOS app uses Frida Gadget 17.20.0 on physical devices and 17.9.11 on the simulator. The Host expects iOS Runner 1.0.0.
+Rebuild Android debug apps with the 1.0.0 AAR to include the Instrumentation declaration. The iOS app uses Frida Gadget 17.20.0 on physical devices and 17.9.11 on the simulator.
 
 During the npm 1.0.0 release validation, two simulator E2E cases failed. On Android API 36, a class-path button click reported success while the label still showed its original value. On iOS 27, a Swift early return produced an unexpected integer in the native caller. All 143 host and integration checks passed. Each simulator run stopped at its first failing suite.
 
@@ -36,9 +36,9 @@ During the npm 1.0.0 release validation, two simulator E2E cases failed. On Andr
 
 1. Update `integration/VERSION`. Build Android with `./gradlew :mobile-easy-use:publishReleasePublicationToLocalRepository` in `integration/android`. Build iOS with `bash integration/ios/Scripts/build-mobile-easy-use.sh` from the repository root.
    Confirm the release AAR contains both `classes.jar` for Gradle and a single root `classes.dex` for APK integration.
-2. Package only the new Maven version subtree and the two iOS bundles. Use `mobile-easy-use-android-maven-<version>.tar.gz`, `mobile-easy-use-ios-integration-<version>.tar.gz` and `mobile-easy-use-ios-runner-<version>.tar.gz`. Check their layouts against `src/cli/integrate/artifacts.js`.
+2. Package only the new Maven version subtree and the iOS integration bundle. Use `mobile-easy-use-android-maven-<version>.tar.gz` and `mobile-easy-use-ios-integration-<version>.tar.gz`. Check their layouts against `src/cli/integrate/artifacts.js`.
 3. Validate the candidate builds and npm range. Add the Release entry locally and run `npm run release:checksums -- <archive-directory>`. This writes `SHA256SUMS` beside the archives and fills in the entry's `sha256` values. It refuses to replace a recorded digest with a different one.
-4. Publish the three archives and `SHA256SUMS` under the matching GitHub tag. Verify the downloads before updating the public catalog. Update `latestReleaseVersion` when promoting the new Release.
+4. Publish both archives and `SHA256SUMS` under the matching GitHub tag. Verify the downloads before updating the public catalog. Update `latestReleaseVersion` when promoting the new Release.
 
 ### npm package
 

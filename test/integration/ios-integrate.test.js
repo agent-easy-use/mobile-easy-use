@@ -38,7 +38,8 @@ test('iOS preserves main app entitlements for local and external signing', t => 
       assert.deepEqual(parse(entitlements(app).toString()), parse(original.toString()));
     } else {
       assert.deepEqual(readFileSync(plist), original);
-      for (const path of [app, join(app, 'Frameworks/MobileEasyUse.dylib'), join(app, 'Frameworks/MobileEasyUseRuntime.dylib')]) {
+      for (const path of [app, join(app, 'PlugIns/MEUTestHost.xctest/MEUTestHost'),
+        join(app, 'Frameworks/MobileEasyUse.dylib'), join(app, 'Frameworks/MobileEasyUseRuntime.dylib')]) {
         assert.ok(existsSync(path));
         assert.throws(() => execFileSync('codesign', ['-d', path], { stdio: 'pipe' }), /not signed/);
       }
@@ -90,6 +91,10 @@ test('check an app directory and reject overlapping input and output without tou
   writeFileSync(join(app, 'MobileEasyUseRuntime.config'), 'fixture');
   assert.throws(() => integrate(app, '--check'), e => JSON.parse(e.stdout).error.code === 'INCOMPLETE_INTEGRATION');
   for (const lib of ['MobileEasyUse', 'MobileEasyUseRuntime']) writeFileSync(join(app, 'Frameworks', lib + '.dylib'), 'fixture');
+  assert.throws(() => integrate(app, '--check'), e => JSON.parse(e.stdout).error.code === 'INCOMPLETE_INTEGRATION');
+  const testHost = join(app, 'PlugIns/MEUTestHost.xctest');
+  mkdirSync(testHost, { recursive: true });
+  for (const file of ['MEUTestHost', 'Info.plist']) writeFileSync(join(testHost, file), 'fixture');
   assert.deepEqual(integrate(app, '--check'), { integrated: true });
   assert.throws(() => integrate(app), e => /already contains MEU/.test(e.stdout));
 });
@@ -111,6 +116,8 @@ for (const [name, platform] of [['MEU_TEST_SIM_APP', 'iphonesimulator'], ['MEU_T
     const bridge = join(output, 'Frameworks/MobileEasyUse.dylib');
     const info = execFileSync('xcrun', ['vtool', '-show-build', bridge], { encoding: 'utf8' });
     assert.equal(buildPlatform(info), platform);
+    const testHost = join(output, 'PlugIns/MEUTestHost.xctest/MEUTestHost');
+    assert.equal(buildPlatform(execFileSync('xcrun', ['vtool', '-show-build', testHost], { encoding: 'utf8' })), platform);
     if (platform === 'iphonesimulator') {
       assert.throws(() => integrate(input, '--identity', 'test'), e => /device build/.test(e.stdout));
       execFileSync('codesign', ['--verify', '--deep', '--strict', output]);

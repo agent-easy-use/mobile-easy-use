@@ -10,6 +10,8 @@ const iosFiles = [
   'Frameworks/MobileEasyUse.dylib',
   'Frameworks/MobileEasyUseRuntime.dylib',
   'MobileEasyUseRuntime.config',
+  'PlugIns/MEUTestHost.xctest/Info.plist',
+  'PlugIns/MEUTestHost.xctest/MEUTestHost',
 ];
 
 // Only inspect file paths. A partial installation is unsafe to reuse or overwrite.

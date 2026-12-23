@@ -4,6 +4,33 @@ const { describe, test, beforeEach, afterEach, expect, run } = Test.create();
 export { run };
 const controller = () => ObjC.classes.APIController;
 const snapshot = () => common.runOnMainThread(() => JSON.parse(String(controller().inputWindowSnapshotJSON())));
+
+// UIKit reports the hidden window immediately. Let the system commit a full
+// display frame before asking XCTest to route a real touch to the window below.
+function waitForWindowUpdate() {
+  return common.runOnMainThread(() => new Promise(resolve => {
+    let frames = 2;
+    const Observer = ObjC.registerClass({
+      super: ObjC.classes.NSObject,
+      methods: {
+        '- tick:': {
+          retType: 'void', argTypes: ['object'],
+          implementation(link) {
+            if (--frames === 0) {
+              link.invalidate();
+              resolve();
+            }
+          },
+        },
+      },
+    });
+    const observer = Observer.alloc().init();
+    const link = ObjC.classes.CADisplayLink.displayLinkWithTarget_selector_(observer, ObjC.selector('tick:'));
+    link.addToRunLoop_forMode_(ObjC.classes.NSRunLoop.mainRunLoop(), 'kCFRunLoopDefaultMode');
+    observer.release();
+  }));
+}
+
 describe('drive window targeting', () => {
   beforeEach(async () => { await openScene('windows', 'api.input.ready.windows'); });
   afterEach(returnHome);
@@ -31,6 +58,7 @@ describe('drive window targeting', () => {
     });
     expect(await drive.click(target).catch(error => error.code)).toBe('TOUCH_TARGET_MISMATCH');
     await common.runOnMainThread(() => controller().configureInputWindow_('hide'));
+    await waitForWindowUpdate();
     await drive.click(target);
     await common.runOnMainThread(() => controller().configureInputWindow_('show'));
     expect(await drive.click(target).catch(error => error.code)).toBe('TOUCH_TARGET_MISMATCH');

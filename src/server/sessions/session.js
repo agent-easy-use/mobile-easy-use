@@ -7,9 +7,8 @@ import { sessionError } from './target.js';
 import { getGadgetDevice } from './gadget.js';
 import { log } from '../log.js';
 import { IOSDebuggerHost } from '../ios/debugger/index.js';
-import { IOSRunner } from '../ios/runner/index.js';
+import { startHost } from '../ios/xctest.js';
 import { prepareAndroidApp } from '../android/app.js';
-import { loadIOSRuntime } from '../ios/loader/index.js';
 import { handleControllerRequest } from '../controller/index.js';
 
 // Keep IDs reserved until server exit so a stale command cannot target a later session.
@@ -37,7 +36,6 @@ export class Session {
     this.fridaSession = null;
     this.sdkScript = null;
     this.resources = [];
-    this.iosRunner = null;
     this.state = 'ready';
     this.busy = false;
     this.failure = null;
@@ -57,11 +55,11 @@ export class Session {
   }
 
   /**
-   * iOS 并行加载 App runtime/SDK 和启动 Runner；两边完成后绑定 App，再对外发布。
+   * On iOS, start the XCTest host before loading the SDK into the same process.
    * 由 manager 的初始化 Promise 调用一次；成功后 manager 才将本 Session 对外发布。
    * 失败时抛出错误，已获取的资源保存在实例上，由 manager 统一触发 close 清理。
    * @param {(session: Session) => void} onDisconnect 失联后通知 manager 安排清理，不等待回调完成。
-   * @param {Function} onProgress 当前连接请求的阶段通知；App 与 Runner 并行上报。
+   * @param {Function} onProgress 当前连接请求的阶段通知。
    * @returns {Promise<void>} 初始化及目标校验成功后完成，不返回业务结果。
    */
   async open(onDisconnect, onProgress = () => {}) {
@@ -73,63 +71,63 @@ export class Session {
       this.invalidate(reason);
       onDisconnect(this);
     };
+    let iosPid;
+    let ready = false;
     if (this.target.platform === 'ios') {
-      this.iosRunner = this.own(new IOSRunner(this.target, disconnected));
-      // 等两条启动链都结束再交给 manager 清理，避免失败后另一条链继续创建资源。
-      onProgress({ stage: 'runner', message: '正在准备 XCTest Runner' });
-      const results = await Promise.allSettled([
-        this.openApp(disconnected, onProgress).catch(error => {
-          onProgress({ stage: 'app', message: '初始化失败', done: true });
-          throw error;
-        }),
-        this.iosRunner.open().then(() => {
-          onProgress({ stage: 'runner', message: 'Driver 已就绪', done: true });
-        }, error => {
-          onProgress({ stage: 'runner', message: '准备失败', done: true });
-          throw error;
-        }),
-      ]);
-      const errors = results.filter(result => result.status === 'rejected').map(result => result.reason);
-      if (errors.length === 1) throw errors[0];
-      if (errors.length > 1) throw new AggregateError(errors, errors.map(error => error.message).join('; '));
-      if (this.failure) throw this.failure;
-      onProgress({ stage: 'connect', message: '正在绑定 Runner 与 App' });
-      await this.iosRunner.bind();
-      const iosPid = results[0].value;
-      this.iosDebugger = this.own(new IOSDebuggerHost(iosPid, this.iosRunner.destination));
+      onProgress({ stage: 'app', message: 'Starting XCTest in the app' });
+      const host = await startHost(this.target);
+      iosPid = host.pid;
+      const onExit = () => disconnected('XCTest host exited');
+      host.child.once('close', onExit);
+      // Keep the hosted App alive across successful session reconnects.
+      this.own({
+        name: 'XCTest',
+        async close() {
+          host.child.off('close', onExit);
+          if (!ready) await host.stop();
+        },
+      });
     } else {
-      await this.openApp(disconnected, onProgress);
+      onProgress({ stage: 'app', message: 'Checking the Android app' });
+      await prepareAndroidApp(this.target, onProgress);
+    }
+    await this.attachSdk(disconnected, onProgress, iosPid);
+    if (iosPid !== undefined) {
+      this.iosDebugger = this.own(new IOSDebuggerHost(iosPid, {
+        physical: !this.target.simulator, destinationId: this.target.deviceId,
+      }));
     }
     // 初始化跨越多个 await，结束前确认期间没有失联或销毁执行环境。
     if (this.failure) throw this.failure;
     if (this.fridaSession.isDetached() || this.sdkScript.isDestroyed) {
       throw sessionError('SESSION_DISCONNECTED', 'Frida disconnected during initialization');
     }
+    ready = true;
     log(`session:${this.id}`, 'ready');
   }
 
-  // App 分支：加载原生 runtime、连接 Frida、加载 SDK 并校验目标身份。
-  async openApp(disconnected, onProgress = () => {}) {
+  // Both platforms attach once and load the SDK into the prepared App.
+  async attachSdk(disconnected, onProgress, expectedPid) {
     const { platform } = this.target;
-    onProgress({ stage: 'app', message: platform === 'ios' ? '正在加载 runtime' : '正在检查 Android App' });
+    onProgress({ stage: 'app', message: 'Connecting to Frida' });
     const source = await readFile(new URL(`../../../sdk/dist/${platform}.js`, import.meta.url), 'utf8');
-    const iosPid = platform === 'ios' ? await loadIOSRuntime(this.target) : null;
-    if (platform === 'ios') {
-      onProgress({ stage: 'app', message: 'runtime 已加载，正在连接 Frida' });
-    }
-    if (platform === 'android') await prepareAndroidApp(this.target, onProgress);
     this.deviceManager = new DeviceManager();
     try {
-      const device = await getGadgetDevice(this.deviceManager, this.target, 8484);
-      this.fridaSession = await device.attach('Gadget', {}, Cancellable.withTimeout(30000));
+      const device = await getGadgetDevice(this.deviceManager, this.target);
+      this.fridaSession = await device.attach('Gadget', {}, Cancellable.withTimeout(5000));
     } catch (error) {
       if (error.code === 'DEVICE_UNAVAILABLE') throw error;
       const message = `Cannot connect to the Runtime on ${this.target.deviceId}: ${error.message}`;
       throw sessionError('TRANSPORT_FAILED',
         `${message}\nEnsure MEU is integrated into the installed app.\nRun "meu integrate --help" for app integration instructions.`, { cause: error });
     }
+    // Another integrated App may already own the device's Runtime port.
+    // Reject it before the SDK script is loaded into the wrong process.
+    if (expectedPid !== undefined && this.fridaSession.pid !== expectedPid) {
+      throw sessionError('RUNTIME_MISMATCH', 'Port 8484 belongs to another process. Close the other MEU app and retry.');
+    }
     this.fridaSession.detached.connect(disconnected);
-    onProgress({ stage: 'app', message: '正在加载 SDK 并校验身份' });
+    onProgress({ stage: 'app', message: 'Loading the SDK and verifying the app identity' });
     this.sdkScript = await this.fridaSession.createScript(source, { name: `meu-${platform}-sdk` });
     // 忽略 SDK console 日志；宿主请求走 message，且在 load 前注册监听。
     this.sdkScript.logHandler = () => {};
@@ -143,8 +141,7 @@ export class Session {
     if (status?.available !== true || status.platform !== platform || status.appId !== this.target.appId) {
       throw sessionError('RUNTIME_MISMATCH', `Unexpected runtime: ${JSON.stringify(status)}`);
     }
-    onProgress({ stage: 'app', message: 'SDK 已就绪', done: true });
-    return iosPid;
+    onProgress({ stage: 'app', message: 'SDK ready', done: true });
   }
 
   invalidate(reason) {
@@ -168,7 +165,7 @@ export class Session {
     if (this.state !== 'ready') {
       throw this.failure ?? sessionError('SESSION_NOT_READY', `Session ${this.id} is ${this.state}`);
     }
-    if (this.busy) throw sessionError('SESSION_BUSY', `Session ${this.id} is executing an operation， try later！`);
+    if (this.busy) throw sessionError('SESSION_BUSY', `Session ${this.id} is busy. Try again later.`);
     // 在让出执行权前占用会话，避免另一个请求同时开始操作。
     this.busy = true;
     this.progressRequest = context?.onProgress ? context : null;
@@ -230,7 +227,7 @@ export class Session {
 
   /**
    * 将 SDK 进度转发给对应请求，并处理 SDK 发来的 Host 请求。
-   * 分发文件、截图、Runner 和当前 iOS 会话的 debugger 请求。
+   * 分发文件、截图和当前 iOS 会话的 debugger 请求。
    * 响应类型携带 requestId，供 SDK 匹配请求，避免有效请求因无人响应而一直等待。
    * data 是 Frida 单独传递的二进制数据，用于文件和截图，不放入 JSON 消息。
    * Host 回调不能重新获取 run 的操作锁，否则可能与等待此响应的 SDK 操作相互等待。

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { EventEmitter } from 'node:events';
 import { loadModule, loadSession } from './helpers/server-modules.js';
 
 const target = {
@@ -42,7 +43,8 @@ async function fixture({ platform = 'android', overrides = {} } = {}) {
           assert.equal(key, 'control-endpoint');
           order.push(value);
         },
-        async attach(name) {
+        async attach(name, options, cancellable) {
+          assert.equal(cancellable.timeout, 5000);
           assert.equal(name, 'Gadget');
           order.push('attach');
           return fridaSession;
@@ -126,59 +128,31 @@ test('unconfigured host requests receive an explicit failure response', async ()
   await session.close();
 });
 
-// 宿主并发初始化的失败时序；Runner 释放由 server/runtime 验证，重连后的输入由 drive/background.lifecycle 验证。
-for (const failedBranch of ['app', 'runner']) {
-  test(`iOS ${failedBranch} failure waits for the other startup branch before cleanup`, async () => {
-    let finishOther;
-    const other = new Promise(resolve => { finishOther = resolve; });
-    let runnerClosed = false;
-    const failure = new Error(`${failedBranch} failed`);
-    const { session, order } = await fixture({ platform: 'ios', overrides: {
-      '../ios/loader/index.js': { loadIOSRuntime: async () => {
-        if (failedBranch === 'app') throw failure;
-        await other;
-      } },
-      '../ios/runner/index.js': { IOSRunner: class {
-        async open() {
-          if (failedBranch === 'runner') throw failure;
-          await other;
-          assert.equal(runnerClosed, false);
-        }
-        async bind() { assert.fail('must not bind after startup failure'); }
-        async close() { runnerClosed = true; }
-      } },
+for (const pid of [123, 456]) {
+  test('iOS checks the XCTest PID before loading the single SDK script, attached PID ' + pid, async () => {
+    const child = new EventEmitter();
+    const { session, order, fridaSession } = await fixture({ platform: 'ios', overrides: {
+      '../ios/xctest.js': {
+        async startHost() {
+          order.push('host');
+          return { pid: 123, child, async stop() { order.push('host.stop'); } };
+        },
+      },
     } });
-    let completed = false;
-    const opening = session.open(() => {}).finally(() => { completed = true; });
-    const rejected = assert.rejects(opening, error => error === failure);
-    await new Promise(resolve => setImmediate(resolve));
-    assert.equal(completed, false);
-    assert.equal(runnerClosed, false);
-    finishOther();
-    await rejected;
+    fridaSession.pid = pid;
+    if (pid === 123) {
+      await session.open(() => {});
+      assert.deepEqual(order, ['host', 'tcp:8484', 'attach', 'createScript', 'load']);
+    } else {
+      await assert.rejects(session.open(() => {}), { code: 'RUNTIME_MISMATCH' });
+      assert.deepEqual(order, ['host', 'tcp:8484', 'attach']);
+    }
     await session.close();
-    assert.equal(runnerClosed, true);
-    if (failedBranch === 'runner') assert.deepEqual(order.slice(-3), ['unload', 'detach', 'deviceManager.close']);
+    assert.equal(child.listenerCount('close'), 0);
+    assert.equal(order.includes('host.stop'), pid !== 123);
+    assert.deepEqual(order.slice(-2), ['detach', 'deviceManager.close']);
   });
 }
-
-test('iOS preserves both startup failures even when the device is unavailable', async () => {
-  const appError = new Error('Loader failed');
-  const runnerError = Object.assign(new Error('Unknown device'), { code: 'DEVICE_UNAVAILABLE' });
-  const { session } = await fixture({ platform: 'ios', overrides: {
-    '../ios/loader/index.js': { loadIOSRuntime: async () => { throw appError; } },
-    '../ios/runner/index.js': { IOSRunner: class {
-      async open() { throw runnerError; }
-      async close() {}
-    } },
-  } });
-  await assert.rejects(session.open(() => {}), error => {
-    assert.ok(error instanceof AggregateError);
-    assert.deepEqual(error.errors, [appError, runnerError]);
-    return true;
-  });
-  await session.close();
-});
 
 test('device lookup failure releases the private manager before a new session', async () => {
   let closed = 0;
@@ -217,7 +191,6 @@ test('App transport failure preserves the Frida cause and suggests checking inte
 test('iOS loader suggests integration help for missing images and Runtime failures only', async () => {
   for (const [stderr, expected] of [
     ['MobileEasyUse simulator image is missing: /App/Frameworks/MobileEasyUse.dylib', true],
-    ['MobileEasyUse simulator Runtime did not listen on port 8484 within 90 seconds.', true],
     ['Starting LLDB...\nerror: direct dlopen returned a null image handle', true],
     ['error: direct dlopen failed: invalid signature', true],
     ['Device App process 42 exited before LLDB attach.', false],
@@ -225,9 +198,9 @@ test('iOS loader suggests integration help for missing images and Runtime failur
   ]) {
     const cause = Object.assign(new Error('loader failed'), { stderr });
     const { loadIOSRuntime } = await loadModule('../../../src/server/ios/loader/index.js', {
-      'node:child_process': { execFile(command, args, options, done) { done(cause); } },
+      'node:child_process': { execFile(command, args, done) { done(cause); } },
     });
-    await assert.rejects(loadIOSRuntime({ ...target, platform: 'ios' }), error => {
+    await assert.rejects(loadIOSRuntime({ ...target, platform: 'ios' }, 42), error => {
       assert.equal(error.code, 'RUNTIME_LOAD_FAILED');
       assert.equal(error.cause, cause);
       assert.equal(error.message.includes('meu integrate --help'), expected, stderr);

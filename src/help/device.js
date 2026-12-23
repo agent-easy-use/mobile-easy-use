@@ -51,6 +51,9 @@ iPhone or iPad
   Wi-Fi       After pairing, connect both devices to the same Wi-Fi network
               with IPv6 enabled. Unplug USB and check the state again.
 
+  Automation  MEU uses XCTest for UI automation. We recommend turning on
+              Enable UI Automation in Settings > Developer.
+
   Verify      xcrun devicectl list devices
               Look for "connected" and copy the hardware UDID from Identifier
               without the (UDID) label. If unavailable, unlock the device

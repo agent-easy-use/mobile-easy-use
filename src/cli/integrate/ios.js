@@ -31,15 +31,16 @@ function signApp(app, identity) {
     run('codesign', ['--force', '--sign', identity, '--preserve-metadata=entitlements', app]);
     return;
   }
-  // Leave the main app and both MEU libraries for the external signer.
+  // Leave the app, XCTest bundle and both libraries for the external signer.
   run('codesign', ['--remove-signature', app]);
+  run('codesign', ['--remove-signature', join(app, 'PlugIns/MEUTestHost.xctest/MEUTestHost')]);
   for (const name of ['MobileEasyUse.dylib', 'MobileEasyUseRuntime.dylib']) {
     run('codesign', ['--remove-signature', join(app, 'Frameworks', name)]);
   }
 }
 
 // CPU architecture alone is ambiguous on Apple silicon. All slices must
-// target the same platform before we can choose the two MEU libraries.
+// target the same platform before we can select the MEU libraries and XCTest bundle.
 export function buildPlatform(buildInfo) {
   const platforms = new Set(Array.from(buildInfo.matchAll(/^\s*platform\s+(\S+)/gm), match => match[1]));
   if (platforms.size === 1) {
@@ -65,13 +66,16 @@ export async function integrate(options, { appPath, work }) {
     run('ditto', ['-x', '-k', options.input, archive]);
   } else {
     run('ditto', [realpathSync(options.input), app]);
-    // Never write through a copied link into the original bundle.
-    for (const path of ['Frameworks', '_CodeSignature', 'embedded.mobileprovision', 'MobileEasyUseRuntime.config',
-      'Frameworks/MobileEasyUse.dylib', 'Frameworks/MobileEasyUseRuntime.dylib']) {
-      if (lstatSync(join(app, path), { throwIfNoEntry: false })?.isSymbolicLink()) {
-        throw new Error(`Unexpected symlink in app bundle: ${path}`);
-      }
+  }
+  // Never write through a copied link into the original bundle.
+  for (const path of ['PlugIns', 'Frameworks', '_CodeSignature', 'embedded.mobileprovision', 'MobileEasyUseRuntime.config',
+    'Frameworks/MobileEasyUse.dylib', 'Frameworks/MobileEasyUseRuntime.dylib']) {
+    if (lstatSync(join(app, path), { throwIfNoEntry: false })?.isSymbolicLink()) {
+      throw new Error(`Unexpected symlink in app bundle: ${path}`);
     }
+  }
+  if (lstatSync(join(app, 'PlugIns/MEUTestHost.xctest'), { throwIfNoEntry: false })) {
+    throw new Error('App already contains a MEUTestHost.xctest bundle');
   }
 
   const platform = appPlatform(app);

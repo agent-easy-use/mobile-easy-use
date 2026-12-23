@@ -10,6 +10,10 @@ export async function returnHome() {
   await drive.wait('api.menu.input', 'visible');
 }
 export async function openScene(scenario, target) {
+  // A connection can be ready before UIKit finishes launching or resuming.
+  // Set up the scene only after activation. Drive itself rejects inactive input.
+  await drive.waitUntil(() => runOnMainThread(
+    () => Number(ObjC.classes.UIApplication.sharedApplication().applicationState()) === 0));
   await returnHome();
   // Native control actions navigate without testing drive.click during setup.
   await runOnMainThread(() => findUiView('api.menu.input').sendActionsForControlEvents_(TOUCH_UP_INSIDE));

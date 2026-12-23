@@ -29,13 +29,13 @@ declare global {
   const element: Readonly<IOSElementApi>;
   const common: Readonly<IOSCommonApi>;
 
-  /** Input operations require a connected Host and independent XCTest Driver with the target App in foreground.
+  /** Input operations require a foreground App hosting XCTest.
    * Actions resolve on completion. Input failures reject with an Error carrying code.
-   * The 30000 ms operation budget includes App target resolution and Host/Runner requests;
+   * The 30000 ms operation budget includes queueing, target resolution and native synthesis;
    * the internal event deadline reserves 1000 ms for the response. Await a UI/business condition
    * when needed. Resolved coordinates are not tracked if the view moves before dispatch.
    * iOS 18/26: actions use native synthesized touch/text events. On SYNTHESIS_UNCERTAIN,
-   * completion is unknown: do not retry automatically; restart the Runner and inspect the UI.
+   * completion is unknown: do not retry automatically; reconnect the session and inspect the UI.
    */
   interface IOSDriveApi {
     /** Tap the visible center of a UIView after hit-testing it or its descendants. A raw screen point can hit any receiver.
@@ -45,6 +45,7 @@ declare global {
      */
     click(target: IOSInputTarget): Promise<void>;
     /** Tap the field, clear existing text, then type. Pass an empty string to clear.
+     * Replacing nonempty text requires a UITextInput editor that supports selection.
      * A text failure can follow a successful tap. Read the field to verify the resulting text.
      * @example await drive.input('form.text', 'hello');
      */
@@ -287,14 +288,14 @@ declare global {
 
   interface IOSRuntimeStatus {
     platform: 'ios';
-    /** Objective-C availability only; does not guarantee native bridge or XCTest Driver readiness. */
+    /** Objective-C availability only; does not guarantee native bridge or XCTest readiness. */
     available: boolean;
     appId: string | null;
     /** Native MobileEasyUse version, or null when its symbol/runtime is unavailable. */
     releaseVersion: string | null;
   }
 
-  /** Read target-process runtime metadata synchronously; does not query the independent XCTest Driver.
+  /** Read target-process runtime metadata synchronously.
    * @example const status = runtimeStatus();
    */
   function runtimeStatus(): IOSRuntimeStatus;
@@ -323,7 +324,7 @@ declare global {
 
   /** Direction of finger movement; content normally moves in the opposite direction. */
   type IOSInputDirection = 'up' | 'down' | 'left' | 'right';
-  /** Screen points for the XCTest Runner. To convert from layoutInScreen, divide screen pixels by its scale. */
+  /** Screen points for XCTest input. To convert from layoutInScreen, divide screen pixels by its scale. */
   interface IOSScreenLocation {
     /** Absolute main-screen coordinate in the current interface orientation, in points (not pixels).
      * Must be finite and inside the foreground UIWindowScene's key window visible bounds.
@@ -340,7 +341,7 @@ declare global {
    * front-to-back window order in the target scene, including equal-level windows.
    * Pass-through windows are skipped. This precheck excludes other processes' system windows
    * and does not track changes after resolution. Raw coordinates do not require a target hit.
-   * Only the clipped visible screen center/bounds and gesture endpoints reach the Runner;
+   * Only the clipped visible screen center/bounds and gesture endpoints are used for synthesis;
    * no XCTest element query is used. Requires a foreground UIWindowScene on the main screen.
    * Virtual accessibility elements without a UIView are not addressable by identifier/path;
    * use known coordinates.

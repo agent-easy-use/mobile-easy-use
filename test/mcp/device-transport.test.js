@@ -36,7 +36,7 @@ test('iOS selects only by UDID and counts only booted iOS simulators once', () =
   assert.deepEqual(devices.filter(d => d.available).map(d => d.id), ['phone', 'old', 'sim']);
 });
 
-test('App and Runner select independent Frida control endpoints on the same phone', async () => {
+test('iOS uses the App control endpoint', async () => {
   const target = { deviceId: 'phone' };
   const manager = () => ({
     async getDeviceById(id, timeout) {
@@ -45,17 +45,13 @@ test('App and Runner select independent Frida control endpoints on the same phon
       return { overrideOption(key, value) { this[key] = value; } };
     },
   });
-  const app = await getGadgetDevice(manager(), target, 8484);
-  const runner = await getGadgetDevice(manager(), target, 8485);
+  const app = await getGadgetDevice(manager(), target);
   assert.equal(app['control-endpoint'], 'tcp:8484');
-  assert.equal(runner['control-endpoint'], 'tcp:8485');
 });
 
 test('iOS simulators use the Gadget listener on the Mac', async () => {
   const manager = { addRemoteDevice: address => address };
-  for (const port of [8484, 8485]) {
-    assert.equal(await getGadgetDevice(manager, { simulator: true }, port), '127.0.0.1:' + port);
-  }
+  assert.equal(await getGadgetDevice(manager, { simulator: true }), '127.0.0.1:8484');
 });
 
 test('Android device selection only calls adb when the serial is omitted', async () => {

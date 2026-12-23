@@ -19,7 +19,7 @@
   <path d="M629 89V132" class="path"/><text x="642" y="116" class="note">Frida RPC</text>
   <rect x="28" y="137" width="744" height="66" rx="10" fill="#193b52"/>
   <text x="400" y="165" text-anchor="middle" class="title" style="fill:white">App process · MEU SDK</text>
-  <text x="400" y="188" text-anchor="middle" class="body" style="fill:#dceaf2">Frida Gadget routes each operation to its platform API</text>
+  <text x="400" y="188" text-anchor="middle" class="body" style="fill:#dceaf2">The MEU SDK calls native platform APIs through Frida</text>
   <path d="M364 204V232 M639 204V232" fill="none" stroke="#52697a" stroke-width="1.6"/>
   <rect x="28" y="232" width="744" height="274" rx="10" fill="white" stroke="#bdcdd7"/>
   <path d="M28 276H772 M28 352H772 M28 428H772 M221 232V506 M503 232V506" stroke="#d0dce3" fill="none"/>
@@ -31,8 +31,9 @@
   <text x="523" y="308" class="side">Frida · ObjC bridge</text><text x="523" y="332" class="note">UIViews and ObjC methods</text>
   <text x="48" y="384" class="side">Input</text><text x="48" y="408" class="note">drive</text>
   <text x="241" y="384" class="side">InputManager</text><text x="241" y="408" class="note">Android event dispatch</text>
-  <text x="523" y="384" class="side">XCTest Runner</text><text x="523" y="408" class="note">Separate runner on device</text>
-  <text x="48" y="460" class="side">Source lines</text><text x="48" y="484" class="note">inspect source / override source</text>
+  <text x="523" y="384" class="side">XCTest</text><text x="523" y="408" class="note">In-app gestures and text input</text>
+  <text x="48" y="452" class="side">Source lines</text><text x="48" y="474" class="note">inspect source</text>
+  <text x="48" y="493" class="note">override source</text>
   <text x="241" y="460" class="side">JVMTI</text><text x="241" y="484" class="note">In-app access to ART frames</text>
   <text x="523" y="460" class="side">LLDB</text><text x="523" y="484" class="note">Host debugger reads frames</text>
 </svg>

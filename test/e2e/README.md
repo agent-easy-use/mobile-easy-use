@@ -6,13 +6,13 @@ Host 壳复用 独立随机端口上的 server，通过 client 调用 `session.c
 
 - `run.mjs`：共用的测试发现、SDK 构建、脚本打包、执行、超时、报告和清理编排。
 - `android.mjs`：Android 模拟器选择、预构建 App 安装启动和系统信息。
-- `ios.mjs`：iOS 模拟器选择、预构建 App 安装、Runner JS 构建、系统信息和连接端口。
+- `ios.mjs`：iOS 模拟器选择、预构建 App 安装、系统信息和连接端口。
 - `command.mjs`：共用的子进程命令执行。
 - `report.mjs`：按展示条数输出纯文本报告摘要。
 
 ## 运行 click
 
-双端会按 `config.json` 自动启动已安装的模拟器。Android 要求 Android SDK 和已构建的 APK；iOS 要求 Xcode、已构建的模拟器 `.app`，以及项目已有的 Runtime 和 XCTest Runner 环境。入口不创建模拟器、不下载 Runtime，也不修改签名配置。
+双端会按 `config.json` 自动启动已安装的模拟器。Android 要求 Android SDK 和已构建的 APK；iOS 要求 Xcode、已集成 Runtime 和 XCTest 测试包的模拟器 `.app`。入口不创建模拟器、不下载 Runtime，也不修改签名配置。
 
 从仓库根目录执行：
 
@@ -69,7 +69,7 @@ npm run test:e2e -- --platform ios --suite all
 
 路径支持绝对路径或相对仓库根目录的路径。E2E 不编译原生集成库或 ApiDemo，不执行 Gradle / ApiDemo xcodebuild，直接安装指定 APK / 模拟器 `.app`；产物不存在或不能安装时直接失败。原生源码变更后，调用方需先自行构建产物。已移除 `--refresh-dependencies` 参数。
 
-运行时仍构建 SDK JS、iOS Runner JS 并打包测试脚本。测试直接导入的新 SDK 模块会打包到测试 ESM 中，Frida bridge 使用 SDK 已安装的真实全局实例。产品连接流程仍负责 XCTest 执行端的准备。
+运行时仍构建 SDK JS 并打包测试脚本。测试直接导入的新 SDK 模块会打包到测试 ESM 中，Frida bridge 使用 SDK 已安装的真实全局实例。产品连接流程仍负责 启动 App 内的 XCTest。
 
 Android E2E 通过产品 connect 冷启动 ApiDemo，使用 Android 集成库声明的同包 Instrumentation，让 API 36 上的 `drive` 可以注入输入事件。测试结束时关闭 fixture 进程并结束 Instrumentation。更新旧 APK 的构建步骤见 [ApiDemo README](../../fixtures/android/ApiDemo/README.md)。
 
@@ -151,7 +151,7 @@ npm run test:e2e -- --platform ios --suite inspect/source-limits --timeout 24000
 
 ## CLI 与后台的设备回归
 
-`server/runtime` 复用当前平台的 ApiDemo 会话，从主机启动 CLI 子进程。双端验证会话复用和重建、相对路径脚本重新加载、执行出错后继续调用，以及二进制文件落盘。iOS 模拟器在同一次会话关闭时还会验证 Runner 进程和端口释放。重连后的点击由 `drive/background.lifecycle` 验证。这组用例也随 `--suite all` 运行。
+`server/runtime` 复用当前平台的 ApiDemo 会话，从主机启动 CLI 子进程。双端验证会话复用和重建、相对路径脚本重新加载、执行出错后继续调用，以及二进制文件落盘。iOS 模拟器在同一次会话关闭时还会验证重新连接后宿主 PID 不变。重连后的点击由 `drive/background.lifecycle` 验证。这组用例也随 `--suite all` 运行。
 
 ```sh
 npm run test:e2e -- --platform android --suite server/runtime

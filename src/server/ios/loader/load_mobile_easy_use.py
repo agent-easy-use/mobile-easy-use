@@ -19,7 +19,6 @@ MODE_ENV = "MOBILE_EASY_USE_LLDB_MODE"
 TARGET_ENV = "MOBILE_EASY_USE_LLDB_TARGET"
 PID_ENV = "MOBILE_EASY_USE_LLDB_PID"
 TIMEOUT_ENV = "MOBILE_EASY_USE_LLDB_TIMEOUT"
-WAIT_FOR_MAIN_ENV = "MOBILE_EASY_USE_LLDB_WAIT_FOR_MAIN"
 
 TERMINAL_FAILURE_STATES = {
     lldb.eStateCrashed,
@@ -386,128 +385,6 @@ def read_memory(process, address, size):
     return data
 
 
-def parse_main_entry(header, commands, load_address):
-    """Parse the running arm64 slice, independent of symbols and local files."""
-    if len(header) != 32:
-        raise LoaderError("truncated Mach-O header")
-    magic, cpu, subtype, filetype, count, size, flags, reserved = struct.unpack("<8I", header)
-    if magic != 0xFEEDFACF or cpu != 0x0100000C or filetype != 2:
-        raise LoaderError("LC_MAIN cold loading requires an arm64 MH_EXECUTE")
-    if size != len(commands) or size > 1024 * 1024 or count > size // 8:
-        raise LoaderError("invalid Mach-O load command bounds")
-    entries, segments = [], []
-    offset = 0
-    for _ in range(count):
-        if offset + 8 > size:
-            raise LoaderError("truncated Mach-O load command")
-        command, command_size = struct.unpack_from("<II", commands, offset)
-        if command_size < 8 or command_size % 8 or offset + command_size > size:
-            raise LoaderError("invalid Mach-O load command size")
-        if command == 0x80000028:
-            if command_size != 24:
-                raise LoaderError("invalid LC_MAIN size")
-            entries.append(struct.unpack_from("<Q", commands, offset + 8)[0])
-        elif command == 0x19:
-            if command_size < 72:
-                raise LoaderError("truncated LC_SEGMENT_64")
-            segment = struct.unpack_from("<16sQQQQiiII", commands, offset + 8)
-            segments.append(segment)
-        offset += command_size
-    if offset != size or len(entries) != 1:
-        raise LoaderError("expected exactly one LC_MAIN; no symbol fallback")
-    headers = [s for s in segments if s[3] == 0 and s[4] >= 32 + size and s[6] & 1]
-    entryoff = entries[0]
-    containing = [s for s in segments if s[3] <= entryoff < s[3] + s[4] and s[6] & 4]
-    if len(headers) != 1 or len(containing) != 1:
-        raise LoaderError("LC_MAIN is not in a unique executable file-backed segment")
-    segment = containing[0]
-    delta = entryoff - segment[3]
-    if delta >= segment[2]:
-        raise LoaderError("LC_MAIN is outside the segment virtual size")
-    slide = load_address - headers[0][1]
-    entry = segment[1] + delta + slide
-    if entry % 4:
-        raise LoaderError("unaligned arm64 LC_MAIN address")
-    return {"entryoff": entryoff, "address": entry, "slide": slide,
-            "headerAddress": load_address, "cpuSubtype": subtype}
-
-
-def wait_for_main_entry(debugger, target, process, timeout_seconds):
-    initial_state, images = loaded_image_state(target)
-    print("MEU_AFTER_ATTACH " + json.dumps({
-        "pid": process.GetProcessID(), "images": images,
-    }), flush=True)
-    if initial_state != "absent":
-        raise LoaderError("a newly launched App requires both MobileEasyUse images absent after attach")
-    module = target.GetModuleAtIndex(0)
-    address = module.GetObjectFileHeaderAddress().GetLoadAddress(target)
-    if address == lldb.LLDB_INVALID_ADDRESS:
-        raise LoaderError("main executable Mach-O header is not mapped")
-    header = read_memory(process, address, 32)
-    size = struct.unpack_from("<I", header, 20)[0]
-    if size > 1024 * 1024:
-        raise LoaderError("Mach-O load commands exceed 1 MiB")
-    entry = parse_main_entry(header, read_memory(process, address + 32, size), address)
-    entry["module"] = module_identity(module)
-    # dyld startup may replace LLDB's provisional module object. Keep this
-    # one-process checkpoint absolute, rather than bound to that object's section.
-    absolute_address = lldb.SBAddress(lldb.SBSection(), entry["address"])
-    breakpoint = target.BreakpointCreateBySBAddress(absolute_address)
-    if not breakpoint.IsValid() or breakpoint.GetNumLocations() != 1:
-        target.BreakpointDelete(breakpoint.GetID())
-        raise LoaderError("could not install LC_MAIN address breakpoint")
-    print("MEU_ENTRY_RESOLVED " + json.dumps(entry), flush=True)
-    print("MEU_ENTRY_BREAKPOINT " + str(breakpoint), flush=True)
-    timed_out = threading.Event()
-
-    def interrupt():
-        timed_out.set()
-        process.SendAsyncInterrupt()
-
-    timer = threading.Timer(min(timeout_seconds, 30), interrupt)
-    debugger.SetAsync(False)
-    timer.start()
-    try:
-        started = time.monotonic()
-        continue_process(process)
-        print("MEU_ENTRY_STOP " + json.dumps({
-            "seconds": time.monotonic() - started,
-            "state": state_name(process.GetState()),
-            "threads": [{"id": thread.GetThreadID(),
-                         "reason": thread.GetStopDescription(256),
-                         "frames": [str(thread.GetFrameAtIndex(i))
-                                    for i in range(min(16, thread.GetNumFrames()))]}
-                        for thread in list(process)[:4]],
-            "breakpoint": str(breakpoint),
-            "currentHeaderAddress": module.GetObjectFileHeaderAddress().GetLoadAddress(target),
-        }), flush=True)
-        if timed_out.is_set():
-            raise LoaderError("LC_MAIN breakpoint timed out")
-        if process.GetState() != lldb.eStateStopped:
-            raise LoaderError("process did not stop at LC_MAIN")
-        for thread in process:
-            if thread.GetStopReason() != lldb.eStopReasonBreakpoint:
-                continue
-            reasons = [thread.GetStopReasonDataAtIndex(i)
-                       for i in range(0, thread.GetStopReasonDataCount(), 2)]
-            if breakpoint.GetID() in reasons and thread.GetFrameAtIndex(0).GetPC() == entry["address"]:
-                current_module = thread.GetFrameAtIndex(0).GetModule()
-                if (current_module.GetUUIDString() != entry["module"]["uuid"]
-                        or current_module.GetObjectFileHeaderAddress().GetLoadAddress(target) != address):
-                    raise LoaderError("main executable identity or mapping changed before LC_MAIN")
-                process.SetSelectedThread(thread)
-                entry["threadID"] = thread.GetThreadID()
-                if loaded_image_state(target)[0] != "absent":
-                    raise LoaderError("MobileEasyUse loaded before the LC_MAIN injection gate")
-                print("MEU_ENTRY_HIT " + json.dumps(entry), flush=True)
-                return entry
-        raise LoaderError("unexpected stop before LC_MAIN; refusing injection")
-    finally:
-        timer.cancel()
-        timer.join()
-        target.BreakpointDelete(breakpoint.GetID())
-
-
 def load_images_synchronously(target, timeout_seconds):
     bridge_path = remote_bridge_path(target)
     runtime_path = posixpath.join(
@@ -572,8 +449,6 @@ def load_runtime(debugger):
     mode, target_name, expected_pid, timeout_seconds = required_environment()
     debugger.SetAsync(True)
     process = None
-    wait_for_main = os.environ.get(WAIT_FOR_MAIN_ENV) == "true"
-    entry = None
 
     try:
         target, process = wait_for_process(debugger, expected_pid, timeout_seconds)
@@ -586,9 +461,6 @@ def load_runtime(debugger):
         )
         if not result.Succeeded():
             raise LoaderError(f"could not disable symtab: {result.GetError()}")
-        # Existing processes are assumed to have passed the main entry.
-        if wait_for_main:
-            entry = wait_for_main_entry(debugger, target, process, timeout_seconds)
         image_path, image_token, images, load_state, load_method = (
             load_images_synchronously(target, timeout_seconds)
         )
@@ -602,8 +474,7 @@ def load_runtime(debugger):
             "imagePath": image_path,
             "imageToken": image_token,
             "loadState": load_state,
-            "loadMethod": "lc-main+all-threads-dlopen" if wait_for_main else load_method,
-            "entryCheckpoint": entry,
+            "loadMethod": load_method,
             "images": images,
             "detachState": "detached",
         }

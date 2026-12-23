@@ -1,5 +1,5 @@
 import ObjC from 'frida-objc-bridge';
-import { requestController } from '../../../../../sdk/common/controller.js';
+import { synthesize } from '../../../../../sdk/ios/drive/input/events.js';
 import { prepareInputCommand } from '../../../../../sdk/ios/drive/input/input-target.js';
 import { openScene, returnHome } from './helpers/input-scene.js';
 const { describe, test, afterEach, expect, run } = Test.create();
@@ -13,16 +13,13 @@ export async function arm() {
   const before = await count();
   const keptAlive = await common.runOnMainThread(() => Boolean(ObjC.classes.APISDKFixtureState.sharedState().beginBackgroundWork()));
   expect(keptAlive, 'Native background task keeps the fixture alive').toBe(true);
-  // Move the real App to background after the Runner has bound to it. This
+  // Move the real App to background after resolving the target. This
   // exercises the native state check, without replacing XCUIApplication.state.
   await common.runOnMainThread(() => ObjC.classes.UIApplication.sharedApplication().performSelector_(ObjC.selector('suspend')));
   await drive.waitUntil(() => common.runOnMainThread(
     () => Number(ObjC.classes.UIApplication.sharedApplication().applicationState()) === 2));
-  command.expiresAt = Date.now() + 10000;
-  const reply = await requestController('ios.input.perform', { command }, 10000);
-  expect(reply.ok, 'Controller request completes').toBe(true);
-  expect(reply.responsePayload.ok).toBe(false);
-  expect(reply.responsePayload.error.code).toBe('TARGET_NOT_FOREGROUND');
+  const reply = await synthesize(command, Date.now() + 10000).catch(error => error.code);
+  expect(reply).toBe('TARGET_NOT_FOREGROUND');
   expect(await count()).toBe(before);
   return { armed: true, pid: Process.id };
 }

@@ -28,7 +28,7 @@ Simulator builds use ad hoc signing. For a physical device, provide a signed app
 
 Read `output` and `signed` from the command result. MEU writes `app-meu.apk` or `MyApp-meu.app` alongside the original and replaces any previous output on success. Use `--output <path>` to change the destination.
 
-If another system signs your app, add `--no-sign` and complete signing before installation. On iOS, sign both new dylibs first, then sign the app with the entitlements from the original `.app`.
+If another system signs your app, add `--no-sign` and complete signing before installation. On iOS, sign both new dylibs and `PlugIns/MEUTestHost.xctest` first, then sign the app with the entitlements from the original `.app`.
 
 ## 2. Check the integration {#check}
 
@@ -39,7 +39,10 @@ meu integrate app-meu.apk --check
 meu integrate MyApp-meu.app --check
 ```
 
-`{"integrated":true}` means all expected MEU files are present. If the result is `false`, check the path. For `INCOMPLETE_INTEGRATION`, start again with a clean build. The [runtime check](#verify) confirms that MEU loads in the installed app.
+`{"integrated":true}` means all expected MEU files are present. After installation, [verify that MEU loads in the app](#verify).
+
+- If `integrated` is `false`, check that you selected the output file.
+- For `INCOMPLETE_INTEGRATION`, run `meu integrate` on the original build without MEU. For source integration, [prepare the artifacts again and rebuild](#source).
 
 ## 3. Install and connect {#install}
 
@@ -54,16 +57,20 @@ meu session connect --platform android --app com.example.demo
 
 With multiple Android devices, use `adb -s <serial> install -r app-meu.apk`.
 
-### iOS Simulator
+### iOS {#install-ios}
+
+MEU starts the app on the first connection and restarts it if it’s already running. Later connections reuse the running app when possible.
+
+#### iOS Simulator
 
 ```sh
 xcrun simctl install <udid> MyApp-meu.app
 meu session connect --platform ios --app com.example.demo
 ```
 
-### iPhone or iPad {#ios-device}
+#### iPhone or iPad {#ios-device}
 
-Use development signing so LLDB can attach. Configure [XCTest Runner signing](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/references/signing.md#setup) separately for the device.
+Use development signing and make sure Xcode can debug the app on your device.
 
 ```sh
 xcrun devicectl device install app --device <udid> MyApp-meu.app

@@ -1,6 +1,8 @@
 # meu session close
 
-Close a session and release its resources. Replace the sample ID with one from list.
+Close a session using the ID returned by `meu session list`.
+
+On iOS, the app and XCTest keep running after you close the session so you can reconnect. Stopping the MEU server or connecting to another app on the same device ends XCTest and may also close the app.
 
 ## Example
 

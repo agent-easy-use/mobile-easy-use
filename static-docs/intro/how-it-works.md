@@ -12,10 +12,10 @@ Method-level `inspect` and `override` follow the same path. When a cart calls `g
 
 ## InputManager and XCTest deliver input
 
-To test an empty cart, temporarily make `getCount()` return 0 and tap Refresh. The SDK [locates the button](./element.md) inside the app on both platforms. Input delivery differs by platform.
+To test an empty cart, temporarily make `getCount()` return 0 and tap Refresh. On both platforms, the MEU SDK [locates the button](./element.md) inside the app.
 
-- **Android** sends down and up events through InputManager. Android dispatches the touch to the target View.
-- **iOS** locates the button and computes screen coordinates on the main queue. The service forwards the request to a separate XCTest Runner on the device.
+- **Android** — The SDK sends touch events through InputManager. Android delivers them to the target view.
+- **iOS** — The SDK calls XCTest directly inside the app to perform gestures and enter text.
 
 A successful tap confirms input delivery. The refresh may still be running. Use `drive wait` to poll for the empty state before reading the screen. See [drive](../cli/drive/).
 

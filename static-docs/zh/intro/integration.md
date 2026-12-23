@@ -28,7 +28,7 @@ meu integrate MyApp.app
 
 命令返回的 `output` 和 `signed` 分别表示输出路径和签名状态。MEU 默认在原目录生成 `app-meu.apk` 或 `MyApp-meu.app`，成功后覆盖同名输出。可用 `--output <路径>` 指定其他位置。
 
-如需交给外部系统签名，添加 `--no-sign`，在安装前完成签名。iOS 需先签署新增的两个动态库，再用原始 `.app` 的权限声明签署主应用。
+如需交给外部系统签名，添加 `--no-sign`，在安装前完成签名。iOS 需先签署新增的两个动态库和 `PlugIns/MEUTestHost.xctest`，再用原始 `.app` 的权限声明签署主应用。
 
 ## 2. 检查集成结果 {#check}
 
@@ -39,7 +39,10 @@ meu integrate app-meu.apk --check
 meu integrate MyApp-meu.app --check
 ```
 
-返回 `{"integrated":true}` 表示 MEU 文件齐全。返回 `false` 时请核对路径。遇到 `INCOMPLETE_INTEGRATION` 时，请换用干净的构建产物重新集成。安装后再[验证运行时](#verify)，确认应用能加载 MEU。
+返回 `{"integrated":true}` 表示 MEU 文件齐全。安装后再[验证 App 能否加载 MEU](#verify)。
+
+- 如果 `integrated` 为 `false`，请确认检查的是集成后的产物。
+- 如果返回 `INCOMPLETE_INTEGRATION`，请用未集成 MEU 的原始构建产物重新执行 `meu integrate`。如果采用源码集成，请[重新准备集成文件并构建 App](#source)。
 
 ## 3. 安装并连接 {#install}
 
@@ -54,16 +57,20 @@ meu session connect --platform android --app com.example.demo
 
 连接多台 Android 设备时，用 `adb -s <序列号> install -r app-meu.apk` 指定安装目标。
 
-### iOS 模拟器
+### iOS {#install-ios}
+
+首次连接时，MEU 会启动 App，已在运行的 App 会重新启动。后续连接会尽可能复用原进程。
+
+#### iOS 模拟器
 
 ```sh
 xcrun simctl install <udid> MyApp-meu.app
 meu session connect --platform ios --app com.example.demo
 ```
 
-### iPhone 或 iPad {#ios-device}
+#### iPhone 或 iPad {#ios-device}
 
-使用开发签名，确保 LLDB 可以附加到应用。还需为目标真机单独配置 [XCTest Runner 签名](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/references/signing.md#setup)。
+真机调试请使用开发签名，并确保 Xcode 可以在该设备上调试 App。
 
 ```sh
 xcrun devicectl device install app --device <udid> MyApp-meu.app

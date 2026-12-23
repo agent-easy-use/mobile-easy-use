@@ -164,7 +164,8 @@ test('--check only counts files in the main IPA bundle, independently of signing
   const dir = directory(t);
   const file = join(dir, 'app.ipa');
   const root = 'Payload/Demo.app/';
-  const paths = ['Frameworks/MobileEasyUse.dylib', 'Frameworks/MobileEasyUseRuntime.dylib', 'MobileEasyUseRuntime.config'];
+  const paths = ['Frameworks/MobileEasyUse.dylib', 'Frameworks/MobileEasyUseRuntime.dylib', 'MobileEasyUseRuntime.config',
+    'PlugIns/MEUTestHost.xctest/MEUTestHost', 'PlugIns/MEUTestHost.xctest/Info.plist'];
   const host = [root + 'Info.plist', ...paths.map(name => root + 'Watch/Other.app/' + name)];
   await packageWith(file, host);
   assert.deepEqual(JSON.parse(cli(file, '--check').stdout), { integrated: false });

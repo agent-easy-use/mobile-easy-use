@@ -1,9 +1,8 @@
 import { driveError } from '../error.js';
-import { requestController } from '../../../common/controller.js';
+import { synthesize } from './events.js';
 import { prepareInputCommand } from './input-target.js';
 import { runOnMainThread } from '../../common/main-thread.js';
 
-const INPUT_ACTION = 'ios.input.perform';
 const INPUT_TIMEOUT_MS = 30000;
 
 // Keep a focus tap, clear and text dispatch together if a script starts concurrent gestures.
@@ -15,6 +14,27 @@ function dispatch(action, target, parameters = {}) {
   return operation;
 }
 
+// Only the App can verify selection. XCTest may finish Command-A before the
+// editor selects its text, and high-level keyboard APIs wait for App idleness.
+function selectExistingText(field) {
+  if (!field.isFirstResponder()) throw driveError('INVALID_TARGET', 'target did not receive focus');
+  if (!field.hasText()) return false;
+  if (typeof field.setSelectedTextRange_ !== 'function') {
+    throw driveError('INVALID_TARGET', 'editor does not support text selection');
+  }
+  const start = field.beginningOfDocument();
+  const end = field.endOfDocument();
+  const range = field.textRangeFromPosition_toPosition_(start, end);
+  if (!range) throw driveError('INVALID_TARGET', 'editor has no selectable text range');
+  field.setSelectedTextRange_(range);
+  const selection = field.selectedTextRange();
+  if (!selection || Number(field.comparePosition_toPosition_(selection.start(), start)) !== 0
+      || Number(field.comparePosition_toPosition_(selection.end(), end)) !== 0) {
+    throw driveError('INVALID_TARGET', 'editor did not select all text');
+  }
+  return true;
+}
+
 async function perform(action, target, parameters, expiresAt) {
   let field;
   try {
@@ -24,30 +44,28 @@ async function perform(action, target, parameters, expiresAt) {
       return prepared.command;
     });
     if (action === 'input') {
-      await sendCommand({ ...command, action: 'click' }, expiresAt);
-      command.clearFirst = await runOnMainThread(() => {
+      await synthesize({ ...command, action: 'click' }, expiresAt);
+      const needsClear = await runOnMainThread(() => {
         if (Date.now() >= expiresAt) throw driveError('INPUT_TIMEOUT', 'input expired after focus tap');
-        if (!field.isFirstResponder()) throw driveError('INVALID_TARGET', 'target did not receive focus');
-        return Boolean(field.hasText());
+        return selectExistingText(field);
       });
+      if (needsClear) {
+        // Send a real Delete event so editing delegates can accept or reject it.
+        await synthesize({ ...command, text: '\u007f' }, expiresAt);
+        await runOnMainThread(() => {
+          if (!field.isFirstResponder() || field.hasText()) {
+            throw driveError('INVALID_TARGET', 'editor lost focus or rejected deletion');
+          }
+        });
+      }
+      if (!command.text.length) return;
     }
-    await sendCommand(command, expiresAt);
+    await synthesize(command, expiresAt);
   } catch (error) {
-    error.code ??= 'DRIVER_ERROR';
+    error.code ??= 'INPUT_FAILED';
     throw error;
   } finally {
     if (field) await runOnMainThread(() => field.release());
-  }
-}
-
-async function sendCommand(command, expiresAt) {
-  if (Date.now() >= expiresAt) throw driveError('INPUT_TIMEOUT', 'input expired before dispatch');
-  const reply = await requestController(INPUT_ACTION, {
-    command: { ...command, expiresAt },
-  }, expiresAt - Date.now() + 1000);
-  if (!reply.ok || !reply.responsePayload?.ok) {
-    const error = reply.responsePayload?.error;
-    throw driveError(error?.code ?? 'DRIVER_ERROR', error?.message ?? 'XCTest input driver failed');
   }
 }
 

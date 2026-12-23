@@ -31,7 +31,7 @@ Examples:
   meu session connect --platform ios --device <udid> --app <bundle-id>
 
 ${connect.result}`;
-export const timeoutMs = 360000; // Allow App runtime loading and the first Runner build/start.
+export const timeoutMs = 360000; // Allow App runtime loading and XCTest startup.
 
 export function params(values) {
   const target = connectParams(values);

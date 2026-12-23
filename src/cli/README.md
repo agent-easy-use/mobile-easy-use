@@ -27,7 +27,7 @@ Android 按每个含原生库的 ABI 检查，iOS 只检查主应用。文件齐
 
 `meu integrate` 在本地处理自己的开发包，无需后台或设备。默认在输入旁输出 `app-meu.apk` 或 `MyApp-meu.app`，成功后自动覆盖同名输出文件，失败时保留上次产物。输出路径不能指向原始输入包。CLI 根据 npm 包内的兼容表选择最新兼容 Release，自动下载缺失产物并校验 SHA256。缓存位于 `MEU_HOME`（默认 `~/.meu`），完整时可离线使用。下载进度写入 stderr，stdout 仅输出 JSON。首次解压需要系统提供 `tar`。
 
-源码集成时可单独准备产物，无需传入安装包或签名参数。两端均返回 `releaseVersion`，Android 另返回 `repositoryPath`，iOS 另返回 `integrationPath` 和 `runnerPath`。
+源码集成时可单独准备产物，无需传入安装包或签名参数。两端均返回 `releaseVersion`，Android 另返回 `repositoryPath`，iOS 另返回 `integrationPath`。
 
 ```bash
 meu integrate --prepare android
@@ -50,7 +50,7 @@ meu integrate app.apk --no-sign --output dist/unsigned.apk
 - iOS 需要 macOS 和 Xcode。支持 Xcode 构建的 `.app` 目录和已签名的真机 `.ipa`。CLI 用 `CFBundleExecutable` 定位主程序，从 Mach-O 识别平台。模拟器使用 ad hoc 签名。真机需要已签名的输入，默认用原证书指纹匹配钥匙串身份并复用内嵌描述文件。指定的签名身份直接交给 `codesign`，指定的描述文件直接替换内嵌文件。CLI 仅签署两个 MEU 动态库和主应用，保留主应用原权限，不预检签名材料兼容性或自动迁移团队。
 - 集成不改变应用的调试标记，签名成功不保证 LLDB 或 JVMTI 可以附加。
 - `--no-sign` 与签名选项互斥，安装前由外部系统完成签名。
-  - iOS 外部签名系统从原始 `.app` 或输出 IPA 根目录的 `MEU-Entitlements.plist` 读取权限。应先签署新增的两个动态库，再用原权限签署主应用。`embedded.mobileprovision` 中的授权范围不能替代主应用的实际权限。
+  - iOS 外部签名系统从原始 `.app` 或输出 IPA 根目录的 `MEU-Entitlements.plist` 读取权限。应先签署新增的两个动态库和 `PlugIns/MEUTestHost.xctest`，再用原权限签署主应用。`embedded.mobileprovision` 中的授权范围不能替代主应用的实际权限。
 
 Android 自定义签名文件采用 UTF-8，每行一个 `key=value`，以下四项必填。`storeFile` 可以是绝对路径或相对于配置文件所在目录的路径。请勿将含密码的文件提交到版本库。
 
@@ -111,7 +111,7 @@ CLI 的 WebSocket 是短连接，后台持有的 App 会话独立于客户端连
 
 每个命令模块自行定义成功输出。后台结果已经符合 CLI 约定时直接透传，需要转换时由模块导出 `output(result, params)`。例如，drive 返回 `{"ok":true}`，inspect ui visible 返回 `{"visible":false}`，connect 只返回 sessionId 和 reused。顶层 `error` 保留给失败信息，inspect 采集失败时可同时保留已有的 data。exec 用 `{result}` 隔离脚本自定义字段。新增命令无需在入口中添加输出分支。
 
-普通请求默认等待 5 秒；connect 为 360 秒，以覆盖 iOS App runtime 加载及 Runner 首次构建和启动。connect 在发送目标前检查后台协议。close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台。后台启动最多等待 5 秒。已发送的操作不重试；超时或连接中断不代表后台取消操作。
+普通请求默认等待 5 秒；connect 为 360 秒，以覆盖 iOS App runtime 加载及 XCTest 启动。connect 在发送目标前检查后台协议。close/exec 仅在连接被拒绝、命令尚未发送时自动启动后台。后台启动最多等待 5 秒。已发送的操作不重试；超时或连接中断不代表后台取消操作。
 
 后台使用当前 Node 可执行文件启动 src/server/main.js，独立于 CLI 和终端存活。日志追加到系统临时目录的 meu-server-48484.log，正常启动不额外打印提示，启动失败时日志路径包含在 JSON 错误中。多个 CLI 同时启动时，由端口绑定保证只有一个后台成功监听。help 和参数错误不会启动后台；close 只关闭会话，不退出后台。仍可手动运行 npm run start:server 来前台调试。
 
@@ -119,7 +119,7 @@ CLI 的 WebSocket 是短连接，后台持有的 App 会话独立于客户端连
 
 Android 的 `session connect` 需要 server 能通过 adb 访问指定设备。已运行的 App 按主进程 PID 检查活动 Instrumentation。已有会话时直接复用，否则以 `am instrument --no-restart` 启用后复用原进程。冷启动时，server 使用 Android 集成库在宿主 APK 中声明的 Instrumentation，再打开该包的 launcher Activity。
 
-iOS connect 默认将阶段提示写入 stderr，可用 `--no-progress` 关闭。Android 默认关闭，可用 `--progress` 开启。stdout 只输出最终 JSON。App 与 Runner 并行显示，等待期间每约 5 秒检查并提示尚未完成的阶段，不估算百分比。
+iOS connect 默认将阶段提示写入 stderr，可用 `--no-progress` 关闭。Android 默认关闭，可用 `--progress` 开启。stdout 只输出最终 JSON。按启动顺序显示进度，等待期间每约 5 秒检查并提示尚未完成的阶段，不估算百分比。
 
 ```bash
 meu session connect --platform ios --device <udid> --app <bundle-id> > result.json
@@ -147,9 +147,9 @@ CLI 确认的是后台停止监听，不能据此确认所有资源释放成功�
 
 ## exec
 
-iOS connect 并行加载 App runtime/SDK 和启动 XCTest Runner，两边就绪后绑定 App；App runtime 通过 LLDB 加载并 detach；exec 中的 drive 输入操作通过 Runner 执行。需提前启动设备并安装含 MEU 原生库的 App，无需手动运行加载脚本。Runner 从 `$MEU_HOME/ios/<runner version>/runner`（默认 `~/.meu`）读取，版本由 `src/server/ios/runner/version` 文件独立维护，不取 npm 包版本。一台设备同时只支持一个 Runner 会话；先 close 后切换 App。
+首次连接 iOS 时，XCTest 启动已集成 MEU 的 App。LLDB 加载原生库并分离，随后后台通过一个 Frida 会话加载 SDK 脚本，SDK 在 App 内直接调用 XCTest 合成事件。
 
-后台读取设备签名配置，管理 Runner 构建、进程和连接。真机与模拟器使用相同的连接命令。
+关闭会话会保留 XCTest 宿主，重连可以继续操作原页面。切换应用或停止后台会结束 XCTest。
 
 ```bash
 meu session connect --platform ios --device <udid> --app <bundle-id>

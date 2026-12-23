@@ -16,11 +16,8 @@ src/server/
 │   ├── annotate-screenshot.js    截图标注并保存图片
 │   └── compare-screenshot.js     基准路径解析、PNG/JPEG 像素对比
 ├── ios/                         iOS 连接准备与 Session 持有的资源
-│   ├── loader/                  App runtime 加载入口、Shell 启动脚本与 LLDB Python 实现
-│   └── runner/
-│       ├── index.js              Runner 进程、Frida driver、输入调用与资源释放
-│       ├── environment.js        模拟器端口、真机目标与签名配置
-│       └── serve-runner.sh       构建/缓存并启动 XCTest Runner
+│   ├── loader/                  App runtime 加载入口、进程校验与 LLDB Python 实现
+│   └── xctest.js                启动、复用和停止 XCTest 宿主
 ├── transport/
 │   ├── dispatch.js               通用请求校验、命令表查找、结果封装
 │   └── websocket.js              WebSocket 监听、JSON 收发、消息大小限制
@@ -28,7 +25,7 @@ src/server/
     ├── manager.js                多会话索引、connect/list/run/close/shutdown
     ├── session.js                单会话状态、Frida/SDK、操作互斥与资源清理
     ├── devices.js                枚举设备、选择目标和统一 iOS ID
-    ├── gadget.js                 按设备和端口配置 Frida Gadget 连接
+    ├── gadget.js                 通过固定端口 8484 连接 App 内的 Frida Gadget
     └── target.js                 连接参数校验、错误码
 ```
 
@@ -43,7 +40,7 @@ src/server/
 
 `main.js` 直接导入会话模块，`startServer()` 用 Map 将模块方法映射为命令，通过 `listenWebSocket({ port, commands })` 启动监听。不创建或传递 SessionManager 实例。
 
-manager 在后台进程中维护会话索引，通过 `new Session(target)` 创建会话。每个 Session 持有 App 的 Frida DeviceManager、fridaSession、sdkScript 和宿主资源。iOS Runner 持有独立的 DeviceManager。重复调用 `shutdown()` 共享同一次会话清理，关闭后不再接受新请求。
+manager 在后台进程中维护会话索引，通过 `new Session(target)` 创建会话。每个 Session 持有 App 的 Frida DeviceManager、fridaSession、sdkScript 和宿主资源。重复调用 `shutdown()` 共享同一次会话清理，关闭后不再接受新请求。
 
 索引只有一个 Map：`targetKey → { target, promise, session }`。同目标 connect 共享初始化 Promise；初始化成功后保存 session。按 sessionId 查询及设备冲突检查直接遍历记录，不维护第二个索引。正常初始化期间 session 为空；初始化失败进入清理时也会保存失效 session，便于展示 closing 状态、清理错误，并通过 sessionId 重试 close。
 
@@ -113,10 +110,10 @@ SIGKILL、进程崩溃或机器断电无法保证清理和日志输出。日志�
 connect 请求可在顶层指定 `progress: true`。后台通过同一 WebSocket 发送中间消息，最终响应格式保持不变：
 
 ```json
-{"id":"2","type":"progress","progress":{"stage":"app","message":"SDK 已就绪","done":true}}
+{"id":"2","type":"progress","progress":{"stage":"app","message":"SDK ready","done":true}}
 ```
 
-`stage` 区分 app、runner、connect，`done` 表示该阶段结束，不表示整个请求成功。通信层将发送函数作为命令的第二个参数传入；未启用时不发送进度。没有历史缓存、订阅或心跳。
+`stage` 区分 app、connect，`done` 表示该阶段结束，不表示整个请求成功。通信层将发送函数作为命令的第二个参数传入；未启用时不发送进度。没有历史缓存、订阅或心跳。
 
 | method | params | result |
 | --- | --- | --- |
@@ -175,7 +172,7 @@ try {
 ### 身份与选择
 
 - `platform + deviceId + appId` 标识目标。设备可省略，只有一个可用设备时自动选中。iOS 真机和模拟器均使用 UDID。
-- Android 设备及 iOS 真机通过 Frida 的 `getDeviceById` 获取设备，在首次 attach 前用 `overrideOption` 设置 `control-endpoint`。App 使用 `tcp:8484`，XCTest Runner 使用 `tcp:8485`。两个 DeviceManager 分别管理同一 UDID 的连接，端口配置相互独立。iOS 模拟器通过 `addRemoteDevice` 连接本机对应端口。
+- Android 设备及 iOS 真机使用 Frida 的 `getDeviceById`，通过 `overrideOption` 设置 `control-endpoint` 为 `tcp:8484`。模拟器通过 `addRemoteDevice` 连接本机 8484。
 - 指定 deviceId 时先按目标查找会话。命中时跳过设备查询。未命中时，Android 直接使用序列号，iOS 用 `simctl list devices <UDID> -j` 定向匹配模拟器及其启动状态，未匹配时按真机连接。解析后再次查找，避免并发创建重复会话。
 - 省略 deviceId 时，每次 connect 都枚举指定平台的设备。即便仅有一条匹配的会话，多台设备可用时仍返回 MULTIPLE_DEVICES。
 - ready 会话重复 connect 直接返回相同 sessionId，不检查 busy，不做健康探测；不同客户端连接的概念不进入会话内核。ready 表示后台当前状态，不承诺目标在返回瞬间一定在线。
@@ -205,13 +202,9 @@ try {
 
 ## 平台资源边界
 
-已接入 iOS runtime loader、XCTest Runner 与 ios.input.perform，以及 file.write、screenshot.annotate、screenshot.compare。Session.open 并行启动 App 和 Runner：App 分支通过 LLDB 加载 runtime 并 detach，再连接 Frida、加载 SDK 并校验身份；Runner 分支启动 XCTest 并加载 Driver。两边完成后才绑定 App、返回 connect 成功。任一分支失败时，等待两条启动链都结束，再由会话原有清理流程释放资源。Runner 失联使所属 Session 失效并清理。用于断点调试的 LLDB action 尚未接入。
+iOS 首次连接时，后台生成 xctestrun，通过 Xcode 启动 App 内的 `PlugIns/MEUTestHost.xctest`。真机使用已安装的 App。模拟器需要先复制已安装的 App，再由 Xcode 部署副本。XCTest 测试持续运行，主线程继续处理 UIKit 事件。
 
-loader 的 Shell/Python 实现沿用原 MCP 加载流程，独立放在 server 下，不依赖 src。加载任务结束即释放 LLDB，App 原生库保留到 App 进程退出；Session.close 不执行 dlclose。已加载的 runtime 可复用。加载失败直接使 connect 失败，不继续连接 Frida。
-
-真机连接先按设备签名配置中的 bundle ID 查询已安装的 Runner。找到时用 `UseDestinationArtifacts` 直接启动设备上的 XCTest，不检查构建版本、不重新签名或安装；driver 加载并绑定目标 App 成功才算就绪。查询、启动或握手失败直接报错，不因超时或权限问题覆盖安装。只有确认未安装时才走 `serve-runner.sh` 的部署流程。模拟器仍使用原启动流程。
-
-Runner 资源位于 `MEU_HOME/ios/<version>/runner`，版本由 `src/server/ios/runner/version` 维护。Runner 使用设备端 8485，独立于 App 的 8484。
+收到 XCTest 就绪信号后，后台通过 LLDB 加载原生库并分离。LLDB 和 Frida 必须附加到 XCTest 报告的同一个 App 进程。App 内只有一个 Runtime。后台建立一个 Frida 会话，只加载一个 SDK 脚本。手势定位和 XCTest 事件合成都在该脚本中完成。关闭会话会卸载脚本并分离 Frida，保留 XCTest 和 App。重新连接时校验进程并恢复前台。切换应用或停止后台时结束 XCTest，应用可能随之退出。
 
 当前不保留未使用的 prepareHost、handleMessage、onError 构造注入接口。后续平台能力直接接入 Session 的初始化和消息处理流程，不引入资源插件注册系统。
 
@@ -219,11 +212,11 @@ Runner 资源位于 `MEU_HOME/ios/<version>/runner`，版本由 `src/server/ios/
 - `session.handleMessage(message, data)`：异步处理 SDK 消息，将独立的二进制 data 一并传给 controller/index.js 的 action Map，不获取会话操作锁；结果或错误按 requestId 回复 SDK。
 - 消息处理和被动断连清理错误写 stderr；清理错误同时保留在会话列表中。
 
-Session 只保留一套 state；closePromise 仅用于合并并发关闭，不是另一份关闭状态。`close()` 管理互斥、状态和失败重试，`releaseResources()` 逐项释放资源。初始化的 runtime 校验直接放在 openApp 内，不再保留独立 check 方法及状态缓存。
+Session 只保留一套 state；closePromise 仅用于合并并发关闭，不是另一份关闭状态。`close()` 管理互斥、状态和失败重试，`releaseResources()` 逐项释放资源。会话初始化时，`open()` 调用 `attachSdk()` 加载 SDK 并校验运行时状态。
 
-资源按登记的逆序关闭，然后卸载 SDK、detach、关闭 App 的 DeviceManager。LLDB 等应晚于 Runner 登记，以便优先恢复/分离调试进程。每步都尝试清理；只保留未成功释放的资源供后续重试。
+资源按登记的逆序关闭，然后卸载 SDK、detach、关闭 App 的 DeviceManager。LLDB 等应晚于 XCTest 宿主登记，以便优先恢复/分离调试进程。每步都尝试清理；只保留未成功释放的资源供后续重试。
 
-Android connect 检查并启用 Instrumentation。iOS connect 并行加载 App runtime 和准备 XCTest Runner。两个分支都结束后再处理初始化结果。若两边都失败，使用 `AggregateError` 保留两个错误。
+Android connect 检查并启用 Instrumentation。iOS connect 等待 XCTest、Runtime 和 SDK 脚本依次就绪。
 
 ### 文件与截图
 
@@ -240,18 +233,18 @@ node --experimental-vm-modules --test test/mcp/server-sessions.test.js
 node --experimental-vm-modules --test test/mcp/server-websocket.test.js test/mcp/cli-server.test.js
 ```
 
-这些是 Host 会话生命周期测试，不 mock 原生业务行为，也不证明 SDK、Runner 或 LLDB 功能正确。
+这些是 Host 会话生命周期测试，不 mock 原生业务行为，也不证明 SDK、XCTest 宿主或 LLDB 功能正确。
 
 测试通过 VM 模块隔离会话状态和替换底层连接，避免用例互相影响；生产模块不提供测试专用的 reset 或依赖注入接口。
 
-会话复用、脚本执行、二进制文件落盘和 iOS Runner 释放通过统一的 [ApiDemo 设备回归](../../test/e2e/README.md#cli-与后台的设备回归) 验证：
+会话复用、脚本执行、二进制文件落盘和 iOS 宿主复用通过统一的 [ApiDemo 设备回归](../../test/e2e/README.md#cli-与后台的设备回归) 验证：
 
 ```bash
 npm run test:e2e -- --platform android --suite server/runtime
 npm run test:e2e -- --platform ios --suite server/runtime
 ```
 
-### 本轮验证记录（2026-11-26）
+### 历史验证记录（2026-11-26）
 
 - SDK JS 三个平台构建任务通过；Host 测试共 145 项通过，其中会话基座新增 18 项、WebSocket 新增 10 项。
 - Android 实际 WebSocket 链路通过：默认端口 48484，connect 后客户端断开，另一客户端复用同一会话，list/close 正常；后台和测试临时转发均已清理。

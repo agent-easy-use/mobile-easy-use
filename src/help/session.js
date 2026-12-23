@@ -1,5 +1,5 @@
 export const connect = {
-  summary: 'Connect to an installed MEU-enabled app on a device visible to ADB or Xcode.',
+  summary: 'Connect to an installed MEU-enabled app on a device visible to ADB or Xcode. On iOS, the first connection starts the app under XCTest and restarts it if already running.',
   selection: 'MEU automatically selects the only available device on the requested platform.',
   device: 'Android serial or iOS UDID. Required for multiple devices.',
   app: 'Android application ID or iOS bundle ID.',
@@ -13,7 +13,7 @@ export const list = {
 };
 
 export const close = {
-  summary: 'Disconnect an app and release its session resources.',
+  summary: 'Disconnect an app and release its session resources. On iOS, XCTest stays active for reconnection until the server stops or switches apps.',
   session: 'Use the sessionId from connect or list. Required when multiple sessions exist. Wait for a pending connection to finish before closing it.',
   result: 'True on close, or false if there is no matching session.',
 };

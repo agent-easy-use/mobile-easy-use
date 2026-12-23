@@ -46,6 +46,14 @@
         "ios-integration": "aa728b1e0ecc46f68379fc21867b7439de5852d377eb1f5055537b97a1791f91",
         "ios-runner": "5d2a9ff173eb9224323115a046338df312f8d51cf755f3d7cb21c5f795f004cf"
       }
+    },
+    "1.2.0": {
+      "minimumMcpVersion": "1.5.0",
+      "maximumMcpVersion": "1.5.0",
+      "sha256": {
+        "android-maven": "e9f454ca3e528afb9ea06eee2610ba87665b74ad2eb791fb2b85af56f2bf2f6b",
+        "ios-integration": "6eb90bfb05a56c155a7888519c6fc37141612b14c5deea974cef7fe43f1296e3"
+      }
     }
   }
 }
