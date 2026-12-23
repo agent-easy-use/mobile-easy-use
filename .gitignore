@@ -33,9 +33,6 @@ fixtures/ios/ApiDemo/.derived-data-release/
 fixtures/ios/ApiDemo/.derived-data-simulator/
 fixtures/ios/StandaloneUITestRunner/.derived-data/
 fixtures/ios/StandaloneUITestRunner/.derived-data-device/
-runners/ios-xctest/.derived-data/
-runners/ios-xctest/.derived-data-device/
-runners/ios-xctest/MEUStandaloneRunner/.derived-data/
 fixtures/ios/ApiDemo/build/
 fixtures/ios/ApiDemo/Pods/
 fixtures/ios/ApiDemo/ApiDemo.xcworkspace/
