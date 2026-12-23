@@ -49,13 +49,13 @@ export async function connect(input, onProgress = () => {}) {
 }
 
 async function finishConnect(record, reused, onProgress) {
-  if (reused && !record.session) onProgress({ stage: 'connect', message: '等待已有的连接任务完成' });
+  if (reused && !record.session) onProgress({ stage: 'connect', message: 'Waiting for the existing connection attempt to finish' });
   const session = record.session ?? await record.promise;
   requireRunning();
   if (session.state !== 'ready') {
     throw sessionError('SESSION_CLOSING', `Session ${session.id} is closing; finish close before reconnecting`);
   }
-  onProgress({ stage: 'connect', message: reused ? '已复用会话' : '连接完成', done: true });
+  onProgress({ stage: 'connect', message: reused ? 'Reusing the existing session' : 'Connected', done: true });
   return { ...session.describe(), reused };
 }
 
@@ -123,7 +123,7 @@ async function openSession(record, session, onProgress) {
     record.session = session;
     return session;
   } catch (error) {
-    onProgress({ stage: 'connect', message: '连接失败，正在释放资源' });
+    onProgress({ stage: 'connect', message: 'Connection failed. Releasing resources' });
     log(`session:${session.id}`, `initialization failed: ${error.message}`);
     session.invalidate(error.message);
     record.session = session;

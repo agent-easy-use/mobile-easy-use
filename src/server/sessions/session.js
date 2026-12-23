@@ -74,7 +74,7 @@ export class Session {
     let iosPid;
     let ready = false;
     if (this.target.platform === 'ios') {
-      onProgress({ stage: 'app', message: '正在启动 App 内的 XCTest' });
+      onProgress({ stage: 'app', message: 'Starting XCTest in the app' });
       const host = await startHost(this.target);
       iosPid = host.pid;
       const onExit = () => disconnected('XCTest host exited');
@@ -88,7 +88,7 @@ export class Session {
         },
       });
     } else {
-      onProgress({ stage: 'app', message: '正在检查 Android App' });
+      onProgress({ stage: 'app', message: 'Checking the Android app' });
       await prepareAndroidApp(this.target, onProgress);
     }
     await this.attachSdk(disconnected, onProgress, iosPid);
@@ -109,7 +109,7 @@ export class Session {
   // Both platforms attach once and load the SDK into the prepared App.
   async attachSdk(disconnected, onProgress, expectedPid) {
     const { platform } = this.target;
-    onProgress({ stage: 'app', message: '正在连接 Frida' });
+    onProgress({ stage: 'app', message: 'Connecting to Frida' });
     const source = await readFile(new URL(`../../../sdk/dist/${platform}.js`, import.meta.url), 'utf8');
     this.deviceManager = new DeviceManager();
     try {
@@ -127,7 +127,7 @@ export class Session {
       throw sessionError('RUNTIME_MISMATCH', 'Port 8484 belongs to another process. Close the other MEU app and retry.');
     }
     this.fridaSession.detached.connect(disconnected);
-    onProgress({ stage: 'app', message: '正在加载 SDK 并校验身份' });
+    onProgress({ stage: 'app', message: 'Loading the SDK and verifying the app identity' });
     this.sdkScript = await this.fridaSession.createScript(source, { name: `meu-${platform}-sdk` });
     // 忽略 SDK console 日志；宿主请求走 message，且在 load 前注册监听。
     this.sdkScript.logHandler = () => {};
@@ -141,7 +141,7 @@ export class Session {
     if (status?.available !== true || status.platform !== platform || status.appId !== this.target.appId) {
       throw sessionError('RUNTIME_MISMATCH', `Unexpected runtime: ${JSON.stringify(status)}`);
     }
-    onProgress({ stage: 'app', message: 'SDK 已就绪', done: true });
+    onProgress({ stage: 'app', message: 'SDK ready', done: true });
   }
 
   invalidate(reason) {
@@ -165,7 +165,7 @@ export class Session {
     if (this.state !== 'ready') {
       throw this.failure ?? sessionError('SESSION_NOT_READY', `Session ${this.id} is ${this.state}`);
     }
-    if (this.busy) throw sessionError('SESSION_BUSY', `Session ${this.id} is executing an operation， try later！`);
+    if (this.busy) throw sessionError('SESSION_BUSY', `Session ${this.id} is busy. Try again later.`);
     // 在让出执行权前占用会话，避免另一个请求同时开始操作。
     this.busy = true;
     this.progressRequest = context?.onProgress ? context : null;

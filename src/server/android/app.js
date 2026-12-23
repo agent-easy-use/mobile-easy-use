@@ -55,7 +55,7 @@ export async function prepareAndroidApp({ deviceId, appId }, onProgress) {
   const isInstrumented = async () => hasActiveInstrumentation(
     await shell('dumpsys', 'activity', 'processes', appId), appId, pid);
   if (pid && await isInstrumented()) {
-    onProgress({ stage: 'app', message: '复用已启用 Instrumentation 的 App 进程' });
+    onProgress({ stage: 'app', message: 'Reusing the instrumented app process' });
     return;
   }
 
@@ -82,7 +82,7 @@ export async function prepareAndroidApp({ deviceId, appId }, onProgress) {
 
   // 热启动只追加 Instrumentation，随后用原 PID 复查，保留用户当前页面。
   if (pid) {
-    onProgress({ stage: 'app', message: '正在为已有 App 进程启用 Instrumentation' });
+    onProgress({ stage: 'app', message: 'Enabling Instrumentation in the running app' });
     await startInstrumentation('--no-restart');
     if (!await isInstrumented()) throw new Error(`Instrumentation did not activate for ${appId} (PID ${pid})`);
     return;
@@ -92,7 +92,7 @@ export async function prepareAndroidApp({ deviceId, appId }, onProgress) {
   const launcher = ['-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER', '-p', appId];
   const activity = (await shell('cmd', 'package', 'resolve-activity', '--brief', ...launcher)).split(/\r?\n/).pop();
   if (!activity.startsWith(appId + '/') || !/^[\w.$]+$/.test(activity.slice(appId.length + 1))) throw new Error(`No launcher Activity resolved for ${appId}: ${activity}`);
-  onProgress({ stage: 'app', message: '正在通过 Instrumentation 启动 App' });
+  onProgress({ stage: 'app', message: 'Launching the app with Instrumentation' });
   await startInstrumentation();
   const launch = await shell('am', 'start', '-W', '-n', `'${activity}'`);
   if (!/^Status: ok$/m.test(launch)) throw new Error(`Cannot launch ${appId}: ${launch}`);

@@ -77,6 +77,11 @@ export async function startHost(target) {
     if (host) await host.stop();
     else await rm(dir, { recursive: true, force: true });
     if (error.code === 'RUNTIME_LOAD_FAILED') throw error;
+    if (!simulator && /timed out while enabling automation mode/i.test(error.message)) {
+      throw sessionError('XCTEST_START_FAILED',
+        'XCTest timed out while enabling automation mode. Unlock the device and approve any UI automation prompt. ' +
+        'We recommend turning on “Enable UI Automation” in Settings > Developer. Then retry the connection.', { cause: error });
+    }
     const hint = /automation mode|locked/i.test(error.message)
       ? 'Unlock the device and check its availability with "meu help device".'
       : 'Install the integrated app with MEUTestHost.xctest. Run "meu integrate --help" for instructions.';
