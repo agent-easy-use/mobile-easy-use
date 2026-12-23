@@ -14,7 +14,7 @@ if (!release) throw new Error(`Add the validated npm range for ${version} to com
 
 const sums = {};
 const lines = [];
-for (const kind of ['android-maven', 'ios-integration', 'ios-runner']) {
+for (const kind of ['android-maven', 'ios-integration']) {
   const name = `mobile-easy-use-${kind}-${version}.tar.gz`;
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(join(directory, name))) hash.update(chunk);
@@ -24,6 +24,6 @@ for (const kind of ['android-maven', 'ios-integration', 'ios-runner']) {
   }
   lines.push(`${sums[kind]}  ${name}`);
 }
-release.sha256 = sums;
+release.sha256 = { ...release.sha256, ...sums };
 await writeFile(join(directory, 'SHA256SUMS'), lines.join('\n') + '\n');
 await writeFile(catalogPath, JSON.stringify(catalog, null, 2) + '\n');
