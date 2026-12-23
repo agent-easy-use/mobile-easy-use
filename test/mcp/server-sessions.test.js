@@ -345,7 +345,7 @@ test('Frida resource cleanup runs before script teardown and retries only unfini
   const { Session } = await loadSession();
   const connection = new Session(target);
   let fail = true;
-  connection.own({ close: async () => { order.push('runner'); } });
+  connection.own({ close: async () => { order.push('xctest'); } });
   connection.own({ close: async () => {
     order.push('lldb');
     if (fail) throw new Error('detach failed');
@@ -353,10 +353,10 @@ test('Frida resource cleanup runs before script teardown and retries only unfini
   connection.sdkScript = { unload: async () => { order.push('script'); } };
   connection.fridaSession = { isDetached: () => false, detach: async () => { order.push('session'); } };
   await assert.rejects(connection.close(), { code: 'CLEANUP_FAILED' });
-  assert.deepEqual(order, ['lldb', 'runner', 'script', 'session']);
+  assert.deepEqual(order, ['lldb', 'xctest', 'script', 'session']);
   fail = false;
   await connection.close();
-  assert.deepEqual(order, ['lldb', 'runner', 'script', 'session', 'lldb']);
+  assert.deepEqual(order, ['lldb', 'xctest', 'script', 'session', 'lldb']);
   assert.equal(connection.resources.length, 0);
 });
 

@@ -16,33 +16,26 @@ const artifactFiles = {
   'ios-integration': [
     'Binaries/iphoneos/MobileEasyUse.dylib', 'Binaries/iphoneos/MobileEasyUseRuntime.dylib',
     'Binaries/iphonesimulator/MobileEasyUse.dylib', 'Binaries/iphonesimulator/MobileEasyUseRuntime.dylib',
+    'Binaries/iphoneos/MEUTestHost.xctest/MEUTestHost', 'Binaries/iphoneos/MEUTestHost.xctest/Info.plist',
+    'Binaries/iphonesimulator/MEUTestHost.xctest/MEUTestHost', 'Binaries/iphonesimulator/MEUTestHost.xctest/Info.plist',
     'Scripts/embed-mobile-easy-use.sh', 'MobileEasyUseRuntime.config',
-  ],
-  'ios-runner': [
-    'MEUStandaloneRunner.xcodeproj/project.pbxproj',
-    'MEUStandaloneRunner.xcodeproj/xcshareddata/xcschemes/MEUStandaloneRunner.xcscheme',
-    'MEUStandaloneRunner/MEUStandaloneRunner.swift', 'MobileEasyUseRuntime.config',
-    'scripts/embed-runtime.sh', 'Binaries/iphoneos/MobileEasyUseRuntime.dylib',
-    'Binaries/iphonesimulator/MobileEasyUseRuntime.dylib',
   ],
 };
 
 const sums = Object.fromEntries(Object.keys(artifactFiles).map(kind => [kind, 'a'.repeat(64)]));
 const range = { minimumMcpVersion: '1.0.0', maximumMcpVersion: '1.2.0', sha256: sums };
 
-test('select the newest compatible release by semver and keep the server Runner pin', () => {
+test('select the newest compatible release by semver', () => {
   const catalog = { schemaVersion: 1, latestReleaseVersion: '2.0.0', releases: {
     '1.10.0': range, '1.9.0': range, '2.0.0': { ...range, minimumMcpVersion: '2.0.0', maximumMcpVersion: '2.2.0' },
   } };
   for (const version of ['1.0.0', '1.2.0']) {
-    const result = resolveRelease(catalog, version, '1.9.0');
+    const result = resolveRelease(catalog, version);
     assert.equal(result.releaseVersion, '1.10.0');
-    assert.equal(result.runner.version, '1.9.0');
   }
-  assert.throws(() => resolveRelease(catalog, '1.3.0', '1.9.0'), /No compatible/);
-  assert.throws(() => resolveRelease(catalog, '1.2.0', '0.1.0'), /SHA256 for ios-runner/);
+  assert.throws(() => resolveRelease(catalog, '1.3.0'), /No compatible/);
   catalog.releases['1.10.0'] = { ...range, sha256: {} };
-  assert.throws(() => resolveRelease(catalog, '1.2.0', '1.9.0'), /SHA256 for android-maven/);
+  assert.throws(() => resolveRelease(catalog, '1.2.0'), /SHA256 for android-maven/);
 });
 
 // Run the real CLI against a private copy of its bundled catalog and tiny tarballs.
@@ -54,7 +47,6 @@ function fixture(t, failure) {
   cpSync('src', join(dir, 'src'), { recursive: true });
   symlinkSync(resolve('node_modules'), join(dir, 'node_modules'), 'junction');
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ type: 'module', version: '1.2.0' }));
-  writeFileSync(join(dir, 'src/server/ios/runner/version'), '1.0.0');
   const sha256 = {};
   for (const [kind, paths] of Object.entries(artifactFiles)) {
     const source = join(dir, kind);
@@ -115,18 +107,21 @@ test('prepare downloads only missing archives, repairs partial caches and stays 
   assert.deepEqual(requests(), ['mobile-easy-use-android-maven-1.0.0.tar.gz']);
   const ios = run('--prepare', 'iOS');
   assert.equal(ios.status, 0, ios.stdout + ios.stderr);
-  const integrationPath = join(cache, 'ios/1.0.0/integration'), runnerPath = join(cache, 'ios/1.0.0/runner');
-  assert.deepEqual(JSON.parse(ios.stdout), { releaseVersion: '1.0.0', integrationPath, runnerPath });
-  assert.deepEqual(requests().slice(1), ['mobile-easy-use-ios-integration-1.0.0.tar.gz', 'mobile-easy-use-ios-runner-1.0.0.tar.gz']);
+  const integrationPath = join(cache, 'ios/1.0.0/integration');
+  assert.deepEqual(JSON.parse(ios.stdout), { releaseVersion: '1.0.0', integrationPath });
+  assert.equal(readFileSync(join(integrationPath, 'Scripts/embed-mobile-easy-use.sh'), 'utf8'), 'artifact fixture');
+  assert.deepEqual(requests().slice(1), ['mobile-easy-use-ios-integration-1.0.0.tar.gz']);
   for (const platform of ['android', 'ios']) {
     const cached = run('--prepare', platform);
     assert.equal(cached.status, 0);
     assert.equal(cached.stderr, '');
   }
-  assert.equal(requests().length, 3);
-  rmSync(join(runnerPath, 'MobileEasyUseRuntime.config'));
+  assert.equal(requests().length, 2);
+  const host = join(integrationPath, 'Binaries/iphonesimulator/MEUTestHost.xctest/MEUTestHost');
+  rmSync(host);
   assert.equal(run('--prepare', 'ios').status, 0);
-  assert.deepEqual(requests().slice(3), ['mobile-easy-use-ios-runner-1.0.0.tar.gz']);
+  assert.ok(existsSync(host));
+  assert.deepEqual(requests().slice(2), ['mobile-easy-use-ios-integration-1.0.0.tar.gz']);
   assert.ok(!existsSync(join(cache, 'downloads')));
   assert.ok(!readdirSync(cache, { recursive: true }).some(s => /\.meu-|\.tar\.gz/.test(s)));
 });
@@ -167,7 +162,7 @@ for (const [failure, message] of Object.entries({
   });
 }
 
-test('npm tarball carries the compatibility snapshot and Runner pin used by the CLI', () => {
+test('npm tarball carries the compatibility snapshot without iOS integration files', () => {
   const npm = process.env.npm_execpath ? [process.execPath, process.env.npm_execpath] : ['npm'];
   const [pkg] = JSON.parse(execFileSync(npm[0], [...npm.slice(1), 'pack', '--ignore-scripts', '--dry-run', '--json'], { encoding: 'utf8' }));
   const paths = new Set(pkg.files.map(file => file.path));
@@ -175,7 +170,6 @@ test('npm tarball carries the compatibility snapshot and Runner pin used by the 
     'sdk/dist/android.js', 'sdk/dist/ios.js',
   ]);
   assert.ok(paths.has('distribution/compatibility.json'));
-  assert.ok(paths.has('src/server/ios/runner/version'));
-  assert.ok(!paths.has('integration/VERSION'));
+  assert.ok(![...paths].some(path => path.startsWith('integration/')));
   assert.ok(resolveRelease().releaseVersion);
 });

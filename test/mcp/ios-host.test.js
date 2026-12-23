@@ -7,7 +7,7 @@ import { loadModule } from './helpers/server-modules.js';
 
 const target = { deviceId: 'phone', appId: 'demo', key: 'phone/demo' };
 
-async function fixture(t) {
+async function fixture(t, startupError) {
   const children = [];
   let activePid;
   const hosts = await loadModule('../../../src/server/ios/xctest.js', {
@@ -26,6 +26,11 @@ async function fixture(t) {
         children.push(child);
         activePid = 100 + children.length;
         queueMicrotask(() => {
+          if (startupError) {
+            child.stderr.emit('data', startupError);
+            child.emit('close', 65);
+            return;
+          }
           child.stderr.emit('data', 'MEU_XCTEST_READY pid=1');
           child.stderr.emit('data', String(activePid).slice(1) + '\n');
         });
@@ -66,4 +71,23 @@ test('a crashed host is replaced and a failed initialization leaves no test proc
   });
   assert.equal(children.at(-1).signalCode, 'SIGTERM');
   assert.equal(existsSync(children.at(-1).cwd), false);
+});
+
+test('an unrelated XCTest timeout does not suggest enabling UI automation', async t => {
+  const { startHost } = await fixture(t, 'Timed out waiting for the test runner.');
+  await assert.rejects(startHost(target), error => {
+    assert.equal(error.code, 'XCTEST_START_FAILED');
+    assert.doesNotMatch(error.message, /Enable UI Automation/);
+    return true;
+  });
+});
+
+test('automation timeout gives device settings instead of integration advice', async t => {
+  const { startHost } = await fixture(t, 'Underlying Error: Timed out while enabling automation mode.');
+  await assert.rejects(startHost(target), error => {
+    assert.equal(error.code, 'XCTEST_START_FAILED');
+    assert.match(error.message, /Enable UI Automation.*Settings > Developer/);
+    assert.doesNotMatch(error.message, /meu integrate/);
+    return true;
+  });
 });

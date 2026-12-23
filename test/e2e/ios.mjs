@@ -22,15 +22,9 @@ export async function prepareApp(deviceId, reuseApp, artifact) {
   if (!reuseApp) {
     await command('xcrun', ['simctl', 'install', deviceId, artifact]);
   }
-  // The production runtime loader launches the App when connect runs.
+  // Connect starts the App under XCTest and restores the foreground on reuse.
 }
 
 export function readSystem(deviceId) {
   return command('xcrun', ['simctl', 'getenv', deviceId, 'SIMULATOR_RUNTIME_VERSION']);
-}
-
-// Restore foreground after a lifecycle fixture deliberately backgrounds the App.
-// simctl launch preserves an already-running process; the shell also checks PID.
-export function activateApp(deviceId) {
-  return command('xcrun', ['simctl', 'launch', deviceId, appId]);
 }

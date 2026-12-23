@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import test from 'node:test';
 
 const embedScriptPath = path.resolve('integration/ios/Scripts/embed-mobile-easy-use.sh');
@@ -107,11 +107,23 @@ test('iOS bridge dylibs contain native APIs without linking the Frida runtime', 
   }
 });
 
+test('prebuilt XCTest bundles cover the Runtime architectures for each platform', t => {
+  if (process.platform !== 'darwin') return t.skip('Requires macOS');
+  for (const platform of ['iphoneos', 'iphonesimulator']) {
+    const dir = `integration/ios/Binaries/${platform}`;
+    const bundle = `${dir}/MEUTestHost.xctest`;
+    const archs = file => execFileSync('lipo', ['-archs', file], { encoding: 'utf8' }).trim().split(/\s+/).sort();
+    assert.deepEqual(archs(`${bundle}/MEUTestHost`), archs(`${dir}/MobileEasyUseRuntime.dylib`));
+    assert.equal(execFileSync('plutil', ['-extract', 'CFBundleExecutable', 'raw', `${bundle}/Info.plist`], {
+      encoding: 'utf8',
+    }).trim(), 'MEUTestHost');
+  }
+});
+
 test('iOS integration scripts are valid shell programs', () => {
   for (const script of [
     'integration/ios/Scripts/build-mobile-easy-use.sh',
     'integration/ios/Scripts/embed-mobile-easy-use.sh',
-    'runners/ios-xctest/scripts/embed-runtime.sh',
   ]) {
     const result = spawnSync('bash', ['-n', script], { encoding: 'utf8' });
     assert.equal(result.status, 0, `${script}: ${result.stderr}`);

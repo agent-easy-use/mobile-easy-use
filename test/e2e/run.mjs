@@ -142,7 +142,6 @@ try {
           })(), 15000, 'LLDB detach after script unload');
         }
         await callBackend('session.close', { sessionId }, 15000);
-        if (platform === 'ios') await runtime.activateApp(report.deviceId);
         await connect();
         const pid = await execute(file, 'pid');
         if (pid !== armed.pid) throw new Error('App restarted; script-unload cleanup was not verified');
