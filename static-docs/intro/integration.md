@@ -6,13 +6,13 @@ Use the [MEU CLI](../index.md#quick-start) to add MEU to a compiled app without 
 
 ### Android
 
-Use a standalone APK. Install a JDK, Android SDK Build Tools 35 or later, and an Android SDK Platform.
+Use a standalone APK. Install a JDK and Android SDK Build Tools 35 or later. MEU copies the precompiled DEX from its AAR.
 
 ```sh
 meu integrate app.apk
 ```
 
-By default, the APK must be signed with the key in `~/.android/debug.keystore`. For another key, add `--signing-config ./keystore.properties`. The UTF-8 file must define `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Relative paths resolve from the file's directory. Keep this file out of version control.
+MEU signs with `~/.android/debug.keystore` by default. Use the original key for in-place updates. For another key, add `--signing-config ./keystore.properties`. The UTF-8 file must define `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Relative paths resolve from the file's directory. Keep this file out of version control.
 
 ### iOS
 

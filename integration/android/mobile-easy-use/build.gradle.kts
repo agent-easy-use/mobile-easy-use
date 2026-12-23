@@ -68,3 +68,28 @@ publishing {
         }
     }
 }
+
+// Source builds consume classes.jar. APK integration copies the same code as a standalone DEX.
+val releaseDex = tasks.register<Exec>("compileReleaseDex") {
+    val jar = files(tasks.matching { it.name == "syncReleaseLibJars" })
+        .asFileTree.matching { include("**/classes.jar") }
+    val sdk = androidComponents.sdkComponents.sdkDirectory.get().asFile
+    val d8 = sdk.resolve("build-tools/35.0.0/d8")
+    val platform = sdk.resolve("platforms/android-${android.compileSdk}/android.jar")
+    val minApi = android.defaultConfig.minSdk!!
+    val output = layout.buildDirectory.dir("meu-dex/release").get().asFile
+    inputs.files(jar, d8, platform)
+    inputs.property("minApi", minApi)
+    outputs.dir(output)
+    doFirst {
+        output.mkdirs()
+        commandLine(d8, "--min-api", minApi, "--lib", platform, "--output", output, jar.singleFile)
+    }
+    doLast {
+        check(output.listFiles()?.singleOrNull()?.name == "classes.dex") { "Expected a single MEU DEX" }
+    }
+}
+
+tasks.withType<Zip>().configureEach {
+    if (name == "bundleReleaseAar") from(releaseDex)
+}

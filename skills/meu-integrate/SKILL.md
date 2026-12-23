@@ -20,20 +20,14 @@ meu integrate app.apk
 meu integrate MyApp.app
 ```
 
-- Android needs a JDK, Android SDK Build Tools 35+ and an SDK Platform. By default the signer must match `~/.android/debug.keystore`. For a supplied configuration use `--signing-config <file>`. Keep credentials out of commands and logs.
+- Android needs a JDK and Android SDK Build Tools 35+. Signing defaults to `~/.android/debug.keystore`. Use the original key for in-place updates. For a supplied configuration use `--signing-config <file>`. Keep credentials out of commands and logs.
 - iOS needs macOS and Xcode. Simulator builds use ad hoc signing. Device builds use the original Keychain identity and embedded profile by default. Use `--identity <name-or-SHA1>` or `--profile <path>` only for device builds.
 - Use `--output <path>` to override the sibling `*-meu.apk` or `*-meu.app` destination. Success replaces an existing output.
 - Use `--no-sign` only for external signing. On iOS, keep the original `.app` available for entitlement extraction. The signer must sign both new dylibs before the main app and preserve the main app's original entitlements.
 
-Read `output` and `signed` from the JSON response. Verify the generated package using the returned path.
+After successful integration, read `output` and `signed` from the JSON response. Skip `--check`. For a packaging-only request or an unsigned output, report the path and signing status and stop. Otherwise [verify the installed app](#verify-the-installed-app).
 
-```sh
-meu integrate "<output>" --check
-```
-
-Require `{"integrated":true}` before reporting success. For a packaging-only request or an unsigned output, report the path and signing status and stop. Otherwise [verify the installed app](#verify-the-installed-app).
-
-- If integration reports that the package already contains MEU, check the original package and reuse it only if the check succeeds.
+- If integration reports that the package already contains MEU, run `meu integrate "<input>" --check` and reuse it only if the result is `{"integrated":true}`.
 - For `INCOMPLETE_INTEGRATION`, report the missing files and use a clean build before retrying.
 - For a check-only request, run only `meu integrate "<input>" --check` and report the result.
 

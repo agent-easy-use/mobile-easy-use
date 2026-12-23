@@ -19,13 +19,14 @@ Use the Xcode .app build for iOS devices and simulators.
                            Use alone. No SDK, signing or local artifacts required.
   --prepare <android|ios>  Prepare MEU artifacts for source integration.
   --output <path>          Write or replace the output (default: <name>-meu.<ext>).
-  --no-sign                Leave the package for external signing.
+  --no-sign                Use this flag if an external tool or service will sign
+                           the package. MEU skips signing.
 
 Android (standalone APK, Android SDK and JDK)
   --signing-config <path>  Read storeFile, storePassword, keyAlias and keyPassword
                            from a UTF-8 properties file. Relative storeFile paths
                            resolve from that file's directory.
-  Default signing requires the input signer to match ~/.android/debug.keystore.
+  Defaults to ~/.android/debug.keystore. Use the original key for in-place updates.
 
 iOS (.app or signed device IPA, macOS and Xcode)
   Simulator builds use ad hoc signing. Device builds use the original identity by default.
