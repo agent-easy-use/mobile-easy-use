@@ -6,27 +6,24 @@ loader 在 `meu session connect` 建立 Frida 连接之前，将 App 包内的 M
 
 ```text
 Session.open()
-  → loadIOSRuntime({ deviceId, appId, simulator })
-    → bash load-mobile-easy-use.sh
-      → 定位或启动 App
-      → LLDB attach
-      → load_mobile_easy_use.py：检查并加载原生库
-      → LLDB detach，输出加载结果
+  → 启动 App 内的 XCTest，获取 PID
+  → loadIOSRuntime({ deviceId, appId, simulator }, hostPid)
+    → verifyHostProcess() 核对目标 App 与 XCTest 宿主 PID
+    → runLLDB() 通过 xcrun python3 执行 run_lldb.py
+      → LLDB attach，检查并加载原生库，然后 detach
+    → validateLoadResult() 校验 PID、加载和分离结果
   → 连接 App 的 Frida Gadget
   → 加载 SDK，校验 runtime 平台与 App 身份
 ```
 
-App 加载与 XCTest Runner 启动并行；两边就绪后 Session 才绑定 Runner。
+XCTest、loader 和 Frida 返回的 PID 必须一致。
 
 | 文件 | 职责 |
 | --- | --- |
-| [index.js](./index.js) | 按传入的设备类型和 UDID 执行 Shell、检查结果、记录加载及 detach 日志 |
-| [load-mobile-easy-use.sh](./load-mobile-easy-use.sh) | 通过 simctl/devicectl 定位和启动 App，配置并执行 LLDB |
+| [index.js](./index.js) | 核验 XCTest 宿主进程，配置并执行 LLDB，检查加载结果和 PID |
 | [run_lldb.py](./run_lldb.py) | 创建临时 LLDB 实例，在单一命令线程中执行加载命令，返回退出状态并销毁实例 |
 | [load_mobile_easy_use.py](./load_mobile_easy_use.py) | 在 LLDB 中解析目标进程、调用 dlopen、处理初始化期间的调试协议、detach |
 | [darwin_loader_protocol.py](./darwin_loader_protocol.py) | 解析 Mach-O 导出表及 Frida PAGE_PLAN 数据 |
-
-本目录独立实现加载流程。Node 入口负责调用和结果处理。
 
 ## 为什么需要 LLDB
 
@@ -41,17 +38,17 @@ App.app/Frameworks/MobileEasyUseRuntime.dylib
 
 ## 模拟器与真机的加载过程
 
-**模拟器：**通过 simctl 获取 App 路径，检查两个库是否存在。App 未运行时使用 `simctl launch --wait-for-debugger` 暂停启动，再按 PID 附加 LLDB，等待 `LC_MAIN` 入口后加载。已运行的 App 按已通过主入口处理，检查 MEU 模块后直接加载缺失的库，不再查询 dyld 状态。加载完成并 detach 后，Shell 还会等待该 App 进程监听本机 8484 端口。
+XCTest 启动目标 App 后，`startHost()` 将就绪日志中的 PID 传给 Loader。进程退出或身份不匹配时直接报错，避免附加到其他进程。
 
-**真机：**使用硬件 UDID 通过 devicectl 获取 App 和进程信息，并检查 Developer Disk Image 服务。App 已运行时复用原进程，不重新启动。App 未运行时，以暂停且不激活的方式启动，LLDB 附加后等待主可执行文件的 `LC_MAIN` 入口，再加载原生库。加载并 detach 后激活同一进程，并检查 PID 与可执行文件身份没有改变。
+**模拟器** 通过 simctl 获取 App 路径，检查两个库和宿主可执行文件路径。通过 ps 核对进程的完整路径。
 
-`LC_MAIN` 是 Mach-O 中记录的程序入口。loader 根据内存中的 Mach-O 信息计算入口地址，设置临时绝对地址断点，不依赖 `main` 符号或 dSYM。未命中预期入口、映像身份变化或等待超时都会失败；临时断点与计时器会被清理。
+**真机** 通过 devicectl 并行查询 Bundle ID 对应的安装路径和 PID 对应的进程信息，直接读取标准输出中的 JSON。仅当可执行文件位于目标 App 根目录时才附加 LLDB，排除扩展进程。
 
 **共用的 LLDB 配置：**模拟器和真机均在 attach 前关闭 `symbol-file.dwarf-debugmap`，在 `wait_for_process` 确认进程停止后关闭 `symbol-file.symtab`。attach 阶段保留 symtab，以建立 dyld 模块跟踪；不能将两个插件都提前关闭，也不能仅以真机 attach 命令返回作为关闭时机。配置只影响本次临时 LLDB 进程，不修改全局设置。
 
-Shell 通过 `xcrun lldb -P` 获取当前 Xcode 的 Python 绑定路径，再用 `xcrun python3` 执行 `run_lldb.py`，不硬编码 Xcode 安装位置。命令解释器不启动后台事件处理线程：attach 期间由 `wait_for_process` 消费事件，后续由同步 `Continue()` 处理停止事件。命令失败返回非零退出码，LLDB 实例在 `finally` 中销毁。
+Node.js 通过 `xcrun lldb -P` 获取当前 Xcode 的 Python 绑定路径，再用 `xcrun python3` 执行 `run_lldb.py`，不硬编码 Xcode 安装位置。命令解释器不启动后台事件处理线程：attach 期间由 `wait_for_process` 消费事件，后续由同步 `Continue()` 处理停止事件。命令失败返回非零退出码，LLDB 实例在 `finally` 中销毁。
 
-冷热启动共用基于函数地址的 dlopen 调用，并允许其他 App 线程运行，以完成 runtime 初始化。冷启动先等待 `LC_MAIN`，热启动不等待；函数地址沿用现有 Mach-O 导出表解析路径。热启动约定目标已通过主入口，不支持把仍停在启动早期的外部进程当作已就绪 App。
+XCTest 就绪时 App 已通过主入口。加载期间允许其他 App 线程运行，以完成 Runtime 初始化。
 
 ## 加载与重复调用
 
@@ -74,10 +71,10 @@ dlopen 地址统一从目标进程内存解析：先通过 debugserver 的 `jGet
 
 Node 入口要求结果包含 `ok: true`、`loadState: loaded/already-loaded` 和 `detachState: detached`。加载失败会使 connect 失败，不继续创建 App 的 Frida 连接。
 
-Python 正常路径显式 detach；异常路径通过 `finally` 尝试 detach。Shell 等待 LLDB 结束，真机流程的临时文件通过 EXIT trap 清理。日志会记录加载状态、App PID 和 LLDB detach，便于确认加载任务已经结束。
+Python 正常路径显式 detach；异常路径通过 `finally` 尝试 detach。Node.js 等待 LLDB 结束并检查返回的 PID 是否与 XCTest 一致。日志会记录加载状态、App PID 和 LLDB detach，便于确认加载任务已经结束。
 
 这些是正常退出和可捕获异常的清理路径，不保证 SIGKILL 等强制终止时仍能执行。各加载阶段有自己的等待上限，CLI 的 connect 等待超时则是另一层机制：CLI 超时不会取消后台加载。
 
-加载结束后，LLDB 不归 Session 长期持有。App 内的原生库保留到 App 进程退出；`Session.close()` 关闭 Frida/SDK 和 Runner，不调用 dlclose。因而关闭后重新 connect 可以复用已加载的 runtime；App 重启后则需要重新加载。
+加载结束后，LLDB 不归 Session 长期持有。App 内的原生库保留到 App 进程退出；`Session.close()` 卸载 SDK 脚本，分离 Frida，保留 XCTest，不调用 dlclose。因而关闭后重新 connect 可以复用已加载的 runtime；App 重启后则需要重新加载。
 
-loader 成功仅证明原生库加载检查和 LLDB detach 完成，不代表 SDK 或 UI 操作已就绪。Session 仍需继续连接 Frida、校验 runtime 身份并启动 Runner。
+Loader 完成时，Gadget 可能仍在异步启动。Loader 不轮询 8484 端口。Session 在激活 App 后连接 Frida，校验 Runtime 和 App 身份。Android 和 iOS 共用 5 秒的 attach 取消计时器，连接失败时直接报错。每次提交输入事件前，SDK 再检查 XCTest 能力和前台状态。

@@ -1,384 +1,129 @@
 import assert from 'node:assert/strict';
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { loadModule } from './helpers/server-modules.js';
 
-const iosLoadScriptPath = path.resolve('src/server/ios/loader/load-mobile-easy-use.sh');
-const iosRunnerScriptPath = path.resolve('src/server/ios/runner/serve-runner.sh');
+const target = { deviceId: 'UDID', appId: 'com.example.demo' };
+const app = '/Applications/Test App.app';
+const root = 'file:///private/Apps/Demo.app/';
+const loaded = { ok: true, pid: 42, loadState: 'loaded', detachState: 'detached' };
 
-test('iOS Loader resolves a device bundle ID and attaches its PID', async (t) => {
-  if (process.platform !== 'darwin') {
-    t.skip('the LLDB wrapper is macOS-only');
-    return;
-  }
-
-  const fakeBin = await mkdtemp(path.join(os.tmpdir(), 'meu-ios-cli-'));
-  t.after(async () => rm(fakeBin, { recursive: true, force: true }));
-
-  const fakeSleep = path.join(fakeBin, 'sleep');
-  await writeFile(fakeSleep, `#!/bin/bash
-if [[ "$1" == "2" ]]; then exit 0; fi
-exec /bin/sleep "$@"
-`, 'utf8');
-  await chmod(fakeSleep, 0o755);
-
-  const fakeXcrun = path.join(fakeBin, 'xcrun');
-  await writeFile(fakeXcrun, `#!/bin/bash
-if [[ "$1" == "devicectl" ]]; then
-  command="$*"
-  if [[ " $command " == *" --console "* ]]; then
-    while true; do sleep 1; done
-  fi
-  if [[ " $* " != *" --timeout 5 "* ]]; then
-    echo "missing CoreDevice timeout" >&2
-    exit 2
-  fi
-  if [[ " $* " == *" --terminate-existing "* ]]; then
-    echo "must preserve an already-running process" >&2
-    exit 2
-  fi
-  json_output=""
-  log_output=""
-  while [[ $# -gt 0 ]]; do
-    if [[ "$1" == "--json-output" ]]; then
-      json_output="$2"
-      shift 2
-      continue
-    fi
-    if [[ "$1" == "--log-output" ]]; then
-      log_output="$2"
-      shift 2
-      continue
-    fi
-    shift
-  done
-  [[ -n "$json_output" && -n "$log_output" ]] || exit 2
-  [[ " $command " == *" --device HARDWARE-UDID "* ]] || exit 2
-  if [[ " $command " == *" device process launch "* && " $command " == *" com.example.TestApp "* ]]; then
-    printf '{"result":{"process":{"processIdentifier":2468,"executable":"file:///TestApp/TestApp"}}}' > "$json_output"
-    exit 0
-  fi
-  if [[ " $command " == *" device info apps "* ]]; then
-    printf '{"result":{"apps":[{"url":"file:///TestApp/"}]}}' > "$json_output"
-    exit 0
-  fi
-  if [[ " $command " == *" device info ddiServices "* ]]; then
-    printf '{"result":{"isUsable":true}}' > "$json_output"
-    exit 0
-  fi
-  if [[ " $command " == *" device info processes "* ]]; then
-    printf '{"result":{"runningProcesses":[{"processIdentifier":2468,"executable":"file:///TestApp/TestApp"}]}}' > "$json_output"
-    exit 0
-  fi
-  echo "unexpected CoreDevice command: $command" >&2
-  exit 2
-fi
-if [[ "$1 $2" == "lldb -P" ]]; then exit 0; fi
-if [[ "$1" != "python3" || "$2" != */run_lldb.py ]]; then
-  exit 2
-fi
-[[ "$MOBILE_EASY_USE_LLDB_MODE" == "device" ]] || exit 2
-[[ "$MOBILE_EASY_USE_LLDB_TARGET" == "HARDWARE-UDID" ]] || exit 2
-[[ "$MOBILE_EASY_USE_LLDB_PID" == "2468" ]] || exit 2
-[[ "$MOBILE_EASY_USE_LLDB_TIMEOUT" == "5" ]] || exit 2
-[[ " $* " == *" settings set target.preload-symbols false "* ]] || exit 2
-[[ " $* " == *" settings set symbols.enable-external-lookup false "* ]] || exit 2
-[[ " $* " == *" settings set symbols.load-on-demand true "* ]] || exit 2
-[[ " $* " == *" settings set target.memory-module-load-level minimal "* ]] || exit 2
-[[ " $* " != *" settings set target.process.run-all-threads "* ]] || exit 2
-[[ " $* " != *" lldb.debugger.SetAsync(True) "* ]] || exit 2
-[[ " $* " == *" device list "* ]] || exit 2
-[[ " $* " == *" device select \\"HARDWARE-UDID\\" "* ]] || exit 2
-[[ " $* " == *" device process attach -p 2468 "* ]] || exit 2
-[[ " $* " == *" mobile-easy-use-load "* ]] || exit 2
-printf '{"ok":true,"pid":2468,"attachState":"stopped","images":{"MobileEasyUse.dylib":[{}],"MobileEasyUseRuntime.dylib":[{}]},"detachState":"detached"}\n'
-`, 'utf8');
-  await chmod(fakeXcrun, 0o755);
-
-  const result = spawnSync(
-    iosLoadScriptPath,
-    [
-      '--device', 'HARDWARE-UDID',
-      '--bundle-id', 'com.example.TestApp',
-      '--timeout', '5',
-    ],
-    {
-      encoding: 'utf8',
-      env: { ...process.env, PATH: `${fakeBin}:${process.env.PATH}` },
-      timeout: 30_000,
+// Mock only external tools. Keep argument construction, output parsing and validation in the loader.
+async function fixture({
+  apps = [{ url: root }], processes = [{ processIdentifier: 42, executable: root + 'Demo' }],
+  executable = app + '/Test App', result = loaded, failure, missing,
+} = {}) {
+  const calls = [];
+  const { loadIOSRuntime } = await loadModule('../../../src/server/ios/loader/index.js', {
+    '../../log.js': { log() {} },
+    'node:fs/promises': {
+      async stat(path) { return { isFile: () => !path.endsWith(missing ?? '/absent') }; },
     },
-  );
-
-  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-  assert.match(result.stdout, /device 'HARDWARE-UDID' and process 2468/);
-  assert.match(result.stdout, /"attachState":"stopped"/);
-  assert.match(result.stdout, /"MobileEasyUseRuntime\.dylib"/);
-  assert.match(result.stdout, /"detachState":"detached"/);
-});
-
-test('iOS Loader rejects the removed --process option', () => {
-  const result = spawnSync(
-    iosLoadScriptPath,
-    ['--device', 'HARDWARE-UDID', '--process', 'TestApp'],
-    { encoding: 'utf8' },
-  );
-
-  assert.equal(result.status, 2);
-  assert.match(result.stderr, /Unknown argument: --process/);
-  assert.doesNotMatch(result.stderr, /--process NAME/);
-});
-
-test('iOS Runner help does not require an installed Runner artifact', () => {
-  const result = spawnSync(
-    'bash',
-    [iosRunnerScriptPath, '--runner-root', '/path/that/does/not/exist', '--help'],
-    { encoding: 'utf8' },
-  );
-
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /serve-runner\.sh --simulator/);
-});
-
-test('iOS Runner rejects an unavailable explicit artifact root', () => {
-  const missingRoot = `/path/that/does/not/exist-${process.pid}`;
-  const result = spawnSync(
-    'bash',
-    [iosRunnerScriptPath, '--simulator', 'SIMULATOR-UDID', '--runner-root', missingRoot],
-    { encoding: 'utf8' },
-  );
-
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, new RegExp(`unavailable at '${missingRoot}'`));
-  assert.match(result.stderr, /Runner version file/);
-});
-
-test('iOS Runner requires an explicit artifact root from the Host', () => {
-  const meuHome = `/path/that/does/not/exist-${process.pid}`;
-  const result = spawnSync(
-    'bash',
-    [iosRunnerScriptPath, '--simulator', 'SIMULATOR-UDID'],
-    {
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        MEU_HOME: meuHome,
+    'node:child_process': {
+      execFile(command, args, options, done) {
+        if (!done) { done = options; options = {}; }
+        calls.push({ command, args, env: options.env });
+        const tool = command === 'xcrun' ? args[0] : command;
+        let stdout;
+        switch (tool) {
+          case 'devicectl': {
+            const kind = args[3];
+            if (kind === failure) return done(Object.assign(new Error(kind + ' failed'), { code: 17 }));
+            assert.equal(args[args.indexOf('--json-output') + 1], '-');
+            assert.equal(args[args.indexOf('--device') + 1], target.deviceId);
+            if (kind === 'apps') {
+              assert.deepEqual(args.slice(-2), ['--bundle-id', target.appId]);
+              stdout = JSON.stringify({ result: { apps } });
+            } else {
+              assert.equal(kind, 'processes');
+              assert.deepEqual(args.slice(-2), ['--filter', 'processIdentifier == 42']);
+              stdout = JSON.stringify({ result: { runningProcesses: processes } });
+            }
+            break;
+          }
+          case 'simctl':
+            assert.deepEqual(args, ['simctl', 'get_app_container', target.deviceId, target.appId, 'app']);
+            stdout = app;
+            break;
+          case 'plutil': stdout = 'Test App'; break;
+          case 'ps':
+            if (!executable) return done(Object.assign(new Error('ps failed'), { code: 1 }));
+            stdout = executable;
+            break;
+          case 'lldb': stdout = '/Xcode Python'; break;
+          case 'python3': stdout = 'LLDB diagnostics\n' + (typeof result === 'string' ? result : JSON.stringify(result)); break;
+          default: throw new Error('Unexpected command ' + tool);
+        }
+        done(null, { stdout: stdout + '\n' });
       },
     },
-  );
-
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /unavailable at ''/);
-  assert.match(result.stderr, /Pass --runner-root from the Host/);
-});
-
-test('iOS Loader reports a cold-launch timeout without retrying or attaching', async (t) => {
-  if (process.platform !== 'darwin') {
-    t.skip('the LLDB wrapper is macOS-only');
-    return;
-  }
-
-  const fakeBin = await mkdtemp(path.join(os.tmpdir(), 'meu-ios-coredevice-'));
-  t.after(async () => rm(fakeBin, { recursive: true, force: true }));
-
-  const fakeSleep = path.join(fakeBin, 'sleep');
-  await writeFile(fakeSleep, `#!/bin/bash
-if [[ "$1" == "2" ]]; then exit 0; fi
-exec /bin/sleep "$@"
-`, 'utf8');
-  await chmod(fakeSleep, 0o755);
-
-  const attemptFile = path.join(fakeBin, 'coredevice-attempts');
-  const fakeXcrun = path.join(fakeBin, 'xcrun');
-  await writeFile(fakeXcrun, `#!/bin/bash
-if [[ "$1" == "devicectl" ]]; then
-  command="$*"
-  if [[ " $command " == *" --console "* ]]; then
-    while true; do sleep 1; done
-  fi
-  if [[ " $* " != *" --timeout 5 "* ]]; then
-    echo "missing CoreDevice timeout" >&2
-    exit 2
-  fi
-  json_output=""
-  log_output=""
-  while [[ $# -gt 0 ]]; do
-    if [[ "$1" == "--json-output" ]]; then
-      json_output="$2"
-      shift 2
-      continue
-    fi
-    if [[ "$1" == "--log-output" ]]; then
-      log_output="$2"
-      shift 2
-      continue
-    fi
-    shift
-  done
-  [[ -n "$json_output" && -n "$log_output" ]] || exit 2
-  [[ " $command " == *" --device HARDWARE-UDID "* ]] || exit 2
-  if [[ " $command " == *" device info apps "* ]]; then
-    printf '{"result":{"apps":[{"url":"file:///TestApp/"}]}}' > "$json_output"
-    exit 0
-  fi
-  if [[ " $command " == *" device info ddiServices "* ]]; then
-    printf '{"result":{"isUsable":true}}' > "$json_output"
-    exit 0
-  fi
-  if [[ " $command " == *" device info processes "* ]]; then
-    printf '{"result":{"runningProcesses":[]}}' > "$json_output"
-    exit 0
-  fi
-  [[ " $command " == *" device process launch "* ]] || exit 2
-  attempt=0
-  if [[ -f "${attemptFile}" ]]; then
-    attempt="$(<"${attemptFile}")"
-  fi
-  attempt=$((attempt + 1))
-  printf '%s' "$attempt" > "${attemptFile}"
-  if (( attempt < 3 )); then
-    echo "ERROR: Timed out waiting for CoreDeviceService to fully initialize." > "$log_output"
-    exit 1
-  fi
-  printf '{"result":{"process":{"processIdentifier":2468,"executable":"file:///TestApp"}}}' > "$json_output"
-  exit 0
-fi
-if [[ "$1 $2" == "lldb -P" ]]; then exit 0; fi
-if [[ "$1" != "python3" || "$2" != */run_lldb.py ]]; then
-  exit 2
-fi
-[[ "$MOBILE_EASY_USE_LLDB_MODE" == "device" ]] || exit 2
-[[ "$MOBILE_EASY_USE_LLDB_TARGET" == "HARDWARE-UDID" ]] || exit 2
-[[ "$MOBILE_EASY_USE_LLDB_PID" == "2468" ]] || exit 2
-[[ "$MOBILE_EASY_USE_LLDB_TIMEOUT" == "5" ]] || exit 2
-[[ " $* " != *" settings set target.process.run-all-threads "* ]] || exit 2
-[[ " $* " == *" device select \\"HARDWARE-UDID\\" "* ]] || exit 2
-[[ " $* " == *" device process attach -p 2468 "* ]] || exit 2
-[[ " $* " == *" mobile-easy-use-load "* ]] || exit 2
-printf '{"ok":true,"pid":2468,"attachState":"stopped","images":{"MobileEasyUse.dylib":[{}],"MobileEasyUseRuntime.dylib":[{}]},"detachState":"detached"}\n'
-`, 'utf8');
-  await chmod(fakeXcrun, 0o755);
-
-  const result = spawnSync(
-    iosLoadScriptPath,
-    [
-      '--device', 'HARDWARE-UDID',
-      '--bundle-id', 'com.example.TestApp',
-      '--timeout', '5',
-    ],
-    {
-      encoding: 'utf8',
-      env: { ...process.env, PATH: `${fakeBin}:${process.env.PATH}` },
-      timeout: 30_000,
-    },
-  );
-
-  assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
-  assert.equal(await readFile(attemptFile, 'utf8'), '1');
-  assert.match(result.stderr, /Failed to launch .* in a stopped state/);
-  assert.match(result.stderr, /Timed out waiting for CoreDeviceService/);
-  assert.doesNotMatch(result.stdout, /Starting LLDB|"ok":true/);
-});
-
-test('iOS Loader dynamically loads a booted simulator after dyld startup', async (t) => {
-  if (process.platform !== 'darwin') {
-    t.skip('the simulator loader is macOS-only');
-    return;
-  }
-
-  const fakeBin = await mkdtemp(path.join(os.tmpdir(), 'meu-ios-simulator-'));
-  const fakeApp = path.join(fakeBin, 'ApiDemo.app');
-  const frameworks = path.join(fakeApp, 'Frameworks');
-  await mkdir(frameworks, { recursive: true });
-  await writeFile(path.join(fakeApp, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>CFBundleExecutable</key><string>ApiDemo</string></dict></plist>
-`, 'utf8');
-  await writeFile(path.join(frameworks, 'MobileEasyUse.dylib'), 'bridge', 'utf8');
-  await writeFile(path.join(frameworks, 'MobileEasyUseRuntime.dylib'), 'runtime', 'utf8');
-  const commandLog = path.join(fakeBin, 'commands');
-  const pidFile = path.join(fakeBin, 'pid');
-  t.after(async () => {
-    try { process.kill(Number(await readFile(pidFile, 'utf8')), 'SIGKILL'); } catch { }
-    await rm(fakeBin, { recursive: true, force: true });
   });
+  return { calls, loadIOSRuntime };
+}
 
-  const fakeXcrun = path.join(fakeBin, 'xcrun');
-  await writeFile(fakeXcrun, `#!/bin/bash
-if [[ "$1" == "devicectl" ]]; then
-  echo "simulator flow must not call CoreDevice" >&2
-  exit 2
-fi
-if [[ "$1" == "simctl" && "$2" == "get_app_container" ]]; then
-  [[ "$3" == "SIMULATOR-UDID" ]] || exit 2
-  echo "${fakeApp}"
-  exit 0
-fi
-if [[ "$1" == "simctl" && "$2" == "launch" ]]; then
-  [[ "$4" == "SIMULATOR-UDID" ]] || exit 2
-  printf 'launch-env=%s\n' "\${SIMCTL_CHILD_DYLD_INSERT_LIBRARIES:-}" > "${commandLog}"
-  /usr/bin/python3 -c 'import socket,time; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(("127.0.0.1",8484)); s.listen(); time.sleep(30)' </dev/null >/dev/null 2>&1 &
-  child_pid=$!
-  printf '%s' "$child_pid" > "${pidFile}"
-  echo "com.example.TestApp: $child_pid"
-  exit 0
-fi
-if [[ "$1 $2" == "lldb -P" ]]; then exit 0; fi
-if [[ "$1" == "python3" && "$2" == */run_lldb.py ]]; then
-  [[ "$MOBILE_EASY_USE_LLDB_MODE" == "simulator" ]] || exit 2
-  [[ "$MOBILE_EASY_USE_LLDB_TARGET" == "SIMULATOR-UDID" ]] || exit 2
-  printf 'lldb=%s\n' "$*" >> "${commandLog}"
-  printf '%s\n' '${JSON.stringify({
-    ok: true,
-    mode: 'simulator',
-    target: 'SIMULATOR-UDID',
-    pid: 1234,
-    attachState: 'stopped',
-    imagePath: `${fakeApp}/Frameworks/MobileEasyUse.dylib`,
-    imageToken: null,
-    loadState: 'loaded',
-    loadMethod: 'dyld-program-running+sbtarget-dlopen',
-    images: {
-      'MobileEasyUse.dylib': [{ path: `${fakeApp}/Frameworks/MobileEasyUse.dylib` }],
-      'MobileEasyUseRuntime.dylib': [{ path: `${fakeApp}/Frameworks/MobileEasyUseRuntime.dylib` }],
-    },
-    detachState: 'detached',
-  })}'
-  exit 0
-fi
-echo "simulator flow invoked an unknown command: $*" >&2
-exit 2
-`, 'utf8');
-  await chmod(fakeXcrun, 0o755);
+for (const simulator of [false, true]) {
+  test('load the verified XCTest PID directly through LLDB on ' + (simulator ? 'simulator' : 'device'), async () => {
+    const { calls, loadIOSRuntime } = await fixture({ result: { ...loaded, loadState: simulator ? 'already-loaded' : 'loaded' } });
+    await loadIOSRuntime({ ...target, simulator }, 42);
+    const { command, args, env } = calls.at(-1);
+    assert.equal(command, 'xcrun');
+    assert.equal(args[0], 'python3');
+    assert.match(args[1], /run_lldb\.py$/);
+    assert.ok(args.includes(simulator ? 'process attach --pid 42' : 'device process attach -p 42'));
+    if (!simulator) assert.ok(args.includes('device select "UDID"'));
+    assert.equal(args.at(-1), 'mobile-easy-use-load');
+    assert.equal(env.MOBILE_EASY_USE_LLDB_PID, '42');
+    assert.equal(env.MOBILE_EASY_USE_LLDB_MODE, simulator ? 'simulator' : 'device');
+    assert.equal(env.MOBILE_EASY_USE_LLDB_TARGET, target.deviceId);
+    assert.equal(env.MOBILE_EASY_USE_LLDB_TIMEOUT, '90');
+    assert.ok(env.PYTHONPATH.startsWith('/Xcode Python'));
+  });
+}
 
-  const result = spawnSync(
-    iosLoadScriptPath,
-    [
-      '--simulator', 'SIMULATOR-UDID',
-      '--bundle-id', 'com.example.TestApp',
-      '--timeout', '5',
-    ],
-    {
-      encoding: 'utf8',
-      env: { ...process.env, PATH: `${fakeBin}:${process.env.PATH}` },
-      timeout: 10_000,
-    },
-  );
-
-  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-  assert.match(result.stdout, /"attachState":"stopped"/);
-  assert.match(result.stdout, /"loadMethod":"dyld-program-running\+sbtarget-dlopen"/);
-  assert.match(result.stdout, /"MobileEasyUseRuntime\.dylib"/);
-  const commands = await readFile(commandLog, 'utf8');
-  assert.match(commands, /^launch-env=$/m);
-  assert.match(commands, /lldb=.*process attach --pid/);
-  assert.match(commands, /lldb=.*mobile-easy-use-load/);
+test('validate the host PID before calling any tools', async () => {
+  const { calls, loadIOSRuntime } = await fixture();
+  for (const pid of [undefined, 0, -1, 1.5, '42']) {
+    await assert.rejects(loadIOSRuntime(target, pid), /Invalid XCTest host PID/);
+  }
+  assert.equal(calls.length, 0);
 });
 
-test('Host runtime scripts are valid shell programs', () => {
-  for (const script of [iosLoadScriptPath, iosRunnerScriptPath]) {
-    const result = spawnSync('bash', ['-n', script], { encoding: 'utf8' });
-    assert.equal(result.status, 0, `${script}: ${result.stderr}`);
+test('reject a missing, replaced or extension process before LLDB attach', async () => {
+  for (const options of [
+    { apps: [] }, { processes: [] },
+    { processes: [{ processIdentifier: 99, executable: root + 'Demo' }] },
+    { processes: [{ processIdentifier: 42, executable: root + 'PlugIns/Share.appex/Share' }] },
+    { processes: [{ processIdentifier: 42, executable: root.replace('Demo', 'Other') + 'Demo' }] },
+    { executable: null }, { executable: app + '/Another App' },
+  ]) {
+    const { calls, loadIOSRuntime } = await fixture(options);
+    await assert.rejects(loadIOSRuntime({ ...target, simulator: 'executable' in options }, 42), /no longer running/);
+    assert.ok(!calls.some(({ args }) => args.includes('lldb')));
+  }
+});
+
+test('a missing simulator library points to integration help', async () => {
+  for (const missing of ['MobileEasyUse.dylib', 'MobileEasyUseRuntime.dylib']) {
+    const { loadIOSRuntime } = await fixture({ missing });
+    await assert.rejects(loadIOSRuntime({ ...target, simulator: true }, 42), /image is missing:[\s\S]*meu integrate --help/);
+  }
+});
+
+test('preserve CoreDevice errors from either query', async () => {
+  for (const failure of ['apps', 'processes']) {
+    const { loadIOSRuntime } = await fixture({ failure });
+    await assert.rejects(loadIOSRuntime(target, 42), error => {
+      assert.equal(error.code, 'RUNTIME_LOAD_FAILED');
+      assert.equal(error.cause.code, 17);
+      assert.match(error.message, new RegExp(failure + ' failed'));
+      return true;
+    });
+  }
+});
+
+test('reject missing, malformed, failed, mismatched and still-attached LLDB results', async () => {
+  for (const result of ['', '{bad', { ...loaded, pid: 43 }, { ...loaded, ok: false },
+    { ...loaded, loadState: 'absent' }, { ...loaded, detachState: 'attached' }]) {
+    const { loadIOSRuntime } = await fixture({ result });
+    await assert.rejects(loadIOSRuntime(target, 42), { code: 'RUNTIME_LOAD_FAILED' });
   }
 });

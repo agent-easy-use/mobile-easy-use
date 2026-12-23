@@ -114,7 +114,7 @@ export class Session {
     this.deviceManager = new DeviceManager();
     try {
       const device = await getGadgetDevice(this.deviceManager, this.target);
-      this.fridaSession = await device.attach('Gadget', {}, Cancellable.withTimeout(30000));
+      this.fridaSession = await device.attach('Gadget', {}, Cancellable.withTimeout(5000));
     } catch (error) {
       if (error.code === 'DEVICE_UNAVAILABLE') throw error;
       const message = `Cannot connect to the Runtime on ${this.target.deviceId}: ${error.message}`;

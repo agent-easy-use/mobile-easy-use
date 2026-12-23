@@ -69,8 +69,7 @@ export async function startHost(target) {
       if (hosts.get(key) === host) hosts.delete(key);
     });
     host.pid = await host.ready;
-    const pid = await loadIOSRuntime(target, host.pid);
-    if (pid !== host.pid) throw new Error('The App restarted during Runtime loading');
+    await loadIOSRuntime(target, host.pid);
     if (!(await activate(host))) throw new Error('XCTest host PID changed during activation');
     if (host.child.exitCode !== null || host.child.signalCode !== null) throw new Error('XCTest exited during startup');
     return host;
