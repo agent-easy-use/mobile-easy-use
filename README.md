@@ -12,11 +12,7 @@ https://github.com/user-attachments/assets/e956fdbf-da6a-4608-a877-11a107f70760
 
 ## Try it with your app
 
-### 1. Integrate MEU into your app
-
-Follow the [Android and iOS integration guide](https://agent-easy-use.github.io/mobile-easy-use/intro/integration.html) to add MEU to a debug build and install it on your device. You can also ask your coding agent to use [`meu-integrate`](./skills/meu-integrate/SKILL.md) for this step.
-
-### 2. Install the MEU CLI with npm
+### 1. Install the MEU CLI with npm
 
 On your development machine, use Node.js 20 or later to run these commands.
 
@@ -24,6 +20,17 @@ On your development machine, use Node.js 20 or later to run these commands.
 npm install -g @agent-easy-use/mobile-easy-use
 meu --help
 ```
+
+### 2. Integrate MEU into your app
+
+Run the command for your platform with your own build.
+
+```sh
+meu integrate app.apk       # Android
+meu integrate MyApp.app     # iOS
+```
+
+[Check and install the output](https://agent-easy-use.github.io/mobile-easy-use/intro/integration.html#check) on your device. You can also ask your coding agent to handle integration with [`meu-integrate`](./skills/meu-integrate/SKILL.md).
 
 ### 3. Connect to your app, drive the UI, and inspect the result
 
@@ -97,7 +104,7 @@ The CLI and MCP share a local MEU service that connects to the app and manages t
 
 - **Frida** runs the MEU SDK inside the app. The SDK can read native views, observe method arguments and results, and temporarily override behavior.
 - **InputManager** delivers touch and key events on Android. For a tap, the SDK locates the view and InputManager delivers the touch at its screen coordinates.
-- **XCTest Runner** performs gestures and text input on iOS. It runs separately from the app and receives input requests from the MEU service.
+- **XCTest** runs inside your iOS app and delivers gestures and text input. MEU starts the app under XCTest on the first connection.
 - **JVMTI** lets MEU observe Java code on Android when it reaches a selected source line and read local variables from the current stack frame.
 - **LLDB** helps load the runtime when connecting to an iOS app. It also handles source breakpoints and reads local variables when a breakpoint is hit.
 

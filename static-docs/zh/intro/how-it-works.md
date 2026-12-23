@@ -12,10 +12,10 @@ MEU 通过 **Frida** 在运行中的应用里执行 SDK。SDK 可以直接读取
 
 ## InputManager / XCTest：让输入经过平台事件系统
 
-要验证购物车空状态，可以先让 `getCount()` 临时返回 0，再点击「刷新」。两端都由应用进程内的 SDK [定位按钮](./element.md)，得到触点后，输入的执行位置不同：
+要验证购物车空状态，可以先让 `getCount()` 临时返回 0，再点击「刷新」。两端都由 MEU SDK 在 App 内[定位按钮](./element.md)。
 
-- **Android** 通过系统的 InputManager 发送按下和抬起事件，由 Android 将触摸分发给目标 View。
-- **iOS** 在应用主队列上定位按钮并计算屏幕触点，再由 MEU 后台把输入请求转交给设备上的独立 XCTest Runner 执行。
+- **Android** 上，SDK 通过 InputManager 发送触摸事件，由系统分发给目标控件。
+- **iOS** 上，SDK 在 App 内直接调用 XCTest 执行手势和文本输入。
 
 点击成功说明输入动作完成。刷新可能仍在进行，所以测试通常再用 `drive wait` 反复检查空状态提示是否可见，随后读取页面结果。[drive 命令参考](../cli/drive/)
 

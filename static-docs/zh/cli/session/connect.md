@@ -2,6 +2,8 @@
 
 连接已集成 MEU 的 App。同一设备上的同一 App 会复用已有会话。
 
+首次连接时，MEU 会启动 iOS App，已在运行的 App 会重新启动。后续连接会尽可能复用原进程。
+
 指定平台上只有一台可用设备时，MEU 会自动选择它。若有多台，请通过 `--device` 指定设备。
 
 遇到 `DEVICE_UNAVAILABLE` 时，查看[设备准备指南](../../intro/device.md)，或使用 `meu help device` 获取 USB 和无线调试步骤。

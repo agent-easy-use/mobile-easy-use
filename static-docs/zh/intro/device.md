@@ -8,7 +8,7 @@
 
 ## Android
 
-- **模拟器**。在 Android Studio 的 Device Manager 中启动虚拟设备。
+- **模拟器**。启动 Android 虚拟设备（AVD）。
 - **USB 真机**。在开发者选项中开启 USB 调试，连接电脑，解锁手机并允许该电脑调试。
 - **无线真机**。Android 11 及以上版本可以无线配对。让手机和电脑接入同一 Wi-Fi，在开发者选项中开启无线调试，选择「使用配对码配对设备」。运行 `adb pair <IP>:<配对端口>`，按提示输入配对码。如果设备没有自动出现，执行 `adb connect <IP>:<连接端口>`。连接端口以无线调试主页面为准，可能与配对端口不同。详见 [Android 无线调试指南](https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi)。
 
@@ -18,7 +18,11 @@
 meu session connect --platform android --device <device-id> --app com.example.demo
 ```
 
-## iOS 模拟器
+## iOS
+
+首次连接时，如果 App 已在运行，MEU 会重新启动它。
+
+### iOS 模拟器
 
 执行 `xcrun simctl list devices available` 查看可用设备。用 `xcrun simctl boot <udid>` 启动尚未运行的模拟器，再从 `xcrun simctl list devices booted` 获取 UDID。
 
@@ -26,9 +30,11 @@ meu session connect --platform android --device <device-id> --app com.example.de
 meu session connect --platform ios --device <udid> --app com.example.demo
 ```
 
-## iPhone 或 iPad
+### iPhone 或 iPad
 
 在 Xcode 中配对设备，在设备上信任 Mac 并开启开发者模式。配对后使用无线调试时，让设备和 Mac 接入同一个启用了 IPv6 的 Wi-Fi 网络。详见 [Apple 设备配对指南](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub/)。
+
+MEU 使用 XCTest 进行 UI 自动化。建议在「设置 → 开发者」中打开「启用 UI 自动化」。
 
 运行 `xcrun devicectl list devices`，找到状态为 `connected` 的目标真机。在 `Identifier` 列中，只复制 `(UDID)` 标记前的硬件 UDID。
 
@@ -36,4 +42,4 @@ meu session connect --platform ios --device <udid> --app com.example.demo
 meu session connect --platform ios --device <udid> --app com.example.demo
 ```
 
-如果 LLDB 无法附加，请检查应用是否使用开发签名，以及是否已有其他调试器附加。Runner 安装失败时，检查 [Runner 签名](./integration.md#ios-device)和设备对应的描述文件。
+若 LLDB 无法附加，请确认 App 使用了开发签名，并断开其他调试器。

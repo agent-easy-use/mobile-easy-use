@@ -24,6 +24,8 @@
 
 连接已集成 MEU 的 App。同一设备上的同一 App 会复用已有会话。
 
+首次连接时，MEU 会启动 iOS App，已在运行的 App 会重新启动。后续连接会尽可能复用原进程。
+
 指定平台上只有一台可用设备时，MEU 会自动选择它。若有多台，请通过 `device` 指定设备。
 
 遇到 `DEVICE_UNAVAILABLE` 时，查看[设备准备指南](../intro/device.md)，或在终端运行 `meu help device` 获取 USB 和无线调试步骤。
@@ -83,7 +85,9 @@
 
 ## session.close {#close}
 
-关闭指定会话，并释放该应用连接占用的资源。请将示例中的 ID 替换为 list 返回的会话 ID。
+使用 `session.list` 返回的会话 ID 关闭指定会话。
+
+在 iOS 上，关闭会话后，App 和 XCTest 会继续运行，方便你重新连接。停止 MEU 后台或在同一设备上连接其他 App 时，XCTest 会结束，原 App 也可能随之退出。
 
 ### 使用示例
 

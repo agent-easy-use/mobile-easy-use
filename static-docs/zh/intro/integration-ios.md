@@ -10,11 +10,15 @@ meu integrate --prepare ios
 
 CLI 会自动准备兼容版本。构建时使用与 CLI 相同的 `MEU_HOME`，默认为 `~/.meu`。
 
-将返回的 `releaseVersion` 用作 `MEU_VERSION`。`integrationPath` 指向 App 构建所需的脚本和动态库。`runnerPath` 用于单独配置真机 XCTest Runner。
+将返回的 `releaseVersion` 用作 `MEU_VERSION`。`integrationPath` 包含构建脚本、动态库和预编译的 XCTest 测试包。
 
 ## 2. 配置 Xcode 构建阶段
 
-在 App target 的 Build Settings 中添加 `MEU_HOME = $(HOME)/.meu`（自定义缓存目录时使用实际路径）和 `MEU_VERSION = <releaseVersion>`。在 Build Phases 中的 Compile Sources 之后添加 Run Script。将示例里的 `Debug` 替换为实际的内部调试配置名。
+在 App target 的 Build Settings 中添加 `MEU_HOME = $(HOME)/.meu`（自定义缓存目录时使用实际路径）和 `MEU_VERSION = <releaseVersion>`。
+
+如果使用 CocoaPods，请按 [Podfile 示例](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/integration.md#cocoapods) 配置并运行 `pod install`，然后直接进入第 3 步。
+
+在 Build Phases 中的 Compile Sources 之后添加 Run Script。将示例里的 `Debug` 替换为实际的内部调试配置名。
 
 ```sh
 "${MEU_HOME}/ios/${MEU_VERSION}/integration/Scripts/embed-mobile-easy-use.sh" \
@@ -24,6 +28,7 @@ CLI 会自动准备兼容版本。构建时使用与 CLI 相同的 `MEU_HOME`，
 在这个阶段填写以下 Input Files，每行一个：
 
 ```text
+${MEU_HOME}/ios/${MEU_VERSION}/integration/Binaries/${PLATFORM_NAME}/MEUTestHost.xctest
 ${MEU_HOME}/ios/${MEU_VERSION}/integration/Scripts/embed-mobile-easy-use.sh
 ${MEU_HOME}/ios/${MEU_VERSION}/integration/Binaries/${PLATFORM_NAME}/MobileEasyUse.dylib
 ${MEU_HOME}/ios/${MEU_VERSION}/integration/Binaries/${PLATFORM_NAME}/MobileEasyUseRuntime.dylib
@@ -33,12 +38,13 @@ ${MEU_HOME}/ios/${MEU_VERSION}/integration/MobileEasyUseRuntime.config
 对应的 Output Files 为：
 
 ```text
+${TARGET_BUILD_DIR}/${WRAPPER_NAME}/PlugIns/MEUTestHost.xctest
 ${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/MobileEasyUse.dylib
 ${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/MobileEasyUseRuntime.dylib
 ${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/MobileEasyUseRuntime.config
 ```
 
-脚本根据构建目标选择模拟器或真机二进制，将两个动态库复制到 App 的 Frameworks 目录并签名。使用 CocoaPods 的项目也可用 Podfile 的 `script_phase` 添加同一个阶段，然后运行 `pod install`。[CocoaPods 配置示例](https://github.com/agent-easy-use/mobile-easy-use/blob/master/skills/meu-integrate/ios/integration.md#cocoapods)
+脚本会自动选择对应平台的 MEU 文件并嵌入 App。启用代码签名时，脚本也会签署这些文件。
 
 ## 3. 构建并检查
 

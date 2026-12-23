@@ -1,6 +1,8 @@
 # meu session close
 
-关闭指定会话，并释放该应用连接占用的资源。请将示例中的 ID 替换为 list 返回的会话 ID。
+使用 `meu session list` 返回的会话 ID 关闭指定会话。
+
+在 iOS 上，关闭会话后，App 和 XCTest 会继续运行，方便你重新连接。停止 MEU 后台或在同一设备上连接其他 App 时，XCTest 会结束，原 App 也可能随之退出。
 
 ## 示例
 

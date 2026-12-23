@@ -2,6 +2,8 @@
 
 Connect to an app with MEU integrated. Connecting to the same app on the same device reuses the session.
 
+On iOS, MEU starts the app on the first connection and restarts it if it’s already running. Later connections reuse the running app when possible.
+
 MEU selects the only available device on the requested platform. If several are available on that platform, specify `--device`.
 
 For `DEVICE_UNAVAILABLE`, see [Prepare a device](../../intro/device.md) or use `meu help device` for USB and Wi-Fi instructions.

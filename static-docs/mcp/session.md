@@ -24,6 +24,8 @@ Read results from `structuredContent`. Check `isError` on failure.
 
 Connect to an app with MEU integrated. Connecting to the same app on the same device reuses the session.
 
+On iOS, MEU starts the app on the first connection and restarts it if it’s already running. Later connections reuse the running app when possible.
+
 MEU selects the only available device on the requested platform. If several are available on that platform, specify `device`.
 
 For `DEVICE_UNAVAILABLE`, see [Prepare a device](../intro/device.md) or run `meu help device` in a terminal for USB and Wi-Fi instructions.
@@ -83,7 +85,9 @@ List all sessions on this service, including pending connections.
 
 ## session.close {#close}
 
-Close a session and release its resources. Replace the sample ID with one from list.
+Close a session using the ID returned by `session.list`.
+
+On iOS, the app and XCTest keep running after you close the session so you can reconnect. Stopping the MEU server or connecting to another app on the same device ends XCTest and may also close the app.
 
 ### Example
 

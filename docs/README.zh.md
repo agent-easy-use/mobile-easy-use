@@ -12,11 +12,7 @@ https://github.com/user-attachments/assets/e956fdbf-da6a-4608-a877-11a107f70760
 
 ## 在自己的 App 上试一下
 
-### 1. 在 App 中集成 MEU
-
-按照 [Android 和 iOS 集成指南](https://agent-easy-use.github.io/mobile-easy-use/zh/intro/integration.html) 将 MEU 加入调试构建，并把该构建安装到设备上。也可以让编码 Agent 使用 [`meu-integrate`](../skills/meu-integrate/SKILL.md) 完成接入。
-
-### 2. 通过 npm 安装 MEU CLI
+### 1. 通过 npm 安装 MEU CLI
 
 在开发机上使用 Node.js 20 或更高版本，运行以下命令。
 
@@ -24,6 +20,17 @@ https://github.com/user-attachments/assets/e956fdbf-da6a-4608-a877-11a107f70760
 npm install -g @agent-easy-use/mobile-easy-use
 meu --help
 ```
+
+### 2. 在 App 中集成 MEU
+
+将文件名替换为自己的构建产物，执行对应平台的命令。
+
+```sh
+meu integrate app.apk       # Android
+meu integrate MyApp.app     # iOS
+```
+
+[检查集成结果并安装到设备](https://agent-easy-use.github.io/mobile-easy-use/zh/intro/integration.html#check)。也可以让编码 Agent 使用 [`meu-integrate`](../skills/meu-integrate/SKILL.md) 完成集成。
 
 ### 3. 连接 App、操作界面并查看结果
 
@@ -97,7 +104,7 @@ CLI 和 MCP 共用本机的 MEU 服务，由它连接 App、管理会话。
 
 - **Frida** 在 App 进程里运行 MEU SDK，让它能读取原生控件、观察方法的参数和返回值，也能临时覆盖方法行为。
 - **InputManager** 负责 Android 的触摸和按键输入。比如点击按钮时，SDK 先找到按钮的位置，再通过 InputManager 发送触摸事件。
-- **XCTest Runner** 负责 iOS 的手势和文字输入。它独立于目标 App 运行，接收 MEU 服务发来的操作请求。
+- **XCTest** 在 iOS App 内执行手势和文本输入。首次连接时，MEU 通过 XCTest 启动 App。
 - **JVMTI** 用于 Android 的源码行观测。Java 代码执行到指定行时，MEU 可以通过它读取当前栈帧中的局部变量。
 - **LLDB** 在连接 iOS App 时协助加载运行时，也负责源码行调试，例如在指定行设置断点，命中时读取局部变量。
 

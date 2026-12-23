@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 528" role="img" aria-labelledby="title desc">
   <title id="title">MEU 双端架构</title>
-  <desc id="desc">CLI 和 MCP 通过 WebSocket 访问本机 MEU 后台。后台通过 Frida RPC 调用应用内 SDK。SDK 通过 Frida 访问原生对象与方法；手势使用 Android InputManager 或独立 XCTest Runner；源码行调试使用 Android ART 的 JVMTI 或宿主机 LLDB。</desc>
+  <desc id="desc">CLI 和 MCP 通过 WebSocket 访问本机 MEU 后台。后台通过 Frida RPC 调用应用内 SDK。SDK 通过 Frida 访问原生对象与方法；手势使用 Android InputManager 或应用内 XCTest；源码行调试使用 Android ART 的 JVMTI 或宿主机 LLDB。</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke="#52697a" stroke-width="1.5"/></marker>
   </defs>
@@ -19,7 +19,7 @@
   <path d="M629 89V132" class="path"/><text x="642" y="116" class="note">Frida RPC</text>
   <rect x="28" y="137" width="744" height="66" rx="10" fill="#193b52"/>
   <text x="400" y="165" text-anchor="middle" class="title" style="fill:white">应用进程 · MEU SDK</text>
-  <text x="400" y="188" text-anchor="middle" class="body" style="fill:#dceaf2">运行在 Frida Gadget 中，按操作选择对应能力</text>
+  <text x="400" y="188" text-anchor="middle" class="body" style="fill:#dceaf2">MEU SDK 通过 Frida 调用平台原生能力</text>
   <path d="M364 204V232 M639 204V232" fill="none" stroke="#52697a" stroke-width="1.6"/>
   <rect x="28" y="232" width="744" height="274" rx="10" fill="white" stroke="#bdcdd7"/>
   <path d="M28 276H772 M28 352H772 M28 428H772 M221 232V506 M503 232V506" stroke="#d0dce3" fill="none"/>
@@ -31,8 +31,9 @@
   <text x="523" y="308" class="side">Frida · ObjC bridge</text><text x="523" y="332" class="note">访问 UIView 和 Objective-C 方法</text>
   <text x="48" y="384" class="side">执行输入</text><text x="48" y="408" class="note">drive</text>
   <text x="241" y="384" class="side">InputManager</text><text x="241" y="408" class="note">经 Android 系统派发输入事件</text>
-  <text x="523" y="384" class="side">XCTest Runner</text><text x="523" y="408" class="note">经后台转发，由独立 Runner 执行</text>
-  <text x="48" y="460" class="side">命中源码行</text><text x="48" y="484" class="note">inspect source / override source</text>
+  <text x="523" y="384" class="side">XCTest</text><text x="523" y="408" class="note">在应用内执行手势和输入</text>
+  <text x="48" y="452" class="side">命中源码行</text><text x="48" y="474" class="note">inspect source</text>
+  <text x="48" y="493" class="note">override source</text>
   <text x="241" y="460" class="side">JVMTI</text><text x="241" y="484" class="note">应用内调试组件访问 ART 栈帧</text>
   <text x="523" y="460" class="side">LLDB</text><text x="523" y="484" class="note">经后台调试器访问目标栈帧</text>
 </svg>
