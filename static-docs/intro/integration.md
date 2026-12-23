@@ -39,7 +39,7 @@ meu integrate app-meu.apk --check
 meu integrate MyApp-meu.app --check
 ```
 
-`{"integrated":true}` means all expected MEU files are present. After installation, [verify that MEU loads in the app](#verify).
+`{"integrated":true}` means all expected MEU files are present. [Install and connect](#install) to verify the app.
 
 - If `integrated` is `false`, check that you selected the output file.
 - For `INCOMPLETE_INTEGRATION`, run `meu integrate` on the original build without MEU. For source integration, [prepare the artifacts again and rebuild](#source).
@@ -77,15 +77,11 @@ xcrun devicectl device install app --device <udid> MyApp-meu.app
 meu session connect --platform ios --app com.example.demo
 ```
 
-## 4. Verify the runtime {#verify}
+### Connection result {#verify}
 
-Use the `sessionId` returned by `connect` to run a read-only check inside the app.
+Verification is complete when `meu session connect` returns a `sessionId`. For a new session, MEU checks runtime availability, platform and app ID. If `reused` is `true`, MEU returns the existing session without repeating those checks.
 
-```sh
-meu exec 'export default function () { return runtimeStatus(); }' --session <sessionId>
-```
-
-Confirm that `result.available` is `true` and that `result.platform` and `result.appId` match your app. Continue with the CLI or [reuse the session in MCP](../mcp/shared-session.md). If you opened a new session only for verification, [close it](../cli/session/close.md) when done.
+Continue with the CLI or [reuse the session in MCP](../mcp/shared-session.md). If you opened a new session only for verification, [close it](../cli/session/close.md) when done.
 
 ## Source integration {#source}
 
