@@ -48,9 +48,8 @@ Install the signed result if needed. For an iOS .app use `xcrun simctl install <
 
 ```sh
 meu session connect --platform <android|ios> --app <app-id> --device <serial-or-UDID>
-meu exec 'export default function () { return runtimeStatus(); }' --session <sessionId>
 ```
 
-Use the returned `sessionId`. Require exit code 0 and `result.available: true`. Confirm `result.platform` and `result.appId`. Close with `meu session close --session <sessionId>` even after a failed exec if connect returned `reused: false`. Leave reused sessions open.
+Verification is complete when `meu session connect` succeeds. A new session checks runtime availability, platform and app ID. If `reused` is `true`, MEU returns the existing session without repeating those checks. Leave reused sessions open. If you created a session only for verification, close it with `meu session close --session <sessionId>`.
 
-Report the output or changed source files, signing status, actual connect command and runtime result. If verification is blocked, report the last verified step. Device access, development signing and runtime errors alone do not justify editing the app project.
+Report the output or changed source files, signing status, actual connect command and its result (`sessionId` and `reused`). If verification is blocked, report the last verified step. Device access, development signing and runtime errors alone do not justify editing the app project.

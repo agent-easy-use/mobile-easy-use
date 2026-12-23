@@ -39,7 +39,7 @@ meu integrate app-meu.apk --check
 meu integrate MyApp-meu.app --check
 ```
 
-返回 `{"integrated":true}` 表示 MEU 文件齐全。安装后再[验证 App 能否加载 MEU](#verify)。
+返回 `{"integrated":true}` 表示 MEU 文件齐全。接下来[安装并连接 App](#install)，完成验证。
 
 - 如果 `integrated` 为 `false`，请确认检查的是集成后的产物。
 - 如果返回 `INCOMPLETE_INTEGRATION`，请用未集成 MEU 的原始构建产物重新执行 `meu integrate`。如果采用源码集成，请[重新准备集成文件并构建 App](#source)。
@@ -77,15 +77,11 @@ xcrun devicectl device install app --device <udid> MyApp-meu.app
 meu session connect --platform ios --app com.example.demo
 ```
 
-## 4. 验证运行时 {#verify}
+### 连接结果 {#verify}
 
-使用 `connect` 返回的 `sessionId`，在应用内执行一次只读检查。
+`meu session connect` 成功返回 `sessionId` 即完成验证。新建会话时，MEU 会自动检查运行时是否可用，并核对平台和应用 ID。如果 `reused` 为 `true`，MEU 会复用已有会话，跳过这些检查。
 
-```sh
-meu exec 'export default function () { return runtimeStatus(); }' --session <sessionId>
-```
-
-确认 `result.available` 为 `true`，且 `result.platform` 和 `result.appId` 与目标应用一致。之后可继续使用 CLI，或[在 MCP 中复用会话](../mcp/shared-session.md)。如果只为验证新建了会话，用完后可[关闭会话](../cli/session/close.md)。
+你可以继续使用 CLI，或[在 MCP 中复用会话](../mcp/shared-session.md)。如果只为验证新建了会话，用完后可[关闭会话](../cli/session/close.md)。
 
 ## 源码集成 {#source}
 
