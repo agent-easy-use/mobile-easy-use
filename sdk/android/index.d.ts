@@ -53,9 +53,10 @@ declare global {
     longPress(target: AndroidInputTarget): Promise<void>;
 
     /**
-     * Tap the field, clear existing text, then type using InputManager key events.
-     * Editors with unreadable contents receive Ctrl+A and Backspace even when empty.
-     * Pass an empty string to clear. Input must be representable by KeyCharacterMap.
+     * Tap an editable Android text field, clear its contents, then enter the supplied text.
+     * Pass an empty string to clear the field. Supports multilingual text and emoji.
+     * Rejects with INPUT_CLEAR_FAILED if clearing fails or UNSUPPORTED_INPUT if the
+     * field does not support text input or rejects or changes the supplied text.
      * @example await drive.input(R.id.form_input, "hello");
      */
     input(target: AndroidInputTarget, text: string): Promise<void>;

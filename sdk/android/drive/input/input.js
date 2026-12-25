@@ -3,22 +3,9 @@ import Java from 'frida-java-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { waitUntil } from '../wait.js';
 import { findFocusedRootView } from '../../element/query.js';
-import {
-  delay,
-  injectInputEvent,
-  performPress,
-  recycleInputEvent,
-  resolveInputTarget,
-  uptimeMillis,
-} from './utils.js';
+import { delay, performPress, resolveInputTarget } from './utils.js';
 
-function requireInputText(text) {
-  if (typeof text !== 'string') {
-    throw driveError('INVALID_ARGUMENT', 'text must be a string');
-  }
-}
-
-function focusedTextLength(resolved) {
+function focusedField(resolved) {
   const focused = findFocusedRootView()?.findFocus();
   if (!focused) throw driveError('INVALID_TARGET', 'no focused view after tap');
   const { left, top, right, bottom } = resolveInputTarget(focused).bounds;
@@ -26,68 +13,55 @@ function focusedTextLength(resolved) {
     throw driveError('INVALID_TARGET', 'focused field is outside the target point');
   }
   const TextView = Java.use('android.widget.TextView');
-  if (!TextView.class.isInstance(focused)) return null;
-  const field = Java.cast(focused, TextView);
-  return field.getEditableText() === null ? null : field.length();
-}
-
-function clearKeys() {
-  const KeyEvent = Java.use('android.view.KeyEvent');
-  const source = Java.use('android.view.InputDevice').SOURCE_KEYBOARD.value;
-  const now = uptimeMillis();
-  function keyPair(code, modifiers) {
-    return [KeyEvent.ACTION_DOWN.value, KeyEvent.ACTION_UP.value].map(action =>
-      KeyEvent.$new(now, now, action, code, 0, modifiers, -1, 0, 0, source));
+  if (!TextView.class.isInstance(focused) || !focused.isEnabled()) {
+    throw driveError('UNSUPPORTED_INPUT', 'Expected an editable Android TextView');
   }
-  return [
-    ...keyPair(KeyEvent.KEYCODE_A.value, KeyEvent.META_CTRL_ON.value),
-    ...keyPair(KeyEvent.KEYCODE_DEL.value, 0),
-  ];
-}
-
-function textEvents(text) {
-  if (!text.length) return [];
-  const keyboard = Java.use('android.view.KeyCharacterMap').load(-1);
-  const events = keyboard.getEvents(Java.array('char', text.split('')));
-  if (!events) throw new Error('Input text cannot be represented as key events');
-  return Array.from(events);
-}
-
-function injectKeys(events) {
-  for (const event of events) {
-    if (typeof event.setDisplayId === 'function') event.setDisplayId(0);
-    injectInputEvent(event);
-  }
+  return Java.cast(focused, TextView);
 }
 
 async function inputIntoTarget(target, text) {
-  requireInputText(text);
+  if (typeof text !== 'string') throw driveError('INVALID_ARGUMENT', 'text must be a string');
   const resolved = resolveInputTarget(target);
-  const events = textEvents(text);
-  let clearing = [];
+  await performPress(resolved.x, resolved.y, 16);
+  await delay(50);
+
+  await runOnMainThread(() => commitInput(resolved, text));
+}
+
+async function commitInput(resolved, text) {
+  const field = focusedField(resolved);
+  const connection = field.onCreateInputConnection(Java.use('android.view.inputmethod.EditorInfo').$new());
+  if (!connection) throw driveError('UNSUPPORTED_INPUT', 'The editor has no InputConnection');
+
   try {
-    await performPress(resolved.x, resolved.y, 16);
-    await delay(50);
-    const length = await runOnMainThread(() => focusedTextLength(resolved));
-    if (length !== 0) {
-      clearing = clearKeys();
-      injectKeys(clearing);
-      // Android delivers keys asynchronously. Wait for an observable edit before typing.
-      if (length !== null && text.length > 0) {
-        try {
-          await waitUntil(
-            () => runOnMainThread(() => focusedTextLength(resolved) === 0),
-            { intervalMs: 200, timeoutMs: 2000 },
-          );
-        } catch (error) {
-          if (error.code !== 'TIMEOUT') throw error;
-          throw driveError('INPUT_CLEAR_FAILED', 'existing text did not clear within 2000 ms', { cause: error });
-        }
+    // A composing region takes precedence over the selection in commitText.
+    if (!connection.finishComposingText()) throw driveError('UNSUPPORTED_INPUT', 'Cannot finish composing text');
+    if (field.length()) {
+      if (!connection.setSelection(0, field.length()) ||
+          !connection.commitText(Java.use('java.lang.String').$new(''), 1)) {
+        throw driveError('INPUT_CLEAR_FAILED', 'The editor rejected clearing its text');
       }
+      if (field.length()) await waitForClear(field);
     }
-    injectKeys(events);
+    if (!text) return;
+    await runOnMainThread(() => {
+      if (!field.equals(focusedField(resolved))) throw driveError('INVALID_TARGET', 'Input focus changed');
+      const value = Java.use('java.lang.String').$new(text);
+      if (!connection.commitText(value, 1) || !value.contentEquals(field.getText())) {
+        throw driveError('UNSUPPORTED_INPUT', 'The editor rejected or changed the supplied text');
+      }
+    });
   } finally {
-    for (const event of [...clearing, ...events]) recycleInputEvent(event);
+    await runOnMainThread(() => connection.closeConnection());
+  }
+}
+
+async function waitForClear(field) {
+  try {
+    await waitUntil(() => runOnMainThread(() => field.length() === 0), { intervalMs: 200, timeoutMs: 2000 });
+  } catch (error) {
+    if (error.code !== 'TIMEOUT') throw error;
+    throw driveError('INPUT_CLEAR_FAILED', 'existing text did not clear within 2000 ms', { cause: error });
   }
 }
 
