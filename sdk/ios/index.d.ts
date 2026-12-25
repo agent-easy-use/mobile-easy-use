@@ -254,6 +254,14 @@ declare global {
     target: ObjCBridge.Object;
     /** Local bounds in px, captured during traversal. */
     bounds: IOSUIRect;
+    /** Present for non-empty `accessibilityIdentifier`. */
+    identifier?: string;
+    /** Present for non-empty `accessibilityLabel`. */
+    label?: string;
+    /** Present for non-empty `text` or `UIButton.currentTitle`. */
+    text?: string;
+    /** Present and `true` for a `UIControl` with `userInteractionEnabled`. */
+    clickable?: true;
     children: IOSUITreeNode[];
   }
   interface IOSUIRect { x: number; y: number; width: number; height: number }

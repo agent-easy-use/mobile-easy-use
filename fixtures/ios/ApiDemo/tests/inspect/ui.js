@@ -63,8 +63,9 @@ describe('inspect.ui', () => {
 
   test('tree preserves native identity and depth and nodes feed other APIs', async () => {
     const root = await ui.tree('inspect.ui.panel', 1);
-    expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'target']);
+    expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'identifier', 'target']);
     expect(root.className).toBe('UIView');
+    expect(root.identifier).toBe('inspect.ui.panel');
     const scale = await runOnMainThread(() => Number(scene.panel.window().screen().scale()));
     expect(root.bounds).toEqual({ x: 0, y: 0, width: 320 * scale, height: 400 * scale });
     expect(root.children[0].bounds).toEqual({ x: 0, y: 0, width: 240 * scale, height: 160 * scale });
@@ -74,6 +75,9 @@ describe('inspect.ui', () => {
     const subtree = await ui.tree(root.children[0].target, 1);
     expect(subtree.children.length).toBe(1);
     expect(subtree.children[0].className).toBe('UIButton');
+    expect(subtree.children[0].identifier).toBe('inspect.ui.button');
+    expect(subtree.children[0].text).toBe('Inspect');
+    expect(subtree.children[0].clickable).toBe(true);
     expect(subtree.children[0].bounds).toEqual({ x: 0, y: 0, width: 80 * scale, height: 40 * scale });
     expect(await ui.isEnabled(subtree.children[0].target)).toBe(true);
     const size = await ui.layout(subtree.children[0].target);
@@ -81,6 +85,35 @@ describe('inspect.ui', () => {
     let rejected = false;
     try { await ui.tree(scene.panel, -1); } catch (_) { rejected = true; }
     expect(rejected).toBe(true);
+  });
+
+  test('tree exposes semantic fields and omits empty or non-interactive values', async () => {
+    await runOnMainThread(() => {
+      scene.button.setAccessibilityLabel_('Inspect button');
+      scene.button.setUserInteractionEnabled_(false);
+      scene.field.setText_('Hello');
+    });
+    try {
+      const panel = await ui.tree(scene.panel, 2);
+      expect(panel.identifier).toBe('inspect.ui.panel');
+      expect('label' in panel).toBe(false);
+      expect('text' in panel).toBe(false);
+      expect('clickable' in panel).toBe(false);
+      const button = panel.children[0].children[0];
+      expect(button.identifier).toBe('inspect.ui.button');
+      expect(button.label).toBe('Inspect button');
+      expect(button.text).toBe('Inspect');
+      expect('clickable' in button).toBe(false);
+      const field = panel.children[1];
+      expect(field.identifier).toBe('inspect.ui.field');
+      expect(field.text).toBe('Hello');
+    } finally {
+      await runOnMainThread(() => {
+        scene.button.setAccessibilityLabel_(null);
+        scene.button.setUserInteractionEnabled_(true);
+        scene.field.setText_('');
+      });
+    }
   });
 
   test('layout returns px, scale and consistent parent, window and screen coordinates', async () => {

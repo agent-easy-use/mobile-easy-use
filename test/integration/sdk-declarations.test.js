@@ -91,6 +91,12 @@ for (const platform of ['android', 'ios']) {
       await drive.wait(target, 'visible');
       await drive.waitUntil(async () => true);
       const mainValue: number = await common.runOnMainThread(() => 42);
+      const treeNode: ${prefix}UITreeNode = await inspect.ui.tree(target, 0);
+      const nodeText: string | undefined = treeNode.text;
+      const nodeClickable: true | undefined = treeNode.clickable;
+      ${android
+        ? 'const nodeResId: string | undefined = treeNode.resourceId; const nodeDesc: string | undefined = treeNode.contentDescription;'
+        : 'const nodeId: string | undefined = treeNode.identifier; const nodeLabel: string | undefined = treeNode.label;'}
       const thread: string | null = common.currentThreadName();
       const definition: ${prefix}MethodDefinition = ${definition};
       const installation: Promise<string> = override.method(definition, ${android ? 'true' : '1'});
