@@ -75,7 +75,7 @@ declare global {
      * @example await drive.wait(R.id.submit_button, 'visible');
      */
     wait(
-      target: AndroidResourceId | AndroidUiPath | Java.Wrapper,
+      target: AndroidInspectUiTarget,
       state: AndroidUiWaitState,
       options?: AndroidWaitOptions,
     ): Promise<void>;
@@ -96,7 +96,7 @@ declare global {
      * @example const view = await element.findUiView(R.id.submit_button);
      * @example const view = await element.findUiView(['id::R.id.form', 'text::Submit']);
      */
-    findUiView(target: AndroidResourceId | AndroidUiPath): Promise<Java.Wrapper | null>;
+    findUiView(target: AndroidResourceId | `meuId::${number}` | AndroidUiPath): Promise<Java.Wrapper | null>;
   }
   interface AndroidCommonApi {
     /** Schedule work on main; only execution before the first await is guaranteed on main.
@@ -256,8 +256,10 @@ declare global {
     screenshotElementInWindow(target: AndroidInspectUiTarget, highlight?: boolean, options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
   }
   type AndroidInputTarget = AndroidInspectUiTarget | AndroidScreenLocation;
-  type AndroidInspectUiTarget = AndroidResourceId | AndroidUiPath | Java.Wrapper;
+  type AndroidInspectUiTarget = AndroidResourceId | `meuId::${number}` | AndroidUiPath | Java.Wrapper;
   interface AndroidUITreeNode {
+    /** Temporary View identity for meuId::12. Expires when the session ends or the app exits. */
+    meuId: number;
     className: string;
     target: Java.Wrapper;
     /** Local bounds in px, captured during traversal. */
