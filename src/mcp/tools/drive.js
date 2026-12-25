@@ -21,7 +21,10 @@ function driveTool(action, description, inputSchema) {
     inputSchema,
     async run(client, options) {
       const params = buildCommand({ ...options, action });
-      const response = await client.requestWithServer('execCommand', params, params.command.timeoutMs);
+      const timeoutMs = action === 'wait'
+        ? (params.command.timeoutMs ?? help.wait.defaultTimeoutMs) + 1000
+        : undefined;
+      const response = await client.requestWithServer('execCommand', params, timeoutMs);
       return response.ok ? { ok: true, result: {} } : response;
     },
   };

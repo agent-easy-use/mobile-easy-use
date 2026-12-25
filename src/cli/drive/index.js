@@ -1,3 +1,4 @@
+import { wait } from '../../help/drive.js';
 import { parseTarget } from '../target.js';
 import { buildCommand, actionFlags } from '../../client/commands/drive.js';
 import { help, actionHelp } from './help.js';
@@ -34,7 +35,10 @@ export function params(values, positionals) {
 }
 
 export async function run(client, params) {
-  return client.requestWithServer('execCommand', params, params.command.timeoutMs);
+  const timeoutMs = params.command.action === 'wait'
+    ? (params.command.timeoutMs ?? wait.defaultTimeoutMs) + 1000
+    : undefined;
+  return client.requestWithServer('execCommand', params, timeoutMs);
 }
 
 export function output() {
