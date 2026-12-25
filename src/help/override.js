@@ -17,7 +17,9 @@ export const source = {
   summary: 'Change local variables or return early when execution reaches a source line.',
   location: 'Use a local source file matching the running build and a 1-based line number.',
   options: 'Supply a variable override, an early return, or both.',
-  registration: 'The returned overrideId confirms registration. Exercise the app path that reaches this line and verify the expected effect.',
+  registration: 'The overrideId confirms registration. The line may be hit later or never. '
+    + 'On Android, binding may wait for class loading. '
+    + 'The source, list, and remove commands do not report failures at a hit. Trigger the app path and verify the result.',
   valueJs: 'Compute the local-variable mapping once at installation, with no arguments.',
   earlyReturnJs: 'Compute the return value after local writes, using { get } to read locals.',
 };

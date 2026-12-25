@@ -125,6 +125,9 @@ declare global {
     field(definition: { field: string } & ({ className: string; instance?: never } | { instance: Java.Wrapper; className?: never }), value: any): Promise<string>;
     /** At matching source hits, apply the named variable changes and then any earlyReturn.
      * Supply at least one change. Values may be constants or synchronous functions of the hit context.
+     * The ID confirms registration. Binding may wait for class loading, and the line may never be hit.
+     * Hit-time failures are not reported by source(), list(), or remove(). Trigger the app path and
+     * verify the result.
      * Removing the breakpoint stops future changes. A failed removal can be retried. */
     source(definition: AndroidSourceDefinition, overrides: Record<string, any>, earlyReturn?: any): Promise<string>;
     source(definition: AndroidSourceDefinition, overrides: Record<string, any> | undefined, earlyReturn: NonNullable<unknown> | null): Promise<string>;
