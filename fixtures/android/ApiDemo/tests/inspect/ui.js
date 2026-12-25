@@ -68,6 +68,8 @@ describe('inspect.ui', () => {
         expect(subtree.children.length).toBe(1);
         expect(subtree.children[0].className).toBe('android.widget.Button');
         expect(subtree.children[0].bounds).toEqual({ x: 0, y: 0, width: 80, height: 40 });
+        expect(subtree.children[0].text).toBe('Inspect');
+        expect(subtree.children[0].clickable).toBe(true);
         expect(await ui.isEnabled(subtree.children[0].target)).toBe(true);
         expect((await ui.layout(subtree.children[0].target)).bounds.width).toBe(80);
       } finally { disposeTree(subtree); }
@@ -75,6 +77,32 @@ describe('inspect.ui', () => {
     let rejected = false;
     try { await ui.tree(scene.panel, -1); } catch (_) { rejected = true; }
     expect(rejected).toBe(true);
+  });
+
+  test('tree exposes semantic fields and omits empty or dynamic values', async () => {
+    await runOnMainThread(() => scene.button.setContentDescription(Java.use('java.lang.String').$new('Inspect button')));
+    try {
+      const panel = await ui.tree(scene.panel, 2);
+      try {
+        const button = panel.children[0].children[0];
+        expect(button.text).toBe('Inspect');
+        expect(button.contentDescription).toBe('Inspect button');
+        expect(button.clickable).toBe(true);
+        expect('resourceId' in button).toBe(false);
+        const field = panel.children[1];
+        expect(field.clickable).toBe(true);
+        expect('text' in field).toBe(false);
+      } finally { disposeTree(panel); }
+    } finally {
+      await runOnMainThread(() => scene.button.setContentDescription(null));
+    }
+    const menu = await ui.tree(R.id.api_menu_override, 1);
+    try {
+      expect(menu.resourceId).toBe('R.id.api_menu_override');
+      expect(menu.contentDescription).toBe('capability:override');
+      expect(menu.clickable).toBe(true);
+      expect(menu.children[0].text).toBe('Override');
+    } finally { disposeTree(menu); }
   });
 
   test('layout uses px and converts parent, window and screen positions', async () => {
