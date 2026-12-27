@@ -1,4 +1,5 @@
 import Java from 'frida-java-bridge';
+import { stripComments } from '../../../../../../sdk/android/common/debugger/source.js';
 import { registerBreakpoint } from '../../../../../../sdk/android/common/debugger/index.js';
 import { backend, check, readVariable } from '../../../../../../sdk/android/common/debugger/native.js';
 import { sourceLocation, className, reset, runNative } from './helpers/fixture.js';
@@ -21,6 +22,15 @@ function registerSource(marker, onHit, onFinish) {
 function register(onHit, onFinish) {
   return registerSource('BP_SEQUENCE', onHit, onFinish).remove;
 }
+
+describe('Kotlin source lines', () => {
+  test('keeps nested template strings and masks only real comments', () => {
+    const code = 'val text = "${items.map { format("/*") }} ${format("${name}//")} https://host"';
+    const comment = '/* outer /* nested */ end */';
+    const source = code + ' // note\r\n' + comment + ' run()';
+    expect(stripComments(source, true)).toBe(code + '        \r\n' + ' '.repeat(comment.length) + ' run()');
+  });
+});
 
 describe('JVMTI breakpoint resources', () => {
   beforeEach(reset);

@@ -1,4 +1,5 @@
 const { source } = inspect;
+import fixture from '../../app/src/main/java/com/agenteasyuse/mobileeasyuse/apidemo/state/DebuggerMvpFixture.java';
 import { sourceLocation, reset, runNative } from '../common/debugger/helpers/fixture.js';
 const { describe, test, afterEach, expect, run } = Test.create();
 export { run };
@@ -11,6 +12,17 @@ async function stopWatch() {
 }
 describe('inspect.source', () => {
   afterEach(async () => { if (watchId) await stopWatch(); });
+  test('rejects blank, comment-only and out-of-range source lines before registration', async () => {
+    const { file } = sourceLocation();
+    const lines = fixture.split('\n');
+    for (const pattern of [/^\s*$/, /^\s*\/\//, /^\s*\*/, /^\s*\/\*\*/]) {
+      const line = lines.findIndex(text => pattern.test(text)) + 1;
+      const error = await source.watch({ file, line }).catch(e => e);
+      expect(error.message).toContain(`:${line} is blank or contains only comments`);
+    }
+    const error = await source.watch({ file, line: lines.length + 1 }).catch(e => e);
+    expect(error.message).toContain('outside the source file');
+  });
   test('current is cumulative, condition precedes capture and stop freezes records', async () => {
     reset();
     const location = sourceLocation();

@@ -171,6 +171,7 @@ declare global {
     /** Read a variable during this hit. Calls after the synchronous hit callback finishes throw. */
     get(name: string): any;
   }
+  /** The 1-based source line must exist and contain more than whitespace or comments. */
   interface AndroidSourceDefinition { file: string; line: number; condition?: (context: AndroidSourceContext) => boolean }
   /** Map output fields to variable names or synchronous callbacks that read the hit context. */
   type AndroidSourceCapture = Record<string, string | ((context: AndroidSourceContext) => any)>;
