@@ -38,7 +38,7 @@ await drive.longPress('cart.item')
 
 ## drive.input {#input}
 
-Tap the field, clear it, and type. Use an empty string to clear only. Android skips clearing known empty fields. If text is unreadable, it sends Ctrl+A and Backspace. Results depend on shortcut support.
+Tap the field, clear its contents, then enter the supplied text. Pass an empty string to clear the field.
 
 ### Example
 
@@ -51,7 +51,7 @@ await drive.input('form.text', 'hello')
 | Parameter | Description |
 | --- | --- |
 | `target` | Required. [Control ID, path, native object, or coordinates](../../intro/element.md). Android uses physical pixels and iOS uses points. |
-| `text` | Required string. Android text must be representable by KeyCharacterMap. |
+| `text` | Required string. |
 
 ## drive.scroll {#scroll}
 

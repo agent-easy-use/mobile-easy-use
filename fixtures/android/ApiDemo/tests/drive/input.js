@@ -13,11 +13,25 @@ describe('drive input gestures', () => {
     expect(await readInputText()).toBe('ApiDemo 123');
     await drive.wait(target, 'focused');
     expect(await inspect.ui.isFocused(target)).toBe(true);
-    for (const text of ['replacement', '', '']) {
+    for (const text of ['猫猫', 'Tokyo 東京 😺', 'replacement', '', '']) {
       await drive.input(target, text);
       await drive.waitUntil(async () => (await readInputText()) === text);
       expect(await readInputText(), 'Native field after input').toBe(text);
     }
+  });
+  test('Unicode input reports an unsupported read-only field without editing it', async () => {
+    const target = R.id.api_input_text;
+    await openScene('text_input', target);
+    const field = await element.findUiView(target);
+    await common.runOnMainThread(() => {
+      const editor = Java.cast(field, Java.use('android.widget.EditText'));
+      editor.setKeyListener(null);
+      editor.setFocusableInTouchMode(true);
+      editor.requestFocus();
+    });
+    const error = await drive.input(target, '猫猫').catch(error => error);
+    expect(error.code).toBe('UNSUPPORTED_INPUT');
+    expect(await readInputText()).toBe('');
   });
   test('replacement reports a clear failure when the field rejects deletion', async () => {
     const target = R.id.api_input_text;

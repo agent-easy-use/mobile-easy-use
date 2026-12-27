@@ -30,6 +30,13 @@ describe('inspect.ui', () => {
     }
   });
 
+  test('tree, layout and targeted screenshots report ELEMENT_NOT_FOUND for a missing View', async () => {
+    for (const name of ['tree', 'layout', 'layoutInParent', 'layoutInWindow', 'layoutInScreen', 'screenshotElement', 'screenshotElementInWindow']) {
+      const error = await ui[name](['tag::inspect.ui.missing']).catch(e => e);
+      expect(error.code, name).toBe('ELEMENT_NOT_FOUND');
+    }
+  });
+
   test('wait accepts native Views and observes changes on the same object', async () => {
     await drive.wait(scene.button, 'exists');
     await drive.wait(scene.button, 'visible');
@@ -56,8 +63,21 @@ describe('inspect.ui', () => {
   test('tree preserves native identity and depth and nodes feed other APIs', async () => {
     const root = await ui.tree(['tag::inspect.ui.panel'], 1);
     try {
-      expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'target']);
+      expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'meuId', 'target']);
       expect(root.className).toBe('android.widget.FrameLayout');
+      expect(Number.isSafeInteger(root.meuId)).toBe(true);
+      expect(root.children[0].meuId).toBe(root.meuId + 1);
+      const target = 'meuId::' + root.meuId;
+      const again = await ui.tree(target, 0);
+      try {
+        expect(again.meuId > root.meuId).toBe(true);
+        expect(await ui.isExisting(target)).toBe(true);
+        expect(await ui.isExisting('meuId::' + again.meuId)).toBe(true);
+      } finally { disposeTree(again); }
+      expect(await ui.isExisting('meuId::' + root.children[1].meuId)).toBe(true);
+      expect(await ui.isExisting('meuId::999999')).toBe(false);
+      const error = await ui.isExisting([target]).catch(e => e);
+      expect(error.message).toBe('Invalid UI path step: ' + target);
       expect(root.bounds).toEqual({ x: 0, y: 0, width: 320, height: 400 });
       expect(root.children[0].bounds).toEqual({ x: 0, y: 0, width: 240, height: 160 });
       expect(root.children.length).toBe(2);

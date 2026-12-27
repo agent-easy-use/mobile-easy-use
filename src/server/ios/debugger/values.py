@@ -79,8 +79,8 @@ class HitContext:
             line = frame.GetLineEntry()
             result.append({"function": frame.GetFunctionName(),
                            "module": frame.GetModule().GetFileSpec().GetFilename(),
-                           "sourceFile": str(line.GetFileSpec()) if line.IsValid() else None,
-                           "line": line.GetLine() if line.IsValid() else None})
+                           "fileName": str(line.GetFileSpec()) if line.IsValid() else None,
+                           "lineNumber": line.GetLine() if line.IsValid() else None})
         return result
 
     def override(self, target, code):

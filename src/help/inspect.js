@@ -6,7 +6,7 @@ export const states = {
   enabled: 'Check whether the element is enabled.',
 };
 
-export const tree = 'Read the UI subtree rooted at the target element. Depth defaults to 3 (0–64).';
+export const tree = 'Read the UI subtree rooted at the target element. Depth defaults to 3 (0–64). Each node receives a temporary meuId. Use it as a target (e.g. meuId::12) in drive and inspect.ui operations to precisely locate the same view instance within the current session.';
 export const layout = 'Read the element’s position and size in local (default), parent, window, or screen coordinates.';
 export const screenshot = 'Save a window screenshot, or supply a target to capture one element. With a target, in-window marks the element in its window. Returns filePath, width, and height.';
 export const log = 'Watch new app logs that match any supplied tag exactly.';

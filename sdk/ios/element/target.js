@@ -9,3 +9,9 @@ export function resolveView(target) {
       && target.isKindOfClass_(ObjC.classes.UIView)) return target;
   throw new TypeError('UI target must be an identifier, UI path, or native UIView');
 }
+
+export function requireView(target) {
+  const view = resolveView(target);
+  if (view === null) throw Object.assign(new Error('UI target was not found'), { code: 'ELEMENT_NOT_FOUND' });
+  return view;
+}

@@ -44,21 +44,22 @@ declare global {
      * await drive.click(R.id.submit_button);
      * await drive.wait(R.id.receipt, 'visible');
      */
-    click(target: AndroidInputTarget): Promise<void>;
+    click(target: AndroidScreenTarget): Promise<void>;
 
     /**
      * Resolve the target and inject a fixed 600 ms touchscreen press; no duration parameter.
      * @example await drive.longPress({ x: 120, y: 360 });
      */
-    longPress(target: AndroidInputTarget): Promise<void>;
+    longPress(target: AndroidScreenTarget): Promise<void>;
 
     /**
-     * Tap the field, clear existing text, then type using InputManager key events.
-     * Editors with unreadable contents receive Ctrl+A and Backspace even when empty.
-     * Pass an empty string to clear. Input must be representable by KeyCharacterMap.
+     * Tap an editable Android text field, clear its contents, then enter the supplied text.
+     * Pass an empty string to clear the field. Supports multilingual text and emoji.
+     * Rejects with INPUT_CLEAR_FAILED if clearing fails or UNSUPPORTED_INPUT if the
+     * field does not support text input or rejects or changes the supplied text.
      * @example await drive.input(R.id.form_input, "hello");
      */
-    input(target: AndroidInputTarget, text: string): Promise<void>;
+    input(target: AndroidScreenTarget, text: string): Promise<void>;
 
     /**
      * Drag for 300 ms. Request 60% of the target span along the gesture axis after intersecting
@@ -67,14 +68,14 @@ declare global {
      * direction describes finger movement, not the direction of newly revealed content.
      * @example await drive.scroll(R.id.list, "up");
      */
-    scroll(target: AndroidInputTarget, direction: AndroidScrollDirection): Promise<void>;
+    scroll(target: AndroidScreenTarget, direction: AndroidScrollDirection): Promise<void>;
 
     /** Re-resolve the query on each poll, or check the same native instance when given a view.
      * A missing match satisfies none of the states, including hidden. Lookup errors are retried.
      * @example await drive.wait(R.id.submit_button, 'visible');
      */
     wait(
-      target: AndroidResourceId | AndroidUiPath | Java.Wrapper,
+      target: AndroidViewTarget,
       state: AndroidUiWaitState,
       options?: AndroidWaitOptions,
     ): Promise<void>;
@@ -87,15 +88,17 @@ declare global {
     waitUntil(predicate: () => boolean | Promise<boolean>, options?: AndroidWaitOptions): Promise<void>;
   }
   interface AndroidElementApi {
-    /** Resolve an ID or a non-empty path from the focused window on main.
+    /** Resolve a resource ID or path from the focused window on main.
      * Each path step searches the preceding View and its descendants, without backtracking.
-     * No focused window or matching View returns null. An unknown resource name or invalid ID rejects.
+     * A resource or path query returns null without a focused window. Invalid IDs and unknown resource names reject.
+     * A standalone "meuId::12" from inspect.ui.tree looks up the View directly, regardless of window focus.
+     * A missing match returns null.
      * A matched View may be hidden.
      * Returns the actual runtime-class Frida wrapper; raw operations retain native thread requirements.
      * @example const view = await element.findUiView(R.id.submit_button);
      * @example const view = await element.findUiView(['id::R.id.form', 'text::Submit']);
      */
-    findUiView(target: AndroidResourceId | AndroidUiPath): Promise<Java.Wrapper | null>;
+    findUiView(target: AndroidViewLocator): Promise<Java.Wrapper | null>;
   }
   interface AndroidCommonApi {
     /** Schedule work on main; only execution before the first await is guaranteed on main.
@@ -124,6 +127,9 @@ declare global {
     field(definition: { field: string } & ({ className: string; instance?: never } | { instance: Java.Wrapper; className?: never }), value: any): Promise<string>;
     /** At matching source hits, apply the named variable changes and then any earlyReturn.
      * Supply at least one change. Values may be constants or synchronous functions of the hit context.
+     * The ID confirms registration. Binding may wait for class loading, and the line may never be hit.
+     * Hit-time failures are not reported by source(), list(), or remove(). Trigger the app path and
+     * verify the result.
      * Removing the breakpoint stops future changes. A failed removal can be retried. */
     source(definition: AndroidSourceDefinition, overrides: Record<string, any>, earlyReturn?: any): Promise<string>;
     source(definition: AndroidSourceDefinition, overrides: Record<string, any> | undefined, earlyReturn: NonNullable<unknown> | null): Promise<string>;
@@ -165,10 +171,11 @@ declare global {
     /** Read a variable during this hit. Calls after the synchronous hit callback finishes throw. */
     get(name: string): any;
   }
+  /** The 1-based source line must exist and contain more than whitespace or comments. */
   interface AndroidSourceDefinition { file: string; line: number; condition?: (context: AndroidSourceContext) => boolean }
   /** Map output fields to variable names or synchronous callbacks that read the hit context. */
   type AndroidSourceCapture = Record<string, string | ((context: AndroidSourceContext) => any)>;
-  interface AndroidSourceFrame { className: string; methodName: string; sourceFile: string | null; line: number | null }
+  interface AndroidSourceFrame { className: string; methodName: string; fileName: string | null; lineNumber: number | null }
   interface AndroidSourceOptions {
     capture?: AndroidSourceCapture;
     /** Integer frame limit in [0, 2147483647]; omitted or zero disables stack capture. */
@@ -211,49 +218,60 @@ declare global {
   }
 
   /** Native UI reads run on the main thread. For a valid query with no match, all five state
-   * checks return false; tree, layout and targeted screenshots reject. Invalid queries can reject.
+   * checks return false. Tree, layout and targeted screenshots reject with ELEMENT_NOT_FOUND.
+   * Invalid queries can reject.
    */
   interface AndroidInspectUiApi {
     /** True when the query resolves. A supplied View still exists when detached. */
-    isExisting(target: AndroidInspectUiTarget): Promise<boolean>;
+    isExisting(target: AndroidViewTarget): Promise<boolean>;
     /** Requires a shown, attached View with effective alpha > 0.01 and a global visible rect intersecting the visible display frame. Overlap by other views is ignored. */
-    isVisible(target: AndroidInspectUiTarget): Promise<boolean>;
+    isVisible(target: AndroidViewTarget): Promise<boolean>;
     /** True when the target exists and fails the visibility check. */
-    isHidden(target: AndroidInspectUiTarget): Promise<boolean>;
+    isHidden(target: AndroidViewTarget): Promise<boolean>;
     /** Reads View.isFocused(). */
-    isFocused(target: AndroidInspectUiTarget): Promise<boolean>;
+    isFocused(target: AndroidViewTarget): Promise<boolean>;
     /** Own isEnabled() flag. */
-    isEnabled(target: AndroidInspectUiTarget): Promise<boolean>;
+    isEnabled(target: AndroidViewTarget): Promise<boolean>;
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
      * Node targets are Java.cast wrappers managed by bridge GC; optional $dispose() releases them early.
+     * Each node includes a temporary meuId. Pass `meuId::${node.meuId}` as the target
+     * to element.findUiView, drive or inspect.ui to select that exact View instance.
      * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
      * @example const { className, bounds } = await inspect.ui.tree(R.id.form, 0);
      */
-    tree(target: AndroidInspectUiTarget, depth?: number): Promise<AndroidUITreeNode>;
+    tree(target: AndroidViewTarget, depth?: number): Promise<AndroidUITreeNode>;
     /** Local bounds in px. Local origin is (0,0). */
-    layout(target: AndroidInspectUiTarget): Promise<AndroidUILocalLayout>;
+    layout(target: AndroidViewTarget): Promise<AndroidUILocalLayout>;
     /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a View parent. */
-    layoutInParent(target: AndroidInspectUiTarget): Promise<AndroidUIRelativeLayout>;
+    layoutInParent(target: AndroidViewTarget): Promise<AndroidUIRelativeLayout>;
     /** Root View bounds and target box in window pixels, including the root's window offset. Requires an attached window. */
-    layoutInWindow(target: AndroidInspectUiTarget): Promise<AndroidUIRelativeLayout>;
+    layoutInWindow(target: AndroidViewTarget): Promise<AndroidUIRelativeLayout>;
     /** Display bounds and the target's unclipped box in screen pixels. Requires an attached View with a display. */
-    layoutInScreen(target: AndroidInspectUiTarget): Promise<AndroidUIRelativeLayout>;
+    layoutInScreen(target: AndroidViewTarget): Promise<AndroidUIRelativeLayout>;
     /** Render the focused app window and save the image on the host. */
     screenshotWindow(options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
     screenshotWindow(options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
     /** Crop the target from its rendered window. Rejects if the target yields no image. */
-    screenshotElement(target: AndroidInspectUiTarget, options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
-    screenshotElement(target: AndroidInspectUiTarget, options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
+    screenshotElement(target: AndroidViewTarget, options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
+    screenshotElement(target: AndroidViewTarget, options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
     /** Capture the target's owning window. By default the host draws a dashed 2 dp border
      * inside the target rectangle; an empty intersection rejects. Pass false for the original
      * window image. Detailed results then have a null highlight. Both modes require a target with a window.
      */
-    screenshotElementInWindow(target: AndroidInspectUiTarget, highlight: boolean | undefined, options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
-    screenshotElementInWindow(target: AndroidInspectUiTarget, highlight?: boolean, options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
+    screenshotElementInWindow(target: AndroidViewTarget, highlight: boolean | undefined, options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
+    screenshotElementInWindow(target: AndroidViewTarget, highlight?: boolean, options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
   }
-  type AndroidInputTarget = AndroidInspectUiTarget | AndroidScreenLocation;
-  type AndroidInspectUiTarget = AndroidResourceId | AndroidUiPath | Java.Wrapper;
+  /** Locate a View by resource ID or name, UI path or temporary meuId.
+   * Pass a node's meuId from inspect.ui.tree as a standalone string (e.g. "meuId::12").
+   * It expires when the View is released, the session ends or the app exits.
+   * Use a stable resource name or path for reusable scripts.
+   */
+  type AndroidViewLocator = AndroidResourceId | `meuId::${number}` | AndroidUiPath;
+  type AndroidViewTarget = AndroidViewLocator | Java.Wrapper;
+  type AndroidScreenTarget = AndroidViewTarget | AndroidScreenLocation;
   interface AndroidUITreeNode {
+    /** Temporary View identity for meuId::12. Expires when the session ends or the app exits. */
+    meuId: number;
     className: string;
     target: Java.Wrapper;
     /** Local bounds in px, captured during traversal. */
@@ -339,9 +357,9 @@ declare global {
     readonly [resourceType: string]: AndroidResourceClass;
   }
 
-  type AndroidResourceId = number | `R.id.${string}`;
+  type AndroidResourceId = number | `R.id.${string}` | `android.R.id.${string}`;
 
-  /** id:: accepts a positive integer ID or R.id.name; text::, tag:: and class:: require non-empty values.
+  /** id:: accepts a positive integer ID, R.id.name or android.R.id.name; text::, tag:: and class:: require non-empty values.
    * text:: uses Android's text search (may match substrings); tag:: matches a String tag.
    * class:: matches a full runtime class name case-sensitively, including subclasses.
    * Getters must synchronously return a View or null/undefined; Promises are unsupported.
@@ -454,7 +472,7 @@ declare global {
   interface AndroidTestExpect {
     /** Create matchers for an actual value or UI target; message prefixes assertion failures. */
     (actual?: undefined, message?: string): AndroidTestWindowMatchers;
-    (actual: AndroidInspectUiTarget, message?: string): AndroidTestElementMatchers;
+    (actual: AndroidViewTarget, message?: string): AndroidTestElementMatchers;
     (actual: unknown, message?: string): AndroidTestMatchers;
   }
 

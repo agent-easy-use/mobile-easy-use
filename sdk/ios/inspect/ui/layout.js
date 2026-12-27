@@ -1,6 +1,6 @@
 import { runOnMainThread } from '../../common/main-thread.js';
 import { rectValue } from '../../common/geometry.js';
-import { resolveView } from '../../element/target.js';
+import { requireView } from '../../element/target.js';
 
 export function rect(rectangle) {
   const value = rectValue(rectangle);
@@ -22,16 +22,14 @@ export function scaleFor(view) {
 }
 export async function layout(target) {
   return runOnMainThread(() => {
-    const view = resolveView(target);
-    if (view === null) throw new Error('UI target was not found');
+    const view = requireView(target);
     const scale = scaleFor(view);
     return { bounds: pixels(rect(view.bounds()), scale), unit: 'px', scale };
   });
 }
 async function relative(target, space) {
   return runOnMainThread(() => {
-    const view = resolveView(target);
-    if (view === null) throw new Error('UI target was not found');
+    const view = requireView(target);
     const scale = scaleFor(view);
     let destination;
     if (space === 'parent') destination = view.superview();

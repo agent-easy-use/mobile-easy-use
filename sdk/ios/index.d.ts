@@ -43,30 +43,30 @@ declare global {
      * await drive.click('form.submit');
      * await drive.wait('receipt', 'visible');
      */
-    click(target: IOSInputTarget): Promise<void>;
+    click(target: IOSScreenTarget): Promise<void>;
     /** Tap the field, clear existing text, then type. Pass an empty string to clear.
      * Replacing nonempty text requires a UITextInput editor that supports selection.
      * A text failure can follow a successful tap. Read the field to verify the resulting text.
      * @example await drive.input('form.text', 'hello');
      */
-    input(target: IOSInputTarget, text: string): Promise<void>;
+    input(target: IOSScreenTarget, text: string): Promise<void>;
     /** Compute endpoints in the App and drag in the finger direction, clamped to visible target
      * bounds (App bounds for a raw coordinate). Completion does not wait for scrolling inertia.
      * The requested distance is 300 pt.
      * @example await drive.scroll('form.results', 'up');
      */
-    scroll(target: IOSInputTarget, direction: IOSInputDirection): Promise<void>;
+    scroll(target: IOSScreenTarget, direction: IOSInputDirection): Promise<void>;
     /** Resolve the target in the App and synthesize a real touch held for 600 ms.
      * @example await drive.longPress({ x: 120, y: 360 });
      */
-    longPress(target: IOSInputTarget): Promise<void>;
+    longPress(target: IOSScreenTarget): Promise<void>;
 
     /** Re-resolve the query on each poll, or check the same native instance when given a view.
      * A missing match satisfies none of the states, including hidden. Lookup errors are retried.
      * @example await drive.wait('form.submit', 'visible');
      */
     wait(
-      target: string | IOSUiPath | ObjCBridge.Object,
+      target: IOSViewTarget,
       state: IOSUiWaitState,
       options?: IOSWaitOptions,
     ): Promise<void>;
@@ -81,13 +81,14 @@ declare global {
   interface IOSElementApi {
     /** Resolve an identifier or path on main, starting at the key window (or first visible window).
      * Each step searches the preceding UIView and its descendants, including itself, without backtracking.
-     * A bare string matches an accessibility identifier. Use a label:: path step for a label.
+     * A standalone "meuId::12" from inspect.ui.tree looks up the UIView directly, regardless of window focus.
+     * Other bare strings match accessibility identifiers. Use a label:: path step for a label.
      * A valid query with no match returns null; an invalid target rejects. A matched UIView may be hidden.
      * Raw wrapper operations retain UIKit thread requirements. Virtual accessibility/SwiftUI nodes
      * without a UIView are not searchable.
      * @example const view = await element.findUiView(['identifier::form.container', 'label::Submit']);
      */
-    findUiView(target: string | IOSUiPath): Promise<ObjCBridge.Object | null>;
+    findUiView(target: IOSViewLocator): Promise<ObjCBridge.Object | null>;
   }
   interface IOSCommonApi {
     /** Only the synchronous part before the first await runs on main; returned promises are adopted.
@@ -165,7 +166,7 @@ declare global {
   type IOSSourceDefinition = ({ kind?: 'source'; file: string; line: number } | { kind: 'address'; address: string }) & { condition?: string };
   /** Map output field names to nonempty native debugger expressions. */
   type IOSSourceCapture = Record<string, string>;
-  interface IOSSourceFrame { function: string | null; module: string | null; sourceFile: string | null; line: number | null }
+  interface IOSSourceFrame { function: string | null; module: string | null; fileName: string | null; lineNumber: number | null }
   interface IOSSourceOptions {
     capture?: IOSSourceCapture;
     /** Integer frame limit in [0, 256]; omitted or zero disables stack capture. */
@@ -207,49 +208,60 @@ declare global {
   }
 
   /** Native UI reads run on the main thread. For a valid query with no match, all five state
-   * checks return false; tree, layout and targeted screenshots reject. Invalid queries can reject.
+   * checks return false. Tree, layout and targeted screenshots reject with ELEMENT_NOT_FOUND.
+   * Invalid queries can reject.
    */
   interface IOSInspectUiApi {
     /** True when the query resolves. A supplied UIView still exists when detached. */
-    isExisting(target: IOSInspectUiTarget): Promise<boolean>;
+    isExisting(target: IOSViewTarget): Promise<boolean>;
     /** Requires a window, visible ancestors, effective alpha > 0.01 and a nonempty area after window, screen and ancestor clipping. Overlap by other views is ignored. */
-    isVisible(target: IOSInspectUiTarget): Promise<boolean>;
+    isVisible(target: IOSViewTarget): Promise<boolean>;
     /** True when the target exists and fails the visibility check. */
-    isHidden(target: IOSInspectUiTarget): Promise<boolean>;
+    isHidden(target: IOSViewTarget): Promise<boolean>;
     /** Reads UIView.isFirstResponder(). */
-    isFocused(target: IOSInspectUiTarget): Promise<boolean>;
+    isFocused(target: IOSViewTarget): Promise<boolean>;
     /** Requires userInteractionEnabled on the view and, for a UIControl, its enabled flag. */
-    isEnabled(target: IOSInspectUiTarget): Promise<boolean>;
+    isEnabled(target: IOSViewTarget): Promise<boolean>;
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
      * Requires an attached window to convert bounds to px.
      * Node targets are borrowed UIView references owned by their UI hierarchy. Retain/release explicitly on main if needed beyond that lifetime.
+     * Each node includes a temporary meuId. Pass `meuId::${node.meuId}` as the target
+     * to element.findUiView, drive or inspect.ui to select that exact UIView instance.
      * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
      * @example const { className, bounds } = await inspect.ui.tree('form.container', 0);
      */
-    tree(target: IOSInspectUiTarget, depth?: number): Promise<IOSUITreeNode>;
+    tree(target: IOSViewTarget, depth?: number): Promise<IOSUITreeNode>;
     /** Local bounds in px. Uses UIView.bounds (origin may be nonzero) and the attached window's screen scale. */
-    layout(target: IOSInspectUiTarget): Promise<IOSUILocalLayout>;
+    layout(target: IOSViewTarget): Promise<IOSUILocalLayout>;
     /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a superview and an attached window. */
-    layoutInParent(target: IOSInspectUiTarget): Promise<IOSUIRelativeLayout>;
+    layoutInParent(target: IOSViewTarget): Promise<IOSUIRelativeLayout>;
     /** Owning window bounds and target box in window pixels. Requires an attached window. */
-    layoutInWindow(target: IOSInspectUiTarget): Promise<IOSUIRelativeLayout>;
+    layoutInWindow(target: IOSViewTarget): Promise<IOSUIRelativeLayout>;
     /** Display bounds and the target's unclipped box in screen pixels. Divide a point in targetBounds by the returned scale for drive input in screen points. */
-    layoutInScreen(target: IOSInspectUiTarget): Promise<IOSUIRelativeLayout>;
+    layoutInScreen(target: IOSViewTarget): Promise<IOSUIRelativeLayout>;
     /** Render the key app window (or first visible window) and save the image on the host. */
     screenshotWindow(options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
     screenshotWindow(options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
     /** Crop the target from its rendered window. Rejects if the target yields no image. */
-    screenshotElement(target: IOSInspectUiTarget, options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
-    screenshotElement(target: IOSInspectUiTarget, options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
+    screenshotElement(target: IOSViewTarget, options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
+    screenshotElement(target: IOSViewTarget, options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
     /** Capture the target's owning window. By default the host draws a dashed 2 pt border
      * inside the target rectangle; an empty intersection rejects. Pass false for the original
      * window image. Detailed results then have a null highlight. Both modes require a target with a window.
      */
-    screenshotElementInWindow(target: IOSInspectUiTarget, highlight: boolean | undefined, options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
-    screenshotElementInWindow(target: IOSInspectUiTarget, highlight?: boolean, options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
+    screenshotElementInWindow(target: IOSViewTarget, highlight: boolean | undefined, options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
+    screenshotElementInWindow(target: IOSViewTarget, highlight?: boolean, options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
   }
-  type IOSInspectUiTarget = string | IOSUiPath | ObjCBridge.Object;
+  /** Locate a UIView by accessibility identifier, UI path or temporary meuId.
+   * Pass a node's meuId from inspect.ui.tree as a standalone string (e.g. "meuId::12").
+   * It expires when the UIView is released, the session ends or the app exits.
+   * Use a stable accessibility identifier or path for reusable scripts.
+   */
+  type IOSViewLocator = string | IOSUiPath;
+  type IOSViewTarget = IOSViewLocator | ObjCBridge.Object;
   interface IOSUITreeNode {
+    /** Temporary UIView identifier for meuId::12. Expires when the session ends or the app exits. */
+    meuId: number;
     className: string;
     target: ObjCBridge.Object;
     /** Local bounds in px, captured during traversal. */
@@ -334,7 +346,8 @@ declare global {
     y: number;
   }
 
-  /** Identifier/path targets use the native element query in the target App, using first-match UIView
+  /** For temporary meuId targets from inspect.ui.tree, see IOSViewLocator.
+   * Identifier/path targets use the native element query in the target App, using first-match UIView
    * semantics (no ambiguity error). Lookup, clipping and hit-testing run in one App main-queue turn.
    * A missing UIView fails; a hidden, detached or non-interactive target also fails.
    * The actual touch-down point must hit the target or a descendant through the App's
@@ -347,7 +360,7 @@ declare global {
    * use known coordinates.
    * Only UIView instances are accepted from ObjCBridge.Object; arbitrary ObjC objects are invalid.
    */
-  type IOSInputTarget = string | IOSUiPath | ObjCBridge.Object | IOSScreenLocation;
+  type IOSScreenTarget = IOSViewTarget | IOSScreenLocation;
   interface IOSWaitOptions {
     /** Polling budget in milliseconds. Must be positive and finite; defaults to 5000. */
     timeoutMs?: number;
@@ -431,7 +444,7 @@ declare global {
   interface IOSTestExpect {
     /** Create matchers for an actual value or UI target; message prefixes assertion failures. */
     (actual?: undefined, message?: string): IOSTestWindowMatchers;
-    (actual: IOSInspectUiTarget, message?: string): IOSTestElementMatchers;
+    (actual: IOSViewTarget, message?: string): IOSTestElementMatchers;
     (actual: unknown, message?: string): IOSTestMatchers;
   }
 

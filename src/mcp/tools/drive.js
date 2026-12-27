@@ -12,7 +12,7 @@ const ms = { type: 'integer', minimum: 1, maximum: 2147483647 };
 
 const target = {
   anyOf: [locator, point],
-  description: 'Use a control identifier, a UI path, or a screen point such as {"x":180,"y":320} (Android pixels, iOS points). Run "meu help target" for examples.',
+  description: 'Use a control identifier, a temporary meuId from inspect.ui.tree (e.g. "meuId::12"), a UI path, or a screen point such as {"x":180,"y":320} (Android pixels, iOS points). Run "meu help target" for examples.',
 };
 function driveTool(action, description, inputSchema) {
   return {
@@ -21,7 +21,10 @@ function driveTool(action, description, inputSchema) {
     inputSchema,
     async run(client, options) {
       const params = buildCommand({ ...options, action });
-      const response = await client.requestWithServer('execCommand', params, params.command.timeoutMs);
+      const timeoutMs = action === 'wait'
+        ? (params.command.timeoutMs ?? help.wait.defaultTimeoutMs) + 1000
+        : undefined;
+      const response = await client.requestWithServer('execCommand', params, timeoutMs);
       return response.ok ? { ok: true, result: {} } : response;
     },
   };

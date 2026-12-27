@@ -59,7 +59,7 @@ test('CLI prints one command-specific JSON object and signals failures by exit c
   for (const result of [false, 0, '', null, [1], { error: 'script data' }]) {
     await check(['exec', 'export default () => 0'], result, { result });
   }
-  const error = { code: 'VIEW_NOT_FOUND', message: 'Missing view' };
+  const error = { code: 'ELEMENT_NOT_FOUND', message: 'Missing view' };
   await check(['drive', 'click', ...target], Object.assign(new Error(error.message), error), { error }, 1);
   await check(['--verion'], null, { error: { code: 'INVALID_ARGUMENT', message: 'Unknown command: --verion' } }, 1);
 });

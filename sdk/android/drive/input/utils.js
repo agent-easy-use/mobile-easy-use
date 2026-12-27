@@ -52,7 +52,7 @@ function resolveInputTarget(target) {
   } catch (error) {
     throw driveError('INVALID_TARGET', errorMessage(error), { cause: error });
   }
-  if (view === null) throw driveError('VIEW_NOT_FOUND', 'UI target was not found');
+  if (view === null) throw driveError('ELEMENT_NOT_FOUND', 'UI target was not found');
   return resolveViewTarget(view);
 }
 
