@@ -10,7 +10,7 @@ Run `meu --help` to list commands. Start by [connecting to your app](./session/c
 | [inspect](./inspect/) | Check UI state and read watch data |
 | [override](./override/) | Manage temporary overrides in the current session |
 | [exec](./exec.md) | Run JavaScript files or inline source |
-| [test](../test/run.md) | Connect, run tests, and close the session |
+| [test](../test/run.md) | Run a test file or directory in one app session |
 
 With multiple sessions, select one with `--session <sessionId>`.
 

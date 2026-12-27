@@ -4,7 +4,7 @@ Run tests from the project directory.
 
 ## CLI-managed sessions
 
-`meu test` connects once and **closes the session afterward, including a reused session**. Replace the device and app with your own.
+`meu test` connects once and **closes only the session it creates**. If it reuses an existing session, that session stays open even when tests fail. Replace the device and app with your own.
 
 ```sh
 meu test --dir ./tests --platform android --device emulator-5554 --app com.example.shop
@@ -14,7 +14,7 @@ Use `--file ./tests/cart.test.js` for one file. Directory mode recursively runs 
 
 Progress and errors go to stderr. stdout ends with a summary such as `3 passed, 0 failed`. Case, file, or cleanup failures produce a nonzero exit code. Hide progress with `--no-progress`.
 
-## Keep an existing session
+## Get a detailed report with `meu exec`
 
 In a [connected session](../cli/session/connect.md), open the required starting screen and run this command.
 
