@@ -68,8 +68,8 @@ This Android snapshot corresponds to `{ quantity: 'count' }`. Read the local cou
         {
           "className": "com.example.Cart",
           "methodName": "refresh",
-          "sourceFile": "Cart.kt",
-          "line": 25
+          "fileName": "Cart.kt",
+          "lineNumber": 25
         }
       ]
     }
@@ -96,7 +96,7 @@ Without capture or stack options, each hit still records the time and thread. Us
 | `threadId` | number | Thread ID. |
 | `threadName` | string or null | Thread name, or null if unavailable. |
 | `capture` | optional object | Keys from options.capture and values from locals or expressions at the hit. iOS returns JSON values. |
-| `stack` | optional frame array | Present when requested and captured. Android frames include className and methodName, iOS frames include function and module. Both may have null sourceFile or line. |
+| `stack` | optional frame array | Present when requested and captured. Android frames include className and methodName, iOS frames include function and module. Both use `fileName` and `lineNumber` (null when unavailable). |
 
 ## Notes
 

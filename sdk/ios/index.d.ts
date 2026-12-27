@@ -166,7 +166,7 @@ declare global {
   type IOSSourceDefinition = ({ kind?: 'source'; file: string; line: number } | { kind: 'address'; address: string }) & { condition?: string };
   /** Map output field names to nonempty native debugger expressions. */
   type IOSSourceCapture = Record<string, string>;
-  interface IOSSourceFrame { function: string | null; module: string | null; sourceFile: string | null; line: number | null }
+  interface IOSSourceFrame { function: string | null; module: string | null; fileName: string | null; lineNumber: number | null }
   interface IOSSourceOptions {
     capture?: IOSSourceCapture;
     /** Integer frame limit in [0, 256]; omitted or zero disables stack capture. */

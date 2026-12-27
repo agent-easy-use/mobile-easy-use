@@ -26,6 +26,11 @@ describe('inspect.source', () => {
     expect(current.error).toBe(undefined);
     expect(current.data[0].capture).toEqual({ input: 2, local: 12 });
     expect(current.data[0].stack.length).toBeLessThanOrEqual(2);
+    const frame = current.data[0].stack[0];
+    expect(frame.fileName).toContain('DebuggerMvpFixture.java');
+    expect(frame.lineNumber).toBe(location.line);
+    expect('sourceFile' in frame).toBe(false);
+    expect('line' in frame).toBe(false);
     const expiredId = watchId;
     const final = await stopWatch();
     expect(final).toEqual(current);

@@ -174,7 +174,7 @@ declare global {
   interface AndroidSourceDefinition { file: string; line: number; condition?: (context: AndroidSourceContext) => boolean }
   /** Map output fields to variable names or synchronous callbacks that read the hit context. */
   type AndroidSourceCapture = Record<string, string | ((context: AndroidSourceContext) => any)>;
-  interface AndroidSourceFrame { className: string; methodName: string; sourceFile: string | null; line: number | null }
+  interface AndroidSourceFrame { className: string; methodName: string; fileName: string | null; lineNumber: number | null }
   interface AndroidSourceOptions {
     capture?: AndroidSourceCapture;
     /** Integer frame limit in [0, 2147483647]; omitted or zero disables stack capture. */
