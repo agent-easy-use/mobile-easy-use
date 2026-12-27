@@ -7,12 +7,25 @@ To tap Submit next to a search field, prefer a stable ID. If multiple panels con
 | Target | Android example | iOS example | Supported operations |
 | --- | --- | --- | --- |
 | Control ID | `R.id.search_submit` | `search.submit` | Gestures, waits, UI checks |
+| Temporary ID | `meuId::12` | `meuId::12` | Gestures, waits, UI checks |
 | Lookup path | `["id::R.id.search_panel","text::Submit"]` | `["identifier::search.panel","label::Submit"]` | Gestures, waits, UI checks |
 | Screen coordinates | `{"x":540,"y":900}` in physical pixels | `{"x":180,"y":320}`，points | Tap, long press, input, scroll |
 
-On Android, write an app resource such as `@+id/search_submit` as `R.id.search_submit`. On iOS, string IDs match a UIView’s `accessibilityIdentifier`. Use `label::` in a path for screen reader labels.
+On Android, write an app resource such as `@+id/search_submit` as `R.id.search_submit`. On iOS, native control IDs match a UIView’s `accessibilityIdentifier`. Use `label::` in a path for screen reader labels.
 
 Coordinates identify a position. Checking existence requires an element, so use an ID or path for `drive wait`, `inspect ui` element checks, and element screenshots. Omit the target for a full-window screenshot.
+
+## Locate a view with a temporary meuId {#meuid}
+
+If a control has no stable ID or several controls share the same attributes, inspect the parent’s UI tree. If the desired node has `meuId` 12, pass `meuId::12` as a standalone string to `inspect.ui` or `drive` to inspect or tap that exact view. Do not put it in a path array.
+
+```sh
+meu inspect ui tree --target R.id.search_panel
+meu inspect ui layout --target meuId::12
+meu drive click --target meuId::12
+```
+
+Use `meuId` only in the current session. It expires when the view is released, the session ends or the app exits. For reusable scripts, prefer a stable resource name, accessibility identifier or path.
 
 ## A visible control cannot be found
 

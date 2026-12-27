@@ -232,7 +232,7 @@ declare global {
     isEnabled(target: AndroidViewTarget): Promise<boolean>;
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
      * Node targets are Java.cast wrappers managed by bridge GC; optional $dispose() releases them early.
-     * Each call assigns a new meuId to every returned node. Pass `meuId::${node.meuId}` as the target
+     * Each node includes a temporary meuId. Pass `meuId::${node.meuId}` as the target
      * to element.findUiView, drive or inspect.ui to select that exact View instance.
      * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
      * @example const { className, bounds } = await inspect.ui.tree(R.id.form, 0);
@@ -260,7 +260,7 @@ declare global {
     screenshotElementInWindow(target: AndroidViewTarget, highlight?: boolean, options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
   }
   /** Locate a View by resource ID or name, UI path or temporary meuId.
-   * Each inspect.ui.tree call assigns fresh IDs. Pass a node's meuId as a standalone string (e.g. "meuId::12").
+   * Pass a node's meuId from inspect.ui.tree as a standalone string (e.g. "meuId::12").
    * It expires when the View is released, the session ends or the app exits.
    * Use a stable resource name or path for reusable scripts.
    */

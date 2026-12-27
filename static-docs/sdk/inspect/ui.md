@@ -120,7 +120,12 @@ Read the subtree rooted at the target to identify containers and children.
 
 ```js
 const root = await inspect.ui.tree('R.id.api_main_root', 2)
-const childClasses = root.children.map(node => node.className)
+const node = root.children[0]
+if (node) {
+  const target = `meuId::${node.meuId}`
+  const view = await element.findUiView(target)
+  const layout = await inspect.ui.layout(target)
+}
 ```
 
 ### Parameters
@@ -134,6 +139,7 @@ const childClasses = root.children.map(node => node.className)
 
 | Value or field | Type | Description |
 | --- | --- | --- |
+| `meuId` | number | Temporary ID for this view instance. Use it as `meuId::12`. See [Locating elements](../../intro/element.md#meuid). |
 | `className` | string | Runtime class name. |
 | `target` | Native object | Current View / UIView, reusable in the next UI query. |
 | `bounds` | Rectangle | Local x, y, width, and height in pixels. |

@@ -61,10 +61,40 @@ describe('inspect.ui', () => {
     expect(await ui.isEnabled(scene.button)).toBe(false);
   });
 
+  test('meuId does not retain a UIView after removal', async () => {
+    const view = await runOnMainThread(() => {
+      const child = ObjC.classes.UIView.alloc().init();
+      scene.panel.addSubview_(child);
+      return child;
+    });
+    let target;
+    try {
+      target = 'meuId::' + (await ui.tree(view, 0)).meuId;
+      expect(await ui.isExisting(target)).toBe(true);
+    } finally {
+      await runOnMainThread(() => {
+        view.removeFromSuperview();
+        view.release();
+      });
+    }
+    expect(await ui.isExisting(target)).toBe(false);
+  });
+
   test('tree preserves native identity and depth and nodes feed other APIs', async () => {
     const root = await ui.tree('inspect.ui.panel', 1);
-    expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'target']);
+    expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'meuId', 'target']);
     expect(root.className).toBe('UIView');
+    expect(Number.isSafeInteger(root.meuId)).toBe(true);
+    expect(root.children[0].meuId).toBe(root.meuId + 1);
+    const target = 'meuId::' + root.meuId;
+    const again = await ui.tree(target, 0);
+    expect(again.meuId > root.meuId).toBe(true);
+    expect(again.target.handle.equals(scene.panel.handle)).toBe(true);
+    expect(await ui.isExisting(target)).toBe(true);
+    expect(await ui.isExisting('meuId::' + again.meuId)).toBe(true);
+    expect(await ui.isExisting('meuId::999999')).toBe(false);
+    const error = await ui.isExisting([target]).catch(e => e);
+    expect(error.message).toBe('INVALID_TARGET: Unsupported native UI path step: meuId');
     const scale = await runOnMainThread(() => Number(scene.panel.window().screen().scale()));
     expect(root.bounds).toEqual({ x: 0, y: 0, width: 320 * scale, height: 400 * scale });
     expect(root.children[0].bounds).toEqual({ x: 0, y: 0, width: 240 * scale, height: 160 * scale });

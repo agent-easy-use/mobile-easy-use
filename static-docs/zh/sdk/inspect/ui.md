@@ -120,7 +120,12 @@ const matched = await inspect.ui.isEnabled('R.id.api_menu_input')
 
 ```js
 const root = await inspect.ui.tree('R.id.api_main_root', 2)
-const childClasses = root.children.map(node => node.className)
+const node = root.children[0]
+if (node) {
+  const target = `meuId::${node.meuId}`
+  const view = await element.findUiView(target)
+  const layout = await inspect.ui.layout(target)
+}
 ```
 
 ### 参数
@@ -134,6 +139,7 @@ const childClasses = root.children.map(node => node.className)
 
 | 值或字段 | 类型 | 说明 |
 | --- | --- | --- |
+| `meuId` | number | 节点的临时标识。用 `meuId::12` 精确定位该控件实例，见[元素定位](../../intro/element.md#meuid)。 |
 | `className` | string | 节点的运行时类名。 |
 | `target` | 原生对象 | 当前节点的 View / UIView，可直接交给下一次 UI 查询。 |
 | `bounds` | 矩形 | 节点局部坐标中的 x、y、width、height，单位 px。 |

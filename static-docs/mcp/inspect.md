@@ -9,11 +9,11 @@ Specify `session` unless exactly one session is ready. For scripts, see [SDK · 
 | Tool | Example arguments | Successful `structuredContent.result` |
 | --- | --- | --- |
 | `inspect.ui.state` | `{"state":"visible","target":"R.id.checkout"}` | Boolean for exists, visible, hidden, focused, or enabled. Hidden requires an existing invisible element. |
-| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | Tree rooted at the target. Depth defaults to 3 (0–64). |
+| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | Tree rooted at the target. Each node includes a temporary `meuId`. Depth defaults to 3 (0–64). |
 | `inspect.ui.layout` | `{"target":"R.id.checkout","space":"window"}` | Position and size in local (default), parent, window, or screen space. |
 | `inspect.ui.screenshot` | `{}` or `{"target":"R.id.checkout","in-window":true}` | Screenshot filePath, width, and height. Omit target for the window, specify target for an element, or add in-window to highlight it in the window. |
 
-For IDs and paths, see [Locating elements](../intro/element.md).
+If the desired node in `inspect.ui.tree` has `"meuId": 12`, pass `{"target":"meuId::12"}` to `inspect.ui.layout` or `drive.click` in the same session. See [Locating elements](../intro/element.md).
 
 ## Watches
 

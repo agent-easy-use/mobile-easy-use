@@ -224,7 +224,7 @@ declare global {
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
      * Requires an attached window to convert bounds to px.
      * Node targets are borrowed UIView references owned by their UI hierarchy. Retain/release explicitly on main if needed beyond that lifetime.
-     * Each call assigns a new meuId to every returned node. Pass `meuId::${node.meuId}` as the target
+     * Each node includes a temporary meuId. Pass `meuId::${node.meuId}` as the target
      * to element.findUiView, drive or inspect.ui to select that exact UIView instance.
      * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
      * @example const { className, bounds } = await inspect.ui.tree('form.container', 0);
@@ -252,7 +252,7 @@ declare global {
     screenshotElementInWindow(target: IOSViewTarget, highlight?: boolean, options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
   }
   /** Locate a UIView by accessibility identifier, UI path or temporary meuId.
-   * Each inspect.ui.tree call assigns fresh IDs. Pass a node's meuId as a standalone string (e.g. "meuId::12").
+   * Pass a node's meuId from inspect.ui.tree as a standalone string (e.g. "meuId::12").
    * It expires when the UIView is released, the session ends or the app exits.
    * Use a stable accessibility identifier or path for reusable scripts.
    */

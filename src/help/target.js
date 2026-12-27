@@ -9,6 +9,15 @@ Pass one --target value. In the shell, wrap JSON arrays and objects in single qu
    iOS: use the accessibilityIdentifier value.
      meu drive click --target search.submit
 
+   Temporary identifier (Android and iOS)
+   Read the node’s meuId from inspect ui tree.
+   Pass meuId::<number> as a standalone string to target that exact view.
+   It expires when the view is released, the session ends or the app exits.
+   Use a stable ID or path for reusable scripts.
+     meu inspect ui tree --target R.id.search_panel
+     # If the selected node has meuId 12
+     meu drive click --target meuId::12
+
 2. Path — Use a nonempty JSON array of "kind::value" strings.
    Each step takes the first match. The next step searches that view and its
    descendants. Use a container first when several controls match.
