@@ -357,9 +357,9 @@ declare global {
     readonly [resourceType: string]: AndroidResourceClass;
   }
 
-  type AndroidResourceId = number | `R.id.${string}`;
+  type AndroidResourceId = number | `R.id.${string}` | `android.R.id.${string}`;
 
-  /** id:: accepts a positive integer ID or R.id.name; text::, tag:: and class:: require non-empty values.
+  /** id:: accepts a positive integer ID, R.id.name or android.R.id.name; text::, tag:: and class:: require non-empty values.
    * text:: uses Android's text search (may match substrings); tag:: matches a String tag.
    * class:: matches a full runtime class name case-sensitively, including subclasses.
    * Getters must synchronously return a View or null/undefined; Promises are unsupported.

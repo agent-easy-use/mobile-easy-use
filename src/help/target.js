@@ -6,6 +6,8 @@ Pass one --target value. In the shell, wrap JSON arrays and objects in single qu
 1. Identifier — Use a plain string.
    Android: for @+id/search_submit, use R.id.search_submit.
      meu drive click --target R.id.search_submit
+   For Android system IDs, use android.R.id.name directly or after id:: in a path.
+     meu inspect ui tree --target android.R.id.content
    iOS: use the accessibilityIdentifier value.
      meu drive click --target search.submit
 

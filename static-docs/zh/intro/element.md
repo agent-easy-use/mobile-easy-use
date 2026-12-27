@@ -11,7 +11,7 @@
 | 查找路径 | `["id::R.id.search_panel","text::提交"]` | `["identifier::search.panel","label::提交"]` | 手势、等待、UI 检查 |
 | 屏幕坐标 | `{"x":540,"y":900}`，物理像素 | `{"x":180,"y":320}`，points | 点击、长按、输入、滚动 |
 
-Android 的标识是当前应用的资源名，例如布局中的 `@+id/search_submit` 写成 `R.id.search_submit`。iOS 的原生控件标识对应 UIView 的 `accessibilityIdentifier`。如果只知道读屏标签，使用路径里的 `label::`。
+Android 应用资源使用 `R.id.search_submit`（对应布局中的 `@+id/search_submit`），系统资源使用 `android.R.id.content` 等系统 ID。iOS 的原生控件标识对应 UIView 的 `accessibilityIdentifier`。如果只知道读屏标签，使用路径里的 `label::`。
 
 坐标描述的是屏幕位置。它无法回答“按钮是否存在”，因此 `drive wait`、`inspect ui` 的元素检查和元素截图都需要标识或路径。截取整个窗口可以省略目标。
 
@@ -45,7 +45,7 @@ Android 从具有输入焦点的窗口根视图开始；iOS 优先从 key window
 
 | 平台 | 路径步骤 | 匹配规则 |
 | --- | --- | --- |
-| Android | `id::R.id.search_panel` | 按资源 ID 查找，也接受 `id::<正整数资源ID>` |
+| Android | `id::R.id.search_panel` | 按资源 ID 查找，也接受 `id::android.R.id.content` 或 `id::<正整数资源ID>` |
 | Android | `text::提交` | 使用 Android 的文本查找，可能匹配包含该文本的控件 |
 | Android | `tag::submit` | 匹配 View 上的字符串 tag |
 | Android | `class::android.widget.Button` | 按完整运行时类名查找，包含子类 |

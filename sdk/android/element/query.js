@@ -68,7 +68,7 @@ function parseUiPathStep(step) {
     throw new Error(`Invalid UI path step: ${step}`);
   }
   if (type === 'id') {
-    const id = value.startsWith('R.id.') ? resolveResourceName(value) : Number(value);
+    const id = (value.startsWith('R.id.') || value.startsWith('android.R.id.')) ? resolveResourceName(value) : Number(value);
     if (!Number.isInteger(id) || id <= 0) throw new Error(`Invalid UI resource ID path step: ${step}`);
     return { type, value: id };
   }

@@ -11,7 +11,7 @@ To tap Submit next to a search field, prefer a stable ID. If multiple panels con
 | Lookup path | `["id::R.id.search_panel","text::Submit"]` | `["identifier::search.panel","label::Submit"]` | Gestures, waits, UI checks |
 | Screen coordinates | `{"x":540,"y":900}` in physical pixels | `{"x":180,"y":320}`，points | Tap, long press, input, scroll |
 
-On Android, write an app resource such as `@+id/search_submit` as `R.id.search_submit`. On iOS, native control IDs match a UIView’s `accessibilityIdentifier`. Use `label::` in a path for screen reader labels.
+On Android, write an app resource such as `@+id/search_submit` as `R.id.search_submit`. For system resources, use `android.R.id.content` or another Android system ID. On iOS, native control IDs match a UIView’s `accessibilityIdentifier`. Use `label::` in a path for screen reader labels.
 
 Coordinates identify a position. Checking existence requires an element, so use an ID or path for `drive wait`, `inspect ui` element checks, and element screenshots. Omit the target for a full-window screenshot.
 
@@ -45,7 +45,7 @@ Android starts at the root view of the window with input focus. iOS prefers the 
 
 | Platform | Path step | Matching rule |
 | --- | --- | --- |
-| Android | `id::R.id.search_panel` | Resource ID, also accepts `id::<positive integer resource ID>` |
+| Android | `id::R.id.search_panel` | Resource ID, also accepts `id::android.R.id.content` or `id::<positive integer resource ID>` |
 | Android | `text::Submit` | Android text search, which may match substrings |
 | Android | `tag::submit` | String tag on the View |
 | Android | `class::android.widget.Button` | Fully qualified runtime class name, including subclasses |
