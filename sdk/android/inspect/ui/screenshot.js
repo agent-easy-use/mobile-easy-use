@@ -2,7 +2,7 @@ import Java from 'frida-java-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { findFocusedRootView } from '../../element/query.js';
 import { requestController } from '../../../common/controller.js';
-import { resolveView } from '../../element/target.js';
+import { requireView } from '../../element/target.js';
 import { windowGeometry, localBounds } from './layout.js';
 
 let callback;
@@ -66,8 +66,7 @@ async function capture(mode, target, highlight, { detailed = false } = {}) {
     }, 10000);
     pending.set(id, { resolve, reject, timer, elementOnly, getMetadata: () => metadata });
     runOnMainThread(() => {
-      const view = useTarget ? resolveView(target) : null;
-      if (useTarget && view === null) throw new Error('UI target was not found');
+      const view = useTarget ? requireView(target) : null;
       const geometry = view ? windowGeometry(view) : null;
       const root = geometry ? geometry.root : findFocusedRootView();
       if (!root || !root.isAttachedToWindow()) throw new Error('App window is unavailable');

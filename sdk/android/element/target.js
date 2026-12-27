@@ -10,3 +10,9 @@ export function resolveView(target) {
   }
   throw new TypeError('UI target must be a resource ID, UI path, or native View');
 }
+
+export function requireView(target) {
+  const view = resolveView(target);
+  if (view === null) throw Object.assign(new Error('UI target was not found'), { code: 'ELEMENT_NOT_FOUND' });
+  return view;
+}

@@ -30,6 +30,13 @@ describe('inspect.ui', () => {
     }
   });
 
+  test('tree, layout and targeted screenshots report ELEMENT_NOT_FOUND for a missing View', async () => {
+    for (const name of ['tree', 'layout', 'layoutInParent', 'layoutInWindow', 'layoutInScreen', 'screenshotElement', 'screenshotElementInWindow']) {
+      const error = await ui[name](['tag::inspect.ui.missing']).catch(e => e);
+      expect(error.code, name).toBe('ELEMENT_NOT_FOUND');
+    }
+  });
+
   test('wait accepts native Views and observes changes on the same object', async () => {
     await drive.wait(scene.button, 'exists');
     await drive.wait(scene.button, 'visible');

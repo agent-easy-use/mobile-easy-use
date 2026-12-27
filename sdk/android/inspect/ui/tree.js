@@ -1,7 +1,7 @@
 import Java from 'frida-java-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { registerView, sweep } from '../../element/meu-id.js';
-import { resolveView } from '../../element/target.js';
+import { requireView } from '../../element/target.js';
 import { localBounds } from './layout.js';
 
 export async function tree(target, depth = 3) {
@@ -20,8 +20,6 @@ export async function tree(target, depth = 3) {
       }
       return node;
     }
-    const view = resolveView(target);
-    if (view === null) throw new Error('UI target was not found');
-    return visit(view, 0);
+    return visit(requireView(target), 0);
   });
 }

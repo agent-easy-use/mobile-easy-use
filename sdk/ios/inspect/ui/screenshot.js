@@ -1,7 +1,7 @@
 import ObjC from 'frida-objc-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { requestController } from '../../../common/controller.js';
-import { resolveView } from '../../element/target.js';
+import { requireView } from '../../element/target.js';
 import { rect, pixels, windowFor } from './layout.js';
 
 const active = new Set();
@@ -44,8 +44,7 @@ async function capture(mode, target, highlight, { detailed = false } = {}) {
       reject(new Error('Screenshot capture timed out'));
     }, 10000);
     runOnMainThread(() => {
-      const view = useTarget ? resolveView(target) : null;
-      if (useTarget && view === null) throw new Error('UI target was not found');
+      const view = useTarget ? requireView(target) : null;
       const window = view ? windowFor(view) : ObjC.classes.MEUUIQuery.focusedWindow();
       if (!window) throw new Error('App window is unavailable');
       const bounds = rect(window.bounds()), scale = Number(window.screen().scale());

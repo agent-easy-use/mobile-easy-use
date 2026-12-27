@@ -104,7 +104,7 @@ describe('drive.click', () => {
     const countBefore = await clickCount();
     const rejected = await drive.click(['tag::apidemo-tests-missing']).catch(error => error);
     expect(rejected instanceof Error).toBe(true);
-    expect(rejected.code, 'Reports the expected failure').toBe('VIEW_NOT_FOUND');
+    expect(rejected.code, 'Reports the expected failure').toBe('ELEMENT_NOT_FOUND');
     expect(await clickCount(), 'Native click count is unchanged').toBe(countBefore);
   });
 
@@ -143,7 +143,7 @@ describe('drive.click', () => {
     const countBefore = await clickCount();
     const rejected = await drive.click(['tag::apidemo-tests-missing']).catch(error => error);
     expect(rejected instanceof Error).toBe(true);
-    expect(rejected.code, 'Reports the expected failure').toBe('VIEW_NOT_FOUND');
+    expect(rejected.code, 'Reports the expected failure').toBe('ELEMENT_NOT_FOUND');
     expect(await clickCount(), 'Native click count is unchanged').toBe(countBefore);
 
     expect(await drive.click(R.id.api_input_click)).toBe(undefined);

@@ -208,7 +208,8 @@ declare global {
   }
 
   /** Native UI reads run on the main thread. For a valid query with no match, all five state
-   * checks return false; tree, layout and targeted screenshots reject. Invalid queries can reject.
+   * checks return false. Tree, layout and targeted screenshots reject with ELEMENT_NOT_FOUND.
+   * Invalid queries can reject.
    */
   interface IOSInspectUiApi {
     /** True when the query resolves. A supplied UIView still exists when detached. */
