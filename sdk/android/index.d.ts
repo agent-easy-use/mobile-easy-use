@@ -276,6 +276,12 @@ declare global {
     target: Java.Wrapper;
     /** Local bounds in px, captured during traversal. */
     bounds: AndroidUIRect;
+    /** Present when the view has a resolvable resource ID (`R.id.<name>`, `android.R.id.<name>`, or `pkg:type/name`). */
+    resourceId?: string;
+    /** Present for non-empty, non-password `TextView` text. */
+    text?: string;
+    /** Present for non-empty `contentDescription`. */
+    contentDescription?: string;
     children: AndroidUITreeNode[];
   }
   interface AndroidUIRect { x: number; y: number; width: number; height: number }
