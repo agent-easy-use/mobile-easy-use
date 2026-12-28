@@ -266,6 +266,12 @@ declare global {
     target: ObjCBridge.Object;
     /** Local bounds in px, captured during traversal. */
     bounds: IOSUIRect;
+    /** Present for non-empty `accessibilityIdentifier`. */
+    identifier?: string;
+    /** Present for non-empty `accessibilityLabel`. */
+    accessibilityLabel?: string;
+    /** Present for non-empty text on `UILabel`, `UIButton.currentTitle`, and non-secure `UITextField` / `UITextView`. */
+    text?: string;
     children: IOSUITreeNode[];
   }
   interface IOSUIRect { x: number; y: number; width: number; height: number }

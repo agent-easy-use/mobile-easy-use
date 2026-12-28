@@ -89,8 +89,9 @@ describe('inspect.ui', () => {
 
   test('tree preserves native identity and depth and nodes feed other APIs', async () => {
     const root = await ui.tree('inspect.ui.panel', 1);
-    expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'meuId', 'target']);
+    expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'identifier', 'meuId', 'target']);
     expect(root.className).toBe('UIView');
+    expect(root.identifier).toBe('inspect.ui.panel');
     expect(Number.isSafeInteger(root.meuId)).toBe(true);
     expect(root.children[0].meuId).toBe(root.meuId + 1);
     const target = 'meuId::' + root.meuId;
@@ -111,6 +112,8 @@ describe('inspect.ui', () => {
     const subtree = await ui.tree(root.children[0].target, 1);
     expect(subtree.children.length).toBe(1);
     expect(subtree.children[0].className).toBe('UIButton');
+    expect(subtree.children[0].identifier).toBe('inspect.ui.button');
+    expect(subtree.children[0].text).toBe('Inspect');
     expect(subtree.children[0].bounds).toEqual({ x: 0, y: 0, width: 80 * scale, height: 40 * scale });
     expect(await ui.isEnabled(subtree.children[0].target)).toBe(true);
     const size = await ui.layout(subtree.children[0].target);
@@ -118,6 +121,47 @@ describe('inspect.ui', () => {
     let rejected = false;
     try { await ui.tree(scene.panel, -1); } catch (_) { rejected = true; }
     expect(rejected).toBe(true);
+  });
+
+  test('tree exposes semantic fields, restricts text controls, and omits secure text', async () => {
+    const label = await runOnMainThread(() => {
+      const view = ObjC.classes.UILabel.alloc().initWithFrame_([[0, 0], [100, 20]]);
+      view.setText_('Title');
+      scene.panel.addSubview_(view);
+      scene.button.setAccessibilityLabel_('Inspect button');
+      scene.field.setText_('secret123');
+      scene.field.setSecureTextEntry_(true);
+      return view;
+    });
+    try {
+      const panel = await ui.tree(scene.panel, 2);
+      expect(panel.identifier).toBe('inspect.ui.panel');
+      expect('accessibilityLabel' in panel).toBe(false);
+      expect('text' in panel).toBe(false);
+      expect('clickable' in panel).toBe(false);
+      const button = panel.children[0].children[0];
+      expect(button.identifier).toBe('inspect.ui.button');
+      expect(button.accessibilityLabel).toBe('Inspect button');
+      expect(button.text).toBe('Inspect');
+      expect('clickable' in button).toBe(false);
+      const field = panel.children[1];
+      expect(field.identifier).toBe('inspect.ui.field');
+      expect('text' in field).toBe(false);
+      const labelNode = panel.children[2];
+      expect(labelNode.text).toBe('Title');
+
+      await runOnMainThread(() => scene.field.setSecureTextEntry_(false));
+      const plainField = await ui.tree(scene.field, 0);
+      expect(plainField.text).toBe('secret123');
+    } finally {
+      await runOnMainThread(() => {
+        label.removeFromSuperview();
+        label.release();
+        scene.button.setAccessibilityLabel_(null);
+        scene.field.setSecureTextEntry_(false);
+        scene.field.setText_('');
+      });
+    }
   });
 
   test('layout returns px, scale and consistent parent, window and screen coordinates', async () => {
