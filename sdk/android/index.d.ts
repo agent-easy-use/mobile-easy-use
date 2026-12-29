@@ -233,9 +233,10 @@ declare global {
     /** Own isEnabled() flag. */
     isEnabled(target: AndroidViewTarget): Promise<boolean>;
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
-     * Bounds are omitted unless space is supplied. Use local for each node's own bounds,
-     * target for the query root's coordinates, or parent for each node's immediate parent
-     * (local for a parentless root). Window and screen require an attached view.
+     * Specify space to include each node's position and size in pixels.
+     * Use local for each node's own bounds, target for the query root's coordinates,
+     * or parent for each node's immediate parent (local for a parentless root).
+     * Window and screen require an attached view.
      * Node targets are Java.cast wrappers managed by bridge GC; optional $dispose() releases them early.
      * Each node includes a temporary meuId. Pass `meuId::${node.meuId}` as the target
      * to element.findUiView, drive or inspect.ui to select that exact View instance.
@@ -277,7 +278,7 @@ declare global {
     meuId: number;
     className: string;
     target: Java.Wrapper;
-    /** Bounds in px in the requested space, omitted by default. */
+    /** Position and size in pixels in the specified coordinate space. */
     bounds?: AndroidUIRect;
     /** Present when the view has a resolvable resource ID (`R.id.<name>`, `android.R.id.<name>`, or `pkg:type/name`). */
     resourceId?: string;

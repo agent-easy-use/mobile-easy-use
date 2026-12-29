@@ -17,7 +17,7 @@ Android 应用资源使用 `R.id.search_submit`（对应布局中的 `@+id/searc
 
 ## 用临时标识 meuId 定位控件 {#meuid}
 
-控件没有稳定标识，或多个控件的属性相同时，可以先查询父容器的 UI 树。假设目标节点的 `meuId` 为 `12`，将 `meuId::12` 作为独立字符串传给 `inspect.ui` 或 `drive`，就能查看该控件实例的布局或点击它。不要把它放进路径数组。
+先查询父容器的 UI 树，根据层级、标识或文本找到目标节点。即使多个控件的属性相同，也可以用 `meuId` 精确定位其中一个。假设该节点的 `meuId` 为 `12`，将 `meuId::12` 作为独立的 `target` 字符串传给 `inspect.ui` 或 `drive`，即可查看该控件的布局或点击它。
 
 ```sh
 meu inspect ui tree --target R.id.search_panel

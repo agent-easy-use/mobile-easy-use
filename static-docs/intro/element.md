@@ -17,7 +17,7 @@ Coordinates identify a position. Checking existence requires an element, so use 
 
 ## Locate a view with a temporary meuId {#meuid}
 
-If a control has no stable ID or several controls share the same attributes, inspect the parent’s UI tree. If the desired node has `meuId` 12, pass `meuId::12` as a standalone string to `inspect.ui` or `drive` to inspect or tap that exact view. Do not put it in a path array.
+Inspect the parent’s UI tree to find a node by its place in the hierarchy, identifier or text. Its `meuId` identifies that exact view even when several controls share the same attributes. For a node with `meuId` 12, pass `meuId::12` as a standalone `target` string to `inspect.ui` or `drive` to inspect its layout or tap it.
 
 ```sh
 meu inspect ui tree --target R.id.search_panel
