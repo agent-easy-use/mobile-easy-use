@@ -54,7 +54,7 @@ const ui = `Usage: meu inspect ui <operation> [options]
 
 Read the current UI in one call.
   exists, visible, hidden, focused, enabled   Check an element state (boolean).
-  tree         Find controls and their meuIds. Add --space for node bounds.
+  tree         Read a subtree. Supply its root with --target. Add --space for node bounds.
   layout       Read an element’s position and size.
   screenshot   Save a window or element screenshot.
 
@@ -64,8 +64,9 @@ ${target}`;
 
 const uiPages = {
   tree: ['--target <target> [--depth <n>] [--space <space>]', info.tree, '--target R.id.checkout --depth 2',
-    `Inspect one node with the meuId from the tree
+    `Use the selected node’s meuId to inspect or interact with that exact control
   meu inspect ui layout --target meuId::12 --space window
+  meu drive click --target meuId::12
 
 Compare all nodes relative to the checkout container
   meu inspect ui tree --target R.id.checkout --depth 2 --space target

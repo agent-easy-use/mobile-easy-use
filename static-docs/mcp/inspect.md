@@ -9,11 +9,11 @@ Specify `session` unless exactly one session is ready. For scripts, see [SDK · 
 | Tool | Example arguments | Successful `structuredContent.result` |
 | --- | --- | --- |
 | `inspect.ui.state` | `{"state":"visible","target":"R.id.checkout"}` | Boolean for exists, visible, hidden, focused, or enabled. Hidden requires an existing invisible element. |
-| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | Each node includes a temporary `meuId`. Depth defaults to 3 (0–64). Omit `space` to skip `bounds`. |
+| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | A lightweight hierarchy with a temporary `meuId` for each node. Depth defaults to 3 (0–64). |
 | `inspect.ui.layout` | `{"target":"R.id.checkout","space":"window"}` | Position and size in local (default), parent, window, or screen space. |
 | `inspect.ui.screenshot` | `{}` or `{"target":"R.id.checkout","in-window":true}` | Screenshot filePath, width, and height. Omit target for the window, specify target for an element, or add in-window to highlight it in the window. |
 
-Start with `inspect.ui.tree` to find a control by its position in the hierarchy, identifier or text. The default response stays small by omitting `bounds`. If the selected node has `"meuId": 12`, pass `{"target":"meuId::12"}` to `inspect.ui.layout` or `inspect.ui.screenshot` in the same session to inspect that exact control. See [Locating elements](../intro/element.md).
+Find a node by its place in the hierarchy, identifier or text. If its `meuId` is 12, pass `{"target":"meuId::12"}` to `inspect.ui.layout`, `inspect.ui.screenshot` or `drive.click` in the same session to measure, capture or click that exact control. See [Locating elements](../intro/element.md).
 
 To compare nodes, call `inspect.ui.tree` with `{"target":"R.id.checkout","depth":2,"space":"target"}`. Each node includes pixel `bounds` relative to `R.id.checkout`. The other supported spaces are `local`, `parent`, `window` and `screen`.
 

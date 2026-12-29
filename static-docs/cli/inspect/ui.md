@@ -4,13 +4,13 @@ Read UI state, hierarchy, layout, or screenshots.
 
 ## Find a control and inspect it
 
-By default, `tree` returns a lightweight hierarchy with class names, temporary `meuId` values and available identifiers and text. It omits `bounds`.
+By default, `tree` returns a lightweight hierarchy. Use class names, identifiers and text to find the control you want and read its temporary `meuId`.
 
 ```sh
 meu inspect ui tree --target R.id.api_main_root
 ```
 
-If the selected node has `meuId` 12, use `meuId::12` in the same session to measure or capture that exact control, even when several controls share the same text.
+If the selected node has `meuId` 12, use `meuId::12` in the same session to target that exact control, even when several controls share the same text. You can check its state, inspect its layout, capture a screenshot, click, enter text or scroll.
 
 ```sh
 meu inspect ui layout --target meuId::12 --space window

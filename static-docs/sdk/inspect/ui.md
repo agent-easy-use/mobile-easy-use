@@ -114,7 +114,7 @@ const matched = await inspect.ui.isEnabled('R.id.api_menu_input')
 
 ## inspect.ui.tree {#tree}
 
-The default tree keeps the hierarchy, identifiers and available text while omitting `bounds`. Use a node’s `meuId` in the same session to measure or capture that exact control.
+`inspect.ui.tree` returns a lightweight hierarchy by default. Find a node by class name, identifier or text, then use its `meuId` in the same session to target that exact control. Use `inspect.ui` to check its state, inspect its layout or capture a screenshot. Use `drive` to click, enter text or scroll.
 
 ### Example
 
@@ -149,7 +149,7 @@ const childBounds = tree.children.map(child => child.bounds)
 | `meuId` | number | Temporary ID for this view instance. Use it as `meuId::12`. See [Locating elements](../../intro/element.md#meuid). |
 | `className` | string | Runtime class name. |
 | `target` | Native object | Current View / UIView, reusable in the next UI query. |
-| `bounds` | Rectangle | Only present when `space` is supplied. Includes x, y, width and height in pixels in that space. |
+| `bounds` | Rectangle | Specifying `space` adds x, y, width and height in pixels in the selected coordinate system. |
 | `children` | Node array | Visited children. Empty at the depth limit. |
 
 ## inspect.ui.layout {#layout}

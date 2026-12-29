@@ -6,7 +6,7 @@ export const states = {
   enabled: 'Check whether the element is enabled.',
 };
 
-export const tree = 'Find controls in a lightweight subtree. By default, nodes include a temporary meuId and available identifiers and text, with no bounds. Use the selected node’s meuId (e.g. meuId::12) in the same session to inspect its layout or capture a screenshot. To compare nodes, set space to local (each node), parent, target (query root), window or screen for pixel bounds. Depth defaults to 3 (0–64).';
+export const tree = 'Explore a lightweight subtree by class name, identifier and text. Each node has a temporary meuId. Use it as a target (e.g. meuId::12) in the same session to check the exact control’s state, inspect its layout, capture a screenshot, click, enter text or scroll. To compare positions, set space to local (each node), parent, target (query root), window or screen for pixel bounds. Depth defaults to 3 (0–64).';
 export const layout = 'Read the element’s position and size in local (default), parent, window, or screen coordinates.';
 export const screenshot = 'Save a window screenshot, or supply a target to capture one element. With a target, in-window marks the element in its window. Returns filePath, width, and height.';
 export const log = 'Watch new app logs that match any supplied tag exactly.';

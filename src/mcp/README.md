@@ -30,7 +30,9 @@ MCP 和 CLI 自动连接同一个本地后台。
 | `drive.wait` | `{"session":"<id>","target":"R.id.api_input_root","state":"visible","timeout-ms":8000}` |
 | `inspect.ui.state` | `{"session":"<id>","state":"visible","target":"R.id.api_input_root"}` |
 
-先用 `inspect.ui.tree` 查看层级、标识和可用文本。默认省略 `bounds`。选中节点后，在同一会话中用它的 `meuId` 精确查询该控件，例如用 `{"target":"meuId::12"}` 调用 `inspect.ui.layout`。要比较多个节点的位置，可在树查询中传入 `"space":"target"`，一次获取所有节点相对于查询根节点的像素坐标和尺寸。
+先用 `inspect.ui.tree` 查看控件层级、标识和文本。选中节点后，在同一会话中用它的 `meuId` 精确定位该控件。例如，向 `inspect.ui.layout` 或 `drive.click` 传入 `{"target":"meuId::12"}`，即可查看该控件的布局或点击它。
+
+要比较多个节点的位置，可在树查询中传入 `"space":"target"`，一次获取所有节点相对于查询根节点的像素坐标和尺寸。
 
 `session.connect` 返回连接信息时省略 `state` 和 `busy`。
 

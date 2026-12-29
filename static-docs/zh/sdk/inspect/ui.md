@@ -114,7 +114,7 @@ const matched = await inspect.ui.isEnabled('R.id.api_menu_input')
 
 ## inspect.ui.tree {#tree}
 
-默认返回轻量的控件树，保留层级、标识和可用文本，省略 `bounds`。找到目标后，用节点的 `meuId` 在同一会话中精确查询该控件的布局或截图。
+`inspect.ui.tree` 默认返回轻量的控件树。根据层级、类名、标识或文本找到目标节点后，用它的 `meuId` 在同一会话中精确定位该控件。通过 `inspect.ui` 可以检查状态、查看布局或截图，通过 `drive` 可以点击、输入文本或滚动。
 
 ### 示例
 
@@ -149,7 +149,7 @@ const childBounds = tree.children.map(child => child.bounds)
 | `meuId` | number | 节点的临时标识。用 `meuId::12` 精确定位该控件实例，见[元素定位](../../intro/element.md#meuid)。 |
 | `className` | string | 节点的运行时类名。 |
 | `target` | 原生对象 | 当前节点的 View / UIView，可直接交给下一次 UI 查询。 |
-| `bounds` | 矩形 | 仅指定 `space` 时返回，包含对应坐标系中的 x、y、width、height，单位 px。 |
+| `bounds` | 矩形 | 指定 `space` 后，每个节点会附带该坐标系中的 x、y、width、height，单位为 px。 |
 | `children` | 节点数组 | 已遍历的子节点；到达深度上限时也会得到空数组。 |
 
 ## inspect.ui.layout {#layout}

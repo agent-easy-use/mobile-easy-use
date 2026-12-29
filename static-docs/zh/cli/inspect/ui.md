@@ -4,13 +4,13 @@
 
 ## 先找控件，再查看详情
 
-`tree` 默认返回轻量的控件树，包含层级、类名、临时标识 `meuId` 以及可用的控件标识和文本，省略 `bounds`。
+`tree` 默认返回轻量的控件树。你可以根据层级、类名、控件标识和文本找到目标节点，读取它的临时标识 `meuId`。
 
 ```sh
 meu inspect ui tree --target R.id.api_main_root
 ```
 
-假设目标节点的 `meuId` 是 `12`。即使多个控件的文本相同，也可以在同一会话中用 `meuId::12` 精确查看这个控件的位置、尺寸或截图。
+假设目标节点的 `meuId` 是 `12`。即使多个控件显示相同的文本，也能在同一会话中用 `meuId::12` 精确定位该控件，检查状态、查看布局、截图，或执行点击、输入、滚动等操作。
 
 ```sh
 meu inspect ui layout --target meuId::12 --space window
