@@ -43,6 +43,8 @@ meu drive wait --target R.id.feed_ready --state visible
 meu inspect ui tree --target R.id.feed_list
 ```
 
+`tree` 默认只展示控件层级、标识和可用文本等基本信息，省略 `bounds`。假设某一行的 `meuId` 是 `12`，用 `meu inspect ui layout --target meuId::12` 就能在同一会话中精确查看这一行的尺寸。要比较多行的位置，给上面的树查询加上 `--space target`，即可看到各节点相对于列表的像素坐标和尺寸。
+
 > Android 和 iOS 的设备选择规则相同。若 `--platform` 指定的平台只有一台可用设备，MEU 会自动选择。有多台时，用 `--device` 指定其中一台。
 
 ## 常用命令

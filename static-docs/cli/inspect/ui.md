@@ -2,14 +2,38 @@
 
 Read UI state, hierarchy, layout, or screenshots.
 
-## Example
+## Find a control and inspect it
+
+By default, `tree` returns a lightweight hierarchy with class names, temporary `meuId` values and available identifiers and text. It omits `bounds`.
 
 ```sh
 meu inspect ui tree --target R.id.api_main_root
-# If the selected node has meuId 12
-meu inspect ui visible --target meuId::12
-meu drive click --target meuId::12
 ```
+
+If the selected node has `meuId` 12, use `meuId::12` in the same session to measure or capture that exact control, even when several controls share the same text.
+
+```sh
+meu inspect ui layout --target meuId::12 --space window
+meu inspect ui screenshot --target meuId::12
+```
+
+## Compare nodes with `--space`
+
+To check whether controls in different containers line up, measure them relative to the same query root.
+
+```sh
+meu inspect ui tree --target R.id.api_main_root --space target
+```
+
+Specifying `--space` adds `bounds` to each node. The fields `x`, `y`, `width` and `height` are in pixels.
+
+| `--space` | Coordinate reference |
+| --- | --- |
+| `local` | Each node itself, useful for checking its own size |
+| `parent` | Each node’s immediate parent. A parentless root uses local coordinates |
+| `target` | The control specified by `--target`, useful for comparing positions across levels |
+| `window` | The containing window |
+| `screen` | The device screen |
 
 ## Parameters
 
@@ -18,7 +42,7 @@ meu drive click --target meuId::12
 | `<operation>` (positional) | Required | UI operation. See the results table for options and types. |
 | `--target` | Varies | Control ID, temporary `meuId` or path. Omit for a full-window screenshot. Required otherwise. See [Locating elements](../../intro/element.md). |
 | `--depth` | Optional | Maximum tree depth (0–64, default 3). |
-| `--space` | Optional | `tree` omits `bounds` by default. Include pixel bounds with `local` (node), `parent`, `target` (query root), `window` or `screen`. `layout` defaults to `local` and excludes `target`. |
+| `--space` | Optional | `tree` accepts all five spaces above. `layout` accepts `local` (default), `parent`, `window` and `screen`. |
 | `--in-window` | Optional | For targeted screenshots only. Highlight the element in its window. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
 

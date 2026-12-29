@@ -114,7 +114,7 @@ const matched = await inspect.ui.isEnabled('R.id.api_menu_input')
 
 ## inspect.ui.tree {#tree}
 
-Read the subtree rooted at the target to identify containers and children.
+The default tree keeps the hierarchy, identifiers and available text while omitting `bounds`. Use a node’s `meuId` in the same session to measure or capture that exact control.
 
 ### Example
 
@@ -123,9 +123,15 @@ const root = await inspect.ui.tree('R.id.api_main_root', 2)
 const node = root.children[0]
 if (node) {
   const target = `meuId::${node.meuId}`
-  const view = await element.findUiView(target)
   const layout = await inspect.ui.layout(target)
 }
+```
+
+To compare positions across the subtree, set the third argument, `space`, to `'target'`. Each node’s `bounds` then uses the query root as its reference.
+
+```js
+const tree = await inspect.ui.tree('R.id.api_main_root', 2, 'target')
+const childBounds = tree.children.map(child => child.bounds)
 ```
 
 ### Parameters

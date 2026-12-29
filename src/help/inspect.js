@@ -6,7 +6,7 @@ export const states = {
   enabled: 'Check whether the element is enabled.',
 };
 
-export const tree = 'Read the UI subtree rooted at the target element. Bounds are omitted by default. Set space to local (node), parent, target (query root), window or screen to include pixel bounds on each node. Depth defaults to 3 (0–64). Each node receives a temporary meuId. Use it as a target (e.g. meuId::12) in drive and inspect.ui operations to precisely locate the same view instance within the current session.';
+export const tree = 'Find controls in a lightweight subtree. By default, nodes include a temporary meuId and available identifiers and text, with no bounds. Use the selected node’s meuId (e.g. meuId::12) in the same session to inspect its layout or capture a screenshot. To compare nodes, set space to local (each node), parent, target (query root), window or screen for pixel bounds. Depth defaults to 3 (0–64).';
 export const layout = 'Read the element’s position and size in local (default), parent, window, or screen coordinates.';
 export const screenshot = 'Save a window screenshot, or supply a target to capture one element. With a target, in-window marks the element in its window. Returns filePath, width, and height.';
 export const log = 'Watch new app logs that match any supplied tag exactly.';

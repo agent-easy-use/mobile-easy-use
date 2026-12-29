@@ -114,7 +114,7 @@ const matched = await inspect.ui.isEnabled('R.id.api_menu_input')
 
 ## inspect.ui.tree {#tree}
 
-读取以目标为根的子树，用于识别容器和子控件。
+默认返回轻量的控件树，保留层级、标识和可用文本，省略 `bounds`。找到目标后，用节点的 `meuId` 在同一会话中精确查询该控件的布局或截图。
 
 ### 示例
 
@@ -123,9 +123,15 @@ const root = await inspect.ui.tree('R.id.api_main_root', 2)
 const node = root.children[0]
 if (node) {
   const target = `meuId::${node.meuId}`
-  const view = await element.findUiView(target)
   const layout = await inspect.ui.layout(target)
 }
+```
+
+要比较多个节点的位置，将第三个参数 `space` 设为 `'target'`。每个节点的 `bounds` 都以查询根节点为参照。
+
+```js
+const tree = await inspect.ui.tree('R.id.api_main_root', 2, 'target')
+const childBounds = tree.children.map(child => child.bounds)
 ```
 
 ### 参数

@@ -54,7 +54,7 @@ const ui = `Usage: meu inspect ui <operation> [options]
 
 Read the current UI in one call.
   exists, visible, hidden, focused, enabled   Check an element state (boolean).
-  tree         Read a subtree. Supply its root with --target.
+  tree         Find controls and their meuIds. Add --space for node bounds.
   layout       Read an element’s position and size.
   screenshot   Save a window or element screenshot.
 
@@ -63,7 +63,14 @@ For operation-specific options, run: meu inspect ui <operation> --help
 ${target}`;
 
 const uiPages = {
-  tree: ['--target <target> [--depth <n>] [--space <space>]', info.tree, '--target R.id.checkout --depth 2 --space target', 'A parentless root uses local bounds in parent space.'],
+  tree: ['--target <target> [--depth <n>] [--space <space>]', info.tree, '--target R.id.checkout --depth 2',
+    `Inspect one node with the meuId from the tree
+  meu inspect ui layout --target meuId::12 --space window
+
+Compare all nodes relative to the checkout container
+  meu inspect ui tree --target R.id.checkout --depth 2 --space target
+
+With --space parent, a parentless root uses local bounds.`],
   layout: ['--target <target> [--space <space>]', info.layout, '--target R.id.checkout --space window', 'Dimensions are in pixels. In local space, read bounds. In parent,\nwindow, or screen space, read targetBounds for the element and\nbounds for the reference area.'],
   screenshot: ['[--target <target> [--in-window]]', info.screenshot, '--target R.id.checkout --in-window', 'Read the saved image path from filePath.'],
 };

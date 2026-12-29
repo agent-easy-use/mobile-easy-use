@@ -9,11 +9,13 @@
 | 工具 | 参数示例 | 成功时的 `structuredContent.result` |
 | --- | --- | --- |
 | `inspect.ui.state` | `{"state":"visible","target":"R.id.checkout"}` | 布尔值。支持 exists、visible、hidden、focused、enabled。hidden 要求元素存在且不可见。 |
-| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2,"space":"target"}` | 每个节点包含临时标识 `meuId`。depth 默认 3，范围 0–64。省略 `space` 时不返回 `bounds`。 |
+| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | 每个节点包含临时标识 `meuId`。depth 默认 3，范围 0–64。省略 `space` 时不返回 `bounds`。 |
 | `inspect.ui.layout` | `{"target":"R.id.checkout","space":"window"}` | 元素的位置和尺寸。space 可选 local（默认）、parent、window 或 screen。 |
 | `inspect.ui.screenshot` | `{}` 或 `{"target":"R.id.checkout","in-window":true}` | 截图的 filePath、width、height。省略 target 截取窗口，传入 target 截取元素，添加 in-window 可在窗口中标出元素。 |
 
-假设 `inspect.ui.tree` 返回的目标节点包含 `"meuId": 12`，可在同一会话中用 `{"target":"meuId::12"}` 调用 `inspect.ui.layout` 或 `drive.click`。详见[元素定位](../intro/element.md)。
+先用 `inspect.ui.tree` 查看层级、标识和可用文本。默认省略 `bounds`，让结果保持精简。若选中的节点包含 `"meuId": 12`，在同一会话中用 `{"target":"meuId::12"}` 调用 `inspect.ui.layout` 或 `inspect.ui.screenshot`，即可精确查看该控件。详见[元素定位](../intro/element.md)。
+
+要比较多个节点的位置，用 `{"target":"R.id.checkout","depth":2,"space":"target"}` 调用 `inspect.ui.tree`。每个节点都会附带相对于 `R.id.checkout` 的像素范围 `bounds`。`space` 也支持 `local`、`parent`、`window` 和 `screen`。
 
 ## 持续观察
 

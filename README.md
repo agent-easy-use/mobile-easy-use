@@ -43,6 +43,8 @@ meu drive wait --target R.id.feed_ready --state visible
 meu inspect ui tree --target R.id.feed_list
 ```
 
+By default, `tree` keeps the response small by showing the hierarchy, identifiers and available text without `bounds`. If a row has `meuId` 12, run `meu inspect ui layout --target meuId::12` in the same session to measure that exact row. To compare rows, add `--space target` to the tree query above for each node’s position and size in pixels relative to the list.
+
 > On both Android and iOS, MEU automatically selects the only available device for the platform specified by `--platform`. If several are available, use `--device` to choose one.
 
 ## Common commands
