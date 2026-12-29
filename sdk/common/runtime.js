@@ -2,7 +2,7 @@ import { withProgress } from './progress.js';
 import { execCommand } from './cli/index.js';
 import { filterUnloadedModules, loadModule, getModuleFunction } from './modules.js';
 
-const sdkExports = Object.freeze({
+const sdkExports = {
   execCommand,
   filterUnloadedModules,
   loadModule,
@@ -23,11 +23,11 @@ const sdkExports = Object.freeze({
   runtimeStatus() {
     return globalThis.runtimeStatus();
   },
-});
+};
 
-function installRuntimeRpc() {
+function installRuntimeRpc(platformExports = {}) {
   Object.defineProperty(rpc, 'exports', {
-    value: sdkExports,
+    value: Object.freeze({ ...platformExports, ...sdkExports }),
     writable: false,
     configurable: false,
     enumerable: true,
