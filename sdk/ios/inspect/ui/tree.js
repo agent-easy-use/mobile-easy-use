@@ -2,7 +2,7 @@ import ObjC from 'frida-objc-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { registerView, sweep } from '../../element/meu-id.js';
 import { requireView } from '../../element/target.js';
-import { rect, pixels, scaleFor } from './layout.js';
+import { rect, pixels, scaleFor, windowFor } from './layout.js';
 
 function nonEmptyString(value) {
   if (value === null || value === undefined || typeof value.toString !== 'function') return null;
@@ -19,14 +19,30 @@ function readText(view, classes) {
   return null;
 }
 
-export async function tree(target, depth = 3) {
+function treeBounds(root, space) {
+  const scale = scaleFor(root);
+  const destination = space === 'window' ? windowFor(root)
+    : space === 'screen' ? windowFor(root).screen().coordinateSpace() : root;
+  return view => {
+    const reference = space === 'parent' ? view.superview() : destination;
+    const local = view.bounds();
+    if (!reference || space === 'local') return pixels(rect(local), scale);
+    const box = space === 'screen' ? view.convertRect_toCoordinateSpace_(local, reference)
+      : view.convertRect_toView_(local, reference);
+    return pixels(rect(box), scale);
+  };
+}
+
+export async function tree(target, depth = 3, space) {
   if (!Number.isInteger(depth) || depth < 0 || depth > 64) {
     throw new TypeError('tree depth must be an integer from 0 to 64');
   }
+  if (space !== undefined && !['local', 'parent', 'target', 'window', 'screen'].includes(space))
+    throw new TypeError('Invalid tree space');
   return runOnMainThread(() => {
     sweep();
     const root = requireView(target);
-    const scale = scaleFor(root);
+    const bounds = space === undefined ? null : treeBounds(root, space);
     const textClasses = {
       UILabel: ObjC.classes.UILabel,
       UIButton: ObjC.classes.UIButton,
@@ -34,7 +50,8 @@ export async function tree(target, depth = 3) {
       UITextView: ObjC.classes.UITextView,
     };
     function visit(view, level) {
-      const node = { className: view.$className, meuId: registerView(view), target: view, bounds: pixels(rect(view.bounds()), scale), children: [] };
+      const node = { className: view.$className, meuId: registerView(view), target: view, children: [] };
+      if (bounds) node.bounds = bounds(view);
       const identifier = nonEmptyString(view.accessibilityIdentifier());
       if (identifier !== null) node.identifier = identifier;
       const accessibilityLabel = nonEmptyString(view.accessibilityLabel());

@@ -233,13 +233,16 @@ declare global {
     /** Own isEnabled() flag. */
     isEnabled(target: AndroidViewTarget): Promise<boolean>;
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
+     * Bounds are omitted unless space is supplied. Use local for each node's own bounds,
+     * target for the query root's coordinates, or parent for each node's immediate parent
+     * (local for a parentless root). Window and screen require an attached view.
      * Node targets are Java.cast wrappers managed by bridge GC; optional $dispose() releases them early.
      * Each node includes a temporary meuId. Pass `meuId::${node.meuId}` as the target
      * to element.findUiView, drive or inspect.ui to select that exact View instance.
      * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
-     * @example const { className, bounds } = await inspect.ui.tree(R.id.form, 0);
+     * @example const { className, bounds } = await inspect.ui.tree(R.id.form, 0, 'local');
      */
-    tree(target: AndroidViewTarget, depth?: number): Promise<AndroidUITreeNode>;
+    tree(target: AndroidViewTarget, depth?: number, space?: 'local' | 'parent' | 'target' | 'window' | 'screen'): Promise<AndroidUITreeNode>;
     /** Local bounds in px. Local origin is (0,0). */
     layout(target: AndroidViewTarget): Promise<AndroidUILocalLayout>;
     /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a View parent. */
@@ -274,8 +277,8 @@ declare global {
     meuId: number;
     className: string;
     target: Java.Wrapper;
-    /** Local bounds in px, captured during traversal. */
-    bounds: AndroidUIRect;
+    /** Bounds in px in the requested space, omitted by default. */
+    bounds?: AndroidUIRect;
     /** Present when the view has a resolvable resource ID (`R.id.<name>`, `android.R.id.<name>`, or `pkg:type/name`). */
     resourceId?: string;
     /** Present for non-empty, non-password `TextView` text. */

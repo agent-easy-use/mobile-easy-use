@@ -18,7 +18,7 @@ meu drive click --target meuId::12
 | `<operation>`（位置参数） | 必填 | UI 检查操作，支持值及返回类型见返回表。 |
 | `--target` | 依操作而定 | 控件标识、临时 `meuId` 或路径。screenshot 可省略以截取窗口，其余操作必填。参见[元素定位](../../intro/element.md)。 |
 | `--depth` | 可选 | tree 的最大深度，0–64，默认 3。 |
-| `--space` | 可选 | layout 的坐标系：local（默认）、parent、window 或 screen。 |
+| `--space` | 可选 | `tree` 默认省略 `bounds`。指定 `local`（自身）、`parent`（父节点）、`target`（查询根节点）、`window` 或 `screen` 可追加像素坐标和尺寸。`layout` 默认使用 `local`，不支持 `target`。 |
 | `--in-window` | 可选 | 仅用于带 target 的 screenshot；在所属窗口画面中标出元素。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 

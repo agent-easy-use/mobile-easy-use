@@ -87,8 +87,32 @@ describe('inspect.ui', () => {
     expect(await ui.isExisting(target)).toBe(false);
   });
 
+  test('tree omits bounds by default and retains semantic fields in each space', async () => {
+    const scale = await runOnMainThread(() => Number(scene.panel.window().screen().scale()));
+    for (const space of [undefined, 'local', 'parent', 'target', 'window', 'screen']) {
+      const tree = await ui.tree(scene.panel, 2, space);
+      const parent = tree.children[0];
+      const button = parent.children[0];
+      expect(button.text).toBe('Inspect');
+      for (const node of [tree, parent, button]) {
+        expect('bounds' in node).toBe(space !== undefined);
+      }
+      if (space === 'target') {
+        expect(button.bounds).toEqual({ x: 32 * scale, y: 56 * scale, width: 80 * scale, height: 40 * scale });
+      } else if (space === 'parent') {
+        expect(button.bounds).toEqual((await ui.layoutInParent(scene.button)).targetBounds);
+      } else if (space === 'window') {
+        expect(button.bounds).toEqual((await ui.layoutInWindow(scene.button)).targetBounds);
+      } else if (space === 'screen') {
+        expect(button.bounds).toEqual((await ui.layoutInScreen(scene.button)).targetBounds);
+      }
+    }
+    const error = await ui.tree(scene.panel, 1, 'global').catch(e => e);
+    expect(error instanceof TypeError).toBe(true);
+  });
+
   test('tree preserves native identity and depth and nodes feed other APIs', async () => {
-    const root = await ui.tree('inspect.ui.panel', 1);
+    const root = await ui.tree('inspect.ui.panel', 1, 'local');
     expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'identifier', 'meuId', 'target']);
     expect(root.className).toBe('UIView');
     expect(root.identifier).toBe('inspect.ui.panel');
@@ -109,7 +133,7 @@ describe('inspect.ui', () => {
     expect(root.children.length).toBe(2);
     expect(root.children[0].children.length).toBe(0);
     expect(root.children[0].target.handle.equals(scene.parent.handle)).toBe(true);
-    const subtree = await ui.tree(root.children[0].target, 1);
+    const subtree = await ui.tree(root.children[0].target, 1, 'local');
     expect(subtree.children.length).toBe(1);
     expect(subtree.children[0].className).toBe('UIButton');
     expect(subtree.children[0].identifier).toBe('inspect.ui.button');
@@ -186,7 +210,7 @@ describe('inspect.ui', () => {
     const parent = await ui.layoutInParent(scene.button);
     const scale = parent.scale;
     expect(parent.bounds.x).toBe(5 * scale);
-    const snapshot = await ui.tree(scene.parent, 0);
+    const snapshot = await ui.tree(scene.parent, 0, 'local');
     expect(snapshot.bounds).toEqual({ x: 5 * scale, y: 7 * scale, width: 240 * scale, height: 160 * scale });
     expect(snapshot.children.length).toBe(0);
     expect(parent.targetBounds.x).toBe(12 * scale);

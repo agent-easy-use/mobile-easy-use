@@ -2,7 +2,7 @@ import Java from 'frida-java-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { registerView, sweep } from '../../element/meu-id.js';
 import { requireView } from '../../element/target.js';
-import { localBounds } from './layout.js';
+import { localBounds, projectInto, projectToScreen } from './layout.js';
 
 function nonEmptyString(value) {
   if (value === null || value === undefined) return null;
@@ -39,12 +39,39 @@ function isPasswordField(textView, PasswordTransformationMethod) {
   return inputClass === 0x02 && variation === 0x10;
 }
 
-export async function tree(target, depth = 3) {
+function treeBounds(root, space) {
+  if (space === 'local') return localBounds;
+  if (space === 'target') return projectInto(root);
+  if (space === 'parent') {
+    const View = Java.use('android.view.View');
+    return view => {
+      const parent = view.getParent();
+      return parent && View.class.isInstance(parent)
+        ? projectInto(Java.cast(parent, View))(view) : localBounds(view);
+    };
+  }
+  if (!root.isAttachedToWindow()) throw new Error('View is not attached to a window');
+  const decor = root.getRootView();
+  if (space === 'screen') return projectToScreen(decor);
+  const offset = Java.array('int', [0, 0]);
+  decor.getLocationInWindow(offset);
+  const project = projectInto(decor);
+  return view => {
+    const box = project(view);
+    return { ...box, x: box.x + Number(offset[0]), y: box.y + Number(offset[1]) };
+  };
+}
+
+export async function tree(target, depth = 3, space) {
   if (!Number.isInteger(depth) || depth < 0 || depth > 64) {
     throw new TypeError('tree depth must be an integer from 0 to 64');
   }
+  if (space !== undefined && !['local', 'parent', 'target', 'window', 'screen'].includes(space))
+    throw new TypeError('Invalid tree space');
   return runOnMainThread(() => {
     sweep();
+    const root = requireView(target);
+    const bounds = space === undefined ? null : treeBounds(root, space);
     const Group = Java.use('android.view.ViewGroup');
     const TextView = Java.use('android.widget.TextView');
     const PasswordTransformationMethod = Java.use('android.text.method.PasswordTransformationMethod');
@@ -52,7 +79,8 @@ export async function tree(target, depth = 3) {
     const appPackage = application === null ? null : nonEmptyString(application.getPackageName());
     function visit(view, level) {
       const wrapper = Java.cast(view, Java.use(view.$className));
-      const node = { className: wrapper.$className, meuId: registerView(view), target: wrapper, bounds: localBounds(wrapper), children: [] };
+      const node = { className: wrapper.$className, meuId: registerView(view), target: wrapper, children: [] };
+      if (bounds) node.bounds = bounds(view);
       const resourceId = readResourceId(wrapper, appPackage);
       if (resourceId !== null) node.resourceId = resourceId;
       if (TextView.class.isInstance(wrapper)) {
@@ -70,6 +98,6 @@ export async function tree(target, depth = 3) {
       }
       return node;
     }
-    return visit(requireView(target), 0);
+    return visit(root, 0);
   });
 }

@@ -92,6 +92,10 @@ for (const platform of ['android', 'ios']) {
       await drive.waitUntil(async () => true);
       const mainValue: number = await common.runOnMainThread(() => 42);
       const treeNode: ${prefix}UITreeNode = await inspect.ui.tree(target, 0);
+      const treeBounds: ${prefix}UIRect | undefined = treeNode.bounds;
+      await inspect.ui.tree(target, 2, 'target');
+      // @ts-expect-error unknown tree coordinate space
+      await inspect.ui.tree(target, 2, 'global');
       const nodeText: string | undefined = treeNode.text;
       ${android
         ? 'const nodeResId: string | undefined = treeNode.resourceId; const nodeDesc: string | undefined = treeNode.contentDescription;'

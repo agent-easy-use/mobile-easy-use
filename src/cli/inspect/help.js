@@ -63,7 +63,7 @@ For operation-specific options, run: meu inspect ui <operation> --help
 ${target}`;
 
 const uiPages = {
-  tree: ['--target <target> [--depth <n>]', info.tree, '--target R.id.checkout --depth 2', 'The response contains the root node and its descendants.'],
+  tree: ['--target <target> [--depth <n>] [--space <space>]', info.tree, '--target R.id.checkout --depth 2 --space target', 'A parentless root uses local bounds in parent space.'],
   layout: ['--target <target> [--space <space>]', info.layout, '--target R.id.checkout --space window', 'Dimensions are in pixels. In local space, read bounds. In parent,\nwindow, or screen space, read targetBounds for the element and\nbounds for the reference area.'],
   screenshot: ['[--target <target> [--in-window]]', info.screenshot, '--target R.id.checkout --in-window', 'Read the saved image path from filePath.'],
 };

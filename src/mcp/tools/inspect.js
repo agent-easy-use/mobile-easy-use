@@ -40,7 +40,7 @@ export const inspectTools = [
   tool('ui', 'Check an element state now. Returns a boolean in structuredContent.result.',
     sessionArguments({ state: { enum: Object.keys(info.states), description: 'For hidden, the element must exist and be hidden. A missing element returns false.' }, target: locator }), 'state'),
   tool('ui', info.tree + ' Read the root node from structuredContent.result.', sessionArguments({
-    target: locator, depth: { type: 'integer', minimum: 0, maximum: 64 },
+    target: locator, space: { enum: ['local', 'parent', 'target', 'window', 'screen'] }, depth: { type: 'integer', minimum: 0, maximum: 64 },
   }, ['target']), 'tree'),
   tool('ui', info.layout + ' In structuredContent.result, bounds describes the element in local space. For parent, window, or screen, read targetBounds for the element and bounds for the reference area. All coordinates are in pixels.', sessionArguments({
     target: locator, space: { enum: ['local', 'parent', 'window', 'screen'] },

@@ -62,7 +62,7 @@ meu inspect ui tree --target R.id.feed_list
 | `drive scroll` | 在列表内滑动。 | `meu drive scroll --target R.id.feed_list --direction up` |
 | `drive wait` | 等到控件可见，再进行下一步。 | `meu drive wait --target R.id.feed_ready --state visible` |
 | `inspect ui` · 状态检查 | 检查控件是否存在（`exists`）、可见（`visible`）、存在但不可见（`hidden`）、有焦点（`focused`）或可用（`enabled`）。 | `meu inspect ui visible --target R.id.refresh` |
-| `inspect ui tree` | 查看指定控件及其子控件的层级。 | `meu inspect ui tree --target R.id.feed_list` |
+| `inspect ui tree` | 查看控件层级。指定 `--space` 时返回节点的 `bounds`。 | `meu inspect ui tree --target R.id.feed_list --space target` |
 | `inspect ui layout` | 读取控件的位置和尺寸。 | `meu inspect ui layout --target R.id.refresh` |
 | `inspect ui screenshot` | 保存当前窗口的截图。 | `meu inspect ui screenshot` |
 | `inspect log` | 观察指定标签的新日志。 | `meu inspect log --tag Feed` |

@@ -9,7 +9,7 @@ Specify `session` unless exactly one session is ready. For scripts, see [SDK · 
 | Tool | Example arguments | Successful `structuredContent.result` |
 | --- | --- | --- |
 | `inspect.ui.state` | `{"state":"visible","target":"R.id.checkout"}` | Boolean for exists, visible, hidden, focused, or enabled. Hidden requires an existing invisible element. |
-| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | Tree rooted at the target. Each node includes a temporary `meuId`. Depth defaults to 3 (0–64). |
+| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2,"space":"target"}` | Each node includes a temporary `meuId`. Depth defaults to 3 (0–64). Omit `space` to skip `bounds`. |
 | `inspect.ui.layout` | `{"target":"R.id.checkout","space":"window"}` | Position and size in local (default), parent, window, or screen space. |
 | `inspect.ui.screenshot` | `{}` or `{"target":"R.id.checkout","in-window":true}` | Screenshot filePath, width, and height. Omit target for the window, specify target for an element, or add in-window to highlight it in the window. |
 

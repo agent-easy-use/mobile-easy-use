@@ -60,8 +60,33 @@ describe('inspect.ui', () => {
     await drive.wait(scene.field, 'focused');
   });
 
+  test('tree omits bounds by default and retains semantic fields in each space', async () => {
+    for (const space of [undefined, 'local', 'parent', 'target', 'window', 'screen']) {
+      const tree = await ui.tree(scene.panel, 2, space);
+      try {
+        const parent = tree.children[0];
+        const button = parent.children[0];
+        expect(button.text).toBe('Inspect');
+        for (const node of [tree, parent, button]) {
+          expect('bounds' in node).toBe(space !== undefined);
+        }
+        if (space === 'target') {
+          expect(button.bounds).toEqual({ x: 32, y: 56, width: 80, height: 40 });
+        } else if (space === 'parent') {
+          expect(button.bounds).toEqual((await ui.layoutInParent(scene.button)).targetBounds);
+        } else if (space === 'window') {
+          expect(button.bounds).toEqual((await ui.layoutInWindow(scene.button)).targetBounds);
+        } else if (space === 'screen') {
+          expect(button.bounds).toEqual((await ui.layoutInScreen(scene.button)).targetBounds);
+        }
+      } finally { disposeTree(tree); }
+    }
+    const error = await ui.tree(scene.panel, 1, 'global').catch(e => e);
+    expect(error instanceof TypeError).toBe(true);
+  });
+
   test('tree preserves native identity and depth and nodes feed other APIs', async () => {
-    const root = await ui.tree(['tag::inspect.ui.panel'], 1);
+    const root = await ui.tree(['tag::inspect.ui.panel'], 1, 'local');
     try {
       expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'meuId', 'target']);
       expect(root.className).toBe('android.widget.FrameLayout');
@@ -83,7 +108,7 @@ describe('inspect.ui', () => {
       expect(root.children.length).toBe(2);
       expect(root.children[0].children.length).toBe(0);
       expect(await runOnMainThread(() => root.children[0].target.equals(scene.parent))).toBe(true);
-      const subtree = await ui.tree(root.children[0].target, 1);
+      const subtree = await ui.tree(root.children[0].target, 1, 'local');
       try {
         expect(subtree.children.length).toBe(1);
         expect(subtree.children[0].className).toBe('android.widget.Button');
@@ -154,12 +179,13 @@ describe('inspect.ui', () => {
       });
     }
 
-    const menu = await ui.tree(R.id.api_menu_override, 1);
+    // The first row stays attached on smaller displays.
+    const menu = await ui.tree(R.id.api_menu_input, 1);
     try {
-      expect(menu.resourceId).toBe('R.id.api_menu_override');
-      expect(menu.contentDescription).toBe('capability:override');
+      expect(menu.resourceId).toBe('R.id.api_menu_input');
+      expect(menu.contentDescription).toBe('capability:input');
       expect('clickable' in menu).toBe(false);
-      expect(menu.children[0].text).toBe('Override');
+      expect(menu.children[0].text).toBe('Input');
     } finally { disposeTree(menu); }
 
     const content = await ui.tree('android.R.id.content', 0);

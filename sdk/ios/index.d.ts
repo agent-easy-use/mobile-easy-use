@@ -223,14 +223,17 @@ declare global {
     /** Requires userInteractionEnabled on the view and, for a UIControl, its enabled flag. */
     isEnabled(target: IOSViewTarget): Promise<boolean>;
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
-     * Requires an attached window to convert bounds to px.
+     * Bounds are omitted unless space is supplied. Use local for each node's own bounds,
+     * target for the query root's coordinates, or parent for each node's immediate parent
+     * (local for a parentless root). Window and screen require an attached view.
+     * All bounds require an attached window to convert points to px.
      * Node targets are borrowed UIView references owned by their UI hierarchy. Retain/release explicitly on main if needed beyond that lifetime.
      * Each node includes a temporary meuId. Pass `meuId::${node.meuId}` as the target
      * to element.findUiView, drive or inspect.ui to select that exact UIView instance.
      * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
-     * @example const { className, bounds } = await inspect.ui.tree('form.container', 0);
+     * @example const { className, bounds } = await inspect.ui.tree('form.container', 0, 'local');
      */
-    tree(target: IOSViewTarget, depth?: number): Promise<IOSUITreeNode>;
+    tree(target: IOSViewTarget, depth?: number, space?: 'local' | 'parent' | 'target' | 'window' | 'screen'): Promise<IOSUITreeNode>;
     /** Local bounds in px. Uses UIView.bounds (origin may be nonzero) and the attached window's screen scale. */
     layout(target: IOSViewTarget): Promise<IOSUILocalLayout>;
     /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a superview and an attached window. */
@@ -264,8 +267,8 @@ declare global {
     meuId: number;
     className: string;
     target: ObjCBridge.Object;
-    /** Local bounds in px, captured during traversal. */
-    bounds: IOSUIRect;
+    /** Bounds in px in the requested space, omitted by default. */
+    bounds?: IOSUIRect;
     /** Present for non-empty `accessibilityIdentifier`. */
     identifier?: string;
     /** Present for non-empty `accessibilityLabel`. */

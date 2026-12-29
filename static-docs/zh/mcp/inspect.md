@@ -9,7 +9,7 @@
 | 工具 | 参数示例 | 成功时的 `structuredContent.result` |
 | --- | --- | --- |
 | `inspect.ui.state` | `{"state":"visible","target":"R.id.checkout"}` | 布尔值。支持 exists、visible、hidden、focused、enabled。hidden 要求元素存在且不可见。 |
-| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | 以目标为根的节点树，每个节点包含临时标识 `meuId`。depth 默认 3，范围 0–64。 |
+| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2,"space":"target"}` | 每个节点包含临时标识 `meuId`。depth 默认 3，范围 0–64。省略 `space` 时不返回 `bounds`。 |
 | `inspect.ui.layout` | `{"target":"R.id.checkout","space":"window"}` | 元素的位置和尺寸。space 可选 local（默认）、parent、window 或 screen。 |
 | `inspect.ui.screenshot` | `{}` 或 `{"target":"R.id.checkout","in-window":true}` | 截图的 filePath、width、height。省略 target 截取窗口，传入 target 截取元素，添加 in-window 可在窗口中标出元素。 |
 

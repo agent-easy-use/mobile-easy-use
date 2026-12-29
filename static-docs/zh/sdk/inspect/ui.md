@@ -134,6 +134,7 @@ if (node) {
 | --- | --- |
 | `target` | 必填。控件标识、路径或原生 View / UIView，见[元素定位](../../intro/element.md)。 |
 | `depth` | 可选，范围 0–64，默认 3。根节点深度为 0。 |
+| `space` | 可选。支持 `local`（自身）、`parent`（父节点，若无则使用自身）、`target`（查询根节点）、`window`、`screen`。 |
 
 ### 返回值
 
@@ -142,7 +143,7 @@ if (node) {
 | `meuId` | number | 节点的临时标识。用 `meuId::12` 精确定位该控件实例，见[元素定位](../../intro/element.md#meuid)。 |
 | `className` | string | 节点的运行时类名。 |
 | `target` | 原生对象 | 当前节点的 View / UIView，可直接交给下一次 UI 查询。 |
-| `bounds` | 矩形 | 节点局部坐标中的 x、y、width、height，单位 px。 |
+| `bounds` | 矩形 | 仅指定 `space` 时返回，包含对应坐标系中的 x、y、width、height，单位 px。 |
 | `children` | 节点数组 | 已遍历的子节点；到达深度上限时也会得到空数组。 |
 
 ## inspect.ui.layout {#layout}

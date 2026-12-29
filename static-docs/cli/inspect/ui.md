@@ -18,7 +18,7 @@ meu drive click --target meuId::12
 | `<operation>` (positional) | Required | UI operation. See the results table for options and types. |
 | `--target` | Varies | Control ID, temporary `meuId` or path. Omit for a full-window screenshot. Required otherwise. See [Locating elements](../../intro/element.md). |
 | `--depth` | Optional | Maximum tree depth (0–64, default 3). |
-| `--space` | Optional | Layout coordinates (local by default, parent, window, or screen). |
+| `--space` | Optional | `tree` omits `bounds` by default. Include pixel bounds with `local` (node), `parent`, `target` (query root), `window` or `screen`. `layout` defaults to `local` and excludes `target`. |
 | `--in-window` | Optional | For targeted screenshots only. Highlight the element in its window. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
 

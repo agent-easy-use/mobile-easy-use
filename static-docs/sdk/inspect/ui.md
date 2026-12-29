@@ -134,6 +134,7 @@ if (node) {
 | --- | --- |
 | `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
 | `depth` | Optional, 0–64 (default 3). Root depth is 0. |
+| `space` | Optional. Use `local` (node), `parent` (local if parentless), `target` (query root), `window` or `screen`. |
 
 ### Return value
 
@@ -142,7 +143,7 @@ if (node) {
 | `meuId` | number | Temporary ID for this view instance. Use it as `meuId::12`. See [Locating elements](../../intro/element.md#meuid). |
 | `className` | string | Runtime class name. |
 | `target` | Native object | Current View / UIView, reusable in the next UI query. |
-| `bounds` | Rectangle | Local x, y, width, and height in pixels. |
+| `bounds` | Rectangle | Only present when `space` is supplied. Includes x, y, width and height in pixels in that space. |
 | `children` | Node array | Visited children. Empty at the depth limit. |
 
 ## inspect.ui.layout {#layout}

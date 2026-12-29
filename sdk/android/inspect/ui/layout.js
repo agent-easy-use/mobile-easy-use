@@ -27,12 +27,31 @@ function globalMatrix(view) {
   return matrix;
 }
 
-export function boundsInView(view, destination) {
+export function projectInto(destination) {
   const inverse = Java.use('android.graphics.Matrix').$new();
   if (!globalMatrix(destination).invert(inverse)) throw new Error('Destination transform is not invertible');
   const matrix = Java.use('android.graphics.Matrix').$new();
-  matrix.setConcat(inverse, globalMatrix(view));
-  return mapped(view, matrix);
+  return view => {
+    matrix.setConcat(inverse, globalMatrix(view));
+    return mapped(view, matrix);
+  };
+}
+
+export function boundsInView(view, destination) {
+  return projectInto(destination)(view);
+}
+
+export function projectToScreen(root) {
+  const origin = Java.array('float', [0, 0]);
+  globalMatrix(root).mapPoints(origin);
+  const location = Java.array('int', [0, 0]);
+  root.getLocationOnScreen(location);
+  const dx = Number(location[0]) - Number(origin[0]), dy = Number(location[1]) - Number(origin[1]);
+  return view => {
+    const matrix = globalMatrix(view);
+    matrix.postTranslate(dx, dy);
+    return mapped(view, matrix);
+  };
 }
 
 export function windowGeometry(view) {
@@ -79,15 +98,7 @@ export async function layoutInScreen(target) {
     if (display === null) throw new Error('View display is unavailable');
     const size = Java.use('android.graphics.Point').$new();
     display.getRealSize(size);
-    const root = view.getRootView();
-    const matrix = globalMatrix(view);
-    const rootMatrix = globalMatrix(root);
-    const origin = Java.array('float', [0, 0]);
-    rootMatrix.mapPoints(origin);
-    const location = Java.array('int', [0, 0]);
-    root.getLocationOnScreen(location);
-    matrix.postTranslate(Number(location[0]) - Number(origin[0]), Number(location[1]) - Number(origin[1]));
     return { bounds: { x: 0, y: 0, width: Number(size.x.value), height: Number(size.y.value) },
-      targetBounds: mapped(view, matrix), ...info(view) };
+      targetBounds: projectToScreen(view.getRootView())(view), ...info(view) };
   });
 }
