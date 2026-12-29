@@ -16,10 +16,9 @@ export function uiParams(values, operation) {
       throw new Error('--depth requires an integer from 0 to 64');
   }
   if (values.space !== undefined) {
-    if (operation !== 'layout' && operation !== 'tree') throw new Error('--space requires inspect ui layout or tree');
-    const spaces = ['local', 'parent', 'window', 'screen'];
-    if (operation === 'tree') spaces.push('target');
-    if (!spaces.includes(values.space)) throw new Error('Expected --space ' + spaces.join(', '));
+    if (operation !== 'tree') throw new Error('--space requires inspect ui tree');
+    if (!['local', 'parent', 'target', 'window', 'screen'].includes(values.space))
+      throw new Error('Expected --space local, parent, target, window or screen');
     command.space = values.space;
   }
   if (values['in-window']) {

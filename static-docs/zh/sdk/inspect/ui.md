@@ -154,102 +154,26 @@ const childBounds = tree.children.map(child => child.bounds)
 
 ## inspect.ui.layout {#layout}
 
-在控件自身坐标系中读取布局。
-
-### 示例
+用 `layout(target)` 查看单个控件的布局详情。要同时了解它在窗口中的位置，可以用同一个 `meuId` 查询深度为 0 的 Tree。
 
 ```js
-const { bounds } = await inspect.ui.layout('R.id.api_menu_input')
+const target = 'meuId::12'
+const { width, height, visibleBounds } = await inspect.ui.layout(target)
+const { bounds } = await inspect.ui.tree(target, 0, 'window')
 ```
 
-### 参数
+`target` 接受[元素定位](../../intro/element.md)支持的目标。返回值包含 `className`、`unit`（`px`）和控件自身的 `width`、`height`。宽高采用变换前的尺寸。
 
-| 参数 | 说明 |
-| --- | --- |
-| `target` | 必填。控件标识、路径或原生 View / UIView，见[元素定位](../../intro/element.md)。 |
-
-### 返回值
-
-| 值或字段 | 类型 | 说明 |
+| 平台 | 始终返回 | 按控件类型和实际布局补充 |
 | --- | --- | --- |
-| `bounds` | 矩形 | 控件自身的边界，包含 x、y、width、height。 |
-| `unit` | 'px' | 布局以像素报告。 |
-| `density` / `scale` | number | Android 返回 density，用于换算 dp；iOS 返回 scale，用于换算 points。 |
+| Android | `density`、`padding`、`margin`，四边保留零值 | `layoutParams` 中的宽高规则、权重和对齐方式，测量尺寸与实际尺寸的差异、最小和最大尺寸、文本对齐方式 |
+| iOS | `scale`、`layoutMargins`、`safeAreaInsets`、`clipping.clipsToBounds` | 控件自身的常量宽高约束 `sizeConstraints`、固有尺寸、抗拉伸和抗压缩优先级、堆栈排列和控件对齐方式 |
 
-## inspect.ui.layoutInParent {#layoutInParent}
+像素值除以 `density` 得到 Android 的 dp，除以 `scale` 得到 iOS 的点。
 
-在父视图坐标系中读取布局。
-
-### 示例
-
-```js
-const { targetBounds } = await inspect.ui.layoutInParent('R.id.api_menu_input')
-```
-
-### 参数
-
-| 参数 | 说明 |
-| --- | --- |
-| `target` | 必填。控件标识、路径或原生 View / UIView，见[元素定位](../../intro/element.md)。 |
-
-### 返回值
-
-| 值或字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `bounds` | 矩形 | 父视图的边界，包含 x、y、width、height。 |
-| `targetBounds` | 矩形 | 控件映射到父视图坐标系后的包围矩形。 |
-| `unit` | 'px' | 布局以像素报告。 |
-| `density` / `scale` | number | Android 返回 density，用于换算 dp；iOS 返回 scale，用于换算 points。 |
-
-## inspect.ui.layoutInWindow {#layoutInWindow}
-
-在所属窗口坐标系中读取布局。
-
-### 示例
-
-```js
-const { targetBounds } = await inspect.ui.layoutInWindow('R.id.api_menu_input')
-```
-
-### 参数
-
-| 参数 | 说明 |
-| --- | --- |
-| `target` | 必填。控件标识、路径或原生 View / UIView，见[元素定位](../../intro/element.md)。 |
-
-### 返回值
-
-| 值或字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `bounds` | 矩形 | 所属窗口的边界，包含 x、y、width、height。 |
-| `targetBounds` | 矩形 | 控件映射到所属窗口坐标系后的包围矩形。 |
-| `unit` | 'px' | 布局以像素报告。 |
-| `density` / `scale` | number | Android 返回 density，用于换算 dp；iOS 返回 scale，用于换算 points。 |
-
-## inspect.ui.layoutInScreen {#layoutInScreen}
-
-在屏幕坐标系中读取布局。
-
-### 示例
-
-```js
-const { targetBounds } = await inspect.ui.layoutInScreen('R.id.api_menu_input')
-```
-
-### 参数
-
-| 参数 | 说明 |
-| --- | --- |
-| `target` | 必填。控件标识、路径或原生 View / UIView，见[元素定位](../../intro/element.md)。 |
-
-### 返回值
-
-| 值或字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `bounds` | 矩形 | 屏幕的边界，包含 x、y、width、height。 |
-| `targetBounds` | 矩形 | 控件映射到屏幕坐标系后的包围矩形。 |
-| `unit` | 'px' | 布局以像素报告。 |
-| `density` / `scale` | number | Android 返回 density，用于换算 dp；iOS 返回 scale，用于换算 points。 |
+- `transform` 记录生效的变换。Android 使用平移、缩放、旋转等原生属性，iOS 使用仿射矩阵。
+- `clipping` 描述控件自身的裁剪设置。矩形裁剪使可见范围缩小时，`visibleBounds` 给出控件本地坐标中的可见包围盒。完全裁剪时宽高均为 0，无法计算时返回 `{ unavailable: true }`。该范围只反映几何裁剪，控件的可见状态可通过 `state` 查询。
+- `scroll` 提供可获取的偏移量、内容尺寸和视口尺寸。`scroll.canScroll` 分别指示向左、右、上、下能否继续滚动，例如到达底部时 `down` 为 `false`。
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 

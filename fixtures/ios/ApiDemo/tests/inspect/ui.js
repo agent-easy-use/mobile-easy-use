@@ -29,7 +29,7 @@ describe('inspect.ui', () => {
   });
 
   test('tree, layout and targeted screenshots report ELEMENT_NOT_FOUND for a missing UIView', async () => {
-    for (const name of ['tree', 'layout', 'layoutInParent', 'layoutInWindow', 'layoutInScreen', 'screenshotElement', 'screenshotElementInWindow']) {
+    for (const name of ['tree', 'layout', 'screenshotElement', 'screenshotElementInWindow']) {
       const error = await ui[name]('inspect.ui.missing').catch(e => e);
       expect(error.code, name).toBe('ELEMENT_NOT_FOUND');
     }
@@ -100,11 +100,11 @@ describe('inspect.ui', () => {
       if (space === 'target') {
         expect(button.bounds).toEqual({ x: 32 * scale, y: 56 * scale, width: 80 * scale, height: 40 * scale });
       } else if (space === 'parent') {
-        expect(button.bounds).toEqual((await ui.layoutInParent(scene.button)).targetBounds);
+        expect(button.bounds).toEqual({ x: 12 * scale, y: 16 * scale, width: 80 * scale, height: 40 * scale });
       } else if (space === 'window') {
-        expect(button.bounds).toEqual((await ui.layoutInWindow(scene.button)).targetBounds);
+        expect(button.bounds).toEqual({ x: 32 * scale, y: 56 * scale, width: 80 * scale, height: 40 * scale });
       } else if (space === 'screen') {
-        expect(button.bounds).toEqual((await ui.layoutInScreen(scene.button)).targetBounds);
+        expect(button.bounds).toEqual({ x: 32 * scale, y: 56 * scale, width: 80 * scale, height: 40 * scale });
       }
     }
     const error = await ui.tree(scene.panel, 1, 'global').catch(e => e);
@@ -141,7 +141,7 @@ describe('inspect.ui', () => {
     expect(subtree.children[0].bounds).toEqual({ x: 0, y: 0, width: 80 * scale, height: 40 * scale });
     expect(await ui.isEnabled(subtree.children[0].target)).toBe(true);
     const size = await ui.layout(subtree.children[0].target);
-    expect(size.bounds.width / size.scale).toBe(80);
+    expect(size.width / size.scale).toBe(80);
     let rejected = false;
     try { await ui.tree(scene.panel, -1); } catch (_) { rejected = true; }
     expect(rejected).toBe(true);
@@ -188,40 +188,77 @@ describe('inspect.ui', () => {
     }
   });
 
-  test('layout returns px, scale and consistent parent, window and screen coordinates', async () => {
+  test('layout reads local size, layout margins and safe area in pixels', async () => {
+    const scale = await runOnMainThread(() => {
+      scene.parent.setLayoutMargins_([0, 2, 3, 0]);
+      scene.parent.setInsetsLayoutMarginsFromSafeArea_(false);
+      return Number(scene.button.window().screen().scale());
+    });
     const own = await ui.layout(scene.button);
-    const scale = await runOnMainThread(() => Number(scene.button.window().screen().scale()));
     expect(own.scale).toBe(scale);
     expect(own.unit).toBe('px');
-    expect(own.bounds).toEqual({ x: 0, y: 0, width: 80 * scale, height: 40 * scale });
-    const parent = await ui.layoutInParent(scene.button);
-    expect(parent.bounds).toEqual({ x: 0, y: 0, width: 240 * scale, height: 160 * scale });
-    expect(parent.targetBounds).toEqual({ x: 12 * scale, y: 16 * scale, width: 80 * scale, height: 40 * scale });
-    const window = await ui.layoutInWindow(scene.button);
-    expect(window.targetBounds).toEqual({ x: 32 * scale, y: 56 * scale, width: 80 * scale, height: 40 * scale });
-    const screen = await ui.layoutInScreen(scene.button);
-    expect(screen.targetBounds).toEqual(window.targetBounds);
-    expect(screen.bounds.width).toBeGreaterThanOrEqual(window.bounds.width);
-    expect(screen.bounds.height).toBeGreaterThanOrEqual(window.bounds.height);
+    expect(own.width).toBe(80 * scale);
+    expect(own.height).toBe(40 * scale);
+    expect(own.intrinsicContentSize.width).toBeGreaterThan(0);
+    for (const key of ['parentMeuId', 'bounds', 'transform', 'visibleBounds', 'scroll'])
+      expect(key in own, key).toBe(false);
+    const parent = await ui.layout(scene.parent);
+    expect(parent.width).toBe(240 * scale);
+    expect(parent.height).toBe(160 * scale);
+    expect(parent.layoutMargins).toEqual({ top: 0, left: 2 * scale, right: 0, bottom: 3 * scale });
+    expect(Object.keys(parent.safeAreaInsets).sort()).toEqual(['bottom', 'left', 'right', 'top']);
+    expect(parent.clipping.clipsToBounds).toBe(false);
+  });
+
+  test('layout reports partial and complete clipping in local pixels', async () => {
+    const scale = await runOnMainThread(() => {
+      scene.parent.setClipsToBounds_(true);
+      scene.button.setFrame_([[-20, 16], [80, 40]]);
+      return Number(scene.button.window().screen().scale());
+    });
+    const partial = await ui.layout(scene.button);
+    expect(partial.visibleBounds).toEqual({ x: 20 * scale, y: 0, width: 60 * scale, height: 40 * scale });
+    await runOnMainThread(() => scene.button.setFrame_([[-120, 16], [80, 40]]));
+    const hidden = await ui.layout(scene.button);
+    expect(hidden.visibleBounds).toEqual({ x: 0, y: 0, width: 0, height: 0 });
+  });
+
+  test('layout reports native scroll offsets, viewport and boundaries', async () => {
+    const scroll = await runOnMainThread(() => {
+      const view = ObjC.classes.UIScrollView.alloc().initWithFrame_([[0, 100], [100, 80]]);
+      view.setContentInsetAdjustmentBehavior_(2); // never
+      view.setContentSize_([100, 300]);
+      view.setContentOffset_([0, 220]);
+      scene.panel.addSubview_(view);
+      return view;
+    });
+    try {
+      const layout = await ui.layout(scroll);
+      expect(layout.scroll.offset.y).toBe(220 * layout.scale);
+      expect(layout.scroll.contentSize.height).toBe(300 * layout.scale);
+      expect(layout.scroll.viewportSize.height).toBe(80 * layout.scale);
+      expect(layout.scroll.canScroll).toEqual({ left: false, right: false, up: true, down: false });
+    } finally { await runOnMainThread(() => scroll.release()); }
   });
 
   test('layout respects nonzero bounds origin and transforms', async () => {
     await runOnMainThread(() => scene.parent.setBounds_([[5, 7], [240, 160]]));
-    const parent = await ui.layoutInParent(scene.button);
-    const scale = parent.scale;
-    expect(parent.bounds.x).toBe(5 * scale);
+    const parent = (await ui.tree(scene.button, 0, 'parent')).bounds;
+    const scale = await runOnMainThread(() => Number(scene.button.window().screen().scale()));
     const snapshot = await ui.tree(scene.parent, 0, 'local');
     expect(snapshot.bounds).toEqual({ x: 5 * scale, y: 7 * scale, width: 240 * scale, height: 160 * scale });
     expect(snapshot.children.length).toBe(0);
-    expect(parent.targetBounds.x).toBe(12 * scale);
-    const window = await ui.layoutInWindow(scene.button);
-    expect(window.targetBounds.x).toBe(27 * scale);
-    expect(window.targetBounds.y).toBe(49 * scale);
+    expect(parent.x).toBe(12 * scale);
+    const window = (await ui.tree(scene.button, 0, 'window')).bounds;
+    expect(window.x).toBe(27 * scale);
+    expect(window.y).toBe(49 * scale);
     await runOnMainThread(() => scene.button.setTransform_([0, 1, -1, 0, 0, 0]));
-    const rotated = await ui.layoutInParent(scene.button);
-    expect(Math.abs(rotated.targetBounds.width - 40 * scale)).toBeLessThan(0.01);
-    expect(Math.abs(rotated.targetBounds.height - 80 * scale)).toBeLessThan(0.01);
-    expect((await ui.layout(scene.button)).bounds.width).toBe(80 * scale);
+    const transformed = await ui.layout(scene.button);
+    expect(transformed.transform.b).toBe(1);
+    const rotated = (await ui.tree(scene.button, 0, 'parent')).bounds;
+    expect(Math.abs(rotated.width - 40 * scale)).toBeLessThan(0.01);
+    expect(Math.abs(rotated.height - 80 * scale)).toBeLessThan(0.01);
+    expect((await ui.layout(scene.button)).width).toBe(80 * scale);
   });
 
   test('element screenshot returns a local image and supports visual assertions', async () => {
@@ -252,19 +289,19 @@ describe('inspect.ui', () => {
 
   test('screenshot saves window original and highlights a native tree target', async () => {
     const root = await ui.tree(scene.parent, 1);
-    const before = await ui.layoutInWindow(scene.button);
+    const before = (await ui.tree(scene.button, 0, 'window')).bounds;
     const original = await ui.screenshotWindow({ detailed: true });
     const marked = await ui.screenshotElementInWindow(root.children[0].target, true, { detailed: true });
     expect(original.highlight).toBe(null);
     expect(marked.format).toBe('png');
     expect(marked.width).toBe(original.width);
     expect(marked.height).toBe(original.height);
-    expect(marked.highlight).toEqual(before.targetBounds);
+    expect(marked.highlight).toEqual(before);
     const compared = await requestController('screenshot.compare', { actualPath: marked.filePath, baselinePath: original.filePath, options: { maxDiffPixelRatio: 0 } });
     expect(compared.ok).toBe(true);
     expect(compared.responsePayload.matches).toBe(false);
     expect(compared.responsePayload.diffPixelRatio).toBeGreaterThan(0);
-    expect((await ui.layoutInWindow(scene.button)).targetBounds).toEqual(before.targetBounds);
+    expect((await ui.tree(scene.button, 0, 'window')).bounds).toEqual(before);
   });
 
   test('screenshot uses the target owning window and handles clipped and missing targets', async () => {
@@ -280,13 +317,14 @@ describe('inspect.ui', () => {
         window.setHidden_(false);
       });
       const image = await ui.screenshotElementInWindow(view, true, { detailed: true });
-      const geometry = await ui.layoutInWindow(view);
-      expect(image.width).toBe(200 * geometry.scale);
-      expect(image.height).toBe(150 * geometry.scale);
+      const own = await ui.layout(view);
+      const geometry = (await ui.tree(view, 0, 'window')).bounds;
+      expect(image.width).toBe(200 * own.scale);
+      expect(image.height).toBe(150 * own.scale);
       expect(image.highlight.x).toBe(0);
-      expect(image.highlight.width).toBe(50 * geometry.scale);
-      const screen = await ui.layoutInScreen(view);
-      expect(Math.abs(screen.targetBounds.x - image.region.x - geometry.targetBounds.x)).toBeLessThan(0.01);
+      expect(image.highlight.width).toBe(50 * own.scale);
+      const screen = (await ui.tree(view, 0, 'screen')).bounds;
+      expect(Math.abs(screen.x - image.region.x - geometry.x)).toBeLessThan(0.01);
     } finally {
       await runOnMainThread(() => {
         if (window) { window.setHidden_(true); window.release(); }
@@ -309,7 +347,7 @@ describe('inspect.ui', () => {
       expect(rejected, `Invalid depth ${depth}`).toBe(true);
     }
     await runOnMainThread(() => scene.button.removeFromSuperview());
-    for (const name of ['layout', 'layoutInParent', 'layoutInWindow', 'layoutInScreen', 'screenshotElementInWindow']) {
+    for (const name of ['layout', 'screenshotElementInWindow']) {
       let rejected = false;
       try { await ui[name](scene.button); } catch (_) { rejected = true; }
       expect(rejected, name).toBe(true);

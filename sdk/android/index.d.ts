@@ -244,14 +244,13 @@ declare global {
      * @example const { className, bounds } = await inspect.ui.tree(R.id.form, 0, 'local');
      */
     tree(target: AndroidViewTarget, depth?: number, space?: 'local' | 'parent' | 'target' | 'window' | 'screen'): Promise<AndroidUITreeNode>;
-    /** Local bounds in px. Local origin is (0,0). */
-    layout(target: AndroidViewTarget): Promise<AndroidUILocalLayout>;
-    /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a View parent. */
-    layoutInParent(target: AndroidViewTarget): Promise<AndroidUIRelativeLayout>;
-    /** Root View bounds and target box in window pixels, including the root's window offset. Requires an attached window. */
-    layoutInWindow(target: AndroidViewTarget): Promise<AndroidUIRelativeLayout>;
-    /** Display bounds and the target's unclipped box in screen pixels. Requires an attached View with a display. */
-    layoutInScreen(target: AndroidViewTarget): Promise<AndroidUIRelativeLayout>;
+    /** Inspect one view on the UI thread. Returns actual size and native insets in px,
+     * plus applicable configuration, clipping, transforms and scroll metrics.
+     * Missing targets throw ELEMENT_NOT_FOUND.
+     * For coordinates use tree(target, 0, 'window') or another tree space.
+     * @example const { width, height } = await inspect.ui.layout(R.id.form);
+     */
+    layout(target: AndroidViewTarget): Promise<AndroidUILayout>;
     /** Render the focused app window and save the image on the host. */
     screenshotWindow(options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
     screenshotWindow(options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
@@ -289,13 +288,53 @@ declare global {
     children: AndroidUITreeNode[];
   }
   interface AndroidUIRect { x: number; y: number; width: number; height: number }
-  interface AndroidUILocalLayout {
-    bounds: AndroidUIRect;
+  interface AndroidUIInsets { left: number; top: number; right: number; bottom: number }
+  interface AndroidUILayout {
+    className: string;
     unit: 'px';
-    /** Target Resources DisplayMetrics.density; dp = px / density. */
+    width: number;
+    height: number;
+    layoutDirection: 'ltr' | 'rtl';
+    /** Local pixel rectangle after ancestor and window clipping. Absent when fully
+     * inside, zero area when fully clipped. Excludes opacity and sibling occlusion. */
+    visibleBounds?: AndroidUIRect | { unavailable: true };
+    /** dp = px / density. */
     density: number;
+    padding: AndroidUIInsets;
+    /** Zero insets when layout parameters provide no margins. */
+    margin: AndroidUIInsets;
+    /** Present when measurement differs from the laid-out dimension. */
+    measuredWidth?: number;
+    measuredHeight?: number;
+    layoutParams?: {
+      className: string;
+      width: number | 'match_parent' | 'wrap_content';
+      height: number | 'match_parent' | 'wrap_content';
+      gravity?: number; weight?: number;
+    };
+    minWidth?: number; minHeight?: number;
+    maxWidth?: number; maxHeight?: number;
+    /** Native Android gravity flags and text alignment constant. */
+    gravity?: number;
+    textAlignment?: number;
+    orientation?: 'horizontal' | 'vertical';
+    /** Non-identity components. Angles in degrees, pivots and translations in px. */
+    transform?: {
+      translationX?: number; translationY?: number; translationZ?: number;
+      scaleX?: number; scaleY?: number;
+      rotation?: number; rotationX?: number; rotationY?: number;
+      pivotX?: number; pivotY?: number;
+    };
+    clipping?: { clipChildren?: boolean; clipToPadding?: boolean; clipBounds?: AndroidUIRect };
+    scroll?: {
+      /** Native View scroll offset. Virtualized lists may have no pixel offset. */
+      offset?: { x: number; y: number };
+      /** Laid-out child size for ScrollView and HorizontalScrollView. */
+      contentSize?: { width: number; height: number };
+      viewportSize: { width: number; height: number };
+      canScroll: { left: boolean; right: boolean; up: boolean; down: boolean };
+    };
   }
-  interface AndroidUIRelativeLayout extends AndroidUILocalLayout { targetBounds: AndroidUIRect }
   interface AndroidUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */
     filePath: string;

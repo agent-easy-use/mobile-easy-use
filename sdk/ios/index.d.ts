@@ -234,14 +234,13 @@ declare global {
      * @example const { className, bounds } = await inspect.ui.tree('form.container', 0, 'local');
      */
     tree(target: IOSViewTarget, depth?: number, space?: 'local' | 'parent' | 'target' | 'window' | 'screen'): Promise<IOSUITreeNode>;
-    /** Local bounds in px. Uses UIView.bounds (origin may be nonzero) and the attached window's screen scale. */
-    layout(target: IOSViewTarget): Promise<IOSUILocalLayout>;
-    /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a superview and an attached window. */
-    layoutInParent(target: IOSViewTarget): Promise<IOSUIRelativeLayout>;
-    /** Owning window bounds and target box in window pixels. Requires an attached window. */
-    layoutInWindow(target: IOSViewTarget): Promise<IOSUIRelativeLayout>;
-    /** Display bounds and the target's unclipped box in screen pixels. Divide a point in targetBounds by the returned scale for drive input in screen points. */
-    layoutInScreen(target: IOSViewTarget): Promise<IOSUIRelativeLayout>;
+    /** Inspect one view on the UI thread. Returns actual size and native insets in px,
+     * plus applicable configuration, clipping, transforms and scroll metrics.
+     * Missing targets throw ELEMENT_NOT_FOUND. Requires an attached window for pixel conversion.
+     * For coordinates use tree(target, 0, 'window') or another tree space.
+     * @example const { width, height } = await inspect.ui.layout('form.container');
+     */
+    layout(target: IOSViewTarget): Promise<IOSUILayout>;
     /** Render the key app window (or first visible window) and save the image on the host. */
     screenshotWindow(options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
     screenshotWindow(options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
@@ -278,13 +277,47 @@ declare global {
     children: IOSUITreeNode[];
   }
   interface IOSUIRect { x: number; y: number; width: number; height: number }
-  interface IOSUILocalLayout {
-    bounds: IOSUIRect;
+  interface IOSUIInsets { left: number; top: number; right: number; bottom: number }
+  interface IOSUILayout {
+    className: string;
     unit: 'px';
-    /** Owning UIScreen.scale, not nativeScale; pt = px / scale. */
+    width: number;
+    height: number;
+    layoutDirection: 'ltr' | 'rtl';
+    /** Local pixel rectangle after ancestor and window clipping. Absent when fully
+     * inside, zero area when fully clipped. Excludes opacity and sibling occlusion. */
+    visibleBounds?: IOSUIRect | { unavailable: true };
+    /** Owning UIScreen.scale. Divide tree screen coordinates by scale for drive input in points. */
     scale: number;
+    layoutMargins: IOSUIInsets;
+    safeAreaInsets: IOSUIInsets;
+    textContainerInset?: IOSUIInsets;
+    translatesAutoresizingMaskIntoConstraints: boolean;
+    intrinsicContentSize?: { width?: number; height?: number };
+    contentHuggingPriority?: { horizontal: number; vertical: number };
+    compressionResistancePriority?: { horizontal: number; vertical: number };
+    /** Constant size constraints installed on this view, in px. */
+    sizeConstraints?: Array<{
+      dimension: 'width' | 'height'; relation: '<=' | '=' | '>=';
+      constant: number; priority: number;
+    }>;
+    /** UIStackView and UIControl use native alignment/distribution constants. */
+    axis?: 'horizontal' | 'vertical';
+    alignment?: number; distribution?: number; spacing?: number;
+    contentHorizontalAlignment?: number; contentVerticalAlignment?: number;
+    /** Non-identity CGAffineTransform, tx and ty in px. */
+    transform?: { a: number; b: number; c: number; d: number; tx: number; ty: number };
+    clipping: { clipsToBounds: boolean };
+    scroll?: {
+      offset: { x: number; y: number };
+      contentSize: { width: number; height: number };
+      scrollEnabled: boolean;
+      contentInset?: IOSUIInsets;
+      adjustedContentInset?: IOSUIInsets;
+      viewportSize: { width: number; height: number };
+      canScroll: { left: boolean; right: boolean; up: boolean; down: boolean };
+    };
   }
-  interface IOSUIRelativeLayout extends IOSUILocalLayout { targetBounds: IOSUIRect }
   interface IOSUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */
     filePath: string;
@@ -345,7 +378,7 @@ declare global {
 
   /** Direction of finger movement; content normally moves in the opposite direction. */
   type IOSInputDirection = 'up' | 'down' | 'left' | 'right';
-  /** Screen points for XCTest input. To convert from layoutInScreen, divide screen pixels by its scale. */
+  /** Screen points for XCTest input. For tree(target, 0, 'screen'), divide pixel coordinates by layout(target).scale. */
   interface IOSScreenLocation {
     /** Absolute main-screen coordinate in the current interface orientation, in points (not pixels).
      * Must be finite and inside the foreground UIWindowScene's key window visible bounds.

@@ -154,102 +154,26 @@ const childBounds = tree.children.map(child => child.bounds)
 
 ## inspect.ui.layout {#layout}
 
-Read layout in local coordinates.
-
-### Example
+Use `layout(target)` to inspect a single control. To also locate it in the window, query Tree at depth 0 with the same `meuId`.
 
 ```js
-const { bounds } = await inspect.ui.layout('R.id.api_menu_input')
+const target = 'meuId::12'
+const { width, height, visibleBounds } = await inspect.ui.layout(target)
+const { bounds } = await inspect.ui.tree(target, 0, 'window')
 ```
 
-### Parameters
+`target` accepts an [element target](../../intro/element.md). The result includes `className`, `unit` (`px`), and the control’s own `width` and `height` before transforms.
 
-| Parameter | Description |
-| --- | --- |
-| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
-
-### Return value
-
-| Value or field | Type | Description |
+| Platform | Always included | Included when applicable |
 | --- | --- | --- |
-| `bounds` | Rectangle | Control bounds with x, y, width, and height. |
-| `unit` | 'px' | Layout uses pixels. |
-| `density` / `scale` | number | Android density converts to dp. iOS scale converts to points. |
+| Android | `density`, `padding` and `margin` with all four edges, including zeros | Size rules, weight and gravity in `layoutParams`, measured dimensions that differ from actual dimensions, size limits and text alignment |
+| iOS | `scale`, `layoutMargins`, `safeAreaInsets` and `clipping.clipsToBounds` | Constant `sizeConstraints` installed on the control, intrinsic size, content hugging and compression resistance priorities, stack and control alignment |
 
-## inspect.ui.layoutInParent {#layoutInParent}
+Divide pixels by `density` for Android dp or by `scale` for iOS points.
 
-Read layout in parent coordinates.
-
-### Example
-
-```js
-const { targetBounds } = await inspect.ui.layoutInParent('R.id.api_menu_input')
-```
-
-### Parameters
-
-| Parameter | Description |
-| --- | --- |
-| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
-
-### Return value
-
-| Value or field | Type | Description |
-| --- | --- | --- |
-| `bounds` | Rectangle | Parent bounds with x, y, width, and height. |
-| `targetBounds` | Rectangle | Control bounding box in parent coordinates. |
-| `unit` | 'px' | Layout uses pixels. |
-| `density` / `scale` | number | Android density converts to dp. iOS scale converts to points. |
-
-## inspect.ui.layoutInWindow {#layoutInWindow}
-
-Read layout in window coordinates.
-
-### Example
-
-```js
-const { targetBounds } = await inspect.ui.layoutInWindow('R.id.api_menu_input')
-```
-
-### Parameters
-
-| Parameter | Description |
-| --- | --- |
-| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
-
-### Return value
-
-| Value or field | Type | Description |
-| --- | --- | --- |
-| `bounds` | Rectangle | Window bounds with x, y, width, and height. |
-| `targetBounds` | Rectangle | Control bounding box in window coordinates. |
-| `unit` | 'px' | Layout uses pixels. |
-| `density` / `scale` | number | Android density converts to dp. iOS scale converts to points. |
-
-## inspect.ui.layoutInScreen {#layoutInScreen}
-
-Read layout in screen coordinates.
-
-### Example
-
-```js
-const { targetBounds } = await inspect.ui.layoutInScreen('R.id.api_menu_input')
-```
-
-### Parameters
-
-| Parameter | Description |
-| --- | --- |
-| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
-
-### Return value
-
-| Value or field | Type | Description |
-| --- | --- | --- |
-| `bounds` | Rectangle | Screen bounds with x, y, width, and height. |
-| `targetBounds` | Rectangle | Control bounding box in screen coordinates. |
-| `unit` | 'px' | Layout uses pixels. |
-| `density` / `scale` | number | Android density converts to dp. iOS scale converts to points. |
+- `transform` describes active transforms using native translation, scale and rotation properties on Android and an affine matrix on iOS.
+- `clipping` describes the control’s clipping settings. When rectangular clipping shrinks the visible area’s bounding box, `visibleBounds` gives that box in local coordinates. Full clipping yields zero width and height. An indeterminate result is `{ unavailable: true }`. This measures geometric clipping only. Use `state` to check visibility.
+- `scroll` provides the offset, content size and viewport size when available. `scroll.canScroll` reports whether the control can scroll farther left, right, up or down. At the bottom, for example, `down` is `false`.
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 

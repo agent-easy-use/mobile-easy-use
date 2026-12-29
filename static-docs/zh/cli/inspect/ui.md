@@ -13,7 +13,8 @@ meu inspect ui tree --target R.id.api_main_root
 假设目标节点的 `meuId` 是 `12`。即使多个控件显示相同的文本，也能在同一会话中用 `meuId::12` 精确定位该控件，检查状态、查看布局、截图，或执行点击、输入、滚动等操作。
 
 ```sh
-meu inspect ui layout --target meuId::12 --space window
+meu inspect ui layout --target meuId::12
+meu inspect ui tree --target meuId::12 --depth 0 --space window
 meu inspect ui screenshot --target meuId::12
 ```
 
@@ -42,7 +43,7 @@ meu inspect ui tree --target R.id.api_main_root --space target
 | `<operation>`（位置参数） | 必填 | UI 检查操作，支持值及返回类型见返回表。 |
 | `--target` | 依操作而定 | 控件标识、临时 `meuId` 或路径。screenshot 可省略以截取窗口，其余操作必填。参见[元素定位](../../intro/element.md)。 |
 | `--depth` | 可选 | tree 的最大深度，0–64，默认 3。 |
-| `--space` | 可选 | `tree` 支持上表中的五种坐标系。`layout` 支持 `local`（默认）、`parent`、`window` 和 `screen`。 |
+| `--space` | 可选 | 为 `tree` 选择上表中的一种坐标系。 |
 | `--in-window` | 可选 | 仅用于带 target 的 screenshot；在所属窗口画面中标出元素。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 
@@ -52,5 +53,5 @@ meu inspect ui tree --target R.id.api_main_root --space target
 | --- | --- | --- | --- |
 | exists / visible / hidden / focused / enabled | 与操作同名，如 `visible` | boolean | 目标当前是否满足相应状态。 |
 | tree | 顶层对象 | object | 以目标元素为根的节点树。每个节点都有临时标识 `meuId`，可在当前会话中用作 `--target`。 |
-| layout | 顶层对象 | object | 所选坐标系下的尺寸和位置。 |
+| [layout](../../sdk/inspect/ui.md#layout) | 顶层对象 | object | 读取控件的尺寸、边距和原生布局规则。 |
 | screenshot | 顶层对象 | object | 截图文件信息，含 filePath、width 和 height。 |
