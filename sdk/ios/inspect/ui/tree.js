@@ -21,24 +21,32 @@ function readText(view, classes) {
 
 function treeBounds(root, space) {
   const scale = scaleFor(root);
-  const destination = space === 'window' ? windowFor(root)
-    : space === 'screen' ? windowFor(root).screen().coordinateSpace() : root;
-  return view => {
-    const reference = space === 'parent' ? view.superview() : destination;
-    const local = view.bounds();
-    if (!reference || space === 'local') return pixels(rect(local), scale);
-    const box = space === 'screen' ? view.convertRect_toCoordinateSpace_(local, reference)
-      : view.convertRect_toView_(local, reference);
-    return pixels(rect(box), scale);
-  };
+  const local = view => pixels(rect(view.bounds()), scale);
+  const relative = (view, reference) => pixels(rect(view.convertRect_toView_(view.bounds(), reference)), scale);
+  switch (space) {
+    case 'local': return local;
+    case 'target': return view => relative(view, root);
+    case 'parent':
+      return view => {
+        const parent = view.superview();
+        return parent ? relative(view, parent) : local(view);
+      };
+    case 'window': {
+      const window = windowFor(root);
+      return view => relative(view, window);
+    }
+    case 'screen': {
+      const screen = windowFor(root).screen().coordinateSpace();
+      return view => pixels(rect(view.convertRect_toCoordinateSpace_(view.bounds(), screen)), scale);
+    }
+    default: throw new TypeError('Invalid tree space');
+  }
 }
 
 export async function tree(target, depth = 3, space) {
   if (!Number.isInteger(depth) || depth < 0 || depth > 64) {
     throw new TypeError('tree depth must be an integer from 0 to 64');
   }
-  if (space !== undefined && !['local', 'parent', 'target', 'window', 'screen'].includes(space))
-    throw new TypeError('Invalid tree space');
   return runOnMainThread(() => {
     sweep();
     const root = requireView(target);

@@ -39,35 +39,42 @@ function isPasswordField(textView, PasswordTransformationMethod) {
   return inputClass === 0x02 && variation === 0x10;
 }
 
+function attachedRoot(view) {
+  if (!view.isAttachedToWindow()) throw new Error('View is not attached to a window');
+  return view.getRootView();
+}
+
 function treeBounds(root, space) {
-  if (space === 'local') return localBounds;
-  if (space === 'target') return projectInto(root);
-  if (space === 'parent') {
-    const View = Java.use('android.view.View');
-    return view => {
-      const parent = view.getParent();
-      return parent && View.class.isInstance(parent)
-        ? projectInto(Java.cast(parent, View))(view) : localBounds(view);
-    };
+  switch (space) {
+    case 'local': return localBounds;
+    case 'target': return projectInto(root);
+    case 'parent': {
+      const View = Java.use('android.view.View');
+      return view => {
+        const parent = view.getParent();
+        return parent && View.class.isInstance(parent)
+          ? projectInto(Java.cast(parent, View))(view) : localBounds(view);
+      };
+    }
+    case 'window': {
+      const decor = attachedRoot(root);
+      const offset = Java.array('int', [0, 0]);
+      decor.getLocationInWindow(offset);
+      const project = projectInto(decor);
+      return view => {
+        const box = project(view);
+        return { ...box, x: box.x + Number(offset[0]), y: box.y + Number(offset[1]) };
+      };
+    }
+    case 'screen': return projectToScreen(attachedRoot(root));
+    default: throw new TypeError('Invalid tree space');
   }
-  if (!root.isAttachedToWindow()) throw new Error('View is not attached to a window');
-  const decor = root.getRootView();
-  if (space === 'screen') return projectToScreen(decor);
-  const offset = Java.array('int', [0, 0]);
-  decor.getLocationInWindow(offset);
-  const project = projectInto(decor);
-  return view => {
-    const box = project(view);
-    return { ...box, x: box.x + Number(offset[0]), y: box.y + Number(offset[1]) };
-  };
 }
 
 export async function tree(target, depth = 3, space) {
   if (!Number.isInteger(depth) || depth < 0 || depth > 64) {
     throw new TypeError('tree depth must be an integer from 0 to 64');
   }
-  if (space !== undefined && !['local', 'parent', 'target', 'window', 'screen'].includes(space))
-    throw new TypeError('Invalid tree space');
   return runOnMainThread(() => {
     sweep();
     const root = requireView(target);
