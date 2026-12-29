@@ -1,4 +1,3 @@
-import { corners, visibleBounds } from '../../../common/visible-bounds.js';
 import Java from 'frida-java-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { requireView } from '../../element/target.js';
@@ -75,39 +74,6 @@ function padding(view) {
 function clipRect(view) {
   const rect = view.getClipBounds();
   return rect && { x: rect.left.value, y: rect.top.value, width: rect.width(), height: rect.height() };
-}
-
-function clippedBounds(view, bounds) {
-  if (!view.isAttachedToWindow()) return { unavailable: true };
-  const inverse = Java.use('android.graphics.Matrix').$new();
-  if (!globalMatrix(view).invert(inverse)) return { unavailable: true };
-  const matrix = Java.use('android.graphics.Matrix').$new();
-  const clips = [];
-  const own = clipRect(view);
-  if (own) clips.push(corners(own));
-  const root = view.getRootView();
-  let parent = as(view.getParent(), 'android.view.ViewGroup');
-  while (parent) {
-    matrix.setConcat(inverse, globalMatrix(parent));
-    const outer = localBounds(parent);
-    const clip = clipRect(parent);
-    const regions = clip ? [clip] : [];
-    if (parent.getClipChildren() || parent.equals(root)) regions.push(outer);
-    if (parent.getClipToPadding()) {
-      const p = padding(parent);
-      if (p.left || p.top || p.right || p.bottom) regions.push({
-        x: p.left, y: p.top, width: Math.max(0, outer.width - p.left - p.right),
-        height: Math.max(0, outer.height - p.top - p.bottom),
-      });
-    }
-    for (const region of regions) {
-      const points = Java.array('float', corners(region).flat());
-      matrix.mapPoints(points);
-      clips.push([0, 2, 4, 6].map(i => [Number(points[i]), Number(points[i + 1])]));
-    }
-    parent = as(parent.getParent(), 'android.view.ViewGroup');
-  }
-  return visibleBounds(bounds, clips);
 }
 
 function dimension(n) {
@@ -195,8 +161,6 @@ export async function layout(target) {
     }
     if (linear || text) result.gravity = (linear ?? text).getGravity();
     if (linear) result.orientation = linear.getOrientation() ? 'vertical' : 'horizontal';
-    const visible = clippedBounds(view, bounds);
-    if (visible) result.visibleBounds = visible;
     const changes = transform(view);
     if (Object.keys(changes).length) result.transform = changes;
     const group = as(view, 'android.view.ViewGroup');

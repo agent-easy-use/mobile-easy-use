@@ -158,7 +158,7 @@ Use `layout(target)` to inspect a single control. To also locate it in the windo
 
 ```js
 const target = 'meuId::12'
-const { width, height, visibleBounds } = await inspect.ui.layout(target)
+const { width, height, clipping } = await inspect.ui.layout(target)
 const { bounds } = await inspect.ui.tree(target, 0, 'window')
 ```
 
@@ -172,7 +172,7 @@ const { bounds } = await inspect.ui.tree(target, 0, 'window')
 Divide pixels by `density` for Android dp or by `scale` for iOS points.
 
 - `transform` describes active transforms using native translation, scale and rotation properties on Android and an affine matrix on iOS.
-- `clipping` describes the control’s clipping settings. When rectangular clipping shrinks the visible area’s bounding box, `visibleBounds` gives that box in local coordinates. Full clipping yields zero width and height. An indeterminate result is `{ unavailable: true }`. This measures geometric clipping only. Use `state` to check visibility.
+- `clipping` describes the control’s own settings. Android containers report `clipChildren` and `clipToPadding`. Views with an explicit clip rectangle also report `clipBounds`. iOS reports `clipsToBounds`.
 - `scroll` provides the offset, content size and viewport size when available. `scroll.canScroll` reports whether the control can scroll farther left, right, up or down. At the bottom, for example, `down` is `false`.
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}

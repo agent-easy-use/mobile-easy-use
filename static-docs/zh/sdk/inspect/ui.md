@@ -158,7 +158,7 @@ const childBounds = tree.children.map(child => child.bounds)
 
 ```js
 const target = 'meuId::12'
-const { width, height, visibleBounds } = await inspect.ui.layout(target)
+const { width, height, clipping } = await inspect.ui.layout(target)
 const { bounds } = await inspect.ui.tree(target, 0, 'window')
 ```
 
@@ -172,7 +172,7 @@ const { bounds } = await inspect.ui.tree(target, 0, 'window')
 像素值除以 `density` 得到 Android 的 dp，除以 `scale` 得到 iOS 的点。
 
 - `transform` 记录生效的变换。Android 使用平移、缩放、旋转等原生属性，iOS 使用仿射矩阵。
-- `clipping` 描述控件自身的裁剪设置。矩形裁剪使可见范围缩小时，`visibleBounds` 给出控件本地坐标中的可见包围盒。完全裁剪时宽高均为 0，无法计算时返回 `{ unavailable: true }`。该范围只反映几何裁剪，控件的可见状态可通过 `state` 查询。
+- `clipping` 描述控件自身的裁剪设置。Android 容器提供 `clipChildren` 和 `clipToPadding`，设置了裁剪矩形的控件还会返回 `clipBounds`。iOS 返回 `clipsToBounds`。
 - `scroll` 提供可获取的偏移量、内容尺寸和视口尺寸。`scroll.canScroll` 分别指示向左、右、上、下能否继续滚动，例如到达底部时 `down` 为 `false`。
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}

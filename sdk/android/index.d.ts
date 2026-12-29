@@ -245,7 +245,7 @@ declare global {
      */
     tree(target: AndroidViewTarget, depth?: number, space?: 'local' | 'parent' | 'target' | 'window' | 'screen'): Promise<AndroidUITreeNode>;
     /** Inspect one view on the UI thread. Returns actual size and native insets in px,
-     * plus applicable configuration, clipping, transforms and scroll metrics.
+     * plus applicable configuration, clipping settings, transforms and scroll metrics.
      * Missing targets throw ELEMENT_NOT_FOUND.
      * For coordinates use tree(target, 0, 'window') or another tree space.
      * @example const { width, height } = await inspect.ui.layout(R.id.form);
@@ -295,9 +295,6 @@ declare global {
     width: number;
     height: number;
     layoutDirection: 'ltr' | 'rtl';
-    /** Local pixel rectangle after ancestor and window clipping. Absent when fully
-     * inside, zero area when fully clipped. Excludes opacity and sibling occlusion. */
-    visibleBounds?: AndroidUIRect | { unavailable: true };
     /** dp = px / density. */
     density: number;
     padding: AndroidUIInsets;

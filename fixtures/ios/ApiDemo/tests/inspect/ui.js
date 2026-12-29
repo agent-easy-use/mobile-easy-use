@@ -210,17 +210,10 @@ describe('inspect.ui', () => {
     expect(parent.clipping.clipsToBounds).toBe(false);
   });
 
-  test('layout reports partial and complete clipping in local pixels', async () => {
-    const scale = await runOnMainThread(() => {
-      scene.parent.setClipsToBounds_(true);
-      scene.button.setFrame_([[-20, 16], [80, 40]]);
-      return Number(scene.button.window().screen().scale());
-    });
-    const partial = await ui.layout(scene.button);
-    expect(partial.visibleBounds).toEqual({ x: 20 * scale, y: 0, width: 60 * scale, height: 40 * scale });
-    await runOnMainThread(() => scene.button.setFrame_([[-120, 16], [80, 40]]));
-    const hidden = await ui.layout(scene.button);
-    expect(hidden.visibleBounds).toEqual({ x: 0, y: 0, width: 0, height: 0 });
+  test('layout reads clipsToBounds on the target itself', async () => {
+    await runOnMainThread(() => scene.parent.setClipsToBounds_(true));
+    const parent = await ui.layout(scene.parent);
+    expect(parent.clipping.clipsToBounds).toBe(true);
   });
 
   test('layout reports native scroll offsets, viewport and boundaries', async () => {

@@ -1,5 +1,4 @@
 import ObjC from 'frida-objc-bridge';
-import { corners, visibleBounds } from '../../../common/visible-bounds.js';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { rectValue } from '../../common/geometry.js';
 import { requireView } from '../../element/target.js';
@@ -26,20 +25,6 @@ export function scaleFor(view) {
 function edges(insets, scale) {
   const [top, left, bottom, right] = insets;
   return pixels({ top, left, bottom, right }, scale);
-}
-
-function clippedBounds(view, bounds, scale) {
-  const clips = [];
-  const window = windowFor(view);
-  for (let parent = view.superview(); parent; parent = parent.superview()) {
-    if (!parent.clipsToBounds() && !parent.handle.equals(window.handle)) continue;
-    const points = corners(rect(parent.bounds())).map(point => {
-      const [x, y] = view.convertPoint_fromView_(point, parent);
-      return [x * scale, y * scale];
-    });
-    clips.push(points);
-  }
-  return visibleBounds(bounds, clips);
 }
 
 function scrollInfo(view, scale, bounds) {
@@ -93,8 +78,6 @@ export async function layout(target) {
     const [a, b, c, d, tx, ty] = view.transform();
     if (a !== 1 || b || c || d !== 1 || tx || ty)
       result.transform = { a, b, c, d, tx: tx * scale, ty: ty * scale };
-    const visible = a * d === b * c ? { unavailable: true } : clippedBounds(view, bounds, scale);
-    if (visible) result.visibleBounds = visible;
     const sizes = sizeConstraints(view, scale);
     if (sizes.length) result.sizeConstraints = sizes;
     const [width, height] = view.intrinsicContentSize();

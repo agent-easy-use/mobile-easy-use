@@ -235,7 +235,7 @@ declare global {
      */
     tree(target: IOSViewTarget, depth?: number, space?: 'local' | 'parent' | 'target' | 'window' | 'screen'): Promise<IOSUITreeNode>;
     /** Inspect one view on the UI thread. Returns actual size and native insets in px,
-     * plus applicable configuration, clipping, transforms and scroll metrics.
+     * plus applicable configuration, clipping settings, transforms and scroll metrics.
      * Missing targets throw ELEMENT_NOT_FOUND. Requires an attached window for pixel conversion.
      * For coordinates use tree(target, 0, 'window') or another tree space.
      * @example const { width, height } = await inspect.ui.layout('form.container');
@@ -284,9 +284,6 @@ declare global {
     width: number;
     height: number;
     layoutDirection: 'ltr' | 'rtl';
-    /** Local pixel rectangle after ancestor and window clipping. Absent when fully
-     * inside, zero area when fully clipped. Excludes opacity and sibling occlusion. */
-    visibleBounds?: IOSUIRect | { unavailable: true };
     /** Owning UIScreen.scale. Divide tree screen coordinates by scale for drive input in points. */
     scale: number;
     layoutMargins: IOSUIInsets;

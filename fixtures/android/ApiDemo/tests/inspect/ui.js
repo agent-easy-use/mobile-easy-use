@@ -228,21 +228,15 @@ describe('inspect.ui', () => {
     }
   });
 
-  test('layout reports partial and complete clipping in local pixels', async () => {
-    await runOnMainThread(() => scene.button.setTranslationX(-32));
-    const partial = await ui.layout(scene.button);
-    expect(partial.visibleBounds).toEqual({ x: 20, y: 0, width: 60, height: 40 });
-    expect(partial.transform).toEqual({ translationX: -32 });
-    await runOnMainThread(() => scene.button.setTranslationX(-120));
-    const hidden = await ui.layout(scene.button);
-    expect(hidden.visibleBounds).toEqual({ x: 0, y: 0, width: 0, height: 0 });
+  test('layout reads native translation and clip bounds', async () => {
     await runOnMainThread(() => {
-      scene.button.setTranslationX(0);
+      scene.button.setTranslationX(-32);
       scene.button.setClipBounds(Java.use('android.graphics.Rect').$new(0, 0, 20, 30));
     });
-    const clipped = await ui.layout(scene.button);
-    expect(clipped.visibleBounds).toEqual({ x: 0, y: 0, width: 20, height: 30 });
-    expect(clipped.clipping.clipBounds).toEqual(clipped.visibleBounds);
+    const layout = await ui.layout(scene.button);
+    expect(layout.transform).toEqual({ translationX: -32 });
+    expect(layout.clipping.clipBounds).toEqual({ x: 0, y: 0, width: 20, height: 30 });
+    expect(layout.visibleBounds).toBe(undefined);
   });
 
   test('layout keeps false scroll directions at the end of a ScrollView', async () => {
@@ -381,7 +375,7 @@ describe('inspect.ui', () => {
     }
     await runOnMainThread(() => scene.parent.removeView(scene.button));
     const detached = await ui.layout(scene.button);
-    expect(detached.visibleBounds).toEqual({ unavailable: true });
+    expect(detached.width).toBe(80);
     for (const [name, read] of [
       ['window', () => ui.tree(scene.button, 0, 'window')],
       ['screen', () => ui.tree(scene.button, 0, 'screen')],

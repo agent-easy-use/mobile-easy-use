@@ -7,7 +7,7 @@ export const states = {
 };
 
 export const tree = 'Explore a lightweight subtree by class name, identifier and text. Each node has a temporary meuId. Use it as a target (e.g. meuId::12) in the same session to check the exact control’s state, inspect its layout, capture a screenshot, click, enter text or scroll. To compare positions, set space to local (each node), parent, target (query root), window or screen for pixel bounds. Depth defaults to 3 (0–64).';
-export const layout = 'Inspect one control’s size and native insets in pixels, plus applicable layout rules, transforms, clipping and scrolling. When clipped, visibleBounds gives the remaining rectangle in local pixels. Use tree with depth 0 and space for position.';
+export const layout = 'Inspect one control’s size and native insets in pixels, plus applicable layout rules, transforms, clipping settings and scrolling. Use tree with depth 0 and space for position.';
 export const screenshot = 'Save a window screenshot, or supply a target to capture one element. With a target, in-window marks the element in its window. Returns filePath, width, and height.';
 export const log = 'Watch new app logs that match any supplied tag exactly.';
 export const logTags = `For these examples, pass Checkout as the tag:
