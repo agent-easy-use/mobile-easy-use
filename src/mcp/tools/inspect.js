@@ -1,7 +1,7 @@
 import { buildCommand } from '../../client/commands/inspect.js';
 import * as info from '../../help/inspect.js';
 import { callbackSyntax } from '../../help/javascript.js';
-import { callbackModule, condition, jsHelp, locator, sessionArguments } from '../schema.js';
+import { callbackModule, jsHelp, locator, sessionArguments } from '../schema.js';
 
 const identifier = { type: 'string', pattern: '\\S' };
 const stack = { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER, description: 'Stack depth (default 0).' };
@@ -71,8 +71,9 @@ export const inspectTools = [
       file: { ...identifier, description: 'Prefer an absolute source path; relative paths resolve from the MCP server working directory.' },
       line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
       stack: { ...stack, maximum: 2147483647, description: 'Stack depth (default 0; iOS maximum 256).' },
-      condition, capture: { type: 'object', additionalProperties: identifier, description: 'Map output names to Android local names or iOS LLDB expressions. With {"quantity":"count"}, read structuredContent.data[0].capture.quantity after a matching hit.' },
-      'capture-js': callbackModule('Android: return a capture mapping at installation. Each entry is a local variable name or a synchronous ({ get }) callback.'),
+      condition: callbackModule('Synchronous ({ get }) => boolean.'),
+      capture: { type: 'object', additionalProperties: identifier, description: 'Map output names to local variable names. With {"quantity":"count"}, read structuredContent.data[0].capture.quantity after a matching hit.' },
+      'capture-js': callbackModule('Return a capture mapping at installation. Each entry is a local variable name or a synchronous ({ get }) callback.'),
     }, ['file', 'line']),
     not: { required: ['capture', 'capture-js'] },
   }),

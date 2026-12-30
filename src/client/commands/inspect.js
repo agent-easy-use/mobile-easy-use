@@ -59,7 +59,7 @@ export function buildCommand({ action, operation, watchId, ...values }) {
         Array.isArray(capture) ||
         !Object.values(capture).every((v) => typeof v === 'string' && v.trim())
       ) {
-        throw new Error('--capture requires a JSON object mapping output names to variables or expressions');
+        throw new Error('--capture requires a JSON object mapping output names to variable names');
       }
       command.capture = capture;
     }
@@ -76,8 +76,7 @@ export function buildCommand({ action, operation, watchId, ...values }) {
   } else {
     throw new Error('Invalid inspect arguments');
   }
-  const hasCallbacks = command.condition !== undefined || Object.keys(command).some(key => key.endsWith('Js'));
-  return { sessionId: values.session, command, ...(hasCallbacks ? { cwd: process.cwd() } : {}) };
+  return { sessionId: values.session, command, cwd: process.cwd() };
 }
 
 export { actionFlags };

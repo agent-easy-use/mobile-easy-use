@@ -17,7 +17,7 @@ Leaving an override active can affect later app behavior and results.
 Install an override
   method   ${info.method.summary}
   field    ${info.field.summary}
-  source   ${info.source.summary} (Android and iOS)
+  source   ${info.source.summary}
 
 Example (Android, replace the class and method with your own)
   meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0
@@ -37,23 +37,18 @@ ${info.source.summary}
 ${info.source.location}
 ${info.source.options}
 
-Android
   meu override source --file ./Cart.java --line 42 --values '{"count":0}'
+  meu override source --file ./Cart.swift --line 42 --values '{"price":40,"title":"Banana"}'
 
   --values           JSON object mapping local names to replacement values.
-  --early-return     JSON return value, e.g. '0' for a number or '"ok"' for a string.
   --condition        Apply only on matching hits, e.g. 'export default ({ get }) => get("count") > 0'.
   --value-js         Alternative to --values. ${info.source.valueJs}
+
+Android only
+  --early-return     JSON return value, e.g. '0' for a number or '"ok"' for a string.
   --early-return-js  Alternative to --early-return. ${info.source.earlyReturnJs}
 
 ${jsGuide}
-
-iOS
-  meu override source --file ./Cart.m --line 42 --early-return 'price + 1' --condition 'count > 0'
-
-  --values           JSON object mapping locals to LLDB expressions, e.g. '{"count":"limit - 1"}'.
-  --early-return     LLDB expression for the return value, compatible with the function's return type.
-  --condition        LLDB expression evaluated in the current frame on each hit.
 
 ${info.source.registration}
 ${cleanup}`;

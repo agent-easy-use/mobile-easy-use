@@ -104,10 +104,9 @@ ${watch}
     waiting   The watch has yet to bind to the source location.
     bound     The watch is installed; no matching hit has been recorded.
 
-  --capture      Map output names to Android local names or iOS LLDB expressions.
-  --capture-js   Android alternative to --capture. Example: 'export default () => ({ doubled: ({ get }) => get("count") * 2 })'.
-  --condition    Android callback, e.g. 'export default ({ get }) => get("count") > 0'.
-                 On iOS, use an LLDB expression, e.g. 'count > 0'.
+  --capture      Map output names to local variable names.
+  --capture-js   Alternative to --capture. Example: 'export default () => ({ doubled: ({ get }) => get("count") * 2 })'.
+  --condition    Synchronous callback, e.g. 'export default ({ get }) => get("count") > 0'.
   --stack        Stack depth (default 0; iOS maximum 256).
 ${js}`,
 };

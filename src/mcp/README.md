@@ -53,14 +53,14 @@ CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK �
 `override.remove` 使用安装时保存的 `overrideId`，成功返回 `{overrideId}`。CLI 和 MCP 共享这些记录。
 
 MCP 的一级工具为 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / inspect.ui.state / inspect.ui.tree / inspect.ui.layout / inspect.ui.screenshot / inspect.log / inspect.method / inspect.source / inspect.current / inspect.stop / override.method / override.field / override.source / override.list / override.remove`。
-Android 的 `condition` 使用与 `*-js` 相同的模块语法，谓词接收 `{ get }` 并同步返回布尔值。iOS 的 `condition` 接受 LLDB 表达式。
+双端的 `inspect.source` 和 `override.source` 使用同步 JS 条件模块，接收 `{ get }` 并返回布尔值。iOS 覆盖支持可写的数值和布尔局部变量。
 
 所有 `*-js` 字段均接受导出同步 default 函数的模块源码或 `./file.js[#export]` 文件引用。
 
 `inspect.method` 支持 `filter-js / enter-js / leave-js`，`inspect.source` 支持 `condition / capture / capture-js`。
 调用 `override.method`、`override.field`（Android 静态字段）或 `override.source` 安装覆盖，保存 `structuredContent.overrideId`，验证完成后在同一会话调用 `override.remove`。
 `return / value / values / capture / argument-types` 直接传 JSON 值，所有 `*-js` 参数传 JavaScript 源码字符串。
-`early-return` 沿用 CLI 字符串语义，Android 为 JSON 文本，iOS 为原生表达式。
+`early-return` 和 `early-return-js` 仅支持 Android，前者接收 JSON 文本。
 互斥参数通过 CLI 共用校验处理，例如 `return` 与 `return-js` 二选一。
 
 ## 代码入口

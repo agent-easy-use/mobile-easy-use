@@ -1,6 +1,6 @@
 import * as help from '../../help/override.js';
 import { buildCommand } from '../../client/commands/override.js';
-import { callbackModule, condition, sessionArguments } from '../schema.js';
+import { callbackModule, sessionArguments } from '../schema.js';
 
 const identifier = { type: 'string', pattern: '\\S' };
 const cleanup = `Save the returned overrideId. ${help.cleanup} Call override.remove with that ID in the same session.`;
@@ -50,11 +50,11 @@ export const overrideTools = [
     ...sessionArguments({
       file: { ...identifier, description: 'Prefer an absolute path. Relative paths resolve from the MCP server working directory.' },
       line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
-      values: { type: 'object', description: 'Map local names to replacement values on Android or LLDB expressions on iOS.' },
-      'value-js': callbackModule('Android only. ' + help.source.valueJs),
-      'early-return': { type: 'string', description: String.raw`On Android, pass JSON as text, e.g. {"early-return":"0"} for a number or {"early-return":"\"ok\""} for a string. On iOS, pass an LLDB expression, e.g. {"early-return":"price + 1"}.` },
+      values: { type: 'object', description: 'Map local names to replacement values.' },
+      'value-js': callbackModule(help.source.valueJs),
+      'early-return': { type: 'string', description: String.raw`On Android, pass JSON as text, e.g. {"early-return":"0"} for a number or {"early-return":"\"ok\""} for a string.` },
       'early-return-js': callbackModule('Android only. ' + help.source.earlyReturnJs),
-      condition,
+      condition: callbackModule('Synchronous ({ get }) => boolean.'),
     }, ['file', 'line']),
     anyOf: ['values', 'value-js', 'early-return', 'early-return-js'].map(key => ({ required: [key] })),
     allOf: [{ not: { required: ['values', 'value-js'] } }, { not: { required: ['early-return', 'early-return-js'] } }],

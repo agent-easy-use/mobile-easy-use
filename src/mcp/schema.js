@@ -11,11 +11,6 @@ export function callbackModule(signature) {
   };
 }
 
-export const condition = {
-  type: 'string',
-  pattern: '\\S',
-  description: 'iOS: LLDB expression. Android: synchronous ({ get }) => boolean, supplied as inline default export or ./file.js[#export]. ' + jsHelp,
-};
 export const locator = {
   anyOf: [identifier, { type: 'array', minItems: 1, items: identifier }],
   description: 'Android R.id.name, iOS accessibility identifier, or an array of platform UI path steps. Run "meu help target" for syntax and examples.',

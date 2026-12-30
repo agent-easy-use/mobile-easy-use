@@ -14,11 +14,19 @@ export const field = {
   valueJs: 'Compute the field value once at installation, with no arguments.',
 };
 export const source = {
-  summary: 'Change local variables or return early when execution reaches a source line.',
+  summary: 'Change locals at a source line. Android also supports early return.',
   location: 'Use a local source file matching the running build and a 1-based line number.',
-  options: 'Supply a variable override, an early return, or both.',
+  options: `On arm64 iOS, keep the matching Xcode build in DerivedData. For a custom build directory, set ios.debugger.derivedDataPath in .meu/config.json.
+Numbers and booleans are supported. Unoptimized locals stored directly on the stack
+(excluding parameters) also support these types:
+  Swift        String and single optionals of String, integers, Float, Double and Bool
+  Objective-C  NSString, NSNumber, NSArray and NSDictionary
+Use null for nil. Compiled code may already be using a copy of the original value.
+
+Objective-C object writes assume strong ARC ownership. Check the declaration first.
+Writing to weak, unsafe, autoreleasing or non-ARC storage can crash the app.`,
   registration: 'The returned overrideId confirms registration. Exercise the app path that reaches this line and verify the expected effect.',
-  valueJs: 'Compute the local-variable mapping once at installation, with no arguments.',
+  valueJs: 'Return a mapping at installation. Each value can be a constant or a synchronous function of { get }.',
   earlyReturnJs: 'Compute the return value after local writes, using { get } to read locals.',
 };
 export const list = {

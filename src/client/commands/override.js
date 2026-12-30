@@ -66,8 +66,7 @@ export function buildCommand({ action, overrideId, ...values }) {
     if (action === 'remove' && overrideId.trim()) command.overrideId = overrideId;
     else if (action !== 'list') throw new Error('Invalid override arguments');
   }
-  const hasCallbacks = command.condition !== undefined || Object.keys(command).some(key => key.endsWith('Js'));
-  return { sessionId: values.session, command, ...(hasCallbacks ? { cwd: process.cwd() } : {}) };
+  return { sessionId: values.session, command, cwd: process.cwd() };
 }
 
 export { methodFlags, fieldFlags, sourceFlags };
