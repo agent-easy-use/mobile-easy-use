@@ -2,7 +2,7 @@
 
 ## When to use it
 
-Use override.source to change locals or return early at a particular line. Code before the breakpoint has already executed.
+Use override.source to change locals at a particular line. Android also supports early return. Code before the breakpoint has already executed.
 
 ## Example
 
@@ -27,9 +27,9 @@ export default async function() {
 
 | Parameter | Android | iOS |
 | --- | --- | --- |
-| `definition` | file and line with optional synchronous condition | Source file and line or SDK address form, with optional native condition |
-| `overrides` | Map local names to constants or synchronous functions | Map local names to LLDB expression strings |
-| `earlyReturn` | Constant or synchronous function with get for local access | Native expression string compatible with the return type |
+| `definition` | file and line with optional synchronous condition | File and line with an optional synchronous condition |
+| `overrides` | Map local names to constants or synchronous functions | Supported JSON values or synchronous callbacks |
+| `earlyReturn` | Constant or synchronous function with get for local access | Unsupported |
 
 ## Return value
 
@@ -50,4 +50,14 @@ First run [inspect.source](../inspect/source.md#return-value) separately to chec
 
 ## Notes
 
-Provide assignments, early return, or both. Pass undefined as the second argument for early return alone. Swift ABI limitations can yield incorrect return values even when LLDB reports success. Prefer changing Swift locals. Check actual hits with [inspect.source](../inspect/source.md) first.
+On Android, pass `undefined` as the second argument to return early without modifying locals.
+
+**iOS write limits**
+
+You can change local variables only. Parameters are read-only. Choose an executable line after initialization and before the value is used. Build optimizations can limit which variables are writable.
+
+- Numbers and booleans are supported.
+- Unoptimized Swift builds also support `String` and single-level optionals of strings, integers, floating-point numbers and booleans. Use `null` for `nil`.
+- Unoptimized Objective-C builds also support `NSString`, `NSNumber`, `NSArray` and `NSDictionary`. Supply matching JSON values. A top-level `null` sets the variable to `nil`. Nested nulls become `NSNull`.
+
+**Only change strong Objective-C references.** MEU treats object assignments as strong. Writing other references can crash the app.

@@ -37,15 +37,15 @@ def resolve_breakpoint(image, line):
     # 即使关闭 move_to_nearest_code，跳过函数序言仍可能把断点移到下一行。
     bp = target.BreakpointCreateByLocation(lldb.SBFileSpec(source), line, 0, 0, lldb.SBFileSpecList(), False)
     if bp.GetNumLocations() > 1:
-        raise ValueError(f"Ambiguous breakpoint at {source}:{line}")
+        raise ValueError(f"Multiple executable locations at {source}:{line}. Choose a line with a single statement.")
     if not bp.GetNumLocations():
-        raise ValueError(f"No executable statement at {source}:{line}")
+        raise ValueError(f"No executable statement at {source}:{line}. Choose a line that runs code.")
     address = bp.GetLocationAtIndex(0).GetAddress()
     entry = address.GetLineEntry()
     if not address.GetFunction().IsValid() or entry.GetLine() != line:
-        raise ValueError(f"No executable statement at {source}:{line}")
+        raise ValueError(f"No executable statement at {source}:{line}. Choose a line that runs code.")
     if in_epilogue(address):
-        raise ValueError(f"Function epilogue at {source}:{line}")
+        raise ValueError(f"Cannot use {source}:{line} at the end of the function. Choose an earlier executable line.")
 
     return dict(address=hex(address.GetFileAddress()), file=str(entry.GetFileSpec()))
 

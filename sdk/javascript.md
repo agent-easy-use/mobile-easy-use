@@ -26,7 +26,7 @@ The script returns the target and a boolean indicating whether it is visible.
 - **Entry functions.** `exec` calls the default export and awaits its result. To call a named export from a file, use `./file.js#functionName`. Return JSON-compatible data to the caller.
 - **Imports.** Use static relative imports with explicit `.js` or `.mjs` extensions. Resolve paths relative to the importing file, or to the caller’s working directory for inline code. Dynamic imports, bare package names, Node built-ins, and circular imports are unsupported.
 - **Session lifetime.** Each execution loads a fresh entry module. Imported dependencies are shared within the session. After editing an imported module, use a new session to load its changes.
-- **Callbacks.** For a command’s `--xxx-js` option or corresponding MCP field, export a synchronous function. Inline source uses the default export. A file reference can select a named export with `#functionName`. Each callback receives the arguments defined by its option.
+- **Callbacks.** For `--condition`, options ending in `-js` and the corresponding MCP fields, export a synchronous function. Inline source uses the default export. A file reference can select a named export with `#functionName`. Each callback receives the arguments defined by its option.
 
 ## MEU APIs
 
@@ -63,7 +63,7 @@ export default async function () {
 
 For observations that span an interaction, `inspect.log.watch`, `inspect.method.watch`, and `inspect.source.watch` resolve to a session-scoped watch ID. Return that ID if a later command will collect the results. Use `await inspect.current(watchId)` to read the records so far and `await inspect.stop(watchId)` to collect the final snapshot.
 
-For `inspect.source.watch`, use a synchronous condition such as `({ get }) => get('price') > 0`. Capture a local by name or compute a field in JavaScript with `{ capture: { doubled: ({ get }) => get('price') * 2 } }`. On arm64 iOS, keep your local Xcode build. In `.meu/config.json`, set `ios.debugger.derivedDataPath` for a custom build directory or `ios.debugger.dsymPaths` for matching dSYMs.
+For `inspect.source.watch`, use a synchronous condition such as `({ get }) => get('price') > 0`. Capture a local by name or compute a field in JavaScript with `{ capture: { doubled: ({ get }) => get('price') * 2 } }`.
 
 Snapshots contain `data` and an optional `error` string. Preserve partial records on failure. Log entries contain tag, level, and message. Method records contain status, duration, and any requested callback or stack data. Source records contain requested captures and stacks. Every record includes `timestamp`, `threadId`, and `threadName` (nullable). Source snapshots can also include `location.status` (`waiting` or `bound`) and `location.method` (the bound method signature, or `null` if unavailable).
 
@@ -71,7 +71,11 @@ Screenshots return `{ filePath, width, height }`. Request full capture metadata 
 
 ### override — temporarily change app behavior
 
-Use `override.method` to replace a method result, `override.field` to set a field or property, or `override.source` to change a value at a source location. For `override.source`, both platforms accept local names mapped to constants or synchronous callbacks such as `{ price: ({ get }) => get("price") * 2 }`. On arm64 iOS, only local variables can be changed. Parameters are read-only. Matching debug symbols enable writes to numbers and booleans. Unoptimized direct stack locals also support Swift String and single Optionals of String, numbers and Bool, plus Objective-C NSString, NSNumber, NSArray and NSDictionary. Use null for nil. MEU assumes Objective-C object locals are strong ARC references. Other ownership can crash the app. Already loaded copies can keep their original values. Only Android supports source-level early return. Successful installation returns an override ID. Keep it until you can call `override.remove(id)` in the same session. Removing the override ends the replacement. Business actions already triggered by it persist.
+Use `override.method` to replace a method result, `override.field` to set a field or property, or `override.source` to change a value at a source location. For `override.source`, both platforms accept local names mapped to constants or synchronous callbacks such as `{ price: ({ get }) => get("price") * 2 }`.
+
+On iOS, parameters are read-only. You can change numbers and booleans. Unoptimized builds also support Swift strings and single-level optionals of strings, numbers and booleans, plus Objective-C `NSString`, `NSNumber`, `NSArray` and `NSDictionary`. Use `null` for `nil`. Only change strong Objective-C references. Other references can cause a crash.
+
+Only Android supports source-level early return. Successful installation returns an override ID. Keep it until you can call `override.remove(id)` in the same session. Removing the override ends the replacement. Business actions already triggered by it persist.
 
 Suppose refreshing the Android cart calls `Cart.getCount()`. To exercise the empty-cart screen, make that method return zero, refresh the cart, and wait for its empty-state view. The `finally` block removes the override even if the refresh or wait fails.
 

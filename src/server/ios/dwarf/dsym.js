@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { mkdir, mkdtemp, rename, rm, stat } from 'node:fs/promises';
-import { localSourcePath } from './config.js';
+import { localSourcePath, sourceError } from './config.js';
 import { arm64Images, discoverImages } from './images.js';
 import { sourceFiles } from './parser.js';
 
@@ -43,17 +43,23 @@ async function prepareDsym({ uuid, module, binaryPath, dsymPath }, source, confi
 
   await mkdir(dir, { recursive: true });
   const temp = await mkdtemp(join(dir, 'build-'));
+  const output = join(temp, module);
   try {
-    const output = join(temp, module);
-    const { stderr } = await run('xcrun', ['dsymutil', '--arch', 'arm64', '--flat', binaryPath, '-o', output]);
-    if (!(await arm64Images([output])).has(uuid)) throw new Error('Unexpected dSYM UUID for ' + binaryPath);
-    // dsymutil 可能在缺失 .o 时仍以 0 退出。不能按 UUID 永久缓存残缺的符号。
-    if (stderr.trim()) throw new Error('Could not generate a complete dSYM for ' + binaryPath + ': ' + stderr.trim());
+    await generateDsym(binaryPath, output, uuid).catch(error => {
+      throw sourceError(`Could not generate a complete dSYM for ${module}.`, 'symbols', error);
+    });
     await rename(output, path);
     return path;
   } finally {
     await rm(temp, { recursive: true, force: true });
   }
+}
+
+async function generateDsym(binaryPath, output, uuid) {
+  const { stderr } = await run('xcrun', ['dsymutil', '--arch', 'arm64', '--flat', binaryPath, '-o', output]);
+  if (!(await arm64Images([output])).has(uuid)) throw new Error('Unexpected dSYM UUID for ' + binaryPath);
+  // dsymutil 可能在缺失 .o 时仍以 0 退出。不能按 UUID 永久缓存残缺的符号。
+  if (stderr.trim()) throw new Error('Could not generate a complete dSYM for ' + binaryPath + ': ' + stderr.trim());
 }
 
 // UUID 只能匹配模块和符号文件。遍历带行表的编译单元，用主源码路径确定归属。
@@ -67,10 +73,10 @@ export async function resolveDsym(config, modules, sourcePath) {
     const text = await dump(dsymPath, '--debug-info', '--recurse-depth=0');
     for (const source of sourceFiles(text)) {
       if (await localSourcePath(source, config) !== sourcePath) continue;
-      if (match) throw new Error('Ambiguous DWARF source file: ' + sourcePath);
+      if (match) throw sourceError(`Multiple matches for ${sourcePath} in the build.`, 'ambiguous');
       match = { uuid: image.uuid, module: image.module, dsymPath, source };
     }
   }
-  if (!match) throw new Error('Missing DWARF source file: ' + sourcePath + '. Provide a matching dSYM in ios.debugger.dsymPaths.');
+  if (!match) throw sourceError(`Could not find ${sourcePath} in the build.`, 'paths');
   return match;
 }

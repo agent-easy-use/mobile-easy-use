@@ -1,3 +1,4 @@
+import { callbackSyntax } from '../../help/javascript.js';
 import * as help from '../../help/override.js';
 import { buildCommand } from '../../client/commands/override.js';
 import { callbackModule, sessionArguments } from '../schema.js';
@@ -24,7 +25,7 @@ function tool(action, description, inputSchema) {
 }
 
 export const overrideTools = [
-  tool('method', help.method.summary + ' ' + cleanup, {
+  tool('method', [help.method.summary, cleanup, callbackSyntax].join(' '), {
     ...sessionArguments({
       class: { ...identifier, description: 'Fully qualified Android class or Objective-C class name.' },
       method: { ...identifier, description: 'Android method name.' },
@@ -37,7 +38,7 @@ export const overrideTools = [
     allOf: [exactlyOne('method', 'selector'), exactlyOne('return', 'return-js')],
     not: { required: ['selector', 'argument-types'] },
   }),
-  tool('field', [help.field.summary, help.field.writes, help.field.threading, help.field.instances, 'For cleanup in a later call, return { overrideId } from the script.', cleanup].join(' '), {
+  tool('field', [help.field.summary, help.field.writes, help.field.threading, help.field.instances, 'For cleanup in a later call, return { overrideId } from the script.', cleanup, callbackSyntax].join(' '), {
     ...sessionArguments({
       class: { ...identifier, description: 'Fully qualified Android class name.' },
       field: { ...identifier, description: 'Static field name.' },
@@ -46,15 +47,15 @@ export const overrideTools = [
     }, ['class', 'field']),
     allOf: [exactlyOne('value', 'value-js')],
   }),
-  tool('source', [help.source.summary, help.source.location, help.source.options, help.source.registration, cleanup].join(' '), {
+  tool('source', [help.source.summary, 'On iOS, parameters are read-only.', help.source.ownership, 'Verify the effect, then call override.remove with structuredContent.overrideId in the same session, even if the action fails.', callbackSyntax].join(' '), {
     ...sessionArguments({
       file: { ...identifier, description: 'Prefer an absolute path. Relative paths resolve from the MCP server working directory.' },
-      line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
-      values: { type: 'object', description: 'Map local names to replacement values.' },
+      line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER, description: 'One-based line number in the source matching the running build.' },
+      values: { type: 'object', description: 'Map local names to replacement values. iOS supports numbers, booleans, strings and selected Foundation objects.' },
       'value-js': callbackModule(help.source.valueJs),
       'early-return': { type: 'string', description: String.raw`On Android, pass JSON as text, e.g. {"early-return":"0"} for a number or {"early-return":"\"ok\""} for a string.` },
       'early-return-js': callbackModule('Android only. ' + help.source.earlyReturnJs),
-      condition: callbackModule('Synchronous ({ get }) => boolean.'),
+      condition: callbackModule('Return true from ({ get }) to apply the override.'),
     }, ['file', 'line']),
     anyOf: ['values', 'value-js', 'early-return', 'early-return-js'].map(key => ({ required: [key] })),
     allOf: [{ not: { required: ['values', 'value-js'] } }, { not: { required: ['early-return', 'early-return-js'] } }],

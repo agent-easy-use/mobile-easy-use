@@ -1,14 +1,8 @@
-import { callbackSyntax } from '../help/javascript.js';
-
 const identifier = { type: 'string', minLength: 1 };
 export const jsHelp = 'Run "meu help js" for APIs, examples and type declarations.';
 
-export function callbackModule(signature) {
-  return {
-    type: 'string',
-    pattern: '\\S',
-    description: [signature, callbackSyntax, jsHelp].join(' '),
-  };
+export function callbackModule(description) {
+  return { type: 'string', pattern: '\\S', description };
 }
 
 export const locator = {

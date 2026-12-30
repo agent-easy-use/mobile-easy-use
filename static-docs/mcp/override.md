@@ -81,7 +81,7 @@ For Android instance fields or writable iOS Objective-C instance properties, use
 
 ## override.source {#source}
 
-Change variables or return early at a source line.
+Change locals at a source line. Android also supports early return.
 
 ```json
 {"file":"./Cart.java","line":42,"values":{"count":0}}
@@ -93,11 +93,11 @@ Change variables or return early at a source line.
 | --- | --- | --- |
 | `file` | Required | Local source path matching the current build. |
 | `line` | Required | One-based source line number. |
-| `values` | Conditionally required | Map variable names to constants on Android or LLDB expressions on iOS. Specify assignments, an early return, or both. |
-| `value-js` | Optional | Android callback module. A zero-argument function supplies the variable map once at installation. Excludes `values`. |
-| `early-return` | Conditionally required | Early return value as Android JSON text or an iOS native expression. |
+| `values` | Conditionally required | Map local names to constants. Use `value-js` for computed values. |
+| `value-js` | Optional | A zero-argument function returns a map of local names to constants or synchronous callbacks at installation. Excludes `values`. |
+| `early-return` | Conditionally required | Android only. Supply the return value as JSON text. |
 | `early-return-js` | Optional | Android callback module invoked after assignments on hit. Use `get` to compute the return value from locals. Excludes `early-return`. |
-| `condition` | Optional | Android callback module such as `export default ({ get }) => get("count") > 0` or iOS LLDB expression such as `count > 0`. |
+| `condition` | Optional | Synchronous callback module such as `export default ({ get }) => get("count") > 0`. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
 
 **Result**
@@ -106,7 +106,15 @@ Change variables or return early at a source line.
 | --- | --- | --- |
 | `structuredContent.overrideId` | string | Installed override ID. Use `override.remove` in the same session to remove it. |
 
-Both platforms accept text for `early-return`. Android parses JSON and uses synchronous JavaScript predicates for conditions. iOS evaluates native expressions in the current frame for both values and conditions.
+**iOS write limits**
+
+You can change local variables only. Parameters are read-only. Choose an executable line after initialization and before the value is used. Build optimizations can limit which variables are writable.
+
+- Numbers and booleans are supported.
+- Unoptimized Swift builds also support `String` and single-level optionals of strings, integers, floating-point numbers and booleans. Use `null` for `nil`.
+- Unoptimized Objective-C builds also support `NSString`, `NSNumber`, `NSArray` and `NSDictionary`. Supply matching JSON values. A top-level `null` sets the variable to `nil`. Nested nulls become `NSNull`.
+
+**Only change strong Objective-C references.** MEU treats object assignments as strong. Writing other references can crash the app.
 
 ## List and remove overrides
 

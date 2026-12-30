@@ -31,8 +31,8 @@ export default async function() {
 | 参数 | Android | iOS |
 | --- | --- | --- |
 | `definition` | file、line | file、line，或 SDK 形式 `{kind: 'address', address}` |
-| `condition`（definition 内） | 同步谓词，如 `({ get }) => get('count') > 0`；get 只在当前命中回调内有效 | 当前 LLDB 栈帧中的原生条件表达式 |
-| `options.capture` | 输出字段映射到局部变量名或同步函数 | 输出字段映射到原生表达式字符串 |
+| `condition`（definition 内） | 同步谓词，如 `({ get }) => get('count') > 0`；get 只在当前命中回调内有效 | 同样使用同步 JS 谓词 |
+| `options.capture` | 输出字段映射到局部变量名或同步函数 | 输出字段映射到局部变量名或同步函数 |
 | `options.stack` | 0–2147483647，默认 0 | 0–256，默认 0 |
 
 ## 返回值
@@ -81,10 +81,10 @@ export default async function() {
 | --- | --- | --- |
 | `data` | 记录数组 | 截至读取时已收集的记录，采集失败时也可能保留部分数据。 |
 | `error` | string | 仅失败时出现，`data` 中可能仍有部分记录。 |
-| `location.status` | `'waiting'` 或 `'bound'` | Android 可选。waiting 表示尚未绑定，例如目标类仍待加载；bound 表示断点已安装。 |
-| `location.method` | string 或 null | Android 实际绑定的方法签名，无法获取时为 null。 |
+| `location.status` | `'waiting'` 或 `'bound'` | iOS 注册成功即为 bound。waiting 表示尚未绑定，例如目标类仍待加载；bound 表示断点已安装。 |
+| `location.method` | string 或 null | 实际绑定的方法，无法获取时为 null。 |
 
-在 Android 上，`bound` 且 `data: []` 表示断点已绑定，目前还没有记录到满足采集条件的命中。iOS 快照没有 location 字段；两端均可从 data 查看实际记录。
+在 Android 上，`bound` 且 `data: []` 表示断点已绑定，目前还没有记录到满足采集条件的命中。两端均可从 data 查看实际记录。
 
 ### data 中的一次源码行命中
 
@@ -95,12 +95,12 @@ export default async function() {
 | `timestamp` | string | 断点命中时间，采用 ISO 8601 格式。 |
 | `threadId` | number | 线程 ID。 |
 | `threadName` | string 或 null | 线程名称，无法获取时为 null。 |
-| `capture` | object，可选 | 键来自 options.capture，值为命中时读取的变量或表达式结果。iOS 返回 JSON 值。 |
+| `capture` | object，可选 | 键来自 options.capture，值为命中时读取的变量或表达式结果。 |
 | `stack` | 栈帧数组，可选 | 请求栈并采集成功时提供。Android 帧含 className、methodName；iOS 帧含 function、module。两端的 sourceFile、line 均可能为 null。 |
 
 ## 补充说明
 
-Android 的 bound 表示已按 APK 的行号表绑定，可核对实际方法签名。本地源码发生变化时，同一方法的行号也可能对应另一条语句。iOS 采集值为命中时的 JSON 快照，current() 读取已有记录。
+Android 的 bound 表示已按 APK 的行号表绑定，可核对实际方法签名。本地源码发生变化时，同一方法的行号也可能对应另一条语句。
 
 ### Android 能读取哪些变量
 
@@ -108,13 +108,8 @@ Android 的 bound 表示已按 APK 的行号表绑定，可核对实际方法签
 
 `get` 接受单个名字；要计算表达式，在同步回调中写 JavaScript，例如 `({ get }) => get('count') > 0`。在回调内提取需要留存的字段。保存原生对象的引用只能供以后访问该对象，无法固定命中时的字段值。
 
-### iOS 如何写采集表达式
+### iOS 源码观察
 
-表达式使用命中位置的源语言和当前栈帧。对于局部变量 `title` 和 `items`，下面分别是 Objective-C 和 Swift 的采集配置示例，实际名称和类型须与当前构建匹配。
+在 arm64 真机或模拟器上，选择变量初始化之后的可执行行。地址观察只提供命中和调用栈。
 
-| 源语言 | options.capture 示例 |
-| --- | --- |
-| Objective-C，title 为 NSString 指针 | `{ hasTitle: 'title != nil', length: '[title length]' }` |
-| Swift，items 为数组 | `{ count: 'items.count', empty: 'items.isEmpty' }` |
-
-LLDB 在命中时求值，SDK 在读取快照时返回已采集的数据。布尔值和字符串按相应 JSON 类型返回，超出 JavaScript 安全整数范围的整数用十进制字符串表示。复杂对象可能只提供调试器摘要；需要具体字段时直接在 capture 中选择该字段。Host 按需连接调试器，采集完成后调用 `inspect.stop(watchId)` 释放本次观察。
+`get` 读取命中位置可见且可以恢复的参数、局部变量和闭包捕获值。支持常用数值、布尔值、字符串、这些类型的单层 Swift Optional（`nil` 返回 `null`）及可识别的 Objective-C 对象。能读取的变量不一定可写。优化掉的变量和不支持的 Swift 类型会在快照中报告错误。计算字段使用同步 JS 回调，例如 `{ total: ({ get }) => get('price') * 2 }`。

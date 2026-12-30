@@ -2,7 +2,7 @@
 
 ## 使用场景
 
-只有在特定源码行命中时才需要改变局部值或提前返回，可使用 override.source。断点之前的代码已经执行。
+用 `override.source` 在指定源码行修改局部变量。Android 还支持提前返回。命中之前的代码已经执行。
 
 ## 示例
 
@@ -27,9 +27,9 @@ export default async function() {
 
 | 参数 | Android | iOS |
 | --- | --- | --- |
-| `definition` | file、line，可选同步 condition | 源码 file、line 或 SDK 地址形式，可选原生条件表达式 |
-| `overrides` | 局部变量名映射到固定值或同步计算函数 | 局部变量名映射到 LLDB 表达式字符串 |
-| `earlyReturn` | 固定值或同步函数，读取现场可用 get | 与返回类型兼容的原生表达式字符串 |
+| `definition` | file、line，可选同步 condition | file、line，可选同步 condition |
+| `overrides` | 局部变量名映射到固定值或同步计算函数 | 支持的 JSON 值或同步计算函数 |
+| `earlyReturn` | 固定值或同步函数，读取现场可用 get | 不支持 |
 
 ## 返回值
 
@@ -50,4 +50,14 @@ export default async function() {
 
 ## 补充说明
 
-变量映射和提前返回至少提供一项。只提前返回时可将第二个参数传为 undefined。iOS 的 Swift 提前返回存在 ABI 限制，即使调试器报告成功，调用方也可能收到错误值；验证 Swift 场景时优先覆盖局部变量。可先通过[源码位置观察](../inspect/source.md)核对实际命中，再决定是否安装覆盖。
+在 Android 上，仅需提前返回时可将第二个参数传为 `undefined`。
+
+**iOS 写入限制**
+
+只能修改局部变量，参数只读。选择变量初始化之后、使用之前的可执行行。实际可写的变量取决于构建时的优化设置。
+
+- 支持数值和布尔值。
+- 未优化的 Swift 构建还支持 `String`，以及字符串、整数、浮点数和布尔值的单层可选类型。用 `null` 表示 `nil`。
+- 未优化的 Objective-C 构建还支持 `NSString`、`NSNumber`、`NSArray` 和 `NSDictionary`。传入对应的 JSON 值。用 `null` 表示 `nil`，集合中的 `null` 对应 `NSNull`。
+
+**只修改 strong 引用的 Objective-C 对象变量。** MEU 按 strong 赋值，修改其他引用可能导致 App 崩溃。

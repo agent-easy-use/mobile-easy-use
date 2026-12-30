@@ -100,13 +100,7 @@ Each skill guides a coding agent through a specific task:
 
 ## How it works
 
-The CLI and MCP share a local MEU service that connects to the app and manages the session.
-
-- **Frida** runs the MEU SDK inside the app. The SDK can read native views, observe method arguments and results, and temporarily override behavior.
-- **InputManager** delivers touch and key events on Android. For a tap, the SDK locates the view and InputManager delivers the touch at its screen coordinates.
-- **XCTest** runs inside your iOS app and delivers gestures and text input. MEU starts the app under XCTest on the first connection.
-- **JVMTI** lets MEU observe Java code on Android when it reaches a selected source line and read local variables from the current stack frame.
-- **LLDB** helps load the runtime when connecting to an iOS app. It also handles source breakpoints and reads local variables when a breakpoint is hit.
+The MEU SDK runs inside your app. The CLI and MCP share a session through a local service, so you can start a watch in the terminal and have an agent read the results or stop it.
 
 [Architecture details](https://agent-easy-use.github.io/mobile-easy-use/intro/how-it-works.html)
 

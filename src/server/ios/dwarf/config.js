@@ -4,6 +4,11 @@ import { dirname, isAbsolute, normalize, resolve, sep } from 'node:path';
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const validPath = value => typeof value === 'string' && value.trim().length > 0;
 
+export function sourceError(message, section, cause) {
+  const guide = 'https://agent-easy-use.github.io/mobile-easy-use/troubleshooting/ios-source.html';
+  return new Error(`${message} See ${guide}#${section}`, { cause });
+}
+
 export async function readDebuggerConfig(cwd) {
   const configPath = resolve(cwd, '.meu/config.json');
   let config = {};

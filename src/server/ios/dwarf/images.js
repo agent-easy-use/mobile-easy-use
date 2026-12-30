@@ -3,6 +3,7 @@ import { stat, readdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
+import { sourceError } from './config.js';
 
 const run = promisify(execFile);
 
@@ -58,13 +59,17 @@ async function candidateImages(files) {
 
 // 指定 dsymPaths 时只在给定的符号文件中按 UUID 匹配。
 async function configuredImages(paths, loaded) {
-  const symbols = await arm64Images([...new Set(paths)]);
-  if (!symbols.size) throw new Error('No arm64 debug symbols in ios.debugger.dsymPaths');
+  const symbols = await arm64Images([...new Set(paths)]).catch(error => {
+    throw sourceError('Could not read the configured dSYM files.', 'symbols', error);
+  });
   const images = [];
   for (const [uuid, dsymPath] of symbols) {
     if (loaded.size && !loaded.has(uuid)) continue;
     const module = loaded.get(uuid)?.module ?? basename(dsymPath);
     images.push({ uuid, module, dsymPath });
+  }
+  if (!images.length) {
+    throw sourceError('No configured dSYM matches the running app or its loaded frameworks.', 'symbols');
   }
   return images;
 }
@@ -125,8 +130,6 @@ export async function discoverImages(config, modules) {
   await matchBinaries(apps, images);
   const matched = images.filter(image => image.dsymPath || image.binaryPath);
   if (matched.length) return matched;
-  const hint = config.derivedDataPath
-    ? `Check ios.debugger.derivedDataPath (${config.derivedDataPath})`
-    : 'Set ios.debugger.derivedDataPath';
-  throw new Error(`No matching Xcode build for the loaded modules. ${hint} in .meu/config.json. Use the directory containing Build/Products.`);
+  const location = config.derivedDataPath ? ` in ${config.derivedDataPath}` : '';
+  throw sourceError(`No matching Xcode build found${location} for the running app.`, 'build');
 }

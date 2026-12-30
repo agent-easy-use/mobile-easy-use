@@ -80,10 +80,10 @@
 
 ## inspect.source {#source}
 
-观察源码行命中及局部值。
+选择变量初始化之后的可执行行。每次命中都会记录时间和线程，按需采集局部变量和调用栈。
 
 ```json
-{"file":"./Cart.java","line":42,"capture-js":"export default () => ({ quantity: 'count' })"}
+{"file":"./Cart.java","line":42,"capture":{"quantity":"count"}}
 ```
 
 **参数**
@@ -92,10 +92,10 @@
 | --- | --- | --- |
 | `file` | 必填 | 当前构建对应的本机源码文件路径。 |
 | `line` | 必填 | 源码行号，从 1 开始。 |
-| `condition` | 可选 | Android 传回调模块，例如 `export default ({ get }) => get("count") > 0`。iOS 传 LLDB 表达式，例如 `count > 0`。 |
-| `stack` | 可选 | 采集调用栈的深度，非负整数，默认 0。 |
-| `capture` | 二选一，可省略 | 对象，键为输出字段名，值为 Android 局部变量名或 iOS 表达式。 |
-| `capture-js` | 二选一，可省略 | Android 回调模块。安装时调用无参函数取得采集映射，每项填局部变量名或命中时执行的同步函数。与 `capture` 互斥。 |
+| `condition` | 可选 | 传入回调模块，例如 `export default ({ get }) => get("count") > 0`。 |
+| `stack` | 可选 | 采集调用栈的深度，非负整数，默认 0，iOS 最多 256 层。 |
+| `capture` | 二选一，可省略 | 对象，键为输出字段名，值为局部变量名。 |
+| `capture-js` | 二选一，可省略 | 回调模块。安装时调用无参函数取得采集映射，每项填局部变量名或命中时执行的同步函数。与 `capture` 互斥。 |
 | `session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 
 **返回**

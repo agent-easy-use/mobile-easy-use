@@ -55,7 +55,7 @@ export function prepareScalarWrite(variable, name, replacement) {
   const optional = type?.startsWith('Swift::') && type.endsWith('?');
   const slot = stackSlot(variable);
   if (optional && !slot) {
-    throw new Error('Expected a direct stack local for ' + name);
+    throw new Error(`Cannot modify '${name}' here. Try another line after initialization.`);
   }
   const kind = (optional ? type.slice(0, -1) : type)?.replace(/^(Swift|ObjectiveC::NSObjCRuntime|ObjectiveC|Darwin|CoreFoundation)::/, '');
   if (!Object.hasOwn(readers, kind)) throw new Error('Unsupported write type for ' + name + ': ' + type);
@@ -77,7 +77,7 @@ export function prepareScalarWrite(variable, name, replacement) {
       context['x' + register] = format.endsWith('64') ? ptr(String(value)) : ptr(value >>> 0);
     };
   } else {
-    throw new Error('No writable scalar location for ' + name);
+    throw new Error(`Cannot modify '${name}' here. Try another line after initialization.`);
   }
   return (context, get) => {
     const value = dynamic ? convert(replacement({ get })) : constant;

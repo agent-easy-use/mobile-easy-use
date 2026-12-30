@@ -80,10 +80,10 @@ Record calls to a method.
 
 ## inspect.source {#source}
 
-Capture source line hits and local values.
+Choose an executable line after the variable is initialized. Each hit records the time and thread. You can also capture local variables and the call stack.
 
 ```json
-{"file":"./Cart.java","line":42,"capture-js":"export default () => ({ quantity: 'count' })"}
+{"file":"./Cart.java","line":42,"capture":{"quantity":"count"}}
 ```
 
 **Parameters**
@@ -92,10 +92,10 @@ Capture source line hits and local values.
 | --- | --- | --- |
 | `file` | Required | Local source path matching the current build. |
 | `line` | Required | One-based source line number. |
-| `condition` | Optional | Android callback module such as `export default ({ get }) => get("count") > 0` or iOS LLDB expression such as `count > 0`. |
-| `stack` | Optional | Stack depth to capture (nonnegative integer, default 0). |
-| `capture` | At most one | Object mapping output fields to Android local names or iOS expressions. |
-| `capture-js` | At most one | Android callback module. A zero-argument function returns a capture map at installation. Each entry is a local name or synchronous function evaluated on hit. Excludes `capture`. |
+| `condition` | Optional | Callback module such as `export default ({ get }) => get("count") > 0`. |
+| `stack` | Optional | Stack depth to capture (nonnegative integer, default 0, maximum 256 on iOS). |
+| `capture` | At most one | Object mapping output fields to local variable names. |
+| `capture-js` | At most one | Callback module. A zero-argument function returns a capture map at installation. Each entry is a local name or synchronous function evaluated on hit. Excludes `capture`. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
 
 **Result**

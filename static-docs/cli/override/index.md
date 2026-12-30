@@ -18,7 +18,7 @@ meu override method --class com.example.Cart --method getCount --argument-types 
 | --- | --- |
 | [method](./method.md) | Temporarily replace a method’s return value. |
 | [field](./field.md) | Set an Android static field. |
-| [source](./source.md) | Change variables or return early at a source line. |
+| [source](./source.md) | Change locals at a source line. Android also supports early return. |
 
 ## List and remove overrides
 

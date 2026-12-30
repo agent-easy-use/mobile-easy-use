@@ -19,7 +19,7 @@ from the [Checkout] prefix at the start of the NSLog message. Swift print and
 os_log are outside this watch. If the snapshot is empty, start the watch before
 the action and confirm the inspected build emits a matching tag.`;
 export const method = 'Record subsequent calls to a Java method on Android or an Objective-C selector on iOS. For Swift, check the runtime class name and selector, and that the call uses Objective-C dispatch.';
-export const source = 'Record hits on a source line. Use a local file matching the running build and a 1-based line number. On arm64 iOS, keep the matching Xcode build in DerivedData. For a custom build directory, set ios.debugger.derivedDataPath in .meu/config.json. Each hit records time and thread even without a capture.';
+export const source = 'Record each hit on a source line. Optionally filter hits, capture local variables or collect call stacks.';
 export const current = 'Read the cumulative snapshot and keep collecting. Repeated reads include earlier records.';
 export const stop = 'End the watch, release its ID, and return the final cumulative snapshot.';
 export const filter = 'Select calls with (...args) => boolean.';

@@ -62,9 +62,11 @@ function readLocation(context, register, offsets) {
 }
 
 export function readVariable(context, variables, name) {
-  if (typeof name !== 'string' || !Object.hasOwn(variables, name)) throw new Error('Unknown local: ' + name);
+  if (typeof name !== 'string' || !Object.hasOwn(variables, name)) throw new Error(`Unknown local: ${name}. Check the name and scope at this line.`);
   const { type, register, offsets } = variables[name];
-  if (register === undefined || register > 31) throw new Error('Variable unavailable at this instruction: ' + name);
+  if (register === undefined || register > 31) {
+    throw new Error(`Cannot read '${name}' here. Choose a line after initialization where the variable is still in scope.`);
+  }
   const address = readLocation(context, register, offsets);
   const declared = type?.replace(/^const /, '');
   const optional = declared?.startsWith('Swift::') && declared.endsWith('?');

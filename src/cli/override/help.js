@@ -3,10 +3,6 @@ import * as info from '../../help/override.js';
 
 const session = 'Use --session <id> from meu session list when multiple sessions are ready.';
 const cleanup = `Save overrideId. ${info.cleanup} Run meu override remove <overrideId> in the same session.`;
-const jsGuide = `${callbackSyntax}
-Relative paths resolve from your current directory.
-For the JavaScript guide, run: meu help js`;
-
 export const help = `Usage: meu override <action> [options]
 
 Temporarily change behavior in a connected app.
@@ -34,24 +30,27 @@ ${session}`;
 const sourceHelp = `Usage: meu override source --file <path> --line <n> [options]
 
 ${info.source.summary}
-${info.source.location}
-${info.source.options}
+Choose a line after the variable is initialized and before it is used.
 
+Examples
   meu override source --file ./Cart.java --line 42 --values '{"count":0}'
-  meu override source --file ./Cart.swift --line 42 --values '{"price":40,"title":"Banana"}'
+  meu override source --file ./Cart.swift --line 42 --values '{"price":40}'
 
-  --values           JSON object mapping local names to replacement values.
-  --condition        Apply only on matching hits, e.g. 'export default ({ get }) => get("count") > 0'.
-  --value-js         Alternative to --values. ${info.source.valueJs}
+Options
+  --values           Map local variable names to JSON values.
+  --value-js         Compute replacements with JavaScript instead of --values.
+  --condition        Apply changes only when the callback returns true.
+  --early-return     Return a fixed JSON value immediately (Android only).
+  --early-return-js  Compute the return value with JavaScript (Android only).
 
-Android only
-  --early-return     JSON return value, e.g. '0' for a number or '"ok"' for a string.
-  --early-return-js  Alternative to --early-return. ${info.source.earlyReturnJs}
+iOS
+  ${info.source.ios}
+  ${info.source.ownership}
 
-${jsGuide}
+${callbackSyntax}
 
-${info.source.registration}
-${cleanup}`;
+Save overrideId, trigger the action and verify the effect. Always clean up in the same session.
+  meu override remove <overrideId>`;
 
 const actions = {
   method: `Usage: meu override method --class <name> (--method <name> | --selector <selector>) [options]
@@ -70,7 +69,7 @@ Choose --return for a fixed JSON value or --return-js for a callback. ${info.met
   --return-js  ${info.method.returnJs}
   --filter-js  ${info.method.filterJs} Example: --filter-js './hooks.js#matches'
 
-${jsGuide}
+${callbackSyntax}
 
 ${cleanup}`,
   field: `Usage: meu override field --class <class> --field <field> (--value <JSON> | --value-js <module>)
@@ -82,7 +81,7 @@ ${info.field.threading}
 Use the fully qualified Java class and static field name.
   --value     Fixed JSON value, e.g. 0, false or '"test"'.
   --value-js  ${info.field.valueJs}
-${jsGuide}
+${callbackSyntax}
 
 ${cleanup}
 

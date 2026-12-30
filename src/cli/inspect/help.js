@@ -3,7 +3,6 @@ import { callbackSyntax } from '../../help/javascript.js';
 
 const session = 'Use --session <id> when multiple sessions are ready.';
 const target = 'For element identifiers and paths, run: meu help target';
-const js = callbackSyntax + '\nFor the JavaScript guide, run: meu help js';
 const cleanup = 'Stop the watch as soon as you finish observing, even if the app action fails.\nAn active watch keeps collecting events from later actions and can affect app timing.';
 const watch = `Save watchId, then trigger the app behavior. In the same session:
   meu inspect current <watchId>    Optional: read accumulated records while collecting.
@@ -91,24 +90,27 @@ ${watch}
   --filter-js        ${info.filter}
   --enter-js         ${info.enter}
   --leave-js         ${info.leave}
-${js}`,
+${callbackSyntax}`,
   source: `Usage: meu inspect source --file <path> --line <n> [options]
+
 ${info.source}
-  meu inspect source --file ./Cart.java --line 42 --capture '{"quantity":"count"}'
+Choose an executable line after the variable is initialized.
 
-${watch}
+Example
+  meu inspect source --file ./Cart.swift --line 42 --capture '{"price":"price"}'
 
-  In the example, count is the local variable. Read its value from
-  data[0].capture.quantity after a matching hit.
-  On Android, check location.status when the records are empty:
-    waiting   The watch has yet to bind to the source location.
-    bound     The watch is installed; no matching hit has been recorded.
+Save watchId and trigger the action. Read data[0].capture.price from either command.
+  meu inspect current <watchId>   Read records and keep watching.
+  meu inspect stop <watchId>      Read final records and stop watching.
+Always stop the watch in the same session, even if the action fails.
 
-  --capture      Map output names to local variable names.
-  --capture-js   Alternative to --capture. Example: 'export default () => ({ doubled: ({ get }) => get("count") * 2 })'.
-  --condition    Synchronous callback, e.g. 'export default ({ get }) => get("count") > 0'.
-  --stack        Stack depth (default 0; iOS maximum 256).
-${js}`,
+Options
+  --capture      Map output fields to variable names.
+  --capture-js   Compute fields with JavaScript instead of --capture.
+  --condition    Record only matching hits, e.g. 'export default ({ get }) => get("price") > 0'.
+  --stack        Call stack depth (default 0, iOS maximum 256).
+
+${callbackSyntax}`,
 };
 
 function uiLeaf(operation) {

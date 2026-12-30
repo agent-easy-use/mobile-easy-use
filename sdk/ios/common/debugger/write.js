@@ -52,7 +52,7 @@ function assign(address, type, json) {
 // a supported integer register. Swift strings, optionals and Objective-C
 // objects require a direct stack slot in an unoptimized build.
 export function prepareWrite({ variables, language, optimized }, name, replacement) {
-  if (!Object.hasOwn(variables, name)) throw new Error('Unknown local: ' + name);
+  if (!Object.hasOwn(variables, name)) throw new Error(`Unknown local: ${name}. Check the name and scope at this line.`);
   const variable = variables[name];
   if (variable.parameter) throw new Error('Cannot override a parameter: ' + name);
   const type = variable.type?.replace(/^Foundation::(?:\w+::)?/, '');
@@ -64,9 +64,11 @@ export function prepareWrite({ variables, language, optimized }, name, replaceme
   // String, Optional and Foundation writes depend on the source language and ABI.
   const eligible = foundationObject ? ['objc', 'objc_plus_plus'].includes(language) : language === 'swift';
   const slot = stackSlot(variable);
-  if (!eligible || optimized !== false || !slot) {
-    throw new Error('Expected an unoptimized direct stack local for ' + name);
+  if (!eligible) throw new Error(`Cannot modify '${name}' with type ${type} in this language.`);
+  if (optimized !== false) {
+    throw new Error(`Cannot modify '${name}' in this build. Try a debug build without optimizations.`);
   }
+  if (!slot) throw new Error(`Cannot modify '${name}' here. Try another line after initialization.`);
   if (optional && !swiftString) return prepareScalarWrite(variable, name, replacement);
 
   const dynamic = typeof replacement === 'function';

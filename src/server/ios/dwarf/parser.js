@@ -28,7 +28,7 @@ export function parseFunction(text, pc) {
   if (!unit) throw new Error('Missing DWARF compile unit');
   const functions = blocks.filter(block => block.includes('DW_TAG_subprogram'));
   if (functions.length !== 1 || blocks.some(block => block.includes('DW_TAG_inlined_subroutine'))) {
-    throw new Error('Expected one non-inlined DWARF function');
+    throw new Error('Cannot identify a single function at this line. Try another executable line.');
   }
   const [fn] = functions;
   const id = fn.match(/^(0x\w+):/m)[1];

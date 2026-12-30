@@ -53,7 +53,7 @@ CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK �
 `override.remove` 使用安装时保存的 `overrideId`，成功返回 `{overrideId}`。CLI 和 MCP 共享这些记录。
 
 MCP 的一级工具为 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / inspect.ui.state / inspect.ui.tree / inspect.ui.layout / inspect.ui.screenshot / inspect.log / inspect.method / inspect.source / inspect.current / inspect.stop / override.method / override.field / override.source / override.list / override.remove`。
-双端的 `inspect.source` 和 `override.source` 使用同步 JS 条件模块，接收 `{ get }` 并返回布尔值。iOS 覆盖支持可写的数值和布尔局部变量。
+双端的 `inspect.source` 和 `override.source` 使用同步 JS 条件模块，接收 `{ get }` 并返回布尔值。iOS 只能修改局部变量，参数只读。修改 Objective-C 对象前请确认变量为 strong 引用，否则可能导致 App 崩溃。
 
 所有 `*-js` 字段均接受导出同步 default 函数的模块源码或 `./file.js[#export]` 文件引用。
 
