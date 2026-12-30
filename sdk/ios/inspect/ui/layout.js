@@ -52,7 +52,6 @@ export async function layout(target) {
       layoutMargins: edges(view.layoutMargins(), scale), safeAreaInsets: edges(view.safeAreaInsets(), scale),
       layoutDirection: Number(view.effectiveUserInterfaceLayoutDirection()) === 1 ? 'rtl' : 'ltr',
       translatesAutoresizingMaskIntoConstraints: Boolean(view.translatesAutoresizingMaskIntoConstraints()),
-      clipping: { clipsToBounds: Boolean(view.clipsToBounds()) },
     };
     const [a, b, c, d, tx, ty] = view.transform();
     if (a !== 1 || b || c || d !== 1 || tx || ty)

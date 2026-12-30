@@ -245,7 +245,7 @@ declare global {
      */
     tree(target: AndroidViewTarget, depth?: number, space?: 'local' | 'parent' | 'target' | 'window' | 'screen'): Promise<AndroidUITreeNode>;
     /** Inspect one view on the UI thread. Returns actual size and native insets in px,
-     * plus applicable layout rules, clipping settings and transforms.
+     * plus applicable layout rules and transforms.
      * Missing targets throw ELEMENT_NOT_FOUND.
      * For coordinates use tree(target, 0, 'window') or another tree space.
      * @example const { width, height } = await inspect.ui.layout(R.id.form);
@@ -322,7 +322,6 @@ declare global {
       rotation?: number; rotationX?: number; rotationY?: number;
       pivotX?: number; pivotY?: number;
     };
-    clipping?: { clipChildren?: boolean; clipToPadding?: boolean; clipBounds?: AndroidUIRect };
   }
   interface AndroidUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */

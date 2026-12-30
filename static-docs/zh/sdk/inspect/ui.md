@@ -158,7 +158,7 @@ const childBounds = tree.children.map(child => child.bounds)
 
 ```js
 const target = 'meuId::12'
-const { width, height, clipping } = await inspect.ui.layout(target)
+const { width, height } = await inspect.ui.layout(target)
 const { bounds } = await inspect.ui.tree(target, 0, 'window')
 ```
 
@@ -167,12 +167,11 @@ const { bounds } = await inspect.ui.tree(target, 0, 'window')
 | 平台 | 始终返回 | 按控件类型和实际布局补充 |
 | --- | --- | --- |
 | Android | `density`、`padding`、`margin`，四边保留零值 | `layoutParams` 中的宽高规则、权重和对齐方式，测量尺寸与实际尺寸的差异、最小和最大尺寸、文本对齐方式 |
-| iOS | `scale`、`layoutMargins`、`safeAreaInsets`、`clipping.clipsToBounds` | 控件自身的常量宽高约束 `sizeConstraints`、固有尺寸、抗拉伸和抗压缩优先级、堆栈排列和控件对齐方式 |
+| iOS | `scale`、`layoutMargins`、`safeAreaInsets` | 控件自身的常量宽高约束 `sizeConstraints`、固有尺寸、抗拉伸和抗压缩优先级、堆栈排列和控件对齐方式 |
 
 像素值除以 `density` 得到 Android 的 dp，除以 `scale` 得到 iOS 的点。
 
-- `transform` 记录生效的变换。Android 使用平移、缩放、旋转等原生属性，iOS 使用仿射矩阵。
-- `clipping` 描述控件自身的裁剪设置。Android 容器提供 `clipChildren` 和 `clipToPadding`，设置了裁剪矩形的控件还会返回 `clipBounds`。iOS 返回 `clipsToBounds`。
+`transform` 记录生效的变换。Android 使用平移、缩放、旋转等原生属性，iOS 使用仿射矩阵。
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 

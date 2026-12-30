@@ -207,13 +207,7 @@ describe('inspect.ui', () => {
     expect(parent.height).toBe(160 * scale);
     expect(parent.layoutMargins).toEqual({ top: 0, left: 2 * scale, right: 0, bottom: 3 * scale });
     expect(Object.keys(parent.safeAreaInsets).sort()).toEqual(['bottom', 'left', 'right', 'top']);
-    expect(parent.clipping.clipsToBounds).toBe(false);
-  });
-
-  test('layout reads clipsToBounds on the target itself', async () => {
-    await runOnMainThread(() => scene.parent.setClipsToBounds_(true));
-    const parent = await ui.layout(scene.parent);
-    expect(parent.clipping.clipsToBounds).toBe(true);
+    expect('clipping' in parent).toBe(false);
   });
 
   test('layout respects nonzero bounds origin and transforms', async () => {

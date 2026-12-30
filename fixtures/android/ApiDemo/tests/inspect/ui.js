@@ -212,7 +212,7 @@ describe('inspect.ui', () => {
     const parent = await ui.layout(scene.parent);
     expect(parent.width).toBe(240);
     expect(parent.height).toBe(160);
-    expect(parent.clipping.clipChildren).toBe(true);
+    expect('clipping' in parent).toBe(false);
   });
 
   test('tree coordinates match native window and screen positions', async () => {
@@ -228,15 +228,10 @@ describe('inspect.ui', () => {
     }
   });
 
-  test('layout reads native translation and clip bounds', async () => {
-    await runOnMainThread(() => {
-      scene.button.setTranslationX(-32);
-      scene.button.setClipBounds(Java.use('android.graphics.Rect').$new(0, 0, 20, 30));
-    });
+  test('layout reads native translation', async () => {
+    await runOnMainThread(() => scene.button.setTranslationX(-32));
     const layout = await ui.layout(scene.button);
     expect(layout.transform).toEqual({ translationX: -32 });
-    expect(layout.clipping.clipBounds).toEqual({ x: 0, y: 0, width: 20, height: 30 });
-    expect(layout.visibleBounds).toBe(undefined);
   });
 
   test('layout maps scaling, rotation and scrolled parents', async () => {

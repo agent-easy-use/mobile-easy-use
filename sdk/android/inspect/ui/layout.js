@@ -71,11 +71,6 @@ function padding(view) {
     right: view.getPaddingRight(), bottom: view.getPaddingBottom() };
 }
 
-function clipRect(view) {
-  const rect = view.getClipBounds();
-  return rect && { x: rect.left.value, y: rect.top.value, width: rect.width(), height: rect.height() };
-}
-
 function dimension(n) {
   return n === -1 ? 'match_parent' : n === -2 ? 'wrap_content' : n;
 }
@@ -142,11 +137,6 @@ export async function layout(target) {
     if (linear) result.orientation = linear.getOrientation() ? 'vertical' : 'horizontal';
     const changes = transform(view);
     if (Object.keys(changes).length) result.transform = changes;
-    const group = as(view, 'android.view.ViewGroup');
-    const clipping = group ? { clipChildren: group.getClipChildren(), clipToPadding: group.getClipToPadding() } : {};
-    const clip = clipRect(view);
-    if (clip) clipping.clipBounds = clip;
-    if (Object.keys(clipping).length) result.clipping = clipping;
     return result;
   });
 }

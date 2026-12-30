@@ -158,7 +158,7 @@ Use `layout(target)` to inspect a single control. To also locate it in the windo
 
 ```js
 const target = 'meuId::12'
-const { width, height, clipping } = await inspect.ui.layout(target)
+const { width, height } = await inspect.ui.layout(target)
 const { bounds } = await inspect.ui.tree(target, 0, 'window')
 ```
 
@@ -167,12 +167,11 @@ const { bounds } = await inspect.ui.tree(target, 0, 'window')
 | Platform | Always included | Included when applicable |
 | --- | --- | --- |
 | Android | `density`, `padding` and `margin` with all four edges, including zeros | Size rules, weight and gravity in `layoutParams`, measured dimensions that differ from actual dimensions, size limits and text alignment |
-| iOS | `scale`, `layoutMargins`, `safeAreaInsets` and `clipping.clipsToBounds` | Constant `sizeConstraints` installed on the control, intrinsic size, content hugging and compression resistance priorities, stack and control alignment |
+| iOS | `scale`, `layoutMargins` and `safeAreaInsets` | Constant `sizeConstraints` installed on the control, intrinsic size, content hugging and compression resistance priorities, stack and control alignment |
 
 Divide pixels by `density` for Android dp or by `scale` for iOS points.
 
-- `transform` describes active transforms using native translation, scale and rotation properties on Android and an affine matrix on iOS.
-- `clipping` describes the control’s own settings. Android containers report `clipChildren` and `clipToPadding`. Views with an explicit clip rectangle also report `clipBounds`. iOS reports `clipsToBounds`.
+`transform` describes active transforms using native translation, scale and rotation properties on Android and an affine matrix on iOS.
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
