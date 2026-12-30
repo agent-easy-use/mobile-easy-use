@@ -21,11 +21,14 @@ __attribute__((noinline)) static void debuggerTouch(NSInteger *value) { asm vola
     NSInteger price = input;
     NSString *label = @"hello 世界";
     NSNumber *object = @42;
+    NSArray *items = @[];
+    NSDictionary *config = @{};
     id empty = nil;
     debuggerTouch(&price); // BP_OC_VALUE
     self.tail += 1;
-    self.result = price + self.field;
-    (void)label; (void)object; (void)empty;
+    self.result = price + self.field + items.count + [config[@"extra"] integerValue]
+        + ([label isEqualToString:@"banana"] ? 1 : 0) + (object.integerValue == 7 ? 1 : 0);
+    (void)empty;
     return self.result;
 }
 - (void)performVoid {
@@ -84,7 +87,7 @@ __attribute__((noinline)) static void debuggerTouch(NSInteger *value) { asm vola
                     [self performVoid];
                     [self.values addObject:@"void"];
                 } else {
-                    [self.values addObject:@([self calculate:10])];
+                    [self.values addObject:@([self calculate:10])]; // BP_OC_BLOCK
                 }
             }
             if ([operation hasPrefix:@"swift"]) {

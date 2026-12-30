@@ -133,13 +133,8 @@ try {
         if (armed?.armed !== true) throw new Error('Lifecycle fixture did not verify its active override');
         if (armed.cleanup === 'script-unload') {
           // This fixture deliberately destroys the script before normal session cleanup.
-          const { sdkScript, iosDebugger } = await sessions.run(sessionId, session => session);
-          const attachment = await iosDebugger?.attachment;
-          if (platform === 'ios' && !attachment) throw new Error('Lifecycle fixture has no attached LLDB session');
+          const { sdkScript } = await sessions.run(sessionId, session => session);
           await bounded(sdkScript.unload(), 15000, 'Lifecycle script unload');
-          if (attachment) await bounded((async () => {
-            while (!attachment.closed) await new Promise(resolve => setTimeout(resolve, 20));
-          })(), 15000, 'LLDB detach after script unload');
         }
         await callBackend('session.close', { sessionId }, 15000);
         await connect();

@@ -104,11 +104,19 @@ for (const platform of ['android', 'ios']) {
       const instance${android ? ': Java.Wrapper' : ''} = ${instance};
       const fieldId: string = await override.field(${field}, 1);
       await override.remove(fieldId);
-      declare const location: ${prefix}SourceDefinition;
-      const earlyReturn = ${android ? 'null' : "'(id)nil'"};
-      declare const overrides: Record<string, ${android ? 'number' : 'string'}> | undefined;
-      await override.source(location, undefined, earlyReturn);
-      await override.source(location, overrides, earlyReturn);
+      declare const location: ${android ? 'AndroidSourceDefinition' : 'IOSOverrideSourceDefinition'};
+      ${android ? `
+      declare const overrides: Record<string, number> | undefined;
+      await override.source(location, undefined, null);
+      await override.source(location, overrides, null);
+      ` : `
+      await override.source(location, { count: ({ get }) => get('count') + 1, enabled: true });
+      await override.source(location, { title: 'fruit', count: null, items: [1, 'two'], config: { enabled: true } });
+      // @ts-expect-error iOS source callbacks must be synchronous
+      override.source(location, { count: async () => 1 });
+      // @ts-expect-error iOS cannot return early
+      override.source(location, { count: 1 }, 2);
+      `}
       // @ts-expect-error a location alone specifies no change
       override.source(location);
       // @ts-expect-error omitting both actions specifies no change
@@ -174,8 +182,11 @@ for (const platform of ['android', 'ios']) {
       // @ts-expect-error className and instance are mutually exclusive
       override.field({ className: 'Flags', instance, field: 'enabled' }, true);
       ` : `
-      await override.source({ file: '/src/Flags.m', line: 12 }, { local: '1' });
-      await inspect.source.watch({ file: '/src/Flags.m', line: 12 });
+      await override.source({ file: '/src/Flags.m', line: 12 }, { local: 1 });
+      await inspect.source.watch({ file: '/src/Flags.m', line: 12, condition: ({ get }) => get('price') > 0 },
+        { capture: { value: 'price', double: ({ get }) => get('price') * 2 } });
+      // @ts-expect-error conditions require synchronous callbacks
+      inspect.source.watch({ file: '/src/Flags.m', line: 12, condition: 'price > 0' });
       common.findClass('Flags', ['- enabled']);
       const unknownLevel: IOSLogRecord['level'] = null;
       // @ts-expect-error iOS gesture duration is fixed

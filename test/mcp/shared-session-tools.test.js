@@ -131,6 +131,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
       method: 'execCommand',
       params: {
         sessionId: 's',
+        cwd: process.cwd(),
         command: {
           name: 'inspect',
           action: 'ui',
@@ -143,6 +144,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
       method: 'execCommand',
       params: {
         sessionId: 's',
+        cwd: process.cwd(),
         command: {
           name: 'drive',
           action: 'click',
@@ -150,12 +152,12 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
         },
       },
     },
-    { method: 'execCommand', params: { sessionId: 's', command: { name: 'override', action: 'list' } } },
-    { method: 'execCommand', params: { sessionId: 's', command: { name: 'override', action: 'remove', overrideId: 'o' } } },
-    { method: 'execCommand', params: { command: {
+    { method: 'execCommand', params: { sessionId: 's', cwd: process.cwd(), command: { name: 'override', action: 'list' } } },
+    { method: 'execCommand', params: { sessionId: 's', cwd: process.cwd(), command: { name: 'override', action: 'remove', overrideId: 'o' } } },
+    { method: 'execCommand', params: { cwd: process.cwd(), command: {
       name: 'inspect', action: 'method', definition: { className: 'Demo', method: 'render', argumentTypes: ['int'] }, stack: 2,
     } } },
-    { method: 'execCommand', params: { command: {
+    { method: 'execCommand', params: { cwd: process.cwd(), command: {
       name: 'inspect', action: 'source', definition: { file: '/tmp/Demo.java', line: 8 },
     } } },
   ]);

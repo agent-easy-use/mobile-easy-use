@@ -47,7 +47,7 @@ describe('runtime identity', () => {
   });
 });
 
-// LLDB Swift debugging does not require loading a Frida Swift bridge.
+// Swift scalar access does not require loading a Frida Swift bridge.
 describe('runtime bridge loading', () => {
   test('SDK does not install the Swift bridge', () => {
     expect(typeof globalThis.Swift).toBe('undefined');
