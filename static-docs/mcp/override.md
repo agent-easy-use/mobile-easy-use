@@ -2,8 +2,6 @@
 
 Set temporary test conditions in a development build. Save the override ID and remove it in the same session after testing. Replace sample methods, classes, and source locations with your own.
 
-To migrate from `override` with `"action":"method"`, call `override.method` and omit `action`. Apply the same change to the other four tools.
-
 For scripts, see [SDK · override](../sdk/override/).
 
 ## Typical usage
@@ -14,7 +12,17 @@ Call `override.method` to temporarily replace a method’s return value.
 {"class":"com.example.Cart","method":"getCount","argument-types":[],"return":0}
 ```
 
-Save `structuredContent.overrideId` and pass it to `override.remove` in the same session after testing.
+Example `structuredContent`
+
+```json
+{"overrideId":"ov-m5h2td00-a6k9rs-1"}
+```
+
+Refresh the cart and check the empty state. Even if the check fails, call `override.remove` in the same session with the ID you received.
+
+```json
+{"overrideId":"ov-m5h2td00-a6k9rs-1"}
+```
 
 ## Override types
 
@@ -143,7 +151,7 @@ List overrides and targets in this session to investigate app behavior.
 Remove an override using the ID saved at installation.
 
 ```json
-{"overrideId":"OVERRIDE_ID"}
+{"overrideId":"ov-m5h2td00-a6k9rs-1"}
 ```
 
 **Parameters**

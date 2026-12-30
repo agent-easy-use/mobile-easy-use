@@ -4,30 +4,39 @@
 
 ## 示例
 
+先启动观察，再触发带有 `Checkout` 标签的日志。
+
+```sh
+meu inspect log --tag Checkout
+```
+
+返回示例
+
+```json
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
+```
+
+在 App 中开始结算，再用实际返回的 ID 在同一会话中停止观察。
+
+```sh
+meu inspect stop watch-m5h2td00-a6k9rs-1
+```
+
+最终结果节选
+
+```json
+{"data":[{"tag":"Checkout","level":"d","message":"started"}]}
+```
+
+如需中途查看累计记录，在停止前用实际 ID 执行 `meu inspect current watch-m5h2td00-a6k9rs-1`。
+
+### 如何选择日志标签
+
 | 平台与语言 | 应用源码 | 标签取自 |
 | --- | --- | --- |
 | Android · Java | `Log.d("Checkout", "started");` | `Log.d` 的第一个参数 |
 | iOS · Objective-C | `NSLog(@"[Checkout] started");` | 消息开头的 `[Checkout]` |
 | iOS · Swift | `NSLog("[Checkout] started")` | 消息开头的 `[Checkout]` |
-
-这三段代码都用 `--tag Checkout` 观察。先启动观察，再触发打印日志的操作。
-
-调用者保存启动响应中的 `watchId`。下面用 `jq` 提取 ID，后续命令使用同一会话。
-
-```sh
-watch_id=$(meu inspect log --tag Checkout | jq -er '.watchId')
-# 触发会输出该标签日志的操作
-meu inspect current "$watch_id"
-meu inspect stop "$watch_id"
-```
-
-需要中途查看时可多次调用 `current`，每次都返回从开始观察至今的累计记录。采集结束时调用 `stop`，它返回最后一次快照并释放该 ID。
-
-## 触发操作后没有日志
-
-先启动 watch，再触发操作，并确认当前构建启用了对应日志。Android 按实际输出的 tag 精确匹配；使用日志封装时，检查它最终传出的 tag。iOS 检查 `NSLog` 消息开头的 `[TAG] ` 前缀。Swift 的 `print` 和 `os_log` 不在这个 watch 的采集范围内。
-
-要确认异步操作是否完成，优先观察完成或失败回调里的日志。需要补充日志时，记录稳定的事件名和必要的结果，避免输出敏感数据。
 
 ## 参数
 
@@ -48,3 +57,9 @@ meu inspect stop "$watch_id"
 | --- | --- | --- |
 | `data` | array | 累计记录，采集失败时也可能包含部分数据。 |
 | `error` | object | 采集失败时，`code` 为 `CAPTURE_FAILED`，`message` 说明原因。命令保留已采集的 `data`，退出码为 1。 |
+
+## 触发操作后没有日志
+
+先启动 watch，再触发操作，并确认当前构建启用了对应日志。Android 按实际输出的 tag 精确匹配；使用日志封装时，检查它最终传出的 tag。iOS 检查 `NSLog` 消息开头的 `[TAG] ` 前缀。Swift 的 `print` 和 `os_log` 不在这个 watch 的采集范围内。
+
+要确认异步操作是否完成，优先观察完成或失败回调里的日志。需要补充日志时，记录稳定的事件名和必要的结果，避免输出敏感数据。

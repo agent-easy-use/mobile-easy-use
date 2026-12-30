@@ -6,6 +6,14 @@
 
 ## 示例
 
+### 注册覆盖
+
+```js
+const overrideId = await override.source({ file: '/project/Cart.kt', line: 25 }, { count: 0 })
+```
+
+### 包含清理步骤的完整脚本
+
 ```js
 export default async function() {
   // Android 示例。文件、行号和局部变量名须对应当前应用构建。

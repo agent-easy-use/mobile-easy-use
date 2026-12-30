@@ -63,8 +63,10 @@ MEU starts the app on the first connection and restarts it if it’s already run
 
 #### iOS Simulator
 
+With a single simulator running, install on `booted`. If several are running, replace `booted` with the simulator UDID.
+
 ```sh
-xcrun simctl install <udid> MyApp-meu.app
+xcrun simctl install booted MyApp-meu.app
 meu session connect --platform ios --app com.example.demo
 ```
 
@@ -72,8 +74,10 @@ meu session connect --platform ios --app com.example.demo
 
 Use development signing and make sure Xcode can debug the app on your device.
 
+Replace `YOUR_UDID` with the [device UDID](./device.md).
+
 ```sh
-xcrun devicectl device install app --device <udid> MyApp-meu.app
+xcrun devicectl device install app --device "YOUR_UDID" MyApp-meu.app
 meu session connect --platform ios --app com.example.demo
 ```
 

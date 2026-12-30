@@ -6,6 +6,14 @@
 
 ## 示例
 
+### 注册覆盖
+
+```js
+const overrideId = await override.method({ className: 'com.example.Cart', method: 'getCount', argumentTypes: [] }, 0)
+```
+
+### 包含清理步骤的完整脚本
+
 ```js
 export default async function() {
   const overrideId = await override.method(

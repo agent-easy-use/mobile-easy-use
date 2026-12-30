@@ -46,13 +46,19 @@ meu integrate MyApp.app
 
 ### 3. 连接 App 并截取当前窗口
 
-下面以 Android 模拟器为例。将设备 ID 和应用 ID 换成你的实际值。截图无需指定控件 ID。
+将 `com.example.shop` 换成已安装的应用 ID。只有一台可用 Android 设备时，MEU 会自动选择它。
 
 ```sh
-meu session connect --platform android \
-  --device emulator-5554 \
-  --app com.example.feed
+meu session connect --platform android --app com.example.shop
+```
 
+```json
+{"sessionId":"s-k7m2","reused":false}
+```
+
+截取整个窗口，无需指定控件。
+
+```sh
 meu inspect ui screenshot
 ```
 

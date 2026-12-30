@@ -6,6 +6,14 @@
 
 ## 示例
 
+### 启动观察
+
+```js
+const watchId = await inspect.source.watch({ file: '/project/Cart.kt', line: 25 }, { capture: { quantity: 'count' } })
+```
+
+### 包含清理步骤的完整脚本
+
 Android 示例。将示例中的本机源码路径、行号、变量和控件替换为应用实际定义。
 
 ```js

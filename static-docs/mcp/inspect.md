@@ -1,6 +1,6 @@
 # inspect
 
-Read the UI immediately or start a watch before triggering an action. Legacy `action` and UI `operation` fields are now part of tool names. Specify the desired state with `state`.
+Read the current UI or start a watch to capture subsequent events.
 
 Specify `session` unless exactly one session is ready. For scripts, see [SDK · inspect](../sdk/inspect/).
 
@@ -17,7 +17,19 @@ For IDs and paths, see [Locating elements](../intro/element.md).
 
 ## Watches
 
-Start `inspect.log`, `inspect.method`, or `inspect.source` and save `structuredContent.watchId` before triggering the action. Use `inspect.current` for cumulative records and `inspect.stop` in the same session for final `structuredContent.data`. Failed snapshots may contain partial data.
+Start `inspect.log`, `inspect.method` or `inspect.source` before triggering the action. Example `structuredContent`
+
+```json
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
+```
+
+Trigger the action. Pass the returned ID to `inspect.current` for a running snapshot or `inspect.stop` for the final records in the same session. For example, after checkout, `inspect.stop` might return this excerpt from `structuredContent`.
+
+```json
+{"data":[{"tag":"Checkout","message":"started"}]}
+```
+
+Check `isError`. A failed capture may still include partial records.
 
 ## inspect.log {#log}
 
@@ -109,7 +121,7 @@ Choose an executable line after the variable is initialized. Each hit records th
 Read cumulative records and keep watching.
 
 ```json
-{"watchId":"WATCH_ID"}
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
 ```
 
 **Parameters**
@@ -131,7 +143,7 @@ Read cumulative records and keep watching.
 Stop the watch and read final records.
 
 ```json
-{"watchId":"WATCH_ID"}
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
 ```
 
 **Parameters**

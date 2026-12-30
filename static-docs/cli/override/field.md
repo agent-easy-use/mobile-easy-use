@@ -6,13 +6,25 @@ For Android instance fields and writable iOS Objective-C instance properties, us
 
 ## Example
 
-Save `overrideId` from installation. This example extracts it with `jq`. Remove the override in the same session after testing.
+Set the Android cart limit to five items. Replace the class and field with your own.
 
 ```sh
-override_id=$(meu override field --class com.example.CartSettings --field itemLimit --value 5 | jq -er '.overrideId')
-# Check the app behavior when it reads the field
-meu override remove "$override_id"
+meu override field --class com.example.CartSettings --field itemLimit --value 5
 ```
+
+Example response
+
+```json
+{"overrideId":"ov-m5h2td00-a6k9rs-1"}
+```
+
+Try adding a sixth item. Remove the override in the same session using the ID you received, even if the check fails.
+
+```sh
+meu override remove ov-m5h2td00-a6k9rs-1
+```
+
+Successful removal returns `{"ok":true}`.
 
 ## Parameters
 

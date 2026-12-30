@@ -6,11 +6,25 @@
 
 ## 常见调用
 
-临时替换方法返回值。
+在 Android 上让 `getCount()` 临时返回 0，验证空购物车页面。请替换为你项目中的类名和方法名。
 
 ```sh
 meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0
 ```
+
+返回示例
+
+```json
+{"overrideId":"ov-m5h2td00-a6k9rs-1"}
+```
+
+刷新购物车，检查是否显示空购物车页面。验证结束后，即使结果不符合预期，也要用实际返回的 ID 在同一会话中移除覆盖。
+
+```sh
+meu override remove ov-m5h2td00-a6k9rs-1
+```
+
+移除成功时返回 `{"ok":true}`。
 
 ## 覆盖能力
 
@@ -22,15 +36,11 @@ meu override method --class com.example.Cart --method getCount --argument-types 
 
 ## 查看与移除覆盖
 
-安装覆盖后，调用者保存 `overrideId`。排查应用行为时，`meu override list` 在 `overrides` 数组中列出当前会话登记的覆盖及目标。
+如果忘记了 ID，可以在以下命令返回的 `overrides` 数组中找到目标，再用它的 `overrideId` 执行 `meu override remove`。
 
 ```sh
-override_id=$(meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0 | jq -er '.overrideId')
-# 在应用中验证商品数量为零时的表现
-meu override remove "$override_id"
+meu override list
 ```
-
-验证完成后，在创建覆盖的会话中用 `remove` 移除该项。移除成功时返回 `{"ok":true}`。
 
 ## 会话与返回值
 

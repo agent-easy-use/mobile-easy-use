@@ -1,6 +1,6 @@
 # inspect
 
-读取当前 UI，或先启动观察，再触发应用行为并读取记录。旧版调用中的 `action` 和 UI 的 `operation` 已移入工具名，查询状态时用 `state` 指定要检查的状态。
+读取当前界面，或启动观察以记录接下来发生的事件。
 
 所有工具都可用 `session` 指定会话，只有一个就绪会话时可以省略。在应用内编写脚本见 [SDK · inspect](../sdk/inspect/)。
 
@@ -17,7 +17,19 @@
 
 ## 持续观察
 
-先用 `inspect.log`、`inspect.method` 或 `inspect.source` 创建观察并保存 `structuredContent.watchId`，再触发应用行为。在同一会话中调用 `inspect.stop` 获取最终的 `structuredContent.data`。采集中途可用 `inspect.current` 查看累计记录。采集失败时，快照中仍可能有部分数据。
+先调用 `inspect.log`、`inspect.method` 或 `inspect.source`。返回的 `structuredContent` 示例
+
+```json
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
+```
+
+触发操作后，将实际返回的 ID 传给同一会话的 `inspect.current` 查看累计记录，或传给 `inspect.stop` 停止观察并读取最终结果。下面是观察结算日志时 `inspect.stop` 返回的 `structuredContent` 节选。
+
+```json
+{"data":[{"tag":"Checkout","message":"started"}]}
+```
+
+请检查 `isError`。采集失败时也可能返回部分记录。
 
 ## inspect.log {#log}
 
@@ -109,7 +121,7 @@
 读取累计记录，保留观察任务。
 
 ```json
-{"watchId":"WATCH_ID"}
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
 ```
 
 **参数**
@@ -131,7 +143,7 @@
 结束观察并读取最终记录。
 
 ```json
-{"watchId":"WATCH_ID"}
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
 ```
 
 **参数**

@@ -6,6 +6,14 @@ Watch a line in the cart refresh code to capture the local count when execution 
 
 ## Example
 
+### Start a watch
+
+```js
+const watchId = await inspect.source.watch({ file: '/project/Cart.kt', line: 25 }, { capture: { quantity: 'count' } })
+```
+
+### Complete script with cleanup
+
 Android example. Replace the local path, line, variable, and control with your own.
 
 ```js

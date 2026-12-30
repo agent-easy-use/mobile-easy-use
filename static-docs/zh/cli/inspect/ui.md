@@ -4,9 +4,56 @@
 
 ## 示例
 
+将 `R.id.cart` 换成你 App 中的控件标识。以下以可见的 Android 购物车为例，控件树和布局只展示部分字段。
+
+### 检查是否可见
+
 ```sh
-meu inspect ui visible --target R.id.api_input_root
+meu inspect ui visible --target R.id.cart
 ```
+
+```json
+{"visible":true}
+```
+
+### 查看子控件
+
+```sh
+meu inspect ui tree --target R.id.cart --depth 1
+```
+
+```json
+{
+  "className": "android.widget.LinearLayout",
+  "children": [
+    {
+      "className": "android.widget.TextView"
+    }
+  ]
+}
+```
+
+### 查看控件在窗口中的位置和尺寸
+
+```sh
+meu inspect ui layout --target R.id.cart --space window
+```
+
+```json
+{"targetBounds":{"x":24,"y":120,"width":1032,"height":640}}
+```
+
+### 截取当前窗口
+
+```sh
+meu inspect ui screenshot
+```
+
+```json
+{"filePath":"/tmp/cart.png","width":1080,"height":2400}
+```
+
+打开实际返回的 `filePath` 指向的图片。
 
 ## 参数
 

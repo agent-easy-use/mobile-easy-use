@@ -2,8 +2,6 @@
 
 为开发版应用临时设置测试条件。安装操作返回覆盖 ID，验证完成后可在同一会话中移除。以下方法、类和源码位置请替换为项目中的实际定义。
 
-从旧版迁移时，将工具名 `override` 和参数 `"action":"method"` 改为工具名 `override.method`，并移除 `action` 参数。其余四个工具同理。
-
 在应用内脚本中使用这些能力，参见 [SDK · override](../sdk/override/)。
 
 ## 常见调用
@@ -14,7 +12,17 @@
 {"class":"com.example.Cart","method":"getCount","argument-types":[],"return":0}
 ```
 
-保存安装响应的 `structuredContent.overrideId`，验证后将该 ID 传给同一会话的 `override.remove`。
+返回的 `structuredContent` 示例
+
+```json
+{"overrideId":"ov-m5h2td00-a6k9rs-1"}
+```
+
+刷新购物车，验证空购物车页面。即使检查失败，也要在同一会话调用 `override.remove`，传入实际返回的 ID。
+
+```json
+{"overrideId":"ov-m5h2td00-a6k9rs-1"}
+```
 
 ## 覆盖能力
 
@@ -143,7 +151,7 @@
 使用安装时保存的 ID 移除覆盖。
 
 ```json
-{"overrideId":"OVERRIDE_ID"}
+{"overrideId":"ov-m5h2td00-a6k9rs-1"}
 ```
 
 **参数**

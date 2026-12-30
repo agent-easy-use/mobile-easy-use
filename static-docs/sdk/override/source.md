@@ -6,6 +6,14 @@ Use override.source to change locals at a particular line. Android also supports
 
 ## Example
 
+### Install the override
+
+```js
+const overrideId = await override.source({ file: '/project/Cart.kt', line: 25 }, { count: 0 })
+```
+
+### Complete script with cleanup
+
 ```js
 export default async function() {
   // Android example. Match the file, line, and local name to this build.

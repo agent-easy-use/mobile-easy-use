@@ -6,6 +6,14 @@
 
 ## 示例
 
+### 启动观察
+
+```js
+const watchId = await inspect.method.watch({ className: 'com.example.Cart', method: 'getCount', argumentTypes: [] })
+```
+
+### 包含清理步骤的完整脚本
+
 Android 示例。将示例中的类名、方法和控件替换为应用实际定义。
 
 ```js

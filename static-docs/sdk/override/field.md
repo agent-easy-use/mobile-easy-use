@@ -6,6 +6,14 @@ Temporarily change an Android field or iOS instance property and restore its sav
 
 ## Example
 
+### With a `settings` instance
+
+```js
+const overrideId = await override.field({ instance: settings, property: 'itemLimit' }, 5)
+```
+
+### Complete script with cleanup
+
 ```js
 export default async function() {
   const settings = ObjC.classes.CartSettings.sharedSettings()

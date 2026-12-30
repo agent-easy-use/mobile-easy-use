@@ -5,7 +5,7 @@ Swipe within the target area.
 ## Example
 
 ```sh
-meu drive scroll --target '{"x":180,"y":320}' --direction up
+meu drive scroll --target R.id.cart_list --direction up
 ```
 
 ## Parameters

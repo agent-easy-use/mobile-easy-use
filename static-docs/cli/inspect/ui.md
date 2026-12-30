@@ -4,9 +4,56 @@ Read UI state, hierarchy, layout, or screenshots.
 
 ## Example
 
+Replace `R.id.cart` with a control ID from your app. The examples show a visible Android cart and selected fields from its tree and layout.
+
+### Check visibility
+
 ```sh
-meu inspect ui visible --target R.id.api_input_root
+meu inspect ui visible --target R.id.cart
 ```
+
+```json
+{"visible":true}
+```
+
+### Find child controls
+
+```sh
+meu inspect ui tree --target R.id.cart --depth 1
+```
+
+```json
+{
+  "className": "android.widget.LinearLayout",
+  "children": [
+    {
+      "className": "android.widget.TextView"
+    }
+  ]
+}
+```
+
+### Measure the control in the window
+
+```sh
+meu inspect ui layout --target R.id.cart --space window
+```
+
+```json
+{"targetBounds":{"x":24,"y":120,"width":1032,"height":640}}
+```
+
+### Capture the window
+
+```sh
+meu inspect ui screenshot
+```
+
+```json
+{"filePath":"/tmp/cart.png","width":1080,"height":2400}
+```
+
+Open the image at the returned `filePath`.
 
 ## Parameters
 

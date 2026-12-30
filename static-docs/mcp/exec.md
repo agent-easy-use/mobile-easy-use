@@ -4,22 +4,24 @@ Run an ES module in the app session and get an exported function’s result. Run
 
 ## Typical usage
 
-Pass 41 to the script and read the result.
+Check whether the cart is visible. Replace `R.id.cart` with a control ID from your app.
 
 ```json
-{"script":"export default function(args) { return args.value + 1 }","args":{"value":41}}
+{"script":"export default () => inspect.ui.isVisible(\"R.id.cart\")"}
 ```
 
-## Usage
+Example `structuredContent` for a visible cart
 
-Pass arguments directly without `action`. Choose either [inline source](#inline-source) or a [script file](#script-file).
+```json
+{"result":true}
+```
 
 ## Inline source
 
-Use `export default` to export a function. For async functions, `exec` waits for completion.
+Export a default function. To reuse the same script for different controls, pass the target in `args`. MEU waits for asynchronous results.
 
 ```json
-{"script":"export default function(args) { return args.value + 1 }","args":{"value":41}}
+{"script":"export default ({ target }) => inspect.ui.isVisible(target)","args":{"target":"R.id.cart"}}
 ```
 
 **Parameters**
@@ -34,11 +36,13 @@ Use `export default` to export a function. For async functions, `exec` waits for
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `structuredContent.result` | JSON | The exported function’s return value (42 here). |
+| `structuredContent.result` | JSON | The exported function’s return value (a boolean here). |
 
 ## Script file
 
 Use an absolute path or start with `./` or `../`. Append `#functionName` to select a named export instead of the default.
+
+Use the [test file](../test/write.md) in the MCP server’s working directory.
 
 ```json
 {"script":"./input-page.test.js#run"}

@@ -4,10 +4,10 @@
 
 ## 由 CLI 管理会话
 
-`meu test` 自动连接一次，**测试结束时会关闭该会话，包括复用的已有会话**。将设备和应用替换为实际值。
+`meu test` 自动连接一次，**测试结束时会关闭该会话，包括复用的已有会话**。将应用 ID 替换为实际值。指定平台有多台可用设备时，再添加 `--device` 指定设备。
 
 ```sh
-meu test --dir ./tests --platform android --device emulator-5554 --app com.example.shop
+meu test --dir ./tests --platform android --app com.example.shop
 ```
 
 使用 `--file ./tests/cart.test.js` 可运行单个文件。目录模式按路径顺序递归执行 `*.test.js` 和 `*.test.mjs`。每个文件调用一次导出的 `run` 函数。

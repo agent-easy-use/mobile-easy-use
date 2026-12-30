@@ -2,9 +2,17 @@
 
 Confirm that the computer running MEU can debug the device. Before connecting, [install the app with MEU integrated](./integration.md#install). MEU starts or reuses the app. You handle device pairing and authorization.
 
-MEU automatically selects the only available device on the requested platform. If several are available, specify `--device` in the CLI or `device` in MCP. For iOS, MEU counts both connected physical devices and booted simulators.
+If only one device is available on the platform, use the command for your platform with your app ID.
 
-Run `meu help device` for the offline guide.
+```sh
+meu session connect --platform android --app com.example.demo
+```
+
+```sh
+meu session connect --platform ios --app com.example.demo
+```
+
+With several devices, specify `--device` in the CLI or `device` in MCP. iOS includes both booted simulators and connected devices. Replace `emulator-5554` or `YOUR_UDID` below with your device ID. Run `meu help device` for offline instructions.
 
 ## Android
 
@@ -15,7 +23,7 @@ Run `meu help device` for the offline guide.
 Run `adb devices -l`. Copy the first column of the intended row in state `device`. For `unauthorized`, approve the debugging prompt. For `offline`, reconnect and check again.
 
 ```sh
-meu session connect --platform android --device <device-id> --app com.example.demo
+meu session connect --platform android --device emulator-5554 --app com.example.demo
 ```
 
 ## iOS
@@ -27,7 +35,7 @@ On first connection, MEU restarts the app if it’s already running.
 Run `xcrun simctl list devices available` and boot a stopped simulator with `xcrun simctl boot <udid>`. Copy the UDID from `xcrun simctl list devices booted`.
 
 ```sh
-meu session connect --platform ios --device <udid> --app com.example.demo
+meu session connect --platform ios --device "YOUR_UDID" --app com.example.demo
 ```
 
 ### iPhone or iPad
@@ -39,7 +47,7 @@ MEU uses XCTest for UI automation. We recommend turning on **Enable UI Automatio
 Run `xcrun devicectl list devices` and find the physical device in the `connected` state. In the `Identifier` column, copy only the hardware UDID that precedes the `(UDID)` label.
 
 ```sh
-meu session connect --platform ios --device <udid> --app com.example.demo
+meu session connect --platform ios --device "YOUR_UDID" --app com.example.demo
 ```
 
 If LLDB cannot attach, check development signing and disconnect other debuggers.

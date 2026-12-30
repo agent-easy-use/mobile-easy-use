@@ -8,6 +8,23 @@
 meu session list
 ```
 
+返回示例
+
+```json
+{
+  "sessions": [
+    {
+      "sessionId": "s-k7m2",
+      "platform": "android",
+      "deviceId": "emulator-5554",
+      "appId": "com.example.shop"
+    }
+  ]
+}
+```
+
+有多条就绪会话时，按应用和设备找到对应的会话，再指定 ID，例如 `meu inspect ui screenshot --session s-k7m2`。
+
 ## 返回值
 
 | 返回字段 | 类型 | 说明 |

@@ -8,6 +8,14 @@
 
 ## 示例
 
+### 启动观察
+
+```js
+const watchId = await inspect.log.watch(['MEU.ApiDemo'])
+```
+
+### 包含清理步骤的完整脚本
+
 ```js
 export default async function() {
   const watchId = await inspect.log.watch(['MEU.ApiDemo'])
