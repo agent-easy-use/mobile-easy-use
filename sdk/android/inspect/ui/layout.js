@@ -110,27 +110,6 @@ function transform(view) {
   return result;
 }
 
-function scrollInfo(view, p, text) {
-  const container = as(view, 'android.widget.ScrollView') ?? as(view, 'android.widget.HorizontalScrollView');
-  const x = view.getScrollX(), y = view.getScrollY();
-  // A static TextView can report overflow via canScrollVertically even
-  // when it has no movement method to scroll its text.
-  if (text && !text.getMovementMethod() && !x && !y && !view.isScrollContainer()) return null;
-  const canScroll = { left: view.canScrollHorizontally(-1), right: view.canScrollHorizontally(1),
-    up: view.canScrollVertically(-1), down: view.canScrollVertically(1) };
-  if (!container && !x && !y && !Object.values(canScroll).some(Boolean) &&
-      !view.isScrollContainer() && !as(view, 'android.widget.AbsListView')) return null;
-  const result = { canScroll, viewportSize: {
-    width: Math.max(0, view.getWidth() - p.left - p.right),
-    height: Math.max(0, view.getHeight() - p.top - p.bottom),
-  } };
-  // A virtualized list's View scroll offset is not its data set offset.
-  if (container || x || y) result.offset = { x, y };
-  const child = container?.getChildAt(0);
-  if (child) result.contentSize = { width: child.getWidth(), height: child.getHeight() };
-  return result;
-}
-
 export async function layout(target) {
   return runOnMainThread(() => {
     const view = requireView(target);
@@ -168,8 +147,6 @@ export async function layout(target) {
     const clip = clipRect(view);
     if (clip) clipping.clipBounds = clip;
     if (Object.keys(clipping).length) result.clipping = clipping;
-    const scroll = scrollInfo(view, result.padding, text);
-    if (scroll) result.scroll = scroll;
     return result;
   });
 }

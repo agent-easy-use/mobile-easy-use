@@ -239,28 +239,6 @@ describe('inspect.ui', () => {
     expect(layout.visibleBounds).toBe(undefined);
   });
 
-  test('layout keeps false scroll directions at the end of a ScrollView', async () => {
-    const scroll = await runOnMainThread(() => {
-      const context = scene.panel.getContext();
-      const view = Java.use('android.widget.ScrollView').$new(context);
-      const params = Java.use('android.widget.FrameLayout$LayoutParams');
-      const child = Java.use('android.view.View').$new(context);
-      child.setMinimumHeight(300);
-      view.addView(child, params.$new(100, -2));
-      scene.panel.addView(view, params.$new(100, 80));
-      return Java.retain(view);
-    });
-    try {
-      await drive.waitUntil(() => runOnMainThread(() => scroll.getHeight() === 80));
-      await runOnMainThread(() => scroll.scrollTo(0, 220));
-      const layout = await ui.layout(scroll);
-      expect(layout.scroll.offset.y).toBe(220);
-      expect(layout.scroll.contentSize.height).toBe(300);
-      expect(layout.scroll.viewportSize.height).toBe(80);
-      expect(layout.scroll.canScroll).toEqual({ left: false, right: false, up: true, down: false });
-    } finally { scroll.$dispose(); }
-  });
-
   test('layout maps scaling, rotation and scrolled parents', async () => {
     await runOnMainThread(() => { scene.button.setPivotX(0); scene.button.setPivotY(0); scene.button.setScaleX(2); scene.parent.scrollTo(5, 7); });
     const scaled = await treeBounds(scene.button, 'parent');

@@ -27,27 +27,6 @@ function edges(insets, scale) {
   return pixels({ top, left, bottom, right }, scale);
 }
 
-function scrollInfo(view, scale, bounds) {
-  const [x, y] = view.contentOffset(), [width, height] = view.contentSize();
-  const insets = view.adjustedContentInset();
-  const [top, left, bottom, right] = insets;
-  const enabled = Boolean(view.isScrollEnabled());
-  const result = {
-    offset: pixels({ x, y }, scale), contentSize: pixels({ width, height }, scale),
-    viewportSize: { width: bounds.width, height: bounds.height }, scrollEnabled: enabled,
-    canScroll: {
-      left: enabled && x > -left, up: enabled && y > -top,
-      right: enabled && x + bounds.width / scale < width + right,
-      down: enabled && y + bounds.height / scale < height + bottom,
-    },
-  };
-  const content = edges(view.contentInset(), scale);
-  if (Object.values(content).some(Boolean)) result.contentInset = content;
-  const adjusted = edges(insets, scale);
-  if (Object.values(adjusted).some(Boolean)) result.adjustedContentInset = adjusted;
-  return result;
-}
-
 // Only constant size constraints installed on the target have a standalone
 // dimension. Relative constraints depend on other items in the layout.
 function sizeConstraints(view, scale) {
@@ -105,7 +84,6 @@ export async function layout(target) {
     }
     if (view.isKindOfClass_(ObjC.classes.UITextView))
       result.textContainerInset = edges(view.textContainerInset(), scale);
-    if (view.isKindOfClass_(ObjC.classes.UIScrollView)) result.scroll = scrollInfo(view, scale, bounds);
     return result;
   });
 }

@@ -173,7 +173,6 @@ Divide pixels by `density` for Android dp or by `scale` for iOS points.
 
 - `transform` describes active transforms using native translation, scale and rotation properties on Android and an affine matrix on iOS.
 - `clipping` describes the control’s own settings. Android containers report `clipChildren` and `clipToPadding`. Views with an explicit clip rectangle also report `clipBounds`. iOS reports `clipsToBounds`.
-- `scroll` provides the offset, content size and viewport size when available. `scroll.canScroll` reports whether the control can scroll farther left, right, up or down. At the bottom, for example, `down` is `false`.
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 

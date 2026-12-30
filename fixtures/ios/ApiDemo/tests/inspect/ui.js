@@ -216,24 +216,6 @@ describe('inspect.ui', () => {
     expect(parent.clipping.clipsToBounds).toBe(true);
   });
 
-  test('layout reports native scroll offsets, viewport and boundaries', async () => {
-    const scroll = await runOnMainThread(() => {
-      const view = ObjC.classes.UIScrollView.alloc().initWithFrame_([[0, 100], [100, 80]]);
-      view.setContentInsetAdjustmentBehavior_(2); // never
-      view.setContentSize_([100, 300]);
-      view.setContentOffset_([0, 220]);
-      scene.panel.addSubview_(view);
-      return view;
-    });
-    try {
-      const layout = await ui.layout(scroll);
-      expect(layout.scroll.offset.y).toBe(220 * layout.scale);
-      expect(layout.scroll.contentSize.height).toBe(300 * layout.scale);
-      expect(layout.scroll.viewportSize.height).toBe(80 * layout.scale);
-      expect(layout.scroll.canScroll).toEqual({ left: false, right: false, up: true, down: false });
-    } finally { await runOnMainThread(() => scroll.release()); }
-  });
-
   test('layout respects nonzero bounds origin and transforms', async () => {
     await runOnMainThread(() => scene.parent.setBounds_([[5, 7], [240, 160]]));
     const parent = (await ui.tree(scene.button, 0, 'parent')).bounds;

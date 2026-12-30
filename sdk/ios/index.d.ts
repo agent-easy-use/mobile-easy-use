@@ -235,7 +235,7 @@ declare global {
      */
     tree(target: IOSViewTarget, depth?: number, space?: 'local' | 'parent' | 'target' | 'window' | 'screen'): Promise<IOSUITreeNode>;
     /** Inspect one view on the UI thread. Returns actual size and native insets in px,
-     * plus applicable configuration, clipping settings, transforms and scroll metrics.
+     * plus applicable layout rules, clipping settings and transforms.
      * Missing targets throw ELEMENT_NOT_FOUND. Requires an attached window for pixel conversion.
      * For coordinates use tree(target, 0, 'window') or another tree space.
      * @example const { width, height } = await inspect.ui.layout('form.container');
@@ -305,15 +305,6 @@ declare global {
     /** Non-identity CGAffineTransform, tx and ty in px. */
     transform?: { a: number; b: number; c: number; d: number; tx: number; ty: number };
     clipping: { clipsToBounds: boolean };
-    scroll?: {
-      offset: { x: number; y: number };
-      contentSize: { width: number; height: number };
-      scrollEnabled: boolean;
-      contentInset?: IOSUIInsets;
-      adjustedContentInset?: IOSUIInsets;
-      viewportSize: { width: number; height: number };
-      canScroll: { left: boolean; right: boolean; up: boolean; down: boolean };
-    };
   }
   interface IOSUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */

@@ -173,7 +173,6 @@ const { bounds } = await inspect.ui.tree(target, 0, 'window')
 
 - `transform` 记录生效的变换。Android 使用平移、缩放、旋转等原生属性，iOS 使用仿射矩阵。
 - `clipping` 描述控件自身的裁剪设置。Android 容器提供 `clipChildren` 和 `clipToPadding`，设置了裁剪矩形的控件还会返回 `clipBounds`。iOS 返回 `clipsToBounds`。
-- `scroll` 提供可获取的偏移量、内容尺寸和视口尺寸。`scroll.canScroll` 分别指示向左、右、上、下能否继续滚动，例如到达底部时 `down` 为 `false`。
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
