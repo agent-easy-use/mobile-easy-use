@@ -52,7 +52,9 @@ async function watch(definition, options = {}) {
         try {
           const output = Memory.alloc(Process.pointerSize);
           check(api.stack(hit, stack, output), 'Read stack');
-          record.stack = JSON.parse(takeString(api, output.readPointer()));
+          record.stack = JSON.parse(takeString(api, output.readPointer())).map(
+            ({ sourceFile, line, ...frame }) => ({ ...frame, fileName: sourceFile, lineNumber: line }),
+          );
         } catch (error) { fail(hitNumber, 'stack', error); }
       }
       if (capture !== undefined) {

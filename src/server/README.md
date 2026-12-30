@@ -101,7 +101,7 @@ SIGKILL、进程崩溃或机器断电无法保证清理和日志输出。日志�
 每条 WebSocket 文本消息包含一个 JSON 请求，不使用 JSON-RPC，也不额外提供 HTTP API：
 
 ```json
-{"id":"1","protocolVersion":2,"method":"session.list","params":{}}
+{"id":"1","protocolVersion":3,"method":"session.list","params":{}}
 ```
 
 ```json
@@ -118,7 +118,7 @@ connect 请求可在顶层指定 `progress: true`。后台通过同一 WebSocket
 
 | method | params | result |
 | --- | --- | --- |
-| `server.info` | `{}` | `name`、包版本 `version`、`protocolVersion: 2` |
+| `server.info` | `{}` | `name`、包版本 `version`、`protocolVersion: 3` |
 | `server.stop` | `{}` | 直接执行 shutdown，关闭请求连接，不保证返回普通响应；CLI 另行确认端口停止监听 |
 | `session.connect` | `platform/appId，deviceId 可选` | 会话信息和 `reused` |
 | `session.list` | `{}` | 当前会话信息数组 |
@@ -128,7 +128,7 @@ connect 请求可在顶层指定 `progress: true`。后台通过同一 WebSocket
 例如连接 Android App：
 
 ```json
-{"id":"2","protocolVersion":2,"method":"session.connect","params":{"platform":"android","deviceId":"emulator-5556","appId":"com.agenteasyuse.mobileeasyuse.apidemo"}}
+{"id":"2","protocolVersion":3,"method":"session.connect","params":{"platform":"android","deviceId":"emulator-5556","appId":"com.agenteasyuse.mobileeasyuse.apidemo"}}
 ```
 
 - `id` 为非空字符串；客户端保证同一连接中未完成的 ID 不重复。服务不维护请求注册表，不做去重或重放。

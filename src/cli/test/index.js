@@ -5,7 +5,7 @@ import { findTestFiles } from './files.js';
 import { showProgress } from './output.js';
 import { isTestReport } from './report.js';
 
-export const summary = 'Connect to an app, run test files, and close the session.';
+export const summary = 'Run a test file or directory in one app session.';
 export const options = {
   ...connect.options,
   deviceid: { type: 'string' },
@@ -17,7 +17,7 @@ export const help = `Usage: meu test (--file <path> | --dir <path>) --platform <
                 --app <id> [--device <id>] [options]
 
 Run MEU tests on your app. No separate connect step is needed. All files run in
-one session, which is closed afterward, even if it was already open.
+one session. The command closes only sessions it creates. Existing sessions stay open.
 
 For device setup, run meu help device.
 
@@ -56,7 +56,7 @@ export function params(values) {
 
 export async function run(client, params) {
   const files = await findTestFiles(params);
-  let sessionId;
+  let ownedSessionId;
   const counts = { passed: 0, failed: 0, notRun: 0 };
   let attempted = 0;
   let fileErrors = 0;
@@ -64,7 +64,7 @@ export async function run(client, params) {
   let interrupted = false;
   function stopAfterFile() {
     interrupted = true;
-    console.error('Stopping after the current file, then closing the session.');
+    console.error('Stopping after the current file.');
   }
   process.on('SIGINT', stopAfterFile);
   process.on('SIGTERM', stopAfterFile);
@@ -74,7 +74,8 @@ export async function run(client, params) {
       console.error(connection.error.message);
       return 1;
     }
-    sessionId = connection.result.sessionId;
+    const { sessionId, reused } = connection.result;
+    if (!reused) ownedSessionId = sessionId;
     for (const path of files) {
       if (interrupted) break;
       attempted++;
@@ -94,8 +95,8 @@ export async function run(client, params) {
     }
   } finally {
     try {
-      if (sessionId) {
-        const closed = await client.request('session.close', { sessionId }, 60000);
+      if (ownedSessionId) {
+        const closed = await client.request('session.close', { sessionId: ownedSessionId }, 60000);
         if (!closed.ok) closeError = closed.error;
       }
     } finally {
@@ -104,7 +105,7 @@ export async function run(client, params) {
     }
   }
   const remaining = files.length - attempted;
-  if (closeError) console.error(`Failed to close session ${sessionId}: ${closeError.message}`);
+  if (closeError) console.error(`Failed to close session ${ownedSessionId}: ${closeError.message}`);
   const summary = [`${counts.passed} passed`, `${counts.failed} failed`];
   if (counts.notRun) summary.push(`${counts.notRun} tests not run`);
   if (fileErrors) summary.push(`file errors: ${fileErrors}`);

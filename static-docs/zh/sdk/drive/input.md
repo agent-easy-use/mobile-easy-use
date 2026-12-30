@@ -38,7 +38,7 @@ await drive.longPress('cart.item')
 
 ## drive.input {#input}
 
-点击目标输入框，清空已有内容，再输入指定文本。传空字符串可清空输入框。Android 在能确认输入框为空时跳过清空；如果无法读取当前内容，会发送 Ctrl+A 和退格键，具体效果取决于控件对快捷键的处理。
+点击目标输入框，清空已有内容，再输入指定文本。传空字符串可清空输入框。
 
 ### 示例
 
@@ -51,7 +51,7 @@ await drive.input('form.text', 'hello')
 | 参数 | 说明 |
 | --- | --- |
 | `target` | 必填。[控件标识、路径、原生对象或屏幕坐标](../../intro/element.md)。Android 坐标用物理像素，iOS 用 points。 |
-| `text` | 必填字符串。Android 文本需能通过 KeyCharacterMap 表达。 |
+| `text` | 必填字符串。 |
 
 ## drive.scroll {#scroll}
 

@@ -2,17 +2,30 @@
 
 要点击搜索框旁边的「提交」按钮，先看它有没有稳定的控件标识。有标识就直接用；多个区域都有同名按钮时，先定位搜索框所在的容器，再在容器内找按钮。只有已知触点、又只需要执行手势时，才用屏幕坐标。
 
-## 三种目标怎么选
+## 如何选择目标
 
 | 目标形式 | Android 示例 | iOS 示例 | 可用于 |
 | --- | --- | --- | --- |
 | 控件标识 | `R.id.search_submit` | `search.submit` | 手势、等待、UI 检查 |
+| 临时标识 | `meuId::12` | `meuId::12` | 手势、等待、UI 检查 |
 | 查找路径 | `["id::R.id.search_panel","text::提交"]` | `["identifier::search.panel","label::提交"]` | 手势、等待、UI 检查 |
 | 屏幕坐标 | `{"x":540,"y":900}`，物理像素 | `{"x":180,"y":320}`，points | 点击、长按、输入、滚动 |
 
-Android 的标识是当前应用的资源名，例如布局中的 `@+id/search_submit` 写成 `R.id.search_submit`。iOS 的字符串标识匹配 UIView 的 `accessibilityIdentifier`；如果只知道读屏标签，使用路径里的 `label::`。
+Android 应用资源使用 `R.id.search_submit`（对应布局中的 `@+id/search_submit`），系统资源使用 `android.R.id.content` 等系统 ID。iOS 的原生控件标识对应 UIView 的 `accessibilityIdentifier`。如果只知道读屏标签，使用路径里的 `label::`。
 
 坐标描述的是屏幕位置。它无法回答“按钮是否存在”，因此 `drive wait`、`inspect ui` 的元素检查和元素截图都需要标识或路径。截取整个窗口可以省略目标。
+
+## 用临时标识 meuId 定位控件 {#meuid}
+
+控件没有稳定标识，或多个控件的属性相同时，可以先查询父容器的 UI 树。假设目标节点的 `meuId` 为 `12`，将 `meuId::12` 作为独立字符串传给 `inspect.ui` 或 `drive`，就能查看该控件实例的布局或点击它。不要把它放进路径数组。
+
+```sh
+meu inspect ui tree --target R.id.search_panel
+meu inspect ui layout --target meuId::12
+meu drive click --target meuId::12
+```
+
+`meuId` 仅在当前会话中有效。控件实例被释放、会话结束或应用退出后，`meuId` 失效。需要长期复用的脚本，请使用稳定的资源名、无障碍标识符或路径。
 
 ## 页面上可见，但找不到控件
 
@@ -32,7 +45,7 @@ Android 从具有输入焦点的窗口根视图开始；iOS 优先从 key window
 
 | 平台 | 路径步骤 | 匹配规则 |
 | --- | --- | --- |
-| Android | `id::R.id.search_panel` | 按资源 ID 查找，也接受 `id::<正整数资源ID>` |
+| Android | `id::R.id.search_panel` | 按资源 ID 查找，也接受 `id::android.R.id.content` 或 `id::<正整数资源ID>` |
 | Android | `text::提交` | 使用 Android 的文本查找，可能匹配包含该文本的控件 |
 | Android | `tag::submit` | 匹配 View 上的字符串 tag |
 | Android | `class::android.widget.Button` | 按完整运行时类名查找，包含子类 |

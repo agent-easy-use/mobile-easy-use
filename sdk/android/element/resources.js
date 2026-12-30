@@ -14,8 +14,9 @@ function resolveResource(type, name) {
 }
 
 export function resolveResourceName(name) {
-  if (!/^R\.id\.\w+$/.test(name)) throw new Error('Expected Android resource name R.id.<name>');
-  const id = resolveResource('id', name.slice(5));
+  const match = /^(android\.)?R\.id\.(\w+)$/.exec(name);
+  if (!match) throw new Error('Expected R.id.<name> or android.R.id.<name>');
+  const id = resolveResource('id', match[1] ? `android:id/${match[2]}` : match[2]);
   if (!id) throw new Error('Android resource not found: ' + name);
   return id;
 }

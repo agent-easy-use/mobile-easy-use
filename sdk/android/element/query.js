@@ -1,4 +1,5 @@
 import Java from 'frida-java-bridge';
+import { findByMeuId } from './meu-id.js';
 import { resolveResourceName } from './resources.js';
 
 function getRootViews() {
@@ -67,7 +68,7 @@ function parseUiPathStep(step) {
     throw new Error(`Invalid UI path step: ${step}`);
   }
   if (type === 'id') {
-    const id = value.startsWith('R.id.') ? resolveResourceName(value) : Number(value);
+    const id = (value.startsWith('R.id.') || value.startsWith('android.R.id.')) ? resolveResourceName(value) : Number(value);
     if (!Number.isInteger(id) || id <= 0) throw new Error(`Invalid UI resource ID path step: ${step}`);
     return { type, value: id };
   }
@@ -88,7 +89,11 @@ function parseUiPath(path) {
  * The final result and each getter input are wrapped as their actual runtime classes.
  */
 function findUiView(target) {
-  if (typeof target === 'string') target = resolveResourceName(target);
+  if (typeof target === 'string') {
+    const match = /^meuId::([1-9][0-9]*)$/.exec(target);
+    if (match) return findByMeuId(Number(match[1]));
+    target = resolveResourceName(target);
+  }
   const isResourceId = typeof target === 'number';
   let path;
   if (isResourceId) {

@@ -56,6 +56,11 @@ describe('inspect.method', () => {
     expect(result.data[0].stack.length).toBeLessThanOrEqual(3);
     expect(state.getOriginalCallCount('single')).toBe(2);
   });
+  test('missing argumentTypes lists the available overloads', async () => {
+    const message = await inspect.method.watch({ className, method: 'overloaded' }).catch(error => error.message);
+    expect(message).toContain('["int"]');
+    expect(message).toContain('["java.lang.String"]');
+  });
   test('overload selection observes only the selected signature', async () => {
     watchId = await inspect.method.watch({ className, method: 'overloaded', argumentTypes: ['int'] }, {
       enter: ({ args }) => ({ value: args[0] }),

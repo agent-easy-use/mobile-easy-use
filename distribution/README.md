@@ -8,6 +8,15 @@ The npm package includes a snapshot of `distribution/compatibility.json`. Both p
 - Keep integration/VERSION, GitHub tag and artifact filenames aligned. Package and integration versions are independent, though 0.2.0 intentionally aligns both.
 - Publish and verify all artifacts before exposing their combination in compatibility.json.
 
+## npm 1.6.0 and integration 1.2.0
+
+Upgrade CLI and MCP together. Protocol 3 clients reject older servers with `INCOMPATIBLE_SERVER`. Finish active work before running `meu server restart` because it closes all sessions. Restart any running MCP clients and reconnect the app. Apps already using integration 1.2.0 can keep it.
+
+- Use `fileName` and `lineNumber` for source stack frames. Handle missing UI targets with `ELEMENT_NOT_FOUND`.
+- In Android and iOS declarations, replace the `InputTarget` suffix with `ScreenTarget` and `InspectUiTarget` with `ViewTarget`.
+- Tree nodes expose temporary `meuId` values. Android also accepts system IDs such as `android.R.id.content` and supports multilingual input.
+- Android rejects blank, comment-only and out-of-range source lines during registration. `meu test` keeps reused sessions open.
+
 ## Integration 1.1.0 and npm 1.4.0
 
 The Android AAR includes a precompiled `classes.dex` for APK integration and `classes.jar` for Gradle. The CLI needs Build Tools 35+ and a JDK for signing. It defaults to the local debug key without comparing the input signer. Use the original key for in-place updates.

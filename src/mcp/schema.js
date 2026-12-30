@@ -7,7 +7,7 @@ export function callbackModule(description) {
 
 export const locator = {
   anyOf: [identifier, { type: 'array', minItems: 1, items: identifier }],
-  description: 'Android R.id.name, iOS accessibility identifier, or an array of platform UI path steps. Run "meu help target" for syntax and examples.',
+  description: 'Android R.id.name or android.R.id.name, iOS accessibility identifier, a temporary meuId from inspect.ui.tree (e.g. "meuId::12"), or an array of platform UI path steps. Use meuId only in the current session. Run "meu help target" for syntax and examples.',
 };
 export const states = ['exists', 'visible', 'hidden', 'focused', 'enabled'];
 const session = { type: 'string', pattern: '\\S', description: 'Session ID from session.list. Omit when exactly one session is ready.' };

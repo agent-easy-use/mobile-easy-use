@@ -13,8 +13,8 @@ function readStack(context, depth, pc, method, { file, line }) {
     return {
       module: symbol.moduleName ?? null,
       function: (index === 0 && method) || symbol.name || null,
-      sourceFile: (index === 0 && file) || symbol.fileName || null,
-      line: (index === 0 && line) || symbol.lineNumber || null,
+      fileName: (index === 0 && file) || symbol.fileName || null,
+      lineNumber: (index === 0 && line) || symbol.lineNumber || null,
     };
   });
 }

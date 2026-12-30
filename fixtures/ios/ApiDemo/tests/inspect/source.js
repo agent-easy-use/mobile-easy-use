@@ -22,6 +22,11 @@ describe('inspect.source', () => {
     expect(current.data[0].threadId).toBeGreaterThan(0);
     expect(current.data[0].capture).toEqual({ price: 10 });
     expect(current.data[0].stack.length).toBeLessThanOrEqual(2);
+    const frame = current.data[0].stack[0];
+    expect(frame.fileName).toContain('APIDebuggerFixture.m');
+    expect(frame.lineNumber).toBe(breakpoint().line);
+    expect('sourceFile' in frame).toBe(false);
+    expect('line' in frame).toBe(false);
     const editable = await inspect.current(watchId);
     editable.data[0].capture.price = 99;
     expect(await inspect.current(watchId)).toEqual(current);

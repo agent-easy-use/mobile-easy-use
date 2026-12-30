@@ -1,4 +1,5 @@
 import ObjC from 'frida-objc-bridge';
+import { findByMeuId } from './meu-id.js';
 
 const NATIVE_QUERY_CLASS = 'MEUUIQuery';
 const PATH_STEP_TYPES = new Set(['identifier', 'label', 'class']);
@@ -58,6 +59,10 @@ function nativeQueryClass() {
  * owns window selection, UIView traversal, matching, and traversal limits.
  */
 function findUiView(target) {
+  if (typeof target === 'string') {
+    const match = /^meuId::([1-9][0-9]*)$/.exec(target);
+    if (match) return findByMeuId(Number(match[1]));
+  }
   const path = normalizeUiPath(target);
   return nativeQueryClass().findUIView_(nativePath(path));
 }

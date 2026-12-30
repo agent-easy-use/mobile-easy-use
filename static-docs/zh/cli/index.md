@@ -10,7 +10,7 @@
 | [inspect](./inspect/) | 检查页面状态、读取观察记录 |
 | [override](./override/) | 管理当前会话中的临时覆盖 |
 | [exec](./exec.md) | 执行 JavaScript 文件或内联源码 |
-| [test](../test/run.md) | 连接应用、运行测试文件并关闭会话 |
+| [test](../test/run.md) | 在同一会话中运行测试文件或目录 |
 
 有多个会话时，用 `--session <sessionId>` 指定目标会话。
 

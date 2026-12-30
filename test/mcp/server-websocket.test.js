@@ -48,7 +48,7 @@ test('server validates the envelope, exposes registered methods and strips error
   const info = await dispatch({ id: 'info', method: 'server.info' });
   assert.equal(info.ok, true);
   assert.equal(info.result.name, 'meu');
-  assert.equal(info.result.protocolVersion, 2);
+  assert.equal(info.result.protocolVersion, PROTOCOL_VERSION);
   assert.equal(typeof info.result.version, 'string');
   assert.deepEqual(await dispatch({ id: 'list', method: 'session.list' }), {
     id: 'list', ok: true, result: [], error: null,
@@ -270,7 +270,7 @@ test('SIGTERM closes the connected client and exits cleanly', { timeout: 20000 }
   });
   const peer = await client(port);
   peer.send({ id: 'info', method: 'server.info' });
-  assert.equal((await peer.next()).result.protocolVersion, 2);
+  assert.equal((await peer.next()).result.protocolVersion, PROTOCOL_VERSION);
   peer.send({ id: 'sessions', method: 'session.list' });
   assert.deepEqual((await peer.next()).result, []);
   const closed = once(peer.socket, 'close');

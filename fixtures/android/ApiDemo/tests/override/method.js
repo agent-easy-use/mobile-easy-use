@@ -54,6 +54,11 @@ describe('override.method', () => {
     overrideId = undefined;
     expect(Boolean(state.featureForScope('disabled-scope'))).toBe(false);
   });
+  test('missing argumentTypes lists the available overloads', async () => {
+    const message = await override.method({ className, method: 'overloaded' }, 'replacement').catch(error => error.message);
+    expect(message).toContain('["int"]');
+    expect(message).toContain('["java.lang.String"]');
+  });
   test('selecting an overload leaves other signatures unchanged', async () => {
     overrideId = await override.method({ className, method: 'overloaded', argumentTypes: ['int'] }, value => `changed:${value}`);
     expect(String(state.overloaded.overload('int').call(state, 7))).toBe('changed:7');

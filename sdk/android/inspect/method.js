@@ -149,7 +149,10 @@ function resolveMethod(owner, { method, argumentTypes }) {
   }
   const wrapper = owner[method];
   if (!Array.isArray(wrapper?.overloads)) throw new Error(`Java method not found: ${method}`);
-  if (argumentTypes === undefined && wrapper.overloads.length !== 1) throw new Error('Specify argumentTypes for an overloaded method');
+  if (argumentTypes === undefined && wrapper.overloads.length !== 1) {
+    const signatures = wrapper.overloads.map(overload => JSON.stringify(overload.argumentTypes.map(type => type.className)));
+    throw new Error(`Specify argumentTypes for an overloaded method. Available argumentTypes:\n${signatures.join('\n')}`);
+  }
   return argumentTypes === undefined ? wrapper.overloads[0] : wrapper.overload(...argumentTypes);
 }
 

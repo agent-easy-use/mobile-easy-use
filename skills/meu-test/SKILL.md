@@ -40,4 +40,4 @@ From the project root, substitute your connected device and app ID. For iOS, pas
 meu test --file ./tests/sign-in.test.js --platform android --device emulator-5554 --app com.example.shop
 ```
 
-To run the directory, replace `--file ./tests/sign-in.test.js` with `--dir ./tests`. Directory mode finds `*.test.js` and `*.test.mjs` recursively and runs them in path order. The command closes its session when finished, including a reused session. Read the summary on stdout and failures on stderr; a nonzero exit code signals an unsuccessful run.
+To run the directory, replace `--file ./tests/sign-in.test.js` with `--dir ./tests`. Directory mode finds `*.test.js` and `*.test.mjs` recursively and runs them in path order. The command closes only sessions it creates. Reused sessions stay open. Read the summary on stdout and failures on stderr; a nonzero exit code signals an unsuccessful run.

@@ -4,7 +4,7 @@
 
 ## 由 CLI 管理会话
 
-`meu test` 自动连接一次，**测试结束时会关闭该会话，包括复用的已有会话**。将应用 ID 替换为实际值。指定平台有多台可用设备时，再添加 `--device` 指定设备。
+`meu test` 自动连接一次，**只关闭本次新建的会话**。如果复用了已有会话，即使测试失败，该会话也会保留。将应用 ID 替换为实际值。指定平台有多台可用设备时，再添加 `--device` 指定设备。
 
 ```sh
 meu test --dir ./tests --platform android --app com.example.shop
@@ -14,7 +14,7 @@ meu test --dir ./tests --platform android --app com.example.shop
 
 逐条进度和错误原因写入 stderr，stdout 最后输出一行汇总，例如 `3 passed, 0 failed`。用例、文件或清理失败时退出码非零。添加 `--no-progress` 可隐藏执行进度。
 
-## 使用并保留已有会话
+## 用 `meu exec` 获取详细报告
 
 在[已连接的会话](../cli/session/connect.md)中，将应用置于用例要求的起始页面，然后运行：
 

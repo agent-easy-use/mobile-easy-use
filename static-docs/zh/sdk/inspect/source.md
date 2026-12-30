@@ -76,8 +76,8 @@ export default async function() {
         {
           "className": "com.example.Cart",
           "methodName": "refresh",
-          "sourceFile": "Cart.kt",
-          "line": 25
+          "fileName": "Cart.kt",
+          "lineNumber": 25
         }
       ]
     }
@@ -103,8 +103,8 @@ export default async function() {
 | `timestamp` | string | 断点命中时间，采用 ISO 8601 格式。 |
 | `threadId` | number | 线程 ID。 |
 | `threadName` | string 或 null | 线程名称，无法获取时为 null。 |
-| `capture` | object，可选 | 键来自 options.capture，值为命中时读取的变量或表达式结果。 |
-| `stack` | 栈帧数组，可选 | 请求栈并采集成功时提供。Android 帧含 className、methodName；iOS 帧含 function、module。两端的 sourceFile、line 均可能为 null。 |
+| `capture` | object，可选 | 键来自 options.capture，值为命中时读取的变量或表达式结果。iOS 返回 JSON 值。 |
+| `stack` | 栈帧数组，可选 | 请求栈并采集成功时提供。Android 帧含 className、methodName；iOS 帧含 function、module。两端均使用 `fileName` 和 `lineNumber`，缺失时为 null。 |
 
 ## 补充说明
 

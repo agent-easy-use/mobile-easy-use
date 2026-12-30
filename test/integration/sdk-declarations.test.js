@@ -77,7 +77,7 @@ for (const platform of ['android', 'ios']) {
       expect(target).toSatisfy(() => true);
       const view = await element.findUiView(target);
       if (view) await drive.click(view);
-      declare const inputTarget: ${prefix}InputTarget;
+      declare const inputTarget: ${prefix}ScreenTarget;
       const click: void = await drive.click(inputTarget);
       const press: void = await drive.longPress(inputTarget);
       const input: void = await drive.input(inputTarget, 'hello');
@@ -91,6 +91,11 @@ for (const platform of ['android', 'ios']) {
       await drive.wait(target, 'visible');
       await drive.waitUntil(async () => true);
       const mainValue: number = await common.runOnMainThread(() => 42);
+      const treeNode: ${prefix}UITreeNode = await inspect.ui.tree(target, 0);
+      const nodeText: string | undefined = treeNode.text;
+      ${android
+        ? 'const nodeResId: string | undefined = treeNode.resourceId; const nodeDesc: string | undefined = treeNode.contentDescription;'
+        : 'const nodeId: string | undefined = treeNode.identifier; const nodeLabel: string | undefined = treeNode.accessibilityLabel;'}
       const thread: string | null = common.currentThreadName();
       const definition: ${prefix}MethodDefinition = ${definition};
       const installation: Promise<string> = override.method(definition, ${android ? 'true' : '1'});
@@ -162,6 +167,8 @@ for (const platform of ['android', 'ios']) {
       // @ts-expect-error Android inspect.source accepts source locations only
       inspect.source.watch({ className: 'Flags', method: 'enabled', fileLine: 12 });
       await drive.click('R.id.submit');
+      await element.findUiView('android.R.id.content');
+      await inspect.ui.tree(['id::android.R.id.content', 'id::R.id.panel']);
       await drive.wait(['id::R.id.panel', 'text::Submit'], 'visible');
       await override.field({ className: 'Flags', field: 'enabled' }, true);
       // @ts-expect-error className and instance are mutually exclusive
@@ -190,7 +197,7 @@ for (const [platform, prefix] of [['android', 'Android'], ['ios', 'IOS']]) {
   test(`${platform} inspect screenshot signatures distinguish element and window captures`, () => {
     check(platform, `export {};
       declare const ui: ${prefix}InspectUiApi;
-      declare const target: ${prefix}InspectUiTarget;
+      declare const target: ${prefix}ViewTarget;
       const { expect } = Test.create();
       await expect(undefined, 'window').toMatchWindowScreenshot('baseline.png');
       await expect().not.not.toMatchWindowScreenshot('baseline.png');

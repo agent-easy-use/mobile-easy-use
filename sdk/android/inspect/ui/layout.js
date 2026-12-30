@@ -1,6 +1,6 @@
 import Java from 'frida-java-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
-import { resolveView } from '../../element/target.js';
+import { requireView } from '../../element/target.js';
 
 export function localBounds(view) {
   return { x: 0, y: 0, width: Number(view.getWidth()), height: Number(view.getHeight()) };
@@ -43,16 +43,14 @@ export function windowGeometry(view) {
 
 export async function layout(target) {
   return runOnMainThread(() => {
-    const view = resolveView(target);
-    if (view === null) throw new Error('UI target was not found');
+    const view = requireView(target);
     return { bounds: localBounds(view), ...info(view) };
   });
 }
 
 export async function layoutInParent(target) {
   return runOnMainThread(() => {
-    const view = resolveView(target);
-    if (view === null) throw new Error('UI target was not found');
+    const view = requireView(target);
     const parent = view.getParent();
     const View = Java.use('android.view.View');
     if (parent === null || !View.class.isInstance(parent)) throw new Error('View parent is unavailable');
@@ -63,8 +61,7 @@ export async function layoutInParent(target) {
 
 export async function layoutInWindow(target) {
   return runOnMainThread(() => {
-    const view = resolveView(target);
-    if (view === null) throw new Error('UI target was not found');
+    const view = requireView(target);
     const { root, bounds, targetBounds } = windowGeometry(view);
     const offset = Java.array('int', [0, 0]);
     root.getLocationInWindow(offset);
@@ -76,8 +73,7 @@ export async function layoutInWindow(target) {
 
 export async function layoutInScreen(target) {
   return runOnMainThread(() => {
-    const view = resolveView(target);
-    if (view === null) throw new Error('UI target was not found');
+    const view = requireView(target);
     if (!view.isAttachedToWindow()) throw new Error('View is not attached to a window');
     const display = view.getDisplay();
     if (display === null) throw new Error('View display is unavailable');

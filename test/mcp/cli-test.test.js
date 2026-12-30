@@ -18,11 +18,12 @@ test('meu test discovers, connects, runs each file once, reports and closes', as
   const calls = [];
   let outcome = 'passed';
   let closeFails = false;
+  let reused = false;
   const server = await listenWebSocket({ port: 0, commands: new Map([
     ['session.connect', params => {
       assert.equal(params.deviceId, 'device1');
       calls.push('connect');
-      return { sessionId: 'one', reused: true };
+      return { sessionId: 'one', reused };
     }],
     ['exec', ({ script, sessionId }, { onProgress }) => {
       assert.equal(sessionId, 'one');
@@ -64,6 +65,15 @@ test('meu test discovers, connects, runs each file once, reports and closes', as
   assert.equal(failed.stdout, '0 passed, 2 failed');
   assert.match(failed.stderr, /afterEach: cleanup failed/);
   assert.equal(calls.at(-1), 'close');
+
+  reused = true;
+  for (const status of ['passed', 'failed']) {
+    outcome = status;
+    const result = await run('--file', 'a.test.js');
+    assert.equal(result.code, status === 'passed' ? 0 : 1);
+    assert.deepEqual(calls, ['connect', join(cwd, 'a.test.js#run')]);
+  }
+  reused = false;
 
   outcome = 'invalid';
   const invalid = await run('--file', 'helper.js');

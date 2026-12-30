@@ -30,6 +30,13 @@ describe('inspect.ui', () => {
     }
   });
 
+  test('tree, layout and targeted screenshots report ELEMENT_NOT_FOUND for a missing View', async () => {
+    for (const name of ['tree', 'layout', 'layoutInParent', 'layoutInWindow', 'layoutInScreen', 'screenshotElement', 'screenshotElementInWindow']) {
+      const error = await ui[name](['tag::inspect.ui.missing']).catch(e => e);
+      expect(error.code, name).toBe('ELEMENT_NOT_FOUND');
+    }
+  });
+
   test('wait accepts native Views and observes changes on the same object', async () => {
     await drive.wait(scene.button, 'exists');
     await drive.wait(scene.button, 'visible');
@@ -56,8 +63,21 @@ describe('inspect.ui', () => {
   test('tree preserves native identity and depth and nodes feed other APIs', async () => {
     const root = await ui.tree(['tag::inspect.ui.panel'], 1);
     try {
-      expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'target']);
+      expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'meuId', 'target']);
       expect(root.className).toBe('android.widget.FrameLayout');
+      expect(Number.isSafeInteger(root.meuId)).toBe(true);
+      expect(root.children[0].meuId).toBe(root.meuId + 1);
+      const target = 'meuId::' + root.meuId;
+      const again = await ui.tree(target, 0);
+      try {
+        expect(again.meuId > root.meuId).toBe(true);
+        expect(await ui.isExisting(target)).toBe(true);
+        expect(await ui.isExisting('meuId::' + again.meuId)).toBe(true);
+      } finally { disposeTree(again); }
+      expect(await ui.isExisting('meuId::' + root.children[1].meuId)).toBe(true);
+      expect(await ui.isExisting('meuId::999999')).toBe(false);
+      const error = await ui.isExisting([target]).catch(e => e);
+      expect(error.message).toBe('Invalid UI path step: ' + target);
       expect(root.bounds).toEqual({ x: 0, y: 0, width: 320, height: 400 });
       expect(root.children[0].bounds).toEqual({ x: 0, y: 0, width: 240, height: 160 });
       expect(root.children.length).toBe(2);
@@ -67,6 +87,7 @@ describe('inspect.ui', () => {
       try {
         expect(subtree.children.length).toBe(1);
         expect(subtree.children[0].className).toBe('android.widget.Button');
+        expect(subtree.children[0].text).toBe('Inspect');
         expect(subtree.children[0].bounds).toEqual({ x: 0, y: 0, width: 80, height: 40 });
         expect(await ui.isEnabled(subtree.children[0].target)).toBe(true);
         expect((await ui.layout(subtree.children[0].target)).bounds.width).toBe(80);
@@ -75,6 +96,76 @@ describe('inspect.ui', () => {
     let rejected = false;
     try { await ui.tree(scene.panel, -1); } catch (_) { rejected = true; }
     expect(rejected).toBe(true);
+  });
+
+  test('tree exposes semantic fields, omits password text, and formats resource IDs', async () => {
+    const Str = Java.use('java.lang.String');
+    const TextView = Java.use('android.widget.TextView');
+    const InputType = Java.use('android.text.InputType');
+    const PasswordTransformationMethod = Java.use('android.text.method.PasswordTransformationMethod');
+    const originalInputType = await runOnMainThread(() => Number(scene.field.getInputType()));
+    const originalTransform = await runOnMainThread(() => {
+      const m = scene.field.getTransformationMethod();
+      return m === null ? null : Java.retain(m);
+    });
+    const textPasswordType = InputType.TYPE_CLASS_TEXT.value | InputType.TYPE_TEXT_VARIATION_PASSWORD.value;
+    const visiblePasswordType = InputType.TYPE_CLASS_TEXT.value | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD.value;
+    const numberPasswordType = InputType.TYPE_CLASS_NUMBER.value | InputType.TYPE_NUMBER_VARIATION_PASSWORD.value;
+    try {
+      await runOnMainThread(() => {
+        scene.button.setContentDescription(Str.$new('Inspect button'));
+        Java.cast(scene.field, TextView).setText(Str.$new('secret123'));
+      });
+      const plainPanel = await ui.tree(scene.panel, 2);
+      try {
+        const button = plainPanel.children[0].children[0];
+        expect(button.text).toBe('Inspect');
+        expect(button.contentDescription).toBe('Inspect button');
+        expect('resourceId' in button).toBe(false);
+        expect('clickable' in button).toBe(false);
+        expect(plainPanel.children[1].text).toBe('secret123');
+      } finally { disposeTree(plainPanel); }
+
+      for (const mode of [
+        () => scene.field.setInputType(textPasswordType),
+        () => scene.field.setInputType(visiblePasswordType),
+        () => scene.field.setInputType(numberPasswordType),
+        () => {
+          scene.field.setInputType(originalInputType);
+          scene.field.setTransformationMethod(PasswordTransformationMethod.getInstance());
+        },
+      ]) {
+        await runOnMainThread(() => {
+          mode();
+          Java.cast(scene.field, TextView).setText(Str.$new('secret123'));
+        });
+        const masked = await ui.tree(scene.field, 0);
+        try {
+          expect('text' in masked).toBe(false);
+        } finally { disposeTree(masked); }
+      }
+    } finally {
+      await runOnMainThread(() => {
+        scene.button.setContentDescription(null);
+        scene.field.setInputType(originalInputType);
+        scene.field.setTransformationMethod(originalTransform);
+        if (originalTransform !== null) originalTransform.$dispose();
+        Java.cast(scene.field, TextView).setText(Str.$new(''));
+      });
+    }
+
+    const menu = await ui.tree(R.id.api_menu_override, 1);
+    try {
+      expect(menu.resourceId).toBe('R.id.api_menu_override');
+      expect(menu.contentDescription).toBe('capability:override');
+      expect('clickable' in menu).toBe(false);
+      expect(menu.children[0].text).toBe('Override');
+    } finally { disposeTree(menu); }
+
+    const content = await ui.tree('android.R.id.content', 0);
+    try {
+      expect(content.resourceId).toBe('android.R.id.content');
+    } finally { disposeTree(content); }
   });
 
   test('layout uses px and converts parent, window and screen positions', async () => {
