@@ -35,6 +35,12 @@ function runtimeInstruction({ module, uuid, address, method, language, optimized
   return { pc, method, language, optimized, variables };
 }
 
+export function matchesCondition(condition, get) {
+  const matched = condition({ get });
+  if (typeof matched !== 'boolean') throw new TypeError('Condition must return boolean');
+  return matched;
+}
+
 export function attachSourceHook(pc, callback) {
   const listener = observe(pc, callback);
   return async () => {

@@ -14,13 +14,14 @@ function watchSource(command) {
   const android = !!globalThis.Java;
   const definition = { ...command.definition };
   if (command.condition !== undefined) {
-    definition.condition = android ? getCallback(command.condition, 'condition') : command.condition;
+    definition.condition = getCallback(command.condition, 'condition');
   }
   let capture = command.capture;
   if (command.captureJs !== undefined) {
-    if (!android || capture !== undefined) throw new Error('--capture-js requires Android and cannot be combined with --capture');
+    if (capture !== undefined) throw new Error('Choose --capture or --capture-js');
     const factory = getCallback(command.captureJs, 'capture-js');
-    Java.performNow(() => { capture = factory(); });
+    if (android) Java.performNow(() => { capture = factory(); });
+    else capture = factory();
     if (Object.prototype.toString.call(capture) !== '[object Object]' || typeof capture.then === 'function' ||
         !Object.values(capture).every(value => (typeof value === 'string' && value.trim()) ||
           Object.prototype.toString.call(value) === '[object Function]')) {
@@ -36,7 +37,7 @@ function watchSource(command) {
 
 /**
  * @param {{action: 'ui'|'log'|'method'|'source'|'current'|'stop', tags?: string[], watchId?: string, definition?: object,
- *   condition?: string|ModuleReference, capture?: object, captureJs?: ModuleReference, stack?: number, filterJs?: ModuleReference, enterJs?: ModuleReference, leaveJs?: ModuleReference}} command
+ *   condition?: ModuleReference, capture?: object, captureJs?: ModuleReference, stack?: number, filterJs?: ModuleReference, enterJs?: ModuleReference, leaveJs?: ModuleReference}} command
  * @returns {Promise<boolean|object>} ui 返回即时结果， log、method 和 source 返回 { watchId }，current 和 stop 返回 SDK 快照 { data, error? }。
  */
 export async function execInspect(command) {

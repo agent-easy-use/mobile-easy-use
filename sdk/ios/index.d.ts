@@ -117,14 +117,14 @@ declare global {
      * Installation and removal have no thread guarantee. The caller must meet any thread requirements of the getter and setter.
      */
     field(definition: { instance: ObjCBridge.Object; property: string }, value: any): Promise<string>;
-    /** Supply local-variable changes, earlyReturn, or both. Values are native expressions.
-     * Concurrent removals share one request. If removal rejects, retry with the same ID.
-     * earlyReturn is an LLDB expression. Swift early return is not supported reliably:
-     * Swift Int(200) can report success but return an incorrect value to the native caller.
-     * Use Swift local-variable overrides instead. Objective-C returns still require an ABI-compatible expression.
+    /** Only local variables can be changed. Parameters are read-only.
+     * Write numbers and booleans, plus unoptimized direct stack locals:
+     * Swift String and single Optionals of String, numbers and Bool, or Objective-C
+     * NSString, NSNumber, NSArray and NSDictionary.
+     * Objective-C assumes strong ARC storage. Other ownership may crash the app.
+     * Use null for nil. Compiled code may already be using a copy.
      */
-    source(definition: IOSSourceDefinition, overrides: Record<string, string>, earlyReturn?: string): Promise<string>;
-    source(definition: IOSSourceDefinition, overrides: Record<string, string> | undefined, earlyReturn: string): Promise<string>;
+    source(definition: IOSOverrideSourceDefinition, overrides: Record<string, IOSJsonValue | ((context: IOSSourceContext) => IOSJsonValue)>): Promise<string>;
   }
   /** A failed capture may still contain partial data; do not infer absence from incomplete records.
    * Capacity limits or collection errors are reported through error, not thrown by this result type.
@@ -160,11 +160,12 @@ declare global {
     status: "running" | "returned"; durationMs: number | null;
     enter?: Record<string, any>; leave?: Record<string, any>; stack?: IOSMethodFrame[];
   }
-  /** Host source file and positive line number, or a hexadecimal address (0x...).
-   * An optional condition is a native expression evaluated at the breakpoint. */
-  type IOSSourceDefinition = ({ kind?: 'source'; file: string; line: number } | { kind: 'address'; address: string }) & { condition?: string };
-  /** Map output field names to nonempty native debugger expressions. */
-  type IOSSourceCapture = Record<string, string>;
+  type IOSSourceLocation = { kind?: 'source'; file: string; line: number } | { kind: 'address'; address: string };
+  type IOSOverrideSourceDefinition = { kind?: 'source'; file: string; line: number; condition?: (context: IOSSourceContext) => boolean };
+  /** get reads a visible, recoverable variable during the synchronous hit callback. */
+  interface IOSSourceContext { get(name: string): any }
+  type IOSSourceDefinition = IOSSourceLocation & { condition?: (context: IOSSourceContext) => boolean };
+  type IOSSourceCapture = Record<string, string | ((context: IOSSourceContext) => any)>;
   interface IOSSourceFrame { function: string | null; module: string | null; sourceFile: string | null; line: number | null }
   interface IOSSourceOptions {
     capture?: IOSSourceCapture;
@@ -172,9 +173,9 @@ declare global {
     stack?: number;
   }
   interface IOSSourceRecord extends IOSRecordDetails {
-    capture?: Record<string, IOSJsonValue>; stack?: IOSSourceFrame[];
+    capture?: Record<string, any>; stack?: IOSSourceFrame[];
   }
-  type IOSSourceSnapshot = IOSSnapshot<IOSSourceRecord>;
+  type IOSSourceSnapshot = IOSSnapshot<IOSSourceRecord> & { location?: { status: 'bound'; method?: string } };
   interface IOSInspectApi {
     /** Read cumulative records. Each record includes a timestamp and thread information. */
     current<T>(id: IOSWatchId<T>): Promise<T>;
@@ -200,8 +201,7 @@ declare global {
       watch(definition: IOSMethodDefinition, options?: IOSMethodOptions): Promise<IOSWatchId<IOSMethodSnapshot>>;
     };
     source: {
-      /** Evaluate captures at matching hits. current reads Host records as JSON snapshots.
-       * If the Host request fails, data contains the last cached snapshot. */
+      /** Observe a source line using matching Xcode build artifacts or a dSYM. Address-only watches have no local names. */
       watch(definition: IOSSourceDefinition, options?: IOSSourceOptions): Promise<IOSWatchId<IOSSourceSnapshot>>;
     };
   }
