@@ -53,9 +53,6 @@ export async function layout(target) {
       layoutDirection: Number(view.effectiveUserInterfaceLayoutDirection()) === 1 ? 'rtl' : 'ltr',
       translatesAutoresizingMaskIntoConstraints: Boolean(view.translatesAutoresizingMaskIntoConstraints()),
     };
-    const [a, b, c, d, tx, ty] = view.transform();
-    if (a !== 1 || b || c || d !== 1 || tx || ty)
-      result.transform = { a, b, c, d, tx: tx * scale, ty: ty * scale };
     const sizes = sizeConstraints(view, scale);
     if (sizes.length) result.sizeConstraints = sizes;
     const [width, height] = view.intrinsicContentSize();

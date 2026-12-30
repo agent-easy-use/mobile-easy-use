@@ -171,8 +171,6 @@ const { bounds } = await inspect.ui.tree(target, 0, 'window')
 
 Divide pixels by `density` for Android dp or by `scale` for iOS points.
 
-`transform` describes active transforms using native translation, scale and rotation properties on Android and an affine matrix on iOS.
-
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
 Save the entire current app window.

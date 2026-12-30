@@ -85,26 +85,6 @@ function layoutParams(params) {
   return result;
 }
 
-function transform(view) {
-  const result = {};
-  const tx = view.getTranslationX(), ty = view.getTranslationY(), tz = view.getTranslationZ();
-  const sx = view.getScaleX(), sy = view.getScaleY();
-  const rotation = view.getRotation(), rx = view.getRotationX(), ry = view.getRotationY();
-  if (tx) result.translationX = tx;
-  if (ty) result.translationY = ty;
-  if (tz) result.translationZ = tz;
-  if (sx !== 1) result.scaleX = sx;
-  if (sy !== 1) result.scaleY = sy;
-  if (rotation) result.rotation = rotation;
-  if (rx) result.rotationX = rx;
-  if (ry) result.rotationY = ry;
-  if (sx !== 1 || sy !== 1 || rotation || rx || ry) {
-    result.pivotX = view.getPivotX();
-    result.pivotY = view.getPivotY();
-  }
-  return result;
-}
-
 export async function layout(target) {
   return runOnMainThread(() => {
     const view = requireView(target);
@@ -135,8 +115,6 @@ export async function layout(target) {
     }
     if (linear || text) result.gravity = (linear ?? text).getGravity();
     if (linear) result.orientation = linear.getOrientation() ? 'vertical' : 'horizontal';
-    const changes = transform(view);
-    if (Object.keys(changes).length) result.transform = changes;
     return result;
   });
 }

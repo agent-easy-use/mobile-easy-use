@@ -171,8 +171,6 @@ const { bounds } = await inspect.ui.tree(target, 0, 'window')
 
 像素值除以 `density` 得到 Android 的 dp，除以 `scale` 得到 iOS 的点。
 
-`transform` 记录生效的变换。Android 使用平移、缩放、旋转等原生属性，iOS 使用仿射矩阵。
-
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
 保存当前应用窗口的完整画面。

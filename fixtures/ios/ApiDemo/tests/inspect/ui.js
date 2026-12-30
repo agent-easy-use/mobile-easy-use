@@ -210,7 +210,7 @@ describe('inspect.ui', () => {
     expect('clipping' in parent).toBe(false);
   });
 
-  test('layout respects nonzero bounds origin and transforms', async () => {
+  test('tree respects nonzero bounds origin and transforms', async () => {
     await runOnMainThread(() => scene.parent.setBounds_([[5, 7], [240, 160]]));
     const parent = (await ui.tree(scene.button, 0, 'parent')).bounds;
     const scale = await runOnMainThread(() => Number(scene.button.window().screen().scale()));
@@ -222,12 +222,12 @@ describe('inspect.ui', () => {
     expect(window.x).toBe(27 * scale);
     expect(window.y).toBe(49 * scale);
     await runOnMainThread(() => scene.button.setTransform_([0, 1, -1, 0, 0, 0]));
-    const transformed = await ui.layout(scene.button);
-    expect(transformed.transform.b).toBe(1);
     const rotated = (await ui.tree(scene.button, 0, 'parent')).bounds;
     expect(Math.abs(rotated.width - 40 * scale)).toBeLessThan(0.01);
     expect(Math.abs(rotated.height - 80 * scale)).toBeLessThan(0.01);
-    expect((await ui.layout(scene.button)).width).toBe(80 * scale);
+    const layout = await ui.layout(scene.button);
+    expect('transform' in layout).toBe(false);
+    expect(layout.width).toBe(80 * scale);
   });
 
   test('element screenshot returns a local image and supports visual assertions', async () => {

@@ -228,23 +228,17 @@ describe('inspect.ui', () => {
     }
   });
 
-  test('layout reads native translation', async () => {
-    await runOnMainThread(() => scene.button.setTranslationX(-32));
-    const layout = await ui.layout(scene.button);
-    expect(layout.transform).toEqual({ translationX: -32 });
-  });
-
-  test('layout maps scaling, rotation and scrolled parents', async () => {
+  test('tree maps scaling, rotation and scrolled parents', async () => {
     await runOnMainThread(() => { scene.button.setPivotX(0); scene.button.setPivotY(0); scene.button.setScaleX(2); scene.parent.scrollTo(5, 7); });
     const scaled = await treeBounds(scene.button, 'parent');
     expect(scaled).toEqual({ x: 7, y: 9, width: 160, height: 40 });
     await runOnMainThread(() => { scene.button.setScaleX(1); scene.button.setRotation(90); });
-    const transformed = await ui.layout(scene.button);
-    expect(transformed.transform.rotation).toBe(90);
     const rotated = await treeBounds(scene.button, 'parent');
     expect(Math.abs(rotated.width - 40)).toBeLessThan(0.01);
     expect(Math.abs(rotated.height - 80)).toBeLessThan(0.01);
-    expect((await ui.layout(scene.button)).width).toBe(80);
+    const layout = await ui.layout(scene.button);
+    expect('transform' in layout).toBe(false);
+    expect(layout.width).toBe(80);
   });
 
   test('element screenshot returns a local image and supports visual assertions', async () => {
