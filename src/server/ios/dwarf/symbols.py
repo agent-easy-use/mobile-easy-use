@@ -4,46 +4,54 @@ import os
 import lldb
 
 
-def open_module(image):
-    # Let LLDB infer the platform from the Mach-O. Specifying an iOS triple
-    # here would exclude simulator binaries with the same arm64 CPU type.
-    spec = lldb.SBModuleSpec()
-    spec.SetFileSpec(lldb.SBFileSpec(image["path"]))
-    module = lldb.SBModule(spec)
+def check_uuid(module, image):
     uuid = (module.GetUUIDString() or "").replace("-", "").lower()
     if not module.IsValid() or uuid != image["uuid"]:
-        raise ValueError("Loaded image UUID mismatch: " + image["path"])
-    return module
+        raise ValueError("Loaded image UUID mismatch: " + image["dsymPath"])
 
 
-def object_files(image):
-    # The Mach-O debug map groups symbols by compilation unit. Each group
-    # starts with N_SO (source) and N_OSO (object or archive member). LLDB
-    # exposes the next sibling index in the source symbol's size field.
-    # Jump over the function symbols without opening every .o in the app.
-    module = open_module(image)
-    count = module.GetNumSymbols()
-    i = 0
-    while i < count and module.GetSymbolAtIndex(i).GetType() == lldb.eSymbolTypeASTFile:
-        i += 1
-    rows = []
-    while i + 1 < count:
-        source = module.GetSymbolAtIndex(i)
-        if source.GetType() != lldb.eSymbolTypeSourceFile:
-            break
-        obj = module.GetSymbolAtIndex(i + 1)
-        sibling = source.GetSize()
-        if obj.GetType() != lldb.eSymbolTypeObjectFile or not i + 1 < sibling <= count:
-            raise ValueError("Invalid debug map: " + image["path"])
-        rows.append((source.name, obj.name))
-        i = sibling
-    return rows
+def in_epilogue(address):
+    # SBLineEntry 没有公开的尾声标志访问器。LLDB 只在尾声的第一条行记录
+    # 标记 epilogue_begin，因此从当前函数入口检查到断点，覆盖后续行。
+    row = address.GetFunction().GetStartAddress()
+    while row.GetFileAddress() <= address.GetFileAddress():
+        context = row.GetSymbolContext(lldb.eSymbolContextLineEntry)
+        if "is_epilogue_begin = TRUE" in str(context):
+            return True
+        end = context.GetLineEntry().GetEndAddress()
+        if not end.IsValid() or end.GetFileAddress() <= row.GetFileAddress():
+            raise ValueError("Incomplete breakpoint line table")
+        row = end
+    return False
 
 
-def resolve(action, params):
-    if action == "objectFiles":
-        return [object_files(image) for image in params["images"]]
-    raise ValueError("Unknown symbol query: " + action)
+def resolve_breakpoint(image, line):
+    source = image["source"]
+    # 仅创建离线 Target，不启动进程，也不加载依赖库。
+    error = lldb.SBError()
+    target = lldb.debugger.CreateTarget(image["dsymPath"], None, None, False, error)
+    if not target.IsValid():
+        raise ValueError(str(error))
+    check_uuid(target.GetModuleAtIndex(0), image)
+
+    # 即使关闭 move_to_nearest_code，跳过函数序言仍可能把断点移到下一行。
+    bp = target.BreakpointCreateByLocation(lldb.SBFileSpec(source), line, 0, 0, lldb.SBFileSpecList(), False)
+    if bp.GetNumLocations() > 1:
+        raise ValueError(f"Ambiguous breakpoint at {source}:{line}")
+    if not bp.GetNumLocations():
+        raise ValueError(f"No executable statement at {source}:{line}")
+    address = bp.GetLocationAtIndex(0).GetAddress()
+    entry = address.GetLineEntry()
+    if not address.GetFunction().IsValid() or entry.GetLine() != line:
+        raise ValueError(f"No executable statement at {source}:{line}")
+    if in_epilogue(address):
+        raise ValueError(f"Function epilogue at {source}:{line}")
+
+    return dict(address=hex(address.GetFileAddress()), file=str(entry.GetFileSpec()))
 
 
-print("MEU_RESULT " + json.dumps(resolve(**json.loads(os.environ["MEU_REQUEST"]))))
+try:
+    result = resolve_breakpoint(**json.loads(os.environ["MEU_REQUEST"]))
+except ValueError as error:
+    result = {"error": str(error)}
+print("MEU_RESULT " + json.dumps(result))
