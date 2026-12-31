@@ -82,6 +82,26 @@ meu inspect ui style --target meuId::24
 meu inspect ui screenshot --target meuId::24 --in-window
 ```
 
+## 按钮完整可见，标题为什么显示不全？
+
+`visible` 描述控件本身的可见状态。即使按钮完整可见，标题也可能因为空间不足而被省略。用 `style` 对比原文和排版后的文字。
+
+```sh
+meu inspect ui style --target R.id.submit
+```
+
+例如，Android 返回结果中的 `text` 包含以下字段。
+
+```json
+{
+  "content": "Submit your order",
+  "ellipsized": true,
+  "displayedText": "Submit your…"
+}
+```
+
+还可以结合 `text.fontSize`、`text.lineWidths` 和 `layout` 返回的宽度及内容边距排查空间是否足够。在 iOS 上，用 `meu inspect ui screenshot --target R.id.submit` 对照画面和 `text.content`。
+
 ## 参数
 
 | 参数 | 要求 | 说明 |
@@ -100,5 +120,5 @@ meu inspect ui screenshot --target meuId::24 --in-window
 | exists / visible / hidden / focused / enabled | 与操作同名，如 `visible` | boolean | 目标当前是否满足相应状态。 |
 | tree | 顶层对象 | object | 以目标元素为根的节点树。每个节点都有临时标识 `meuId`，可在当前会话中用作 `--target`。 |
 | [layout](../../sdk/inspect/ui.md#layout) | 顶层对象 | object | 查看控件自身的尺寸、边距以及影响其尺寸的布局规则。 |
-| [style](../../sdk/inspect/ui.md#style) | 顶层对象 | object | 查看控件当前的可见状态、可见区域、不透明度、背景色和平移、缩放、旋转等变换。 |
+| [style](../../sdk/inspect/ui.md#style) | 顶层对象 | object | 查看控件的可见状态、可见区域、不透明度、背景色、视觉变换和文本样式。 |
 | screenshot | 顶层对象 | object | 截图文件信息，含 filePath、width 和 height。 |

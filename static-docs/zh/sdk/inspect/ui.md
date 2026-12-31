@@ -231,6 +231,29 @@ Android 分别给出平移、缩放、旋转（度）及适用的变换中心。
 
 结果还包含 `className`、`unit`（`px`）以及 Android 的 `density` 或 iOS 的 `scale`。
 
+### 文字内容和排版
+
+`text` 提供目标控件自身的文本信息。支持 Android `TextView` 及其子类，以及 iOS 的 `UILabel`、有标题的 `UIButton`、`UITextField` 和 `UITextView`。密码输入框省略整个 `text` 对象。
+
+| 字段 | 含义 |
+| --- | --- |
+| `text.content` | 原始文本。按钮返回当前状态的标题。 |
+| `text.fontSize` | 基础字号（px）。iOS 自动缩小文字时，实际绘制的字号可能更小。 |
+| `text.color` | 基础文字颜色（`#AARRGGBB`）。富文本的局部样式可能不同。 |
+
+iOS 仅在能获取字体或颜色时返回对应字段，颜色无法表示为单一色值时返回 `null`。
+
+Android 完成排版后还提供以下信息。
+
+| 字段 | 含义 |
+| --- | --- |
+| `text.lineCount` | 当前排版的行数，包括被父容器裁剪的行。 |
+| `text.lineWidths` | 各行的排版宽度（px），包含行尾空白。 |
+| `text.ellipsized` | 是否有行实际发生了省略。 |
+| `text.displayedText` | 仅在 `ellipsized` 为 `true` 时返回。包含系统的文字转换和省略号，保留显式换行，自动折行处不插入换行符。 |
+
+控件完整可见时，文字仍可能被省略。要核对画面中的文字和遮挡情况，可以结合[窗口截图](#screenshotElementInWindow)查看。
+
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
 保存当前应用窗口的完整画面。

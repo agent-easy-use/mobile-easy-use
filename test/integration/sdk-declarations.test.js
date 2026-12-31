@@ -99,6 +99,11 @@ for (const platform of ['android', 'ios']) {
       const visibility: 'full' | 'partial' | 'none' = style.visible;
       const visibleBounds: ${prefix}UIRect | undefined = style.visibleBounds;
       const background: string | null | undefined = style.backgroundColor;
+      const sourceText: string | undefined = style.text?.content;
+      const fontSize: number | undefined = style.text?.fontSize;
+      const textColor: string | null | undefined = style.text?.color;
+      ${android ? 'const widths: number[] | undefined = style.text?.lineWidths;' : '// @ts-expect-error iOS does not report line widths\n      style.text?.lineWidths;'}
+      ${android ? 'if (style.text?.ellipsized) { const displayed: string | undefined = style.text.displayedText; }' : '// @ts-expect-error iOS does not report ellipsized text\n      style.text?.displayedText;'}
       // @ts-expect-error style reports visibility instead of container flags
       style.clipping;
       // @ts-expect-error style requires a target

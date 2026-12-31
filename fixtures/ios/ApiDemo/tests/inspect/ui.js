@@ -188,6 +188,71 @@ describe('inspect.ui', () => {
     }
   });
 
+  test('style reads the label source, base font and color without guessing truncation', async () => {
+    const content = '商品标题 👩🏽‍💻 Hello world';
+    const label = await runOnMainThread(() => {
+      const view = ObjC.classes.UILabel.alloc().initWithFrame_([[0, 0], [60, 20]]);
+      view.setText_(content);
+      view.setFont_(ObjC.classes.UIFont.systemFontOfSize_(16));
+      view.setTextColor_(ObjC.classes.UIColor.redColor());
+      scene.panel.addSubview_(view);
+      return view;
+    });
+    try {
+      const style = await ui.style(label);
+      expect(style.text).toEqual({ content, fontSize: 16 * style.scale, color: '#FFFF0000' });
+      await runOnMainThread(() => {
+        label.setHighlightedTextColor_(ObjC.classes.UIColor.blueColor());
+        label.setHighlighted_(true);
+      });
+      const highlighted = await ui.style(label);
+      expect(highlighted.text.color).toBe('#FF0000FF');
+      const parent = await ui.style(scene.panel);
+      expect('text' in parent).toBe(false);
+    } finally {
+      await runOnMainThread(() => {
+        label.removeFromSuperview();
+        label.release();
+      });
+    }
+  });
+
+  test('style reads multiline UITextView content and omits it in secure mode', async () => {
+    const view = await runOnMainThread(() => {
+      const input = ObjC.classes.UITextView.alloc().initWithFrame_([[0, 0], [120, 60]]);
+      input.setText_('First\n第二行');
+      scene.panel.addSubview_(input);
+      return input;
+    });
+    try {
+      const plain = await ui.style(view);
+      expect(plain.text.content).toBe('First\n第二行');
+      await runOnMainThread(() => view.setSecureTextEntry_(true));
+      const secure = await ui.style(view);
+      expect('text' in secure).toBe(false);
+    } finally {
+      await runOnMainThread(() => {
+        view.removeFromSuperview();
+        view.release();
+      });
+    }
+  });
+
+  test('style uses the current button title and omits secure input', async () => {
+    await runOnMainThread(() => {
+      scene.button.setTitle_forState_('Selected', 4); // UIControlStateSelected
+      scene.button.setSelected_(true);
+      scene.field.setText_('sample');
+    });
+    const button = await ui.style(buttonPath);
+    expect(button.text.content).toBe('Selected');
+    const field = await ui.style(scene.field);
+    expect(field.text.content).toBe('sample');
+    await runOnMainThread(() => scene.field.setSecureTextEntry_(true));
+    const secure = await ui.style(scene.field);
+    expect('text' in secure).toBe(false);
+  });
+
   test('style reads the target’s transform and current background by meuId', async () => {
     const node = await ui.tree(scene.button, 0);
     const target = `meuId::${node.meuId}`;

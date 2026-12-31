@@ -164,6 +164,8 @@ describe('inspect.ui', () => {
           mode();
           Java.cast(scene.field, TextView).setText(Str.$new('secret123'));
         });
+        const style = await ui.style(scene.field);
+        expect('text' in style).toBe(false);
         const masked = await ui.tree(scene.field, 0);
         try {
           expect('text' in masked).toBe(false);
@@ -192,6 +194,58 @@ describe('inspect.ui', () => {
     try {
       expect(content.resourceId).toBe('android.R.id.content');
     } finally { disposeTree(content); }
+  });
+
+  test('style reads source text before layout and reports line widths once laid out', async () => {
+    const label = await runOnMainThread(() => {
+      const view = Java.use('android.widget.TextView').$new(scene.panel.getContext());
+      view.setTextSize(0, 32); // px
+      view.setTextColor(0xff112233 | 0);
+      view.setText(Java.use('java.lang.String').$new('你好\nHello'));
+      return Java.retain(view);
+    });
+    try {
+      const before = await ui.style(label);
+      expect(before.text).toEqual({ content: '你好\nHello', fontSize: 32, color: '#FF112233' });
+      await runOnMainThread(() => {
+        label.measure(1073741824 + 400, 0); // Exactly 400 px wide, unconstrained height.
+        label.layout(0, 0, 400, label.getMeasuredHeight());
+      });
+      const { text } = await ui.style(label);
+      expect(text.lineCount).toBe(2);
+      expect(text.lineWidths.length).toBe(2);
+      expect(text.lineWidths.every(width => width > 0 && width <= 400)).toBe(true);
+      expect(text.ellipsized).toBe(false);
+      expect('displayedText' in text).toBe(false);
+    } finally { label.$dispose(); }
+  });
+
+  test('style preserves native ellipses, emoji and explicit breaks without leaking hidden paragraphs', async () => {
+    const cases = [
+      ['START', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 1, /^…[A-Z]+Z$/],
+      ['MIDDLE', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 1, /^A[A-Z]+…[A-Z]+Z$/],
+      ['END', '👩🏽‍💻中文商品标题很长很长', 1, /^👩🏽‍💻中文.*…$/],
+      ['END', 'A\uFEFFBCDEFGHIJKLMNOP', 1, /^A\uFEFFB[A-Z]+…$/],
+      ['END', '第一行\n第二行\n第三行', 2, /^第一行\n第二行…$/],
+    ];
+    for (const [mode, content, lines, expected] of cases) {
+      const label = await runOnMainThread(() => {
+        const view = Java.use('android.widget.TextView').$new(scene.panel.getContext());
+        view.setTextSize(0, 32);
+        view.setMaxLines(lines);
+        view.setEllipsize(Java.use('android.text.TextUtils$TruncateAt')[mode].value);
+        view.setText(Java.use('java.lang.String').$new(content));
+        view.measure(1073741824 + 206, 0); // Exactly 206 px wide.
+        view.layout(0, 0, 206, view.getMeasuredHeight());
+        return Java.retain(view);
+      });
+      try {
+        const { text } = await ui.style(label);
+        expect(text.content).toBe(content);
+        expect(text.ellipsized).toBe(true);
+        expect(expected.test(text.displayedText), text.displayedText).toBe(true);
+      } finally { label.$dispose(); }
+    }
   });
 
   test('style reads the target’s transform and current background by meuId', async () => {

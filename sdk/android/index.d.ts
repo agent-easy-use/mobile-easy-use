@@ -251,7 +251,7 @@ declare global {
      * @example const { width, height } = await inspect.ui.layout(R.id.form);
      */
     layout(target: AndroidViewTarget): Promise<AndroidUILayout>;
-    /** Inspect geometric visibility, alpha, background and transform on the UI thread.
+    /** Inspect geometric visibility, alpha, background, transform and text on the UI thread.
      * Missing targets throw ELEMENT_NOT_FOUND. Other views covering the target are ignored.
      * @example const style = await inspect.ui.style('meuId::12');
      */
@@ -313,6 +313,21 @@ declare global {
     minHeight?: number;
   }
   interface AndroidUIStyle {
+    /** TextView and subclasses, excluding password fields. Layout fields appear once laid out. */
+    text?: {
+      /** Source text before display transformations. */
+      content: string;
+      /** Base text size in px and current text color in #AARRGGBB. */
+      fontSize: number;
+      color: string;
+      lineCount?: number;
+      /** Layout widths in px, including trailing whitespace. */
+      lineWidths?: number[];
+      /** Whether Android applied an ellipsis in any line. */
+      ellipsized?: boolean;
+      /** Only when ellipsized. Preserves explicit breaks, omits soft wraps. */
+      displayedText?: string;
+    };
     className: string;
     unit: 'px';
     density: number;

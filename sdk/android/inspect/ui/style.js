@@ -3,6 +3,7 @@ import { runOnMainThread } from '../../common/main-thread.js';
 import { requireView } from '../../element/target.js';
 import { visibilityNow } from '../../element/state.js';
 import { pixelInfo, projectToScreen } from './layout.js';
+import { isPasswordField } from './text.js';
 
 function transform(view) {
   const result = {};
@@ -44,6 +45,43 @@ function backgroundColor(view) {
   return null;
 }
 
+function textStyle(view) {
+  const TextView = Java.use('android.widget.TextView');
+  if (!TextView.class.isInstance(view)) return;
+  const target = Java.cast(view, TextView);
+  if (isPasswordField(target, Java.use('android.text.method.PasswordTransformationMethod'))) return;
+
+  const text = {
+    content: target.getText().toString(),
+    fontSize: target.getTextSize(),
+    color: hex(target.getCurrentTextColor()),
+  };
+  const layout = target.getLayout();
+  if (!layout) return text;
+
+  text.lineCount = layout.getLineCount();
+  text.lineWidths = [];
+  let raw, displayed = '', offset = 0;
+  for (let i = 0; i < text.lineCount; i++) {
+    text.lineWidths.push(layout.getLineWidth(i));
+    const count = layout.getEllipsisCount(i);
+    if (!count) continue;
+
+    // Layout already inserted the native ellipsis. Strip only its padding,
+    // preserving any U+FEFF outside the ellipsized range.
+    raw ??= layout.getText().toString();
+    const start = layout.getLineStart(i) + layout.getEllipsisStart(i);
+    displayed += raw.slice(offset, start) + raw.slice(start, start + count).replace(/\uFEFF/g, '');
+    offset = start + count;
+  }
+  text.ellipsized = raw !== undefined;
+  if (text.ellipsized) {
+    // Explicit newlines can leave unlaid paragraphs in the backing string.
+    text.displayedText = displayed + raw.slice(offset, layout.getLineEnd(text.lineCount - 1));
+  }
+  return text;
+}
+
 function visibility(view) {
   const { region, ...state } = visibilityNow(view);
   if (!region) return { ...state, visible: 'none' };
@@ -62,6 +100,8 @@ export async function style(target) {
   return runOnMainThread(() => {
     const view = requireView(target);
     const result = { className: view.$className, ...pixelInfo(view), ...visibility(view) };
+    const text = textStyle(view);
+    if (text) result.text = text;
     const background = backgroundColor(view);
     if (background !== undefined) result.backgroundColor = background;
     const changes = transform(view);

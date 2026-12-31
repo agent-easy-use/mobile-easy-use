@@ -11,7 +11,7 @@
 | `inspect.ui.state` | `{"state":"visible","target":"R.id.checkout"}` | 布尔值。支持 exists、visible、hidden、focused、enabled。hidden 要求元素存在且不可见。 |
 | `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | 轻量的控件树，每个节点都有临时标识 `meuId`。`depth` 默认 3，范围 0–64。 |
 | `inspect.ui.layout` | `{"target":"meuId::12"}` | 查看控件自身的尺寸、边距以及影响其尺寸的布局规则。 |
-| [`inspect.ui.style`](../sdk/inspect/ui.md#style) | `{"target":"meuId::12"}` | 查看控件当前的可见状态、可见区域、不透明度、背景色和平移、缩放、旋转等变换。`visible` 为 `partial` 或 `none` 时查看 `visibilityReason`，为 `partial` 时还可查看 `visibleBounds`。 |
+| [`inspect.ui.style`](../sdk/inspect/ui.md#style) | `{"target":"meuId::12"}` | 查看控件的可见状态、可见区域、不透明度、背景色、视觉变换和文本样式。`visible` 为 `partial` 或 `none` 时查看 `visibilityReason`，为 `partial` 时还可查看 `visibleBounds`。 |
 | `inspect.ui.screenshot` | `{}` 或 `{"target":"R.id.checkout","in-window":true}` | 截图的 filePath、width、height。省略 target 截取窗口，传入 target 截取元素，添加 in-window 可在窗口中标出元素。 |
 
 已知标识或路径时，直接传入 `target`。也可以从 `inspect.ui.tree` 的结果中获取目标节点的 `meuId`。例如，在同一会话中传入 `{"target":"meuId::12"}`，可以继续查看这个节点的子树、查询布局和样式，或通过 `drive.click` 点击它。详见[元素定位](../intro/element.md)。
@@ -19,6 +19,8 @@
 如果 `inspect.ui.state` 的 `visible` 查询返回 `true`，用 `inspect.ui.style` 区分完整可见和部分可见。要确认其他控件的遮挡，用 `{"target":"meuId::12","in-window":true}` 调用 `inspect.ui.screenshot`。
 
 要比较多个节点的位置，用 `{"target":"R.id.checkout","depth":2,"space":"target"}` 调用 `inspect.ui.tree`。每个节点都会附带相对于 `R.id.checkout` 的像素范围 `bounds`。`space` 也支持 `local`、`parent`、`window` 和 `screen`。
+
+查看文字时，用 `text.content` 读取原文。在 Android 上，如果 `text.ellipsized` 为 `true`，可通过 `text.displayedText` 查看省略后的内容。在 iOS 上，用目标控件的截图确认文字是否完整。
 
 ## 持续观察
 
