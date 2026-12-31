@@ -199,7 +199,8 @@ describe('inspect.ui', () => {
     expect(own.unit).toBe('px');
     expect(own.width).toBe(80 * scale);
     expect(own.height).toBe(40 * scale);
-    expect(own.intrinsicContentSize.width).toBeGreaterThan(0);
+    for (const key of ['translatesAutoresizingMaskIntoConstraints', 'contentHuggingPriority', 'compressionResistancePriority'])
+      expect(key in own, key).toBe(false);
     for (const key of ['parentMeuId', 'bounds', 'layoutDirection', 'transform', 'visibleBounds', 'scroll'])
       expect(key in own, key).toBe(false);
     for (const key of ['axis', 'alignment', 'distribution', 'spacing', 'contentHorizontalAlignment', 'contentVerticalAlignment'])
@@ -208,8 +209,25 @@ describe('inspect.ui', () => {
     expect(parent.width).toBe(240 * scale);
     expect(parent.height).toBe(160 * scale);
     expect(parent.layoutMargins).toEqual({ top: 0, left: 2 * scale, right: 0, bottom: 3 * scale });
-    expect(Object.keys(parent.safeAreaInsets).sort()).toEqual(['bottom', 'left', 'right', 'top']);
+    const [top, left, bottom, right] = await runOnMainThread(() => scene.parent.safeAreaInsets());
+    expect(parent.safeAreaInsets).toEqual([top, left, bottom, right].some(Boolean)
+      ? { top: top * scale, left: left * scale, bottom: bottom * scale, right: right * scale }
+      : undefined);
+    expect('safeAreaInsets' in await ui.layout(scene.field)).toBe(false);
+    expect('intrinsicContentSize' in parent).toBe(false);
     expect('clipping' in parent).toBe(false);
+  });
+
+  test('layout reports only differing intrinsic dimensions in pixels', async () => {
+    const [width, height] = await runOnMainThread(() => scene.button.intrinsicContentSize());
+    const resize = (w, h) => runOnMainThread(() => scene.button.setBounds_([[0, 0], [w, h]]));
+    await resize(width, height);
+    const equal = await ui.layout(scene.button);
+    expect('intrinsicContentSize' in equal).toBe(false);
+    await resize(width + 10, height);
+    expect((await ui.layout(scene.button)).intrinsicContentSize).toEqual({ width: width * equal.scale });
+    await resize(width, height + 10);
+    expect((await ui.layout(scene.button)).intrinsicContentSize).toEqual({ height: height * equal.scale });
   });
 
   test('layout uses UIView insets for text views', async () => {

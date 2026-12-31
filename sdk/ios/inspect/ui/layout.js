@@ -48,24 +48,17 @@ export async function layout(target) {
     const bounds = pixels(rect(view.bounds()), scale);
     const result = {
       className: view.$className, unit: 'px', scale, width: bounds.width, height: bounds.height,
-      layoutMargins: edges(view.layoutMargins(), scale), safeAreaInsets: edges(view.safeAreaInsets(), scale),
-      translatesAutoresizingMaskIntoConstraints: Boolean(view.translatesAutoresizingMaskIntoConstraints()),
+      layoutMargins: edges(view.layoutMargins(), scale),
     };
+    const safeArea = edges(view.safeAreaInsets(), scale);
+    if (Object.values(safeArea).some(Boolean)) result.safeAreaInsets = safeArea;
     const sizes = sizeConstraints(view, scale);
     if (sizes.length) result.sizeConstraints = sizes;
     const [width, height] = view.intrinsicContentSize();
-    if (width >= 0 || height >= 0) {
-      const size = {};
-      if (width >= 0) size.width = width * scale;
-      if (height >= 0) size.height = height * scale;
-      result.intrinsicContentSize = size;
-      result.contentHuggingPriority = { horizontal: Number(view.contentHuggingPriorityForAxis_(0)),
-        vertical: Number(view.contentHuggingPriorityForAxis_(1)) };
-      result.compressionResistancePriority = {
-        horizontal: Number(view.contentCompressionResistancePriorityForAxis_(0)),
-        vertical: Number(view.contentCompressionResistancePriorityForAxis_(1)),
-      };
-    }
+    const intrinsic = {};
+    if (width >= 0 && width * scale !== bounds.width) intrinsic.width = width * scale;
+    if (height >= 0 && height * scale !== bounds.height) intrinsic.height = height * scale;
+    if (Object.keys(intrinsic).length) result.intrinsicContentSize = intrinsic;
     return result;
   });
 }

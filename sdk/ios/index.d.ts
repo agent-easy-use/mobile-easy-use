@@ -286,11 +286,10 @@ declare global {
     /** Owning UIScreen.scale. Divide tree screen coordinates by scale for drive input in points. */
     scale: number;
     layoutMargins: IOSUIInsets;
-    safeAreaInsets: IOSUIInsets;
-    translatesAutoresizingMaskIntoConstraints: boolean;
+    /** All four edges in px when at least one inset is nonzero. */
+    safeAreaInsets?: IOSUIInsets;
+    /** Only defined intrinsic dimensions that differ from the actual size, in px. */
     intrinsicContentSize?: { width?: number; height?: number };
-    contentHuggingPriority?: { horizontal: number; vertical: number };
-    compressionResistancePriority?: { horizontal: number; vertical: number };
     /** Constant size constraints installed on this view, in px. */
     sizeConstraints?: Array<{
       dimension: 'width' | 'height'; relation: '<=' | '=' | '>=';
