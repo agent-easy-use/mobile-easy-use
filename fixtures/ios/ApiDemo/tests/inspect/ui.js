@@ -190,6 +190,8 @@ describe('inspect.ui', () => {
 
   test('layout reads local size, layout margins and safe area in pixels', async () => {
     const scale = await runOnMainThread(() => {
+      scene.parent.widthAnchor().constraintEqualToConstant_(240).setActive_(true);
+      scene.parent.heightAnchor().constraintEqualToConstant_(160).setActive_(true);
       scene.parent.setLayoutMargins_([0, 2, 3, 0]);
       scene.parent.setInsetsLayoutMarginsFromSafeArea_(false);
       return Number(scene.button.window().screen().scale());
@@ -214,6 +216,7 @@ describe('inspect.ui', () => {
       ? { top: top * scale, left: left * scale, bottom: bottom * scale, right: right * scale }
       : undefined);
     expect('safeAreaInsets' in await ui.layout(scene.field)).toBe(false);
+    expect('sizeConstraints' in parent).toBe(false);
     expect('intrinsicContentSize' in parent).toBe(false);
     expect('clipping' in parent).toBe(false);
   });

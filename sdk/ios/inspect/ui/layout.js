@@ -26,22 +26,6 @@ function edges(insets, scale) {
   return pixels({ top, left, bottom, right }, scale);
 }
 
-// Only constant size constraints installed on the target have a standalone
-// dimension. Relative constraints depend on other items in the layout.
-function sizeConstraints(view, scale) {
-  const constraints = view.constraints(), sizes = [];
-  for (let i = 0; i < Number(constraints.count()); i++) {
-    const item = constraints.objectAtIndex_(i);
-    if (!item.firstItem()?.handle.equals(view.handle) || item.secondItem() !== null) continue;
-    const attribute = Number(item.firstAttribute());
-    if (attribute !== 7 && attribute !== 8) continue;
-    sizes.push({ dimension: attribute === 7 ? 'width' : 'height',
-      relation: ['<=', '=', '>='][Number(item.relation()) + 1],
-      constant: Number(item.constant()) * scale, priority: Number(item.priority()) });
-  }
-  return sizes;
-}
-
 export async function layout(target) {
   return runOnMainThread(() => {
     const view = requireView(target), scale = scaleFor(view);
@@ -52,8 +36,6 @@ export async function layout(target) {
     };
     const safeArea = edges(view.safeAreaInsets(), scale);
     if (Object.values(safeArea).some(Boolean)) result.safeAreaInsets = safeArea;
-    const sizes = sizeConstraints(view, scale);
-    if (sizes.length) result.sizeConstraints = sizes;
     const [width, height] = view.intrinsicContentSize();
     const intrinsic = {};
     if (width >= 0 && width * scale !== bounds.width) intrinsic.width = width * scale;
