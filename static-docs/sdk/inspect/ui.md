@@ -237,6 +237,10 @@ Results also include `className`, `unit` (`px`), and Android `density` or iOS `s
 
 After layout, Android also reports `lineCount`, `lineWidths` in px and `ellipsized` within `text`. Only when `ellipsized` is `true` does `displayedText` contain the text with the ellipsis.
 
+### Image controls
+
+When an image is set, `image` reports `scaleType` for Android `ImageView` or `contentMode` for iOS `UIImageView`. When available, `bitmapWidth` and `bitmapHeight` give the current bitmap’s pixel dimensions. Compare them with the control size from `layout` to investigate blurry or stretched images.
+
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
 Save the entire current app window.

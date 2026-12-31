@@ -251,7 +251,7 @@ declare global {
      * @example const { width, height } = await inspect.ui.layout(R.id.form);
      */
     layout(target: AndroidViewTarget): Promise<AndroidUILayout>;
-    /** Inspect geometric visibility, alpha, background, transform and text on the UI thread.
+    /** Inspect geometric visibility, alpha, background, transform, text and image on the UI thread.
      * Missing targets throw ELEMENT_NOT_FOUND. Other views covering the target are ignored.
      * @example const style = await inspect.ui.style('meuId::12');
      */
@@ -327,6 +327,13 @@ declare global {
       ellipsized?: boolean;
       /** Only when ellipsized. Preserves explicit breaks, omits soft wraps. */
       displayedText?: string;
+    };
+    /** ImageView with a drawable. Dimensions in px for the current bitmap when available. */
+    image?: {
+      bitmapWidth?: number;
+      bitmapHeight?: number;
+      scaleType: 'MATRIX' | 'FIT_XY' | 'FIT_START' | 'FIT_CENTER' | 'FIT_END'
+        | 'CENTER' | 'CENTER_CROP' | 'CENTER_INSIDE';
     };
     className: string;
     unit: 'px';

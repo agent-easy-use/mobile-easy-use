@@ -100,5 +100,5 @@ meu inspect ui screenshot --target meuId::24 --in-window
 | exists / visible / hidden / focused / enabled | 与操作同名，如 `visible` | boolean | 目标当前是否满足相应状态。 |
 | tree | 顶层对象 | object | 以目标元素为根的节点树。每个节点都有临时标识 `meuId`，可在当前会话中用作 `--target`。 |
 | [layout](../../sdk/inspect/ui.md#layout) | 顶层对象 | object | 查看控件自身的尺寸、边距以及影响其尺寸的布局规则。 |
-| [style](../../sdk/inspect/ui.md#style) | 顶层对象 | object | 查看控件的可见状态、可见区域、不透明度、背景色、视觉变换和文本样式。 |
+| [style](../../sdk/inspect/ui.md#style) | 顶层对象 | object | 查看控件的可见状态、可见区域、不透明度、背景色、视觉变换、文本样式和图片缩放信息。 |
 | screenshot | 顶层对象 | object | 截图文件信息，含 filePath、width 和 height。 |

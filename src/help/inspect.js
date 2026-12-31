@@ -8,7 +8,7 @@ export const states = {
 
 export const tree = 'Explore a lightweight hierarchy by class name, identifier and text. Each node has a temporary meuId for targeting that exact control in the same session.';
 export const layout = 'Inspect a control’s size, insets, and the layout rules that affect its size.';
-export const style = 'Inspect a control’s visibility, opacity, background color, transforms and text styles.';
+export const style = 'Inspect a control’s visibility, opacity, background color, transforms, text styles and image scaling.';
 export const screenshot = 'Save a window screenshot, or supply a target to capture one element. With a target, in-window marks the element in its window. Returns filePath, width, and height.';
 export const log = 'Watch new app logs that match any supplied tag exactly.';
 export const logTags = `For these examples, pass Checkout as the tag:

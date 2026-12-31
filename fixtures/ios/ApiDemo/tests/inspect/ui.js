@@ -253,6 +253,47 @@ describe('inspect.ui', () => {
     expect('text' in secure).toBe(false);
   });
 
+  test('style reads image pixels independently of view size, scale and highlighted state', async () => {
+    const imageView = await runOnMainThread(() => {
+      const view = ObjC.classes.UIImageView.alloc().initWithFrame_([[0, 0], [80, 80]]);
+      view.setContentMode_(2); // scaleAspectFill
+      scene.panel.addSubview_(view);
+      return view;
+    });
+    try {
+      const empty = await ui.style(imageView);
+      expect('image' in empty).toBe(false);
+      await runOnMainThread(() => {
+        // Render at 2x so point sizes differ from both bitmap and screen pixels.
+        const format = ObjC.classes.UIGraphicsImageRendererFormat.defaultFormat();
+        format.setScale_(2);
+        function render(width, height) {
+          const renderer = ObjC.classes.UIGraphicsImageRenderer.alloc().initWithSize_format_([width, height], format);
+          try {
+            return renderer.imageWithActions_(new ObjC.Block({
+              retType: 'void', argTypes: ['object'], implementation() {},
+            }));
+          } finally { renderer.release(); }
+        }
+        imageView.setImage_(render(30, 20));
+        imageView.setHighlightedImage_(render(16, 12));
+      });
+      const node = await ui.tree(imageView, 0);
+      const target = `meuId::${node.meuId}`;
+      const normal = await ui.style(target);
+      expect(normal.image).toEqual({ bitmapWidth: 60, bitmapHeight: 40, contentMode: 'scaleAspectFill' });
+      expect('text' in normal).toBe(false);
+      await runOnMainThread(() => imageView.setHighlighted_(true));
+      const highlighted = await ui.style(target);
+      expect(highlighted.image).toEqual({ bitmapWidth: 32, bitmapHeight: 24, contentMode: 'scaleAspectFill' });
+    } finally {
+      await runOnMainThread(() => {
+        imageView.removeFromSuperview();
+        imageView.release();
+      });
+    }
+  });
+
   test('style reads the target’s transform and current background by meuId', async () => {
     const node = await ui.tree(scene.button, 0);
     const target = `meuId::${node.meuId}`;
