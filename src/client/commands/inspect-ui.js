@@ -2,7 +2,7 @@ import { validateTarget } from './target.js';
 
 export function uiParams(values, operation) {
   if (
-    !['exists', 'visible', 'hidden', 'focused', 'enabled', 'tree', 'layout', 'screenshot'].includes(operation)
+    !['exists', 'visible', 'hidden', 'focused', 'enabled', 'tree', 'layout', 'style', 'screenshot'].includes(operation)
   ) {
     throw new Error('Unknown UI operation: ' + operation);
   }

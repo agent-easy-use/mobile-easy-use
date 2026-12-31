@@ -1,13 +1,14 @@
 export const states = {
   exists: 'Check whether the element exists.',
-  visible: 'Check whether the element is visible.',
+  visible: 'Check whether any part of the control is visible. Use style for the visible area and reason.',
   hidden: 'Check whether the element exists and is hidden. A missing element returns false.',
   focused: 'Check whether the element has focus.',
   enabled: 'Check whether the element is enabled.',
 };
 
-export const tree = 'Explore a lightweight subtree by class name, identifier and text. Each node has a temporary meuId. Use it as a target (e.g. meuId::12) in the same session to check the exact control’s state, inspect its layout, capture a screenshot, click, enter text or scroll. To compare positions, set space to local (each node), parent, target (query root), window or screen for pixel bounds. Depth defaults to 3 (0–64).';
+export const tree = 'Explore a lightweight hierarchy by class name, identifier and text. Each node has a temporary meuId for targeting that exact control in the same session.';
 export const layout = 'Inspect a control’s size, insets, and the layout rules that affect its size.';
+export const style = 'Inspect a control’s current visibility, opacity, background color and transforms such as translation, scale and rotation.';
 export const screenshot = 'Save a window screenshot, or supply a target to capture one element. With a target, in-window marks the element in its window. Returns filePath, width, and height.';
 export const log = 'Watch new app logs that match any supplied tag exactly.';
 export const logTags = `For these examples, pass Checkout as the tag:

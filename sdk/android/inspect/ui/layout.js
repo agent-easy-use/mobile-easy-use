@@ -6,7 +6,7 @@ export function localBounds(view) {
   return { x: 0, y: 0, width: Number(view.getWidth()), height: Number(view.getHeight()) };
 }
 
-function info(view) {
+export function pixelInfo(view) {
   const density = Number(view.getResources().getDisplayMetrics().density.value);
   if (!(density > 0)) throw new Error('View density is unavailable');
   return { unit: 'px', density };
@@ -75,7 +75,7 @@ export async function layout(target) {
     const bounds = localBounds(view);
     const params = view.getLayoutParams();
     const result = {
-      className: view.$className, ...info(view), width: bounds.width, height: bounds.height,
+      className: view.$className, ...pixelInfo(view), width: bounds.width, height: bounds.height,
       padding: padding(view),
     };
     if (params) {

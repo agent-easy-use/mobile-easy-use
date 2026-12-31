@@ -67,7 +67,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   const { result } = await send('tools/list');
   assert.deepEqual(
     result.tools.map((tool) => tool.name),
-    ['drive.click', 'drive.longPress', 'drive.input', 'drive.scroll', 'drive.wait', 'exec', 'inspect.ui.state', 'inspect.ui.tree', 'inspect.ui.layout', 'inspect.ui.screenshot', 'inspect.log', 'inspect.method', 'inspect.source', 'inspect.current', 'inspect.stop', 'override.method', 'override.field', 'override.source', 'override.list', 'override.remove', 'session.connect', 'session.list', 'session.close']
+    ['drive.click', 'drive.longPress', 'drive.input', 'drive.scroll', 'drive.wait', 'exec', 'inspect.ui.state', 'inspect.ui.tree', 'inspect.ui.layout', 'inspect.ui.style', 'inspect.ui.screenshot', 'inspect.log', 'inspect.method', 'inspect.source', 'inspect.current', 'inspect.stop', 'override.method', 'override.field', 'override.source', 'override.list', 'override.remove', 'session.connect', 'session.list', 'session.close']
   );
   for (const { inputSchema } of result.tools) {
     for (const schema of inputSchema.oneOf ?? [inputSchema]) assert.equal(schema.properties?.port, undefined);
@@ -173,6 +173,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
   }
   for (const [tool, args, command] of [
     ['inspect.ui.layout', { target: 'cart' }, { action: 'ui', operation: 'layout', target: 'cart' }],
+    ['inspect.ui.style', { target: 'meuId::12' }, { action: 'ui', operation: 'style', target: 'meuId::12' }],
     ['inspect.ui.screenshot', {}, { action: 'ui', operation: 'screenshot' }],
     ['inspect.log', { tag: 'Checkout' }, { action: 'log', tags: ['Checkout'] }],
     ['inspect.current', { watchId: 'w' }, { action: 'current', watchId: 'w' }],
@@ -216,6 +217,8 @@ test('invalid tool arguments fail before contacting the backend', async () => {
     ['drive.wait', { session: 's', target: { x: 1, y: 2 }, state: 'visible' }],
     ['inspect.ui.tree', { session: 's', target: 'button', depth: 65 }],
     ['inspect.ui.layout', { session: 's', target: 'button', space: 'window' }],
+    ['inspect.ui.style', {}],
+    ['inspect.ui.style', { target: 'button', depth: 1 }],
     ['inspect.ui.screenshot', { session: 's', 'in-window': true }],
   ]) {
     const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } };

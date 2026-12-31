@@ -251,6 +251,11 @@ declare global {
      * @example const { width, height } = await inspect.ui.layout(R.id.form);
      */
     layout(target: AndroidViewTarget): Promise<AndroidUILayout>;
+    /** Inspect geometric visibility, alpha, background and transform on the UI thread.
+     * Missing targets throw ELEMENT_NOT_FOUND. Other views covering the target are ignored.
+     * @example const style = await inspect.ui.style('meuId::12');
+     */
+    style(target: AndroidViewTarget): Promise<AndroidUIStyle>;
     /** Render the focused app window and save the image on the host. */
     screenshotWindow(options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
     screenshotWindow(options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
@@ -306,6 +311,31 @@ declare global {
     minWidth?: number;
     /** Minimum height in px when greater than zero. */
     minHeight?: number;
+  }
+  interface AndroidUIStyle {
+    className: string;
+    unit: 'px';
+    density: number;
+    /** Non-default components. Translations and pivots in px, rotations in degrees.
+     * A scale or rotation includes both pivot coordinates. */
+    transform?: {
+      translationX?: number; translationY?: number; translationZ?: number;
+      scaleX?: number; scaleY?: number;
+      rotation?: number; rotationX?: number; rotationY?: number;
+      pivotX?: number; pivotY?: number;
+    };
+    /** Both full and partial satisfy isVisible. */
+    visible: 'full' | 'partial' | 'none';
+    /** One observed cause for partial or none. transparent means combined opacity ≤ 0.01. */
+    visibilityReason?: 'detached' | 'hidden' | 'ancestorHidden' | 'windowHidden' | 'transparent'
+      | 'zeroSize' | 'clipped' | 'outsideWindow';
+    /** Remaining rectangle in screen pixels for partial visibility only. */
+    visibleBounds?: AndroidUIRect;
+    alpha: number;
+    /** Product of view and ancestor alpha values when different from alpha. */
+    effectiveAlpha?: number;
+    /** Solid fill as #AARRGGBB before compositing. Omitted if unset, null if unavailable. */
+    backgroundColor?: string | null;
   }
   interface AndroidUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */

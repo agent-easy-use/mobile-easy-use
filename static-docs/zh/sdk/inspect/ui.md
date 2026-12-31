@@ -1,6 +1,6 @@
 # inspect.ui · 界面
 
-`inspect.ui` 读取调用当下的原生界面。可以查询控件状态、遍历子树、测量布局，也可以截取窗口或单个元素。所有方法都返回 Promise，SDK 负责将界面访问调度到主线程。下面是可以放在异步脚本中的调用片段。
+`inspect.ui` 读取调用当下的原生界面。可以查询控件状态、遍历子树、查看布局和视觉样式，也可以截取窗口或单个元素。所有方法都返回 Promise，SDK 负责将界面访问调度到主线程。下面是可以放在异步脚本中的调用片段。
 
 ## inspect.ui.isExisting {#isExisting}
 
@@ -26,7 +26,7 @@ const matched = await inspect.ui.isExisting('R.id.api_menu_input')
 
 ## inspect.ui.isVisible {#isVisible}
 
-检查控件的显示属性和几何可见区域。
+检查控件是否至少有一部分可见。用 [style](#style) 区分完整可见和部分可见，并查看可见区域和原因。
 
 ### 示例
 
@@ -114,7 +114,7 @@ const matched = await inspect.ui.isEnabled('R.id.api_menu_input')
 
 ## inspect.ui.tree {#tree}
 
-`inspect.ui.tree` 默认返回轻量的控件树。根据层级、类名、标识或文本找到目标节点后，用它的 `meuId` 在同一会话中精确定位该控件。通过 `inspect.ui` 可以检查状态、查看布局或截图，通过 `drive` 可以点击、输入文本或滚动。
+`inspect.ui.tree` 默认返回轻量的控件树。根据层级、类名、标识或文本找到目标节点后，用它的 `meuId` 在同一会话中精确定位该控件。通过 `inspect.ui` 可以检查状态、继续查看子树、查询布局和样式或截图，通过 `drive` 可以点击、输入文本或滚动。
 
 ### 示例
 
@@ -191,6 +191,45 @@ if (child) {
 | 单位及换算 | `unit`、`density` | `unit`、`scale` |
 
 尺寸规则、尺寸差异和安全区域信息按实际情况返回。像素值除以 `density` 得到 Android 的 dp，除以 `scale` 得到 iOS 的点。
+
+## inspect.ui.style {#style}
+
+用 `style(target)` 排查控件为什么只显示了一部分、看起来比预期更淡，或者发生了偏移。可以直接传入控件标识、路径或原生控件，也可以使用 [tree](#tree) 返回的临时 `meuId`。找不到目标时抛出 `ELEMENT_NOT_FOUND`。
+
+```js
+const style = await inspect.ui.style('meuId::12')
+console.log(style.visible)
+if (style.visibilityReason) console.log(style.visibilityReason)
+if (style.visibleBounds) console.log(style.visibleBounds)
+```
+
+### 还有多少区域可见？
+
+| `visible` | 含义 | 补充字段 |
+| --- | --- | --- |
+| `full` | 控件完整可见 | — |
+| `partial` | 控件部分可见 | `visibilityReason`、`visibleBounds` |
+| `none` | 控件不可见 | `visibilityReason` |
+
+[isVisible](#isVisible) 对 `full` 和 `partial` 都返回 `true`。可见性判断考虑控件及其父级的显示状态、不透明度和可见范围。如果要确认其他控件的遮挡或复杂形状的裁剪效果，可以查看[窗口截图](#screenshotElementInWindow)。
+
+- `visibilityReason` 给出一个原因，例如控件自身隐藏（`hidden`）、父级隐藏（`ancestorHidden`）、不透明度过低（`transparent`）或超出窗口可见范围（`outsideWindow`）。裁剪原因在 Android 上可显示为 `clipped`，在 iOS 上可显示为 `ancestorClipping`（父级裁剪）。
+- `visibleBounds` 表示剩余可见区域。`x`、`y` 是左上角的屏幕坐标，`width`、`height` 是宽高，单位均为 px。要与 [tree](#tree) 中的 `bounds` 比较，请将 `space` 设为 `'screen'`。
+
+### 哪些样式影响了显示效果？
+
+| 字段 | 含义 |
+| --- | --- |
+| `alpha` | 控件自身的不透明度，0 表示完全透明，1 表示完全不透明。 |
+| `effectiveAlpha` | 考虑父级影响后的不透明度，与 `alpha` 不同时返回。 |
+| `backgroundColor` | 控件当前的纯色背景，格式为 `#AARRGGBB`。未设置背景时省略，无法读取单一颜色时返回 `null`。 |
+| `transform` | 控件当前生效的平移、缩放、旋转等变换。有变换时返回。 |
+
+例如，`alpha` 为 `1`、`effectiveAlpha` 为 `0.5` 时，控件看起来更淡是因为父级降低了整体不透明度。`backgroundColor` 表示控件自身的填充色，画面中的颜色还会受到不透明度和图层叠加的影响。
+
+Android 分别给出平移、缩放、旋转（度）及适用的变换中心。iOS 用二维仿射矩阵表示变换，`tx`、`ty` 表示平移，`a`、`b`、`c`、`d` 共同描述缩放、旋转等效果。距离单位为 px。
+
+结果还包含 `className`、`unit`（`px`）以及 Android 的 `density` 或 iOS 的 `scale`。
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
