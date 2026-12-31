@@ -309,7 +309,6 @@ declare global {
       height: number | 'match_parent' | 'wrap_content';
     };
     minWidth?: number; minHeight?: number;
-    maxWidth?: number; maxHeight?: number;
   }
   interface AndroidUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */

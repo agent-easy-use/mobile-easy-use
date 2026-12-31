@@ -288,7 +288,6 @@ declare global {
     scale: number;
     layoutMargins: IOSUIInsets;
     safeAreaInsets: IOSUIInsets;
-    textContainerInset?: IOSUIInsets;
     translatesAutoresizingMaskIntoConstraints: boolean;
     intrinsicContentSize?: { width?: number; height?: number };
     contentHuggingPriority?: { horizontal: number; vertical: number };

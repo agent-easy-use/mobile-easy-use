@@ -1,4 +1,3 @@
-import ObjC from 'frida-objc-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { rectValue } from '../../common/geometry.js';
 import { requireView } from '../../element/target.js';
@@ -68,8 +67,6 @@ export async function layout(target) {
         vertical: Number(view.contentCompressionResistancePriorityForAxis_(1)),
       };
     }
-    if (view.isKindOfClass_(ObjC.classes.UITextView))
-      result.textContainerInset = edges(view.textContainerInset(), scale);
     return result;
   });
 }

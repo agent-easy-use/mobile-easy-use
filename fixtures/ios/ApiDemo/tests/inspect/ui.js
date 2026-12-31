@@ -212,6 +212,24 @@ describe('inspect.ui', () => {
     expect('clipping' in parent).toBe(false);
   });
 
+  test('layout uses UIView insets for text views', async () => {
+    const text = await runOnMainThread(() => {
+      const view = ObjC.classes.UITextView.alloc().initWithFrame_([[0, 0], [80, 40]]);
+      scene.panel.addSubview_(view);
+      return view;
+    });
+    try {
+      const layout = await ui.layout(text);
+      expect(layout.width).toBe(80 * layout.scale);
+      expect('textContainerInset' in layout).toBe(false);
+    } finally {
+      await runOnMainThread(() => {
+        text.removeFromSuperview();
+        text.release();
+      });
+    }
+  });
+
   test('tree respects nonzero bounds origin and transforms', async () => {
     await runOnMainThread(() => scene.parent.setBounds_([[5, 7], [240, 160]]));
     const parent = (await ui.tree(scene.button, 0, 'parent')).bounds;

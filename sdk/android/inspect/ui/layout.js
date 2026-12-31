@@ -98,16 +98,10 @@ export async function layout(target) {
     }
     if (view.getMeasuredWidth() !== bounds.width) result.measuredWidth = view.getMeasuredWidth();
     if (view.getMeasuredHeight() !== bounds.height) result.measuredHeight = view.getMeasuredHeight();
-    const text = as(view, 'android.widget.TextView');
-    const minWidth = Math.max(view.getMinimumWidth(), text?.getMinWidth() ?? 0);
-    const minHeight = Math.max(view.getMinimumHeight(), text?.getMinHeight() ?? 0);
-    if (minWidth) result.minWidth = minWidth;
-    if (minHeight) result.minHeight = minHeight;
-    if (text) {
-      const w = text.getMaxWidth(), h = text.getMaxHeight();
-      if (w >= 0 && w < 2147483647) result.maxWidth = w;
-      if (h >= 0 && h < 2147483647) result.maxHeight = h;
-    }
+    const minWidth = view.getMinimumWidth();
+    const minHeight = view.getMinimumHeight();
+    if (minWidth > 0) result.minWidth = minWidth;
+    if (minHeight > 0) result.minHeight = minHeight;
     return result;
   });
 }

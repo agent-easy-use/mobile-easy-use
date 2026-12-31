@@ -197,6 +197,12 @@ describe('inspect.ui', () => {
   test('layout reads actual size, padding and margin independently of layout rules', async () => {
     const density = await runOnMainThread(() => {
       scene.button.setPadding(0, 2, 3, 0);
+      scene.button.setMinimumWidth(10);
+      scene.button.setMinimumHeight(12);
+      scene.button.setMinWidth(20);
+      scene.button.setMinHeight(24);
+      scene.button.setMaxWidth(100);
+      scene.button.setMaxHeight(60);
       return Number(scene.button.getResources().getDisplayMetrics().density.value);
     });
     const own = await ui.layout(scene.button);
@@ -204,6 +210,8 @@ describe('inspect.ui', () => {
     expect(own.density).toBe(density);
     expect(own.width).toBe(80);
     expect(own.height).toBe(40);
+    expect(own.minWidth).toBe(10);
+    expect(own.minHeight).toBe(12);
     expect(own.padding).toEqual({ left: 0, top: 2, right: 3, bottom: 0 });
     expect(own.margin).toEqual({ left: 12, top: 16, right: 0, bottom: 0 });
     expect(own.layoutParams).toEqual({
@@ -211,7 +219,7 @@ describe('inspect.ui', () => {
     });
     for (const key of ['parentMeuId', 'bounds', 'transform', 'visibleBounds', 'scroll'])
       expect(key in own, key).toBe(false);
-    for (const key of ['gravity', 'textAlignment', 'orientation'])
+    for (const key of ['gravity', 'textAlignment', 'orientation', 'maxWidth', 'maxHeight'])
       expect(key in own, key).toBe(false);
     const parent = await ui.layout(scene.parent);
     expect(parent.width).toBe(240);
