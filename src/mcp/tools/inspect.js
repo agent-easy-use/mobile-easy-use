@@ -45,7 +45,7 @@ export const inspectTools = [
   }, ['target']), 'tree'),
   tool('ui', info.layout + ' Use this to investigate unexpected sizing or spacing. To compare positions within a container, call inspect.ui.tree with the container as target and space set to "target".',
     sessionArguments({ target: locator }), 'layout'),
-  tool('ui', info.style + ' For text controls, read text.content, text.fontSize (px) and text.color. Android also reports lineCount and lineWidths after layout. When text.ellipsized is true, compare text.displayedText with text.content. On iOS, check a screenshot for text truncation. Read structuredContent.result.visible (full, partial or none). For partial or none, check visibilityReason. For partial, visibleBounds gives the visible area in screen pixels. To check for overlap, use inspect.ui.screenshot with target and in-window set to true.',
+  tool('ui', info.style + ' Use this to investigate clipping, fading or unexpected shifts. Read structuredContent.result.visible (full, partial or none). For partial or none, check visibilityReason. For partial, visibleBounds gives the visible area in screen pixels. To check for overlap, use inspect.ui.screenshot with target and in-window set to true.',
     sessionArguments({ target: locator }), 'style'),
   tool('ui', info.screenshot + ' Read the saved image path from structuredContent.result.filePath.', {
     ...sessionArguments({ target: locator, 'in-window': { type: 'boolean' } }, []),

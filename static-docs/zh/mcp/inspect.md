@@ -20,8 +20,6 @@
 
 要比较多个节点的位置，用 `{"target":"R.id.checkout","depth":2,"space":"target"}` 调用 `inspect.ui.tree`。每个节点都会附带相对于 `R.id.checkout` 的像素范围 `bounds`。`space` 也支持 `local`、`parent`、`window` 和 `screen`。
 
-查看文字时，用 `text.content` 读取原文。在 Android 上，如果 `text.ellipsized` 为 `true`，可通过 `text.displayedText` 查看省略后的内容。在 iOS 上，用目标控件的截图确认文字是否完整。
-
 ## 持续观察
 
 先用 `inspect.log`、`inspect.method` 或 `inspect.source` 创建观察并保存 `structuredContent.watchId`，再触发应用行为。在同一会话中调用 `inspect.stop` 获取最终的 `structuredContent.data`。采集中途可用 `inspect.current` 查看累计记录。采集失败时，快照中仍可能有部分数据。

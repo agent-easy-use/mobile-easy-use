@@ -57,7 +57,7 @@ Explore the current UI and check how controls appear on screen.
 Choose what to inspect
   tree         Explore a subtree and compare positions, sizes and spacing.
   layout       ${info.layout}
-  style        Check visibility, visual styles and text.
+  style        Check visibility and visual styles.
   screenshot   Capture a window or a single control.
 
   exists, visible, hidden, focused, enabled
@@ -115,10 +115,6 @@ Explore a container whose meuId in the result is 12
   full      The entire control is within the visible area.
   partial   See visibilityReason and visibleBounds (screen pixels).
   none      See visibilityReason for a cause.
-
-For text controls, read text.content, text.fontSize (px) and text.color.
-On Android, check text.lineCount and text.lineWidths after layout.
-When text.ellipsized is true, compare text.displayedText with text.content.
 
 If a control looks faded, compare alpha with effectiveAlpha when present.
 To check whether another control covers it, inspect the window

@@ -231,28 +231,11 @@ Android reports translation, scale, rotation (degrees) and applicable pivot coor
 
 Results also include `className`, `unit` (`px`), and Android `density` or iOS `scale`.
 
-### Text content and layout
+### Text controls
 
-`text` describes the target itself. Supported controls include Android `TextView` and its subclasses, and iOS `UILabel`, titled `UIButton`, `UITextField` and `UITextView`. Password fields omit the entire `text` object.
+`text` includes the source text or current button title (`content`), base font size (`fontSize` in px) and text color (`color` in `#AARRGGBB`). Password fields omit `text`. Automatic shrinking on iOS can reduce the drawn font size.
 
-| Field | Meaning |
-| --- | --- |
-| `text.content` | Source text. Buttons report the title for the current state. |
-| `text.fontSize` | Base font size in px. Automatic shrinking on iOS can make the drawn text smaller. |
-| `text.color` | Base text color in `#AARRGGBB`. Individual runs of rich text can differ. |
-
-iOS omits unavailable font or color fields. A color that cannot be represented as a single value returns `null`.
-
-After layout, Android also reports the following fields.
-
-| Field | Meaning |
-| --- | --- |
-| `text.lineCount` | Number of lines laid out, including lines clipped by parent containers. |
-| `text.lineWidths` | Layout width of each line in px, including trailing whitespace. |
-| `text.ellipsized` | Whether the system applied an ellipsis to any line. |
-| `text.displayedText` | Present only when `ellipsized` is `true`. Includes text transformations and the native ellipsis. Explicit breaks remain, and soft wraps add no newline characters. |
-
-A fully visible control can still have an abbreviated title. Check a [window screenshot](#screenshotElementInWindow) to verify which text is visible and whether other controls overlap it.
+After layout, Android also reports `lineCount`, `lineWidths` in px and `ellipsized` within `text`. Only when `ellipsized` is `true` does `displayedText` contain the text with the ellipsis.
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 

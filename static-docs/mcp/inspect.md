@@ -20,8 +20,6 @@ When `inspect.ui.state` returns `true` for `visible`, use `inspect.ui.style` to 
 
 To compare nodes, call `inspect.ui.tree` with `{"target":"R.id.checkout","depth":2,"space":"target"}`. Each node includes pixel `bounds` relative to `R.id.checkout`. The other supported spaces are `local`, `parent`, `window` and `screen`.
 
-Read the source text from `text.content`. On Android, when `text.ellipsized` is `true`, compare `text.displayedText` with the source. On iOS, capture the control to check whether all the text fits.
-
 ## Watches
 
 Start `inspect.log`, `inspect.method`, or `inspect.source` and save `structuredContent.watchId` before triggering the action. Use `inspect.current` for cumulative records and `inspect.stop` in the same session for final `structuredContent.data`. Failed snapshots may contain partial data.

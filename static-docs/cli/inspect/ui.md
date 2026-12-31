@@ -82,26 +82,6 @@ If `style` reports `full` but the button still looks cut off, highlight it in a 
 meu inspect ui screenshot --target meuId::24 --in-window
 ```
 
-## Why is the title cut off when the whole button is visible?
-
-`visible` describes the control itself. A fully visible button can still have too little space for its title. Use `style` to compare the source with the text after layout.
-
-```sh
-meu inspect ui style --target R.id.submit
-```
-
-For example, the Android `text` object can include these fields.
-
-```json
-{
-  "content": "Submit your order",
-  "ellipsized": true,
-  "displayedText": "Submit your…"
-}
-```
-
-Compare `text.fontSize` and `text.lineWidths` with the width and padding from `layout` to investigate how much room the title has. On iOS, run `meu inspect ui screenshot --target R.id.submit` and compare the image with `text.content`.
-
 ## Parameters
 
 | Parameter | Requirement | Description |
