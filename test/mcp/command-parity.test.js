@@ -21,14 +21,14 @@ test('inspect and override produce the same commands as CLI including callbacks 
   const cases = [
     ['inspect.ui.tree', { target: 'R.id.root', depth: 2 }],
     ['inspect.method', { class: 'Demo', method: 'run', 'filter-js': 'export default () => true', 'enter-js': 'export default () => ({})', 'leave-js': 'export default () => ({})' }],
-    ['inspect.source', { file: '/tmp/Demo.java', line: 8, capture: { value: 'input' }, condition: './conditions.js#match' }],
+    ['inspect.source', { file: '/tmp/Demo.java', line: 8, capture: { value: 'input' }, 'condition-js': './conditions.js#match' }],
     ['inspect.source', { file: '/tmp/Demo.java', line: 8, 'capture-js': 'export default () => ({})' }],
     ['override.method', { class: 'Demo', method: 'run', return: null }],
     ['override.method', { class: 'Demo', selector: '- run', 'return-js': 'export default () => 3', 'filter-js': 'export default () => true' }],
     ['override.field', { class: 'Demo', field: 'flag', value: false }],
     ['override.field', { class: 'Demo', field: 'flag', 'value-js': 'export default () => false' }],
     ['override.source', { file: '/tmp/Demo.java', line: 8, values: { input: 3 }, 'early-return': '40' }],
-    ['override.source', { file: '/tmp/Demo.java', line: 8, 'value-js': 'export default () => ({})', 'early-return-js': 'export default () => 40', condition: './conditions.js#match' }],
+    ['override.source', { file: '/tmp/Demo.java', line: 8, 'value-js': 'export default () => ({})', 'early-return-js': 'export default () => 40', 'condition-js': './conditions.js#match' }],
   ];
   for (const [name, args] of cases) {
     const reply = await handleMessage(JSON.stringify({
@@ -42,6 +42,7 @@ test('inspect and override produce the same commands as CLI including callbacks 
       if (values[flag] !== undefined) values[flag] = JSON.stringify(values[flag]);
     }
     const expected = (group === 'inspect' ? inspectParams : overrideParams)(values, operation === undefined ? [action] : [action, operation]);
+    if (args['condition-js']) assert.equal(expected.command.conditionJs, args['condition-js']);
     assert.deepEqual(requests.at(-1).params, JSON.parse(JSON.stringify(expected)));
   }
   const count = requests.length;

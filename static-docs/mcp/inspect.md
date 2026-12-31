@@ -1,6 +1,6 @@
 # inspect
 
-Read the UI immediately or start a watch before triggering an action. Legacy `action` and UI `operation` fields are now part of tool names. Specify the desired state with `state`.
+Read the current UI or start a watch to capture subsequent events.
 
 Specify `session` unless exactly one session is ready. For scripts, see [SDK · inspect](../sdk/inspect/).
 
@@ -17,7 +17,19 @@ If the desired node in `inspect.ui.tree` has `"meuId": 12`, pass `{"target":"meu
 
 ## Watches
 
-Start `inspect.log`, `inspect.method`, or `inspect.source` and save `structuredContent.watchId` before triggering the action. Use `inspect.current` for cumulative records and `inspect.stop` in the same session for final `structuredContent.data`. Failed snapshots may contain partial data.
+Start `inspect.log`, `inspect.method` or `inspect.source` before triggering the action. Example `structuredContent`
+
+```json
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
+```
+
+Trigger the action. Pass the returned ID to `inspect.current` for a running snapshot or `inspect.stop` for the final records in the same session. For example, after checkout, `inspect.stop` might return this excerpt from `structuredContent`.
+
+```json
+{"data":[{"tag":"Checkout","message":"started"}]}
+```
+
+Check `isError`. A failed capture may still include partial records.
 
 ## inspect.log {#log}
 
@@ -80,10 +92,10 @@ Record calls to a method.
 
 ## inspect.source {#source}
 
-Capture source line hits and local values.
+Choose an executable line after the variable is initialized. Each hit records the time and thread. You can also capture local variables and the call stack.
 
 ```json
-{"file":"./Cart.java","line":42,"capture-js":"export default () => ({ quantity: 'count' })"}
+{"file":"./Cart.java","line":42,"capture":{"quantity":"count"}}
 ```
 
 **Parameters**
@@ -92,10 +104,10 @@ Capture source line hits and local values.
 | --- | --- | --- |
 | `file` | Required | Local source path matching the current build. |
 | `line` | Required | One-based source line number. |
-| `condition` | Optional | Android callback module such as `export default ({ get }) => get("count") > 0` or iOS LLDB expression such as `count > 0`. |
-| `stack` | Optional | Stack depth to capture (nonnegative integer, default 0). |
-| `capture` | At most one | Object mapping output fields to Android local names or iOS expressions. |
-| `capture-js` | At most one | Android callback module. A zero-argument function returns a capture map at installation. Each entry is a local name or synchronous function evaluated on hit. Excludes `capture`. |
+| `condition-js` | Optional | Return a boolean synchronously, e.g. `export default ({ get }) => get("count") > 0`. |
+| `stack` | Optional | Stack depth to capture (nonnegative integer, default 0, maximum 256 on iOS). |
+| `capture` | At most one | Object mapping output fields to local variable names. |
+| `capture-js` | At most one | Callback module. A zero-argument function returns a capture map at installation. Each entry is a local name or synchronous function evaluated on hit. Excludes `capture`. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
 
 **Result**
@@ -109,7 +121,7 @@ Capture source line hits and local values.
 Read cumulative records and keep watching.
 
 ```json
-{"watchId":"WATCH_ID"}
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
 ```
 
 **Parameters**
@@ -131,7 +143,7 @@ Read cumulative records and keep watching.
 Stop the watch and read final records.
 
 ```json
-{"watchId":"WATCH_ID"}
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
 ```
 
 **Parameters**

@@ -5,7 +5,7 @@
 ## 示例
 
 ```sh
-meu drive long-press --target '{"x":180,"y":320}'
+meu drive long-press --target R.id.cart_item
 ```
 
 ## 参数

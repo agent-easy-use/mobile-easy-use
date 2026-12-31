@@ -17,7 +17,7 @@ meu drive wait --target R.id.search_field --state visible
 
 | Command | Purpose |
 | --- | --- |
-| [click](./click.md) | Open search and wait for the input field to appear. Replace the sample IDs with those from your app. |
+| [click](./click.md) | Tap a control or screen position. |
 | [long-press](./long-press.md) | Press and hold a control or position. |
 | [input](./input.md) | Enter text in a control. |
 | [scroll](./scroll.md) | Swipe within the target area. |

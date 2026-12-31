@@ -5,7 +5,7 @@
 ## 示例
 
 ```sh
-meu drive scroll --target '{"x":180,"y":320}' --direction up
+meu drive scroll --target R.id.cart_list --direction up
 ```
 
 ## 参数

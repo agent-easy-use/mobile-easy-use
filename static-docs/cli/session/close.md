@@ -6,8 +6,14 @@ On iOS, the app and XCTest keep running after you close the session so you can r
 
 ## Example
 
+Use the `sessionId` you received. Here it is `s-k7m2`.
+
 ```sh
-meu session close --session SESSION_ID
+meu session close --session s-k7m2
+```
+
+```json
+{"closed":true}
 ```
 
 ## Parameters

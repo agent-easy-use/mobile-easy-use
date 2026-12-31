@@ -1,7 +1,7 @@
 import { buildCommand } from '../../client/commands/inspect.js';
 import * as info from '../../help/inspect.js';
 import { callbackSyntax } from '../../help/javascript.js';
-import { callbackModule, condition, jsHelp, locator, sessionArguments } from '../schema.js';
+import { callbackModule, locator, sessionArguments } from '../schema.js';
 
 const identifier = { type: 'string', pattern: '\\S' };
 const stack = { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER, description: 'Stack depth (default 0).' };
@@ -52,7 +52,7 @@ export const inspectTools = [
   tool('log', info.log + ' ' + watch, sessionArguments({
     tag: { anyOf: [tag, { type: 'array', minItems: 1, items: tag }], description: info.logTags },
   })),
-  tool('method', [info.method, watch, callbackSyntax, jsHelp].join(' '), {
+  tool('method', [info.method, watch, callbackSyntax].join(' '), {
     ...sessionArguments({
       class: { ...identifier, description: 'Fully qualified Android class or Objective-C class name.' },
       method: { ...identifier, description: 'Android method name.' },
@@ -66,13 +66,14 @@ export const inspectTools = [
     allOf: [{ oneOf: [{ required: ['method'] }, { required: ['selector'] }] }],
     not: { required: ['selector', 'argument-types'] },
   }),
-  tool('source', info.source + ' ' + watch + ' For an empty Android snapshot, check structuredContent.location.status when present: waiting means binding is pending; bound means no matching hit has been recorded yet.', {
+  tool('source', info.source + ' Save structuredContent.watchId, trigger the action, then call inspect.stop in the same session for the final records. Use inspect.current to read without stopping. ' + callbackSyntax, {
     ...sessionArguments({
       file: { ...identifier, description: 'Prefer an absolute source path; relative paths resolve from the MCP server working directory.' },
-      line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
+      line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER, description: 'One-based line number in the source matching the running build.' },
       stack: { ...stack, maximum: 2147483647, description: 'Stack depth (default 0; iOS maximum 256).' },
-      condition, capture: { type: 'object', additionalProperties: identifier, description: 'Map output names to Android local names or iOS LLDB expressions. With {"quantity":"count"}, read structuredContent.data[0].capture.quantity after a matching hit.' },
-      'capture-js': callbackModule('Android: return a capture mapping at installation. Each entry is a local variable name or a synchronous ({ get }) callback.'),
+      'condition-js': callbackModule('Return a boolean from ({ get }). Only true records the hit.'),
+      capture: { type: 'object', additionalProperties: identifier, description: 'Map output names to local variable names. With {"quantity":"count"}, read structuredContent.data[0].capture.quantity after a matching hit.' },
+      'capture-js': callbackModule('Return a capture mapping at installation. Each entry is a local variable name or a synchronous ({ get }) callback.'),
     }, ['file', 'line']),
     not: { required: ['capture', 'capture-js'] },
   }),

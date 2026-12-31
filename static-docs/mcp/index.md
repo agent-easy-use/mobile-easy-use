@@ -11,13 +11,13 @@ On the computer running MEU, use `meu help device` for device setup, `meu help t
 
 | Tool | When to use it | Success fields |
 | --- | --- | --- |
-| [session.connect、session.list、session.close](./session.md) | Connect, find sessions, or disconnect | `sessionId`, `sessions`, or `closed` |
-| [Five drive tools](./drive.md) | Tap, type, scroll, or wait | `result` |
+| [session.connect, session.list, session.close](./session.md) | Connect, find sessions, or disconnect | `sessionId`, `sessions`, or `closed` |
+| [Five drive tools](./drive.md) | Tap, type, scroll, or wait | `isError: false`, `structuredContent: {}` |
 | [Inspect tools](./inspect.md) | Read the UI or watch logs, methods, and source lines | UI `result`, `watchId`, or snapshot |
 | [Five override tools](./override.md) | Install, list, or remove overrides | `overrideId` or `overrides` |
 | [exec](./exec.md) | Run an exported function or inline source | `result` |
 
-All fields are in `structuredContent`. JSON examples on tool pages show the `arguments` object for `tools/call`. Here are the complete request parameters for listing sessions.
+Read returned data in `structuredContent`. Examples show the `arguments` for `tools/call` unless labeled as responses. Here are the complete request parameters for listing sessions.
 
 ```json
 {"name":"session.list","arguments":{}}

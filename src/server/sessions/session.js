@@ -6,7 +6,6 @@ import { Cancellable, DeviceManager } from 'frida';
 import { sessionError } from './target.js';
 import { getGadgetDevice } from './gadget.js';
 import { log } from '../log.js';
-import { IOSDebuggerHost } from '../ios/debugger/index.js';
 import { startHost } from '../ios/xctest.js';
 import { prepareAndroidApp } from '../android/app.js';
 import { handleControllerRequest } from '../controller/index.js';
@@ -92,11 +91,6 @@ export class Session {
       await prepareAndroidApp(this.target, onProgress);
     }
     await this.attachSdk(disconnected, onProgress, iosPid);
-    if (iosPid !== undefined) {
-      this.iosDebugger = this.own(new IOSDebuggerHost(iosPid, {
-        physical: !this.target.simulator, destinationId: this.target.deviceId,
-      }));
-    }
     // 初始化跨越多个 await，结束前确认期间没有失联或销毁执行环境。
     if (this.failure) throw this.failure;
     if (this.fridaSession.isDetached() || this.sdkScript.isDestroyed) {
@@ -227,7 +221,7 @@ export class Session {
 
   /**
    * 将 SDK 进度转发给对应请求，并处理 SDK 发来的 Host 请求。
-   * 分发文件、截图和当前 iOS 会话的 debugger 请求。
+   * 分发文件、截图和 iOS 源码位置解析请求。
    * 响应类型携带 requestId，供 SDK 匹配请求，避免有效请求因无人响应而一直等待。
    * data 是 Frida 单独传递的二进制数据，用于文件和截图，不放入 JSON 消息。
    * Host 回调不能重新获取 run 的操作锁，否则可能与等待此响应的 SDK 操作相互等待。

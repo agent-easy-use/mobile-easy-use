@@ -6,15 +6,21 @@ On iOS, MEU starts the app on the first connection and restarts it if it’s alr
 
 MEU selects the only available device on the requested platform. If several are available on that platform, specify `--device`.
 
-For `DEVICE_UNAVAILABLE`, see [Prepare a device](../../intro/device.md) or use `meu help device` for USB and Wi-Fi instructions.
-
 ## Example
 
+Replace `com.example.shop` with the ID of your installed app.
+
 ```sh
-meu session connect --platform android \
-  --device emulator-5556 \
-  --app com.agenteasyuse.mobileeasyuse.apidemo
+meu session connect --platform android --app com.example.shop
 ```
+
+Example response
+
+```json
+{"sessionId":"s-k7m2","reused":false}
+```
+
+When several Android devices are available, add `--device emulator-5554` with the serial from `adb devices -l`.
 
 ## Parameters
 
@@ -34,3 +40,5 @@ meu session connect --platform android \
 | `reused` | boolean | True for a reused session. |
 
 `MULTIPLE_DEVICES` lists the candidates. For `TARGET_CONFLICT`, close the conflicting session first.
+
+For `DEVICE_UNAVAILABLE`, see [Prepare a device](../../intro/device.md) or use `meu help device` for USB and Wi-Fi instructions.

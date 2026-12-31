@@ -1,4 +1,5 @@
 import ObjC from 'frida-objc-bridge';
+import { loadedImages } from './common/debugger/images.js';
 import { installRuntimeRpc } from '../common/runtime.js';
 import { create as createTest } from '../common/test/index.js';
 import { drive } from './drive/index.js';
@@ -42,6 +43,6 @@ globalThis.runtimeStatus = () => {
   };
 };
 
-installRuntimeRpc();
+installRuntimeRpc({ loadedImages });
 
 export { drive, override, inspect, element, common, Test, ObjC };

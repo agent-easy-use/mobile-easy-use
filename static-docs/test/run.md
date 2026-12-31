@@ -4,10 +4,10 @@ Run tests from the project directory.
 
 ## CLI-managed sessions
 
-`meu test` connects once and **closes only the session it creates**. If it reuses an existing session, that session stays open even when tests fail. Replace the device and app with your own.
+`meu test` connects once and **closes only the session it creates**. If it reuses an existing session, that session stays open even when tests fail. Use your app ID. Add `--device` only if several devices are available on that platform.
 
 ```sh
-meu test --dir ./tests --platform android --device emulator-5554 --app com.example.shop
+meu test --dir ./tests --platform android --app com.example.shop
 ```
 
 Use `--file ./tests/cart.test.js` for one file. Directory mode recursively runs `*.test.js` and `*.test.mjs` in path order, calling each file’s exported `run` once.

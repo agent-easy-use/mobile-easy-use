@@ -100,13 +100,7 @@ meu inspect ui tree --target R.id.feed_list
 
 ## 工作原理
 
-CLI 和 MCP 共用本机的 MEU 服务，由它连接 App、管理会话。
-
-- **Frida** 在 App 进程里运行 MEU SDK，让它能读取原生控件、观察方法的参数和返回值，也能临时覆盖方法行为。
-- **InputManager** 负责 Android 的触摸和按键输入。比如点击按钮时，SDK 先找到按钮的位置，再通过 InputManager 发送触摸事件。
-- **XCTest** 在 iOS App 内执行手势和文本输入。首次连接时，MEU 通过 XCTest 启动 App。
-- **JVMTI** 用于 Android 的源码行观测。Java 代码执行到指定行时，MEU 可以通过它读取当前栈帧中的局部变量。
-- **LLDB** 在连接 iOS App 时协助加载运行时，也负责源码行调试，例如在指定行设置断点，命中时读取局部变量。
+MEU SDK 在 App 内运行。CLI 和 MCP 通过本机服务共享调试会话。你可以在终端启动观察，再让 Agent 通过 MCP 读取结果或停止观察。
 
 [详细原理](https://agent-easy-use.github.io/mobile-easy-use/zh/intro/how-it-works.html)
 

@@ -4,15 +4,29 @@ Temporarily replace a method’s return value. Both constants and callback resul
 
 ## Example
 
-Save `overrideId` from installation. This example extracts it with `jq`. Remove the override in the same session after testing.
+Make `getCount()` return zero to test the empty cart on Android. Replace the class and method with your own.
 
 ```sh
-override_id=$(meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0 | jq -er '.overrideId')
-# Call the method and check its new return value
-meu override remove "$override_id"
+meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0
 ```
 
-On iOS use an Objective-C class name and selector. For instance selectors starting with `- `, use an equals sign to bind the value to the option.
+Example response
+
+```json
+{"overrideId":"ov-m5h2td00-a6k9rs-1"}
+```
+
+Refresh the cart and check that the empty state appears. Remove the override in the same session using the ID you received, even if the check fails.
+
+```sh
+meu override remove ov-m5h2td00-a6k9rs-1
+```
+
+Successful removal returns `{"ok":true}`.
+
+### iOS alternative
+
+Use the Objective-C selector, including its prefix. After checking the cart, remove this override with its own ID as shown above.
 
 ```sh
 meu override method --class Cart --selector='- itemCount' --return 0

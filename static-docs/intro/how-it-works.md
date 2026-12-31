@@ -1,6 +1,6 @@
 # How MEU works
 
-MEU runs the SDK inside the app using **Frida**. The SDK reads native controls and watches or replaces method calls. **InputManager and XCTest** deliver input, while **JVMTI and LLDB** read and change locals at specific source lines.
+MEU runs the SDK inside the app using **Frida**. The SDK reads native controls and watches or replaces method calls. **InputManager and XCTest** deliver input.
 
 ![MEU architecture showing shared CLI and MCP sessions, native access, input, and source debugging on Android and iOS.](./images/meu-architecture.svg)
 
@@ -19,15 +19,15 @@ To test an empty cart, temporarily make `getCount()` return 0 and tap Refresh. O
 
 A successful tap confirms input delivery. The refresh may still be running. Use `drive wait` to poll for the empty state before reading the screen. See [drive](../cli/drive/).
 
-## JVMTI and LLDB inspect execution at a source line
+## Reading and changing locals at a source line
 
-To see the intermediate value of `count` during refresh, use `inspect source` with a file and line number. Each hit captures variables from the active frame. With `override source` you can change locals or return early.
+To see the intermediate value of `count` during refresh, use `inspect source` with a file and line number. Each hit captures variables from the active frame. Use `override source` to change locals. Android also supports early return.
 
 | Platform | How source requests work |
 | --- | --- |
 | Android | The SDK calls an in-app native debugger that maps source lines to execution locations via ART’s JVMTI interface and accesses Java frames on breakpoint hits. |
-| iOS | The SDK contacts the host MEU debugging service. LLDB sets a source breakpoint in the app and reads variables or evaluates expressions in the matching frame. |
+| iOS | MEU uses Xcode tools to locate instructions and variables in local build artifacts or a matching dSYM. Frida reads or writes locals when the instruction runs. |
 
-The iOS loader also uses LLDB to prepare the runtime during connection. After setup, Frida handles regular UI checks. Only source debugging uses the breakpoint path above. See [Watch source lines](../cli/inspect/source.md) and [Override source lines](../cli/override/source.md).
+The iOS loader uses LLDB during connection and detaches before observation begins. See [Watch source lines](../cli/inspect/source.md) and [Override source lines](../cli/override/source.md).
 
 Watches and overrides belong to their original session. Stop watches with `watchId` and remove overrides with `overrideId`. Existing screens update through the app’s normal refresh cycle.

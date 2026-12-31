@@ -3,7 +3,7 @@ import { methodDefinition } from './method-definition.js';
 
 const methodFlags = ['method', 'selector', 'argument-types', 'return', 'return-js', 'filter-js'];
 const fieldFlags = ['field', 'value', 'value-js'];
-const sourceFlags = ['file', 'line', 'values', 'condition', 'early-return', 'early-return-js'];
+const sourceFlags = ['file', 'line', 'values', 'condition-js', 'early-return', 'early-return-js'];
 function sourceParams(values) {
   const command = { definition: sourceLocation(values) };
   if (values.values !== undefined && values['value-js'] !== undefined)
@@ -24,9 +24,9 @@ function sourceParams(values) {
   ) {
     throw new Error('Provide a variable override or an early return');
   }
-  if (values.condition !== undefined) {
-    if (!values.condition.trim()) throw new Error('--condition must not be empty');
-    command.condition = values.condition;
+  if (values['condition-js'] !== undefined) {
+    if (!values['condition-js'].trim()) throw new Error('--condition-js must not be empty');
+    command.conditionJs = values['condition-js'];
   }
   return command;
 }
@@ -66,8 +66,7 @@ export function buildCommand({ action, overrideId, ...values }) {
     if (action === 'remove' && overrideId.trim()) command.overrideId = overrideId;
     else if (action !== 'list') throw new Error('Invalid override arguments');
   }
-  const hasCallbacks = command.condition !== undefined || Object.keys(command).some(key => key.endsWith('Js'));
-  return { sessionId: values.session, command, ...(hasCallbacks ? { cwd: process.cwd() } : {}) };
+  return { sessionId: values.session, command, cwd: process.cwd() };
 }
 
 export { methodFlags, fieldFlags, sourceFlags };

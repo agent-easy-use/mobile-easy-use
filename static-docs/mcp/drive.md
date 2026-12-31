@@ -48,7 +48,7 @@ Use Android IDs such as `R.id.search_button` or iOS accessibility identifiers. P
 Press and hold a control or position.
 
 ```json
-{"target":{"x":180,"y":320}}
+{"target":"R.id.cart_item"}
 ```
 
 **Parameters**
@@ -79,7 +79,7 @@ Replaces existing text. Use `"text":""` to clear the field.
 Swipe within the target area.
 
 ```json
-{"target":{"x":180,"y":320},"direction":"up"}
+{"target":"R.id.cart_list","direction":"up"}
 ```
 
 **Parameters**

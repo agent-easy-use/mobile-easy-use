@@ -17,7 +17,7 @@ meu drive wait --target R.id.search_field --state visible
 
 | 命令 | 作用 |
 | --- | --- |
-| [click](./click.md) | 打开搜索页，再等待目标页的搜索框可见。将示例标识替换为你的应用中的控件标识。 |
+| [click](./click.md) | 点击控件或屏幕位置。 |
 | [long-press](./long-press.md) | 长按控件或位置。 |
 | [input](./input.md) | 向目标输入文本。 |
 | [scroll](./scroll.md) | 在目标区域滑动。 |

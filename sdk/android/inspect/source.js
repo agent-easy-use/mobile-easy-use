@@ -12,6 +12,9 @@ const MAX_RECORDS = 10000;
  */
 async function watch(definition, options = {}) {
   const { line, condition } = definition;
+  if (condition !== undefined && (typeof condition !== 'function' || Object.prototype.toString.call(condition) !== '[object Function]')) {
+    throw new TypeError('Expected a synchronous condition callback');
+  }
   const { capture, stack = 0 } = options;
   if (!Number.isInteger(stack) || stack < 0 || stack > 0x7fffffff) throw new TypeError('stack must be a non-negative 32-bit integer');
   const source = await resolveSource(definition);
@@ -35,7 +38,9 @@ async function watch(definition, options = {}) {
     try {
       if (condition) {
         try {
-          if (!condition({ get })) return;
+          const matched = condition({ get });
+          if (typeof matched !== 'boolean') throw new TypeError('Condition must return boolean');
+          if (!matched) return;
         } catch (error) { failure ??= `condition: ${message(error)}`; return; }
       }
       if (sequence >= MAX_RECORDS) {

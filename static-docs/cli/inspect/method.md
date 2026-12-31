@@ -4,22 +4,31 @@ Record calls to a method.
 
 ## Example
 
-Save `watchId` from the initial response. The example extracts it with `jq`. Run subsequent commands in the same session.
+To see whether refreshing the cart calls `- refresh:` on iOS, start a watch before refreshing. Replace the class and selector with your own.
 
 ```sh
-watch_id=$(meu inspect method --class CartViewController --selector='- refresh:' | jq -er '.watchId')
-# Trigger the target method in the app
-meu inspect current "$watch_id"
-meu inspect stop "$watch_id"
+meu inspect method --class CartViewController --selector='- refresh:'
 ```
 
-Call `current` repeatedly for cumulative snapshots. Call `stop` to get the final snapshot and release the ID.
+Example response
 
-## Missing Swift method calls
+```json
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
+```
 
-Check the runtime class name (usually `ModuleName.ClassName`), Objective-C selector, and whether the method ran after installation. Even for an `NSObject` subclass, the method must be visible to Objective-C and the call must use Objective-C message dispatch.
+Refresh the cart, then stop the watch in the same session using the ID you received.
 
-To observe calls from Swift, use `@objc dynamic` on compatible signatures. `@objc` exposes the selector and `dynamic` forces dynamic dispatch from Swift. `@objcMembers` alone does not guarantee this. Completion logs may suffice to verify the result.
+```sh
+meu inspect stop watch-m5h2td00-a6k9rs-1
+```
+
+An excerpt from the final snapshot
+
+```json
+{"data":[{"status":"returned","durationMs":1.4}]}
+```
+
+To check progress without stopping, run `meu inspect current watch-m5h2td00-a6k9rs-1` with your own ID before `stop`.
 
 ## Parameters
 
@@ -49,3 +58,9 @@ To observe calls from Swift, use `@objc dynamic` on compatible signatures. `@obj
 | --- | --- | --- |
 | `data` | array | Cumulative records. May contain partial data on failure. |
 | `error` | object | On capture failure, `code` is `CAPTURE_FAILED` and `message` explains why. The command keeps partial `data` and exits with 1. |
+
+## Missing Swift method calls
+
+Check the runtime class name (usually `ModuleName.ClassName`), Objective-C selector, and whether the method ran after installation. Even for an `NSObject` subclass, the method must be visible to Objective-C and the call must use Objective-C message dispatch.
+
+To observe calls from Swift, use `@objc dynamic` on compatible signatures. `@objc` exposes the selector and `dynamic` forces dynamic dispatch from Swift. `@objcMembers` alone does not guarantee this. Completion logs may suffice to verify the result.

@@ -4,22 +4,24 @@
 
 ## 常见调用
 
-将数字 41 作为参数传给脚本，读取计算结果：
+检查购物车是否可见。将 `R.id.cart` 换成自己的控件标识。
 
 ```sh
-meu exec 'export default function(args) { return args.value + 1 }' --args '{"value":41}'
+meu exec 'export default () => inspect.ui.isVisible("R.id.cart")'
 ```
 
-## 二级子命令
+购物车可见时的返回示例
 
-`exec` 没有二级子命令。选择[内联源码](#内联源码)或[脚本文件](#脚本文件)，每次只提供一种来源。
+```json
+{"result":true}
+```
 
 ## 内联源码
 
-内联模块用 `export default` 导出函数。入口可以是异步函数，`exec` 等待它完成后返回结果。
+用 `export default` 导出函数。要复用同一段脚本，可通过 `--args` 传入不同的控件标识。MEU 会等待异步调用完成。
 
 ```sh
-meu exec 'export default function(args) { return args.value + 1 }' --args '{"value":41}'
+meu exec 'export default ({ target }) => inspect.ui.isVisible(target)' --args '{"target":"R.id.cart"}'
 ```
 
 **参数**
@@ -34,11 +36,13 @@ meu exec 'export default function(args) { return args.value + 1 }' --args '{"val
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `result` | JSON | 导出函数完成后的返回值。示例为数字 42。 |
+| `result` | JSON | 导出函数完成后的返回值。此处为表示控件是否可见的布尔值。 |
 
 ## 脚本文件
 
 文件路径使用绝对路径或以 `./`、`../` 开头。默认调用默认导出，在路径后加 `#函数名` 可选择具名导出。
+
+在[测试脚本](../test/write.md)所在目录执行以下命令。
 
 ```sh
 meu exec ./input-page.test.js#run
@@ -62,7 +66,7 @@ meu exec ./input-page.test.js#run
 
 ## 回调模块
 
-CLI 的 `--xxx-js` 参数和 MCP 对应的 `xxx-js` 字段接受两种字符串：完整的 ES 模块源码，或模块文件路径。内联源码用 `export default` 导出同步函数。文件可以用默认导出，也可以用 `#名称` 选择具名导出。Android 的源码行 `condition` 也采用这个约定。
+CLI 的 `--xxx-js` 参数和 MCP 对应的 `xxx-js` 字段接受两种字符串：完整的 ES 模块源码，或模块文件路径。内联源码用 `export default` 导出同步函数。文件可以用默认导出，也可以用 `#名称` 选择具名导出。
 
 例如，把下面的函数保存到当前目录的 `hooks.js`：
 
@@ -72,11 +76,18 @@ export function captureCount() {
 }
 ```
 
-以下两种写法都会在 Android 源码行命中时记录局部变量 `count`：
+以下两种写法任选一种，都将 `count` 记录为 `quantity`。使用上面的文件时运行
 
 ```sh
 meu inspect source --file ./Cart.java --line 42 --capture-js './hooks.js#captureCount'
+```
+
+也可以直接传入回调。
+
+```sh
 meu inspect source --file ./Cart.java --line 42 --capture-js 'export default () => ({ quantity: "count" })'
 ```
+
+触发目标操作后，用返回的 `watchId` [停止观察](./inspect/source.md)。
 
 CLI 相对路径以调用命令的目录为准，MCP 以服务启动目录为准。入口模块可以用相对路径静态导入其他 `.js` 或 `.mjs` 文件。每个回调参数单独加载入口，即使两个参数引用同一个文件，各自的入口变量也独立。已安装的回调在后续命中时保留入口状态，通过 `import` 加载的依赖在同一会话内共享。

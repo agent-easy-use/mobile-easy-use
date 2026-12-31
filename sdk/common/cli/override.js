@@ -6,9 +6,9 @@ import { getCallback } from './callback.js';
  * @param {object} [command.definition] 方法、字段或源码位置。
  * @param {object} [command.values] 源码行命中时写入的局部变量常量映射。
  * @param {*} [command.value] 字段的固定值，与 valueJs 二选一。
- * @param {{path: string, method: string}} [command.valueJs] 安装时调用一次，产生字段值或 Android source 变量映射的同步无参函数。
- * @param {string|{path: string, method: string}} [command.condition] Android 传同步谓词模块引用，iOS 传 LLDB 条件表达式。
- * @param {string} [command.earlyReturn] CLI 原文；Android 按 JSON 解析，iOS 按原生表达式求值。
+ * @param {{path: string, method: string}} [command.valueJs] 安装时调用一次，产生字段值或 source 变量映射的同步无参函数。
+ * @param {{path: string, method: string}} [command.conditionJs] 同步谓词模块引用。
+ * @param {string} [command.earlyReturn] Android JSON 返回值。
  * @param {{path: string, method: string}} [command.earlyReturnJs] Android 写入变量后计算提前返回值的同步函数。
  * @param {*} [command.returnValue] 固定返回值，与 returnJs 二选一。
  * @param {{path: string, method: string}} [command.returnJs] 根据原方法实参计算返回值的同步函数。
@@ -27,29 +27,25 @@ export async function execOverride(command) {
       const { definition, valueJs, earlyReturnJs } = command;
       let values = command.values;
       const android = !!globalThis.Java;
-      if (!android && (valueJs !== undefined || earlyReturnJs !== undefined)) throw new Error('JavaScript code callbacks require Android');
+      if (!android && (command.earlyReturn !== undefined || earlyReturnJs !== undefined)) throw new Error('Source early return requires Android');
       if (values !== undefined && valueJs !== undefined) throw new Error('Choose --values or --value-js');
       if (command.earlyReturn !== undefined && earlyReturnJs !== undefined) throw new Error('Choose --early-return or --early-return-js');
-      const condition = android && command.condition !== undefined
-        ? getCallback(command.condition, 'condition')
-        : command.condition;
+      const condition = command.conditionJs !== undefined
+        ? getCallback(command.conditionJs, 'condition-js')
+        : undefined;
       let earlyReturn = command.earlyReturn;
       if (earlyReturnJs !== undefined) earlyReturn = getCallback(earlyReturnJs, 'early-return-js');
       else if (android && earlyReturn !== undefined) earlyReturn = JSON.parse(earlyReturn);
       if (valueJs !== undefined) {
         const factory = getCallback(valueJs, 'value-js');
-        Java.performNow(() => { values = factory(); });
+        if (android) Java.performNow(() => { values = factory(); });
+        else values = factory();
         if (Object.prototype.toString.call(values) !== '[object Object]' || typeof values.then === 'function') {
           throw new Error('--value-js must synchronously return a variable mapping');
         }
       }
       if (values !== undefined && (!values || typeof values !== 'object' || Array.isArray(values))) {
         throw new Error('Expected a variable mapping');
-      }
-      if (!android && values !== undefined) {
-        values = Object.fromEntries(Object.entries(values).map(([name, value]) => [
-          name, typeof value === 'number' || typeof value === 'boolean' ? String(value) : value,
-        ]));
       }
       const overrideId = await globalThis.override.source({ ...definition, condition }, values, earlyReturn);
       return { overrideId };

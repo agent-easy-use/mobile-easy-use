@@ -6,6 +6,14 @@ Watch a line in the cart refresh code to capture the local count when execution 
 
 ## Example
 
+### Start a watch
+
+```js
+const watchId = await inspect.source.watch({ file: '/project/Cart.kt', line: 25 }, { capture: { quantity: 'count' } })
+```
+
+### Complete script with cleanup
+
 Android example. Replace the local path, line, variable, and control with your own.
 
 ```js
@@ -31,8 +39,8 @@ export default async function() {
 | Parameter | Android | iOS |
 | --- | --- | --- |
 | `definition` | file、line | file and line, or SDK form `{kind: 'address', address}` |
-| `condition` in definition | Synchronous predicate such as `({ get }) => get('count') > 0`. Use get only inside the current hit callback | Native condition in the current LLDB frame |
-| `options.capture` | Map fields to local names or synchronous functions | Map fields to native expression strings |
+| `condition` in definition | Synchronous predicate such as `({ get }) => get('count') > 0`. Use get only inside the current hit callback | Synchronous predicate using the same `get` callback |
+| `options.capture` | Map fields to local names or synchronous functions | Map fields to local names or synchronous functions |
 | `options.stack` | 0–2147483647, default 0 | 0–256, default 0 |
 
 ## Return value
@@ -81,10 +89,10 @@ This Android snapshot corresponds to `{ quantity: 'count' }`. Read the local cou
 | --- | --- | --- |
 | `data` | Record array | Records collected so far, possibly partial on failure. |
 | `error` | string | Only present on failure. The data array may still contain partial records. |
-| `location.status` | `'waiting'` or `'bound'` | Optional on Android. waiting means pending binding, e.g. until class loading. bound means installed. |
-| `location.method` | string or null | Bound method signature on Android, or null if unavailable. |
+| `location.status` | `'waiting'` or `'bound'` | iOS watches bind immediately. waiting means pending binding, e.g. until class loading. bound means installed. |
+| `location.method` | string or null | Bound method, or null if unavailable. |
 
-On Android, `bound` with `data: []` means no matching hits yet. iOS omits location. Both platforms report records in data.
+On Android, `bound` with `data: []` means no matching hits yet. Both platforms report records in data.
 
 ### One source hit in data
 
@@ -100,7 +108,7 @@ Without capture or stack options, each hit still records the time and thread. Us
 
 ## Notes
 
-Android bound means binding used the APK line table. Verify the method signature and local source revision, since the same line can refer to another statement. On iOS, current() reads JSON snapshots captured at the hit.
+Android bound means binding used the APK line table. Verify the method signature and local source revision, since the same line can refer to another statement.
 
 ### Which Android variables are available?
 
@@ -108,13 +116,8 @@ Android bound means binding used the APK line table. Verify the method signature
 
 `get` accepts one name. Compute expressions in synchronous JavaScript, e.g. `({ get }) => get('count') > 0`. Copy fields inside the callback. A native reference allows later access but does not preserve field values at the hit.
 
-### Write iOS capture expressions
+### Observing iOS source
 
-Use the language and frame at the hit. These Objective-C and Swift examples use `title` and `items`. Match names and types to the build.
+On arm64 devices and simulators, choose an executable line after initialization. Address-only watches provide hits and stacks without named locals.
 
-| Source language | Example options.capture |
-| --- | --- |
-| Objective-C with title as an NSString pointer | `{ hasTitle: 'title != nil', length: '[title length]' }` |
-| Swift with items as an array | `{ count: 'items.count', empty: 'items.isEmpty' }` |
-
-LLDB evaluates expressions at the hit. The SDK returns stored values in snapshots. Booleans and strings retain their JSON types. Integers outside the JavaScript safe range become decimal strings. For complex objects the debugger may supply only a summary, so select individual fields in capture. The host connects on demand. Call `inspect.stop(watchId)` when done.
+`get` reads visible, recoverable arguments, locals and closure captures. You can read common numbers, booleans, strings, their single Swift optionals (nil becomes `null`) and recognized Objective-C objects. A readable variable may have no writable location. Optimized-out variables and unsupported Swift types produce snapshot errors. Use synchronous JavaScript for computed fields, e.g. `{ total: ({ get }) => get('price') * 2 }`.

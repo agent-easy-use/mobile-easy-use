@@ -12,7 +12,7 @@ const methodFlags = [
   'enter-js',
   'leave-js',
 ];
-const sourceFlags = ['file', 'line', 'condition', 'capture', 'capture-js', 'stack'];
+const sourceFlags = ['file', 'line', 'condition-js', 'capture', 'capture-js', 'stack'];
 const actionFlags = new Map([
   ['log', ['tag']],
   ['method', methodFlags],
@@ -45,9 +45,9 @@ export function buildCommand({ action, operation, watchId, ...values }) {
   } else if (action === 'source') {
     command.definition = sourceLocation(values);
     if (command.stack > 0x7fffffff) throw new Error('--stack exceeds the platform limit');
-    if (values.condition !== undefined) {
-      if (!values.condition.trim()) throw new Error('--condition must not be empty');
-      command.condition = values.condition;
+    if (values['condition-js'] !== undefined) {
+      if (!values['condition-js'].trim()) throw new Error('--condition-js must not be empty');
+      command.conditionJs = values['condition-js'];
     }
     if (values.capture !== undefined && values['capture-js'] !== undefined)
       throw new Error('Choose --capture or --capture-js');
@@ -59,7 +59,7 @@ export function buildCommand({ action, operation, watchId, ...values }) {
         Array.isArray(capture) ||
         !Object.values(capture).every((v) => typeof v === 'string' && v.trim())
       ) {
-        throw new Error('--capture requires a JSON object mapping output names to variables or expressions');
+        throw new Error('--capture requires a JSON object mapping output names to variable names');
       }
       command.capture = capture;
     }
@@ -76,8 +76,7 @@ export function buildCommand({ action, operation, watchId, ...values }) {
   } else {
     throw new Error('Invalid inspect arguments');
   }
-  const hasCallbacks = command.condition !== undefined || Object.keys(command).some(key => key.endsWith('Js'));
-  return { sessionId: values.session, command, ...(hasCallbacks ? { cwd: process.cwd() } : {}) };
+  return { sessionId: values.session, command, cwd: process.cwd() };
 }
 
 export { actionFlags };

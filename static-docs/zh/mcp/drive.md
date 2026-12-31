@@ -48,7 +48,7 @@ Android 标识示例为 `R.id.search_button`，iOS 使用 accessibility identifi
 长按控件或位置。
 
 ```json
-{"target":{"x":180,"y":320}}
+{"target":"R.id.cart_item"}
 ```
 
 **参数**
@@ -79,7 +79,7 @@ Android 标识示例为 `R.id.search_button`，iOS 使用 accessibility identifi
 在目标区域滑动。
 
 ```json
-{"target":{"x":180,"y":320},"direction":"up"}
+{"target":"R.id.cart_list","direction":"up"}
 ```
 
 **参数**

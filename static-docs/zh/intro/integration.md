@@ -63,8 +63,10 @@ meu session connect --platform android --app com.example.demo
 
 #### iOS 模拟器
 
+只启动了一台模拟器时可用 `booted`。如果启动了多台，将 `booted` 换成目标模拟器的 UDID。
+
 ```sh
-xcrun simctl install <udid> MyApp-meu.app
+xcrun simctl install booted MyApp-meu.app
 meu session connect --platform ios --app com.example.demo
 ```
 
@@ -72,8 +74,10 @@ meu session connect --platform ios --app com.example.demo
 
 真机调试请使用开发签名，并确保 Xcode 可以在该设备上调试 App。
 
+将 `YOUR_UDID` 替换为[真机 UDID](./device.md)。
+
 ```sh
-xcrun devicectl device install app --device <udid> MyApp-meu.app
+xcrun devicectl device install app --device "YOUR_UDID" MyApp-meu.app
 meu session connect --platform ios --app com.example.demo
 ```
 

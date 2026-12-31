@@ -3,13 +3,12 @@
 Create `input-page.test.js`. Get registration and assertion functions from `Test.create()` and export `list` and `run` for the CLI.
 
 ```js
-const { describe, test, beforeEach, afterEach, expect, list, run } = Test.create()
+const { describe, test, expect, list, run } = Test.create()
 export { list, run }
 
 describe('ApiDemo input demo', () => {
   test('the input screen opens after tapping the menu item', async () => {
     await drive.click(R.id.api_menu_input)
-
     await drive.wait(R.id.api_input_root, 'visible')
     expect(await inspect.ui.isVisible(R.id.api_input_root)).toBe(true)
   })
@@ -17,6 +16,8 @@ describe('ApiDemo input demo', () => {
 ```
 
 ## Setup and cleanup
+
+To use hooks, add `beforeEach` and `afterEach` to the names you take from the same `Test.create()` call above.
 
 Register tests and hooks in a synchronous `describe` callback. Put async setup in `beforeEach` and cleanup such as stopping watches or removing overrides in `afterEach`. Add this log check in the same file.
 

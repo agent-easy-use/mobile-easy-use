@@ -16,6 +16,7 @@ src/server/
 │   ├── annotate-screenshot.js    截图标注并保存图片
 │   └── compare-screenshot.js     基准路径解析、PNG/JPEG 像素对比
 ├── ios/                         iOS 连接准备与 Session 持有的资源
+│   ├── dwarf/                   按 UUID 匹配 dSYM，离线 LLDB 定位指令，dwarfdump 解析变量
 │   ├── loader/                  App runtime 加载入口、进程校验与 LLDB Python 实现
 │   └── xctest.js                启动、复用和停止 XCTest 宿主
 ├── transport/
@@ -214,7 +215,7 @@ iOS 首次连接时，后台生成 xctestrun，通过 Xcode 启动 App 内的 `P
 
 Session 只保留一套 state；closePromise 仅用于合并并发关闭，不是另一份关闭状态。`close()` 管理互斥、状态和失败重试，`releaseResources()` 逐项释放资源。会话初始化时，`open()` 调用 `attachSdk()` 加载 SDK 并校验运行时状态。
 
-资源按登记的逆序关闭，然后卸载 SDK、detach、关闭 App 的 DeviceManager。LLDB 等应晚于 XCTest 宿主登记，以便优先恢复/分离调试进程。每步都尝试清理；只保留未成功释放的资源供后续重试。
+资源按登记的逆序关闭，然后卸载 SDK、detach、关闭 App 的 DeviceManager。每步都尝试清理；只保留未成功释放的资源供后续重试。
 
 Android connect 检查并启用 Instrumentation。iOS connect 等待 XCTest、Runtime 和 SDK 脚本依次就绪。
 

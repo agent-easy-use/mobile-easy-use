@@ -4,22 +4,24 @@ Run an ES module in the app session and get the result of an exported function. 
 
 ## Typical usage
 
-Pass 41 to the script and read the result.
+Check whether the cart is visible. Replace `R.id.cart` with a control ID from your app.
 
 ```sh
-meu exec 'export default function(args) { return args.value + 1 }' --args '{"value":41}'
+meu exec 'export default () => inspect.ui.isVisible("R.id.cart")'
 ```
 
-## Subcommands
+Example response for a visible cart
 
-Choose either [inline source](#inline-source) or a [script file](#script-file). `exec` has no subcommands.
+```json
+{"result":true}
+```
 
 ## Inline source
 
-Use `export default` to export a function. For async functions, `exec` waits for completion.
+Export a default function. To reuse the same script for different controls, pass the target in `--args`. MEU waits for asynchronous results.
 
 ```sh
-meu exec 'export default function(args) { return args.value + 1 }' --args '{"value":41}'
+meu exec 'export default ({ target }) => inspect.ui.isVisible(target)' --args '{"target":"R.id.cart"}'
 ```
 
 **Parameters**
@@ -34,11 +36,13 @@ meu exec 'export default function(args) { return args.value + 1 }' --args '{"val
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `result` | JSON | The exported function’s return value (42 here). |
+| `result` | JSON | The exported function’s return value (a boolean here). |
 
 ## Script file
 
 Use an absolute path or start with `./` or `../`. Append `#functionName` to select a named export instead of the default.
+
+Use the [test file](../test/write.md) from its directory.
 
 ```sh
 meu exec ./input-page.test.js#run
@@ -62,7 +66,7 @@ Each run reloads the entry file. Static imports must use `./` or `../` and a `.j
 
 ## Callback modules
 
-CLI `--xxx-js` options and MCP `xxx-js` fields accept ES module source or a module path. Inline modules must use `export default` with a synchronous function. Files can use the default export or a named export selected with `#name`. Android source line `condition` follows the same convention.
+CLI `--xxx-js` options and MCP `xxx-js` fields accept ES module source or a module path. Inline modules must use `export default` with a synchronous function. Files can use the default export or a named export selected with `#name`.
 
 Save this function in `hooks.js` in the current directory.
 
@@ -72,11 +76,18 @@ export function captureCount() {
 }
 ```
 
-Both forms capture the local variable `count` when Android reaches the line.
+Choose one of the following commands. Both capture `count` as `quantity`. To use the file above, run
 
 ```sh
 meu inspect source --file ./Cart.java --line 42 --capture-js './hooks.js#captureCount'
+```
+
+Or supply the callback inline.
+
+```sh
 meu inspect source --file ./Cart.java --line 42 --capture-js 'export default () => ({ quantity: "count" })'
 ```
+
+Trigger the action, then [stop the watch](./inspect/source.md) with the returned `watchId`.
 
 Relative paths resolve from the CLI working directory or the MCP service startup directory. Entry modules can statically import relative `.js` or `.mjs` files. Each callback parameter loads its own entry, so two parameters referencing the same file have independent entry variables. Installed callbacks retain entry state across hits and share imported dependencies within the session.

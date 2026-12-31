@@ -2,9 +2,17 @@
 
 先确认运行 MEU 的电脑可以调试目标设备。连接应用前，请[安装已集成 MEU 的应用](./integration.md#install)。设备配对和授权由你完成，MEU 负责启动或复用应用。
 
-指定平台上只有一台可用设备时，MEU 会自动选择它。若有多台，请用 CLI 的 `--device` 或 MCP 的 `device` 指定目标。iOS 的候选设备包括已连接的真机和已启动的模拟器。
+指定平台只有一台可用设备时，选择对应平台的命令，换上自己的应用 ID。
 
-在终端执行 `meu help device` 可离线查看指南。
+```sh
+meu session connect --platform android --app com.example.demo
+```
+
+```sh
+meu session connect --platform ios --app com.example.demo
+```
+
+有多台可用设备时，用 CLI 的 `--device` 或 MCP 的 `device` 指定目标。iOS 同时计入已启动的模拟器和已连接的真机。将下文的 `emulator-5554` 或 `YOUR_UDID` 换成实际设备 ID。可运行 `meu help device` 查看离线指南。
 
 ## Android
 
@@ -15,7 +23,7 @@
 执行 `adb devices -l`，复制目标设备所在行第一列的标识。设备状态应为 `device`。如果显示 `unauthorized`，在手机上允许调试。如果显示 `offline`，重新连接后再检查。
 
 ```sh
-meu session connect --platform android --device <device-id> --app com.example.demo
+meu session connect --platform android --device emulator-5554 --app com.example.demo
 ```
 
 ## iOS
@@ -27,7 +35,7 @@ meu session connect --platform android --device <device-id> --app com.example.de
 执行 `xcrun simctl list devices available` 查看可用设备。用 `xcrun simctl boot <udid>` 启动尚未运行的模拟器，再从 `xcrun simctl list devices booted` 获取 UDID。
 
 ```sh
-meu session connect --platform ios --device <udid> --app com.example.demo
+meu session connect --platform ios --device "YOUR_UDID" --app com.example.demo
 ```
 
 ### iPhone 或 iPad
@@ -39,7 +47,7 @@ MEU 使用 XCTest 进行 UI 自动化。建议在「设置 → 开发者」中�
 运行 `xcrun devicectl list devices`，找到状态为 `connected` 的目标真机。在 `Identifier` 列中，只复制 `(UDID)` 标记前的硬件 UDID。
 
 ```sh
-meu session connect --platform ios --device <udid> --app com.example.demo
+meu session connect --platform ios --device "YOUR_UDID" --app com.example.demo
 ```
 
 若 LLDB 无法附加，请确认 App 使用了开发签名，并断开其他调试器。

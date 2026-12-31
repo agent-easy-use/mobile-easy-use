@@ -6,6 +6,14 @@ Temporarily supply a method result to test dependent branches. This Android exam
 
 ## Example
 
+### Install the override
+
+```js
+const overrideId = await override.method({ className: 'com.example.Cart', method: 'getCount', argumentTypes: [] }, 0)
+```
+
+### Complete script with cleanup
+
 ```js
 export default async function() {
   const overrideId = await override.method(

@@ -6,6 +6,14 @@ Watch getCount during a cart refresh to see whether it ran, what it returned, an
 
 ## Example
 
+### Start a watch
+
+```js
+const watchId = await inspect.method.watch({ className: 'com.example.Cart', method: 'getCount', argumentTypes: [] })
+```
+
+### Complete script with cleanup
+
 Android example. Replace the class, method, and control with your own.
 
 ```js

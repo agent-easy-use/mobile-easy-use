@@ -12,12 +12,12 @@
 | 工具 | 何时使用 | 成功时读取 |
 | --- | --- | --- |
 | [session.connect、session.list、session.close](./session.md) | 连接目标、查找已有会话、释放连接 | `sessionId`、`sessions` 或 `closed` |
-| [drive.click 等五个工具](./drive.md) | 点击、输入、滚动、等待控件 | `result` |
+| [drive.click 等五个工具](./drive.md) | 点击、输入、滚动、等待控件 | `isError: false`，`structuredContent: {}` |
 | [inspect 系列工具](./inspect.md) | 读取 UI 或持续观察日志、方法、源码行 | UI 的 `result`、观察的 `watchId` 或快照 |
 | [override.method 等五个工具](./override.md) | 安装、列举或移除临时覆盖 | `overrideId` 或 `overrides` |
 | [exec](./exec.md) | 执行文件中的导出函数或一段源码 | `result` |
 
-表中字段均位于工具响应的 `structuredContent`。下文各工具页的 JSON 示例都是 `tools/call` 的 `arguments` 对象。例如，列出已有会话的完整请求参数如下：
+从 `structuredContent` 读取返回数据。除标明为返回值的示例外，各工具页的 JSON 示例均为 `tools/call` 的 `arguments` 对象。例如，列出已有会话的完整请求参数如下：
 
 ```json
 {"name":"session.list","arguments":{}}

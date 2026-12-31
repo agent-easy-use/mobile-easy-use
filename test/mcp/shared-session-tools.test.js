@@ -131,6 +131,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
       method: 'execCommand',
       params: {
         sessionId: 's',
+        cwd: process.cwd(),
         command: {
           name: 'inspect',
           action: 'ui',
@@ -143,6 +144,7 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
       method: 'execCommand',
       params: {
         sessionId: 's',
+        cwd: process.cwd(),
         command: {
           name: 'drive',
           action: 'click',
@@ -150,12 +152,12 @@ test('stdio forwards valid tools and preserves SDK success and failure results',
         },
       },
     },
-    { method: 'execCommand', params: { sessionId: 's', command: { name: 'override', action: 'list' } } },
-    { method: 'execCommand', params: { sessionId: 's', command: { name: 'override', action: 'remove', overrideId: 'o' } } },
-    { method: 'execCommand', params: { command: {
+    { method: 'execCommand', params: { sessionId: 's', cwd: process.cwd(), command: { name: 'override', action: 'list' } } },
+    { method: 'execCommand', params: { sessionId: 's', cwd: process.cwd(), command: { name: 'override', action: 'remove', overrideId: 'o' } } },
+    { method: 'execCommand', params: { cwd: process.cwd(), command: {
       name: 'inspect', action: 'method', definition: { className: 'Demo', method: 'render', argumentTypes: ['int'] }, stack: 2,
     } } },
-    { method: 'execCommand', params: { command: {
+    { method: 'execCommand', params: { cwd: process.cwd(), command: {
       name: 'inspect', action: 'source', definition: { file: '/tmp/Demo.java', line: 8 },
     } } },
   ]);
@@ -200,7 +202,7 @@ test('invalid tool arguments fail before contacting the backend', async () => {
     ['override.method', { class: 'Demo', selector: '- run', 'argument-types': [], return: 0 }],
     ['override.field', { class: 'Demo', field: 'count' }],
     ['override.field', { class: 'Demo', field: 'count', value: 0, 'value-js': './value.js' }],
-    ['override.source', { file: 'Demo.java', line: 8, condition: './cond.js' }],
+    ['override.source', { file: 'Demo.java', line: 8, 'condition-js': './cond.js' }],
     ['override.source', { file: 'Demo.java', line: 8, values: {}, 'value-js': './value.js' }],
     ['override.source', { file: 'Demo.java', line: 8, 'early-return': '0', 'early-return-js': './value.js' }],
     ['inspect.log', { session: 's', tag: [] }],

@@ -1,6 +1,6 @@
 # MEU 的工作原理
 
-MEU 通过 **Frida** 在运行中的应用里执行 SDK。SDK 可以直接读取原生控件、观察或替换方法；需要模拟用户输入时，使用 **InputManager / XCTest**；需要在指定源码行读取或修改局部变量时，使用 **JVMTI / LLDB**。一次操作会走哪条路径，取决于它要处理的是界面、方法调用，还是某一行代码执行时的现场。
+MEU 通过 **Frida** 在应用内执行 SDK，读取原生控件、观察或替换方法调用。模拟用户输入时，Android 使用 **InputManager**，iOS 使用 **XCTest**。
 
 ![MEU 架构图：CLI 和 MCP 共享后台与 Frida 会话，下方按 Android、iOS 对照原生对象访问、输入执行和源码行调试的实现。](./images/meu-architecture.svg)
 
@@ -19,15 +19,15 @@ MEU 通过 **Frida** 在运行中的应用里执行 SDK。SDK 可以直接读取
 
 点击成功说明输入动作完成。刷新可能仍在进行，所以测试通常再用 `drive wait` 反复检查空状态提示是否可见，随后读取页面结果。[drive 命令参考](../cli/drive/)
 
-## JVMTI / LLDB：观察某行代码执行时的现场
+## 在指定源码行读取和修改局部变量
 
-如果要回答「刷新函数执行到这一行时，局部变量 `count` 是多少」，只看方法返回值就缺少了中间状态。`inspect source` 按源码文件和行号建立观察点；执行命中后，再从当时的栈帧采集变量。`override source` 则可以在命中时改写局部值或让方法提前返回。
+如果要回答「刷新函数执行到这一行时，局部变量 `count` 是多少」，只看方法返回值就缺少了中间状态。`inspect source` 按源码文件和行号建立观察点；执行命中后，再从当时的栈帧采集变量。`override source` 则可以在命中时改写局部值。Android 还支持提前返回。
 
 | 平台 | 源码行请求如何执行 |
 | --- | --- |
 | Android | SDK 调用应用内的原生调试组件，通过 ART 提供的 JVMTI 接口将源码行映射到执行位置，在断点命中时访问 Java 栈帧。 |
-| iOS | SDK 将请求交给宿主机上的 MEU 调试服务。该服务通过 LLDB 在目标应用设置源码断点，在命中的栈帧读取变量或计算表达式。 |
+| iOS | MEU 用 Xcode 工具从本地构建产物或匹配的 dSYM 中查找指令地址和变量位置，执行到该指令时由 Frida 读取或修改局部变量。 |
 
-LLDB 在 iOS 上还有一项独立职责：建立会话时，loader 会使用它准备应用运行时。会话就绪后，普通的 UI 检查通过 Frida 执行；只有请求源码行调试时才走上表中的断点路径。[源码行观察](../cli/inspect/source.md) · [源码行覆盖](../cli/override/source.md)
+建立 iOS 会话时，MEU 通过 LLDB 加载运行时，加载完成后即分离。详见[源码行观察](../cli/inspect/source.md)和[源码行覆盖](../cli/override/source.md)。
 
 观察任务和临时覆盖属于创建它们的会话。验证完成后，用 `watchId` 停止观察，用 `overrideId` 移除覆盖；已经渲染出来的页面按应用自己的刷新流程更新。

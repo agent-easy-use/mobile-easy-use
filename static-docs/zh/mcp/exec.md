@@ -4,22 +4,24 @@
 
 ## 常见调用
 
-将数字 41 作为参数传给脚本，读取计算结果：
+检查购物车是否可见。将 `R.id.cart` 换成自己的控件标识。
 
 ```json
-{"script":"export default function(args) { return args.value + 1 }","args":{"value":41}}
+{"script":"export default () => inspect.ui.isVisible(\"R.id.cart\")"}
 ```
 
-## 调用方式
+购物车可见时返回的 `structuredContent` 示例
 
-工具直接接收参数，无需传 `action`。选择[内联源码](#内联源码)或[脚本文件](#脚本文件)，每次只提供一种来源。
+```json
+{"result":true}
+```
 
 ## 内联源码
 
-内联模块用 `export default` 导出函数。入口可以是异步函数，`exec` 等待它完成后返回结果。
+用 `export default` 导出函数。要复用同一段脚本，可通过 `args` 传入不同的控件标识。MEU 会等待异步调用完成。
 
 ```json
-{"script":"export default function(args) { return args.value + 1 }","args":{"value":41}}
+{"script":"export default ({ target }) => inspect.ui.isVisible(target)","args":{"target":"R.id.cart"}}
 ```
 
 **参数**
@@ -34,11 +36,13 @@
 
 | 返回字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `structuredContent.result` | JSON | 导出函数完成后的返回值。示例为数字 42。 |
+| `structuredContent.result` | JSON | 导出函数完成后的返回值。此处为表示控件是否可见的布尔值。 |
 
 ## 脚本文件
 
 文件路径使用绝对路径或以 `./`、`../` 开头。默认调用默认导出，在路径后加 `#函数名` 可选择具名导出。
+
+将[测试脚本](../test/write.md)放在 MCP 服务的工作目录下。
 
 ```json
 {"script":"./input-page.test.js#run"}

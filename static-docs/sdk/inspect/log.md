@@ -8,6 +8,14 @@ Start collecting tagged logs before interacting. This example follows Android Ap
 
 ## Example
 
+### Start a watch
+
+```js
+const watchId = await inspect.log.watch(['MEU.ApiDemo'])
+```
+
+### Complete script with cleanup
+
 ```js
 export default async function() {
   const watchId = await inspect.log.watch(['MEU.ApiDemo'])

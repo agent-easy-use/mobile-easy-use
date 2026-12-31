@@ -4,11 +4,25 @@
 
 ## 常见调用
 
-调用 `session.list` 查看已有应用会话，找到后续操作要使用的会话 ID。
+调用 `session.connect`，将应用 ID 换成实际值。只有一台可用 Android 设备时，可省略 `device`。
 
 ```json
-{}
+{"platform":"android","app":"com.example.shop"}
 ```
+
+新建会话时返回的 `structuredContent` 示例
+
+```json
+{
+  "sessionId": "s-k7m2",
+  "platform": "android",
+  "deviceId": "emulator-5554",
+  "appId": "com.example.shop",
+  "reused": false
+}
+```
+
+有多个就绪会话时，将返回的 `sessionId` 作为后续调用的 `session` 参数。
 
 ## 会话工具
 
@@ -28,16 +42,12 @@
 
 指定平台上只有一台可用设备时，MEU 会自动选择它。若有多台，请通过 `device` 指定设备。
 
-遇到 `DEVICE_UNAVAILABLE` 时，查看[设备准备指南](../intro/device.md)，或在终端运行 `meu help device` 获取 USB 和无线调试步骤。
-
 ### 使用示例
 
+有多台可用设备时，传入设备序列号或 UDID。
+
 ```json
-{
-  "platform": "android",
-  "device": "emulator-5556",
-  "app": "com.agenteasyuse.mobileeasyuse.apidemo"
-}
+{"platform":"android","device":"emulator-5554","app":"com.example.shop"}
 ```
 
 ### 参数
@@ -62,6 +72,8 @@
 
 指定平台上有多台可用设备且未指定 `device` 时，MEU 返回 `MULTIPLE_DEVICES` 和候选设备列表。出现 `TARGET_CONFLICT` 时，先关闭冲突的会话。
 
+遇到 `DEVICE_UNAVAILABLE` 时，查看[设备准备指南](../intro/device.md)，或在终端运行 `meu help device` 获取 USB 和无线调试步骤。
+
 ## session.list {#list}
 
 列出该后台持有的会话，包括正在连接的记录。
@@ -70,6 +82,23 @@
 
 ```json
 {}
+```
+
+有一条就绪会话时返回的 `structuredContent` 示例
+
+```json
+{
+  "sessions": [
+    {
+      "sessionId": "s-k7m2",
+      "platform": "android",
+      "deviceId": "emulator-5554",
+      "appId": "com.example.shop",
+      "state": "ready",
+      "busy": false
+    }
+  ]
+}
 ```
 
 ### 返回
@@ -92,10 +121,10 @@
 ### 使用示例
 
 ```json
-{
-  "session": "SESSION_ID"
-}
+{"session":"s-k7m2"}
 ```
+
+关闭成功时，`structuredContent` 为 `{"closed":true}`。
 
 ### 参数
 

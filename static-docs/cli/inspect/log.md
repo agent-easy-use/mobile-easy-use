@@ -4,30 +4,39 @@ Collect new logs by tag.
 
 ## Example
 
+Start watching before the app logs a message tagged `Checkout`.
+
+```sh
+meu inspect log --tag Checkout
+```
+
+Example response
+
+```json
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
+```
+
+Start checkout, then stop the watch in the same session using the ID you received.
+
+```sh
+meu inspect stop watch-m5h2td00-a6k9rs-1
+```
+
+An excerpt from the final snapshot
+
+```json
+{"data":[{"tag":"Checkout","level":"d","message":"started"}]}
+```
+
+To check progress without stopping, run `meu inspect current watch-m5h2td00-a6k9rs-1` with your own ID before `stop`.
+
+### Choosing a log tag
+
 | Platform and language | App source | Tag source |
 | --- | --- | --- |
 | Android · Java | `Log.d("Checkout", "started");` | First argument to `Log.d` |
 | iOS · Objective-C | `NSLog(@"[Checkout] started");` | Leading `[Checkout]` in the message |
 | iOS · Swift | `NSLog("[Checkout] started")` | Leading `[Checkout]` in the message |
-
-Use `--tag Checkout` for all three examples. Start the watch before triggering the log.
-
-Save `watchId` from the initial response. The example extracts it with `jq`. Run subsequent commands in the same session.
-
-```sh
-watch_id=$(meu inspect log --tag Checkout | jq -er '.watchId')
-# Trigger the action that emits this tag
-meu inspect current "$watch_id"
-meu inspect stop "$watch_id"
-```
-
-Call `current` repeatedly for cumulative snapshots. Call `stop` to get the final snapshot and release the ID.
-
-## No logs after an action
-
-Start the watch before the action and check that logging is enabled in this build. Android matches the exact tag emitted by the logging wrapper. On iOS check the leading `[TAG] ` in `NSLog` messages. This watch excludes Swift `print` and `os_log`.
-
-For async work, watch completion or failure logs. When adding logs, use stable event names and essential results only. Avoid sensitive data.
 
 ## Parameters
 
@@ -48,3 +57,9 @@ For async work, watch completion or failure logs. When adding logs, use stable e
 | --- | --- | --- |
 | `data` | array | Cumulative records. May contain partial data on failure. |
 | `error` | object | On capture failure, `code` is `CAPTURE_FAILED` and `message` explains why. The command keeps partial `data` and exits with 1. |
+
+## No logs after an action
+
+Start the watch before the action and check that logging is enabled in this build. Android matches the exact tag emitted by the logging wrapper. On iOS check the leading `[TAG] ` in `NSLog` messages. This watch excludes Swift `print` and `os_log`.
+
+For async work, watch completion or failure logs. When adding logs, use stable event names and essential results only. Avoid sensitive data.
