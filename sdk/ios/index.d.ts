@@ -298,10 +298,6 @@ declare global {
       dimension: 'width' | 'height'; relation: '<=' | '=' | '>=';
       constant: number; priority: number;
     }>;
-    /** UIStackView and UIControl use native alignment/distribution constants. */
-    axis?: 'horizontal' | 'vertical';
-    alignment?: number; distribution?: number; spacing?: number;
-    contentHorizontalAlignment?: number; contentVerticalAlignment?: number;
   }
   interface IOSUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */

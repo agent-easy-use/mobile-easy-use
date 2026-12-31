@@ -68,16 +68,6 @@ export async function layout(target) {
         vertical: Number(view.contentCompressionResistancePriorityForAxis_(1)),
       };
     }
-    if (view.isKindOfClass_(ObjC.classes.UIStackView)) {
-      result.axis = Number(view.axis()) ? 'vertical' : 'horizontal';
-      result.alignment = Number(view.alignment());
-      result.distribution = Number(view.distribution());
-      if (Number(view.spacing())) result.spacing = Number(view.spacing()) * scale;
-    }
-    if (view.isKindOfClass_(ObjC.classes.UIControl)) {
-      result.contentHorizontalAlignment = Number(view.contentHorizontalAlignment());
-      result.contentVerticalAlignment = Number(view.contentVerticalAlignment());
-    }
     if (view.isKindOfClass_(ObjC.classes.UITextView))
       result.textContainerInset = edges(view.textContainerInset(), scale);
     return result;

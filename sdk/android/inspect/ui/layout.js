@@ -102,7 +102,7 @@ export async function layout(target) {
     if (params) result.layoutParams = layoutParams(params);
     if (view.getMeasuredWidth() !== bounds.width) result.measuredWidth = view.getMeasuredWidth();
     if (view.getMeasuredHeight() !== bounds.height) result.measuredHeight = view.getMeasuredHeight();
-    const text = as(view, 'android.widget.TextView'), linear = as(view, 'android.widget.LinearLayout');
+    const text = as(view, 'android.widget.TextView');
     const minWidth = Math.max(view.getMinimumWidth(), text?.getMinWidth() ?? 0);
     const minHeight = Math.max(view.getMinimumHeight(), text?.getMinHeight() ?? 0);
     if (minWidth) result.minWidth = minWidth;
@@ -111,10 +111,7 @@ export async function layout(target) {
       const w = text.getMaxWidth(), h = text.getMaxHeight();
       if (w >= 0 && w < 2147483647) result.maxWidth = w;
       if (h >= 0 && h < 2147483647) result.maxHeight = h;
-      result.textAlignment = text.getTextAlignment();
     }
-    if (linear || text) result.gravity = (linear ?? text).getGravity();
-    if (linear) result.orientation = linear.getOrientation() ? 'vertical' : 'horizontal';
     return result;
   });
 }

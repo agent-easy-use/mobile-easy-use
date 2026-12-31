@@ -311,10 +311,6 @@ declare global {
     };
     minWidth?: number; minHeight?: number;
     maxWidth?: number; maxHeight?: number;
-    /** Native Android gravity flags and text alignment constant. */
-    gravity?: number;
-    textAlignment?: number;
-    orientation?: 'horizontal' | 'vertical';
   }
   interface AndroidUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */

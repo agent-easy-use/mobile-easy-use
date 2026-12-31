@@ -209,6 +209,8 @@ describe('inspect.ui', () => {
     expect(own.layoutParams.width).toBe(80);
     for (const key of ['parentMeuId', 'bounds', 'transform', 'visibleBounds', 'scroll'])
       expect(key in own, key).toBe(false);
+    for (const key of ['gravity', 'textAlignment', 'orientation'])
+      expect(key in own, key).toBe(false);
     const parent = await ui.layout(scene.parent);
     expect(parent.width).toBe(240);
     expect(parent.height).toBe(160);

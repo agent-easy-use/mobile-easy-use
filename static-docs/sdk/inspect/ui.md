@@ -166,8 +166,8 @@ const { bounds } = await inspect.ui.tree(target, 0, 'window')
 
 | Platform | Always included | Included when applicable |
 | --- | --- | --- |
-| Android | `density`, `padding` and `margin` with all four edges, including zeros | Size rules, weight and gravity in `layoutParams`, measured dimensions that differ from actual dimensions, size limits and text alignment |
-| iOS | `scale`, `layoutMargins` and `safeAreaInsets` | Constant `sizeConstraints` installed on the control, intrinsic size, content hugging and compression resistance priorities, stack and control alignment |
+| Android | `density`, `padding` and `margin` with all four edges, including zeros | Size rules, weight and gravity in `layoutParams`, measured dimensions that differ from actual dimensions and size limits |
+| iOS | `scale`, `layoutMargins` and `safeAreaInsets` | Constant `sizeConstraints` installed on the control, intrinsic size, content hugging and compression resistance priorities |
 
 Divide pixels by `density` for Android dp or by `scale` for iOS points.
 
