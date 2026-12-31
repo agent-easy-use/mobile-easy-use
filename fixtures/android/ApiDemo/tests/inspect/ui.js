@@ -194,30 +194,74 @@ describe('inspect.ui', () => {
     } finally { disposeTree(content); }
   });
 
-  test('style reads only the target’s transform and native clipping settings', async () => {
+  test('style reads the target’s transform and current background by meuId', async () => {
     const node = await ui.tree(scene.button, 0);
     const target = `meuId::${node.meuId}`;
     disposeTree(node);
+    // Keep the fixture below the status bar in edge-to-edge windows.
+    await runOnMainThread(() => scene.panel.setTranslationY(160));
     const initial = await ui.style(target);
     expect(initial.unit).toBe('px');
+    expect(initial.visible).toBe('full');
+    expect(initial.alpha).toBe(1);
+    for (const key of ['visibleBounds', 'visibilityReason', 'effectiveAlpha', 'clipping', 'border'])
+      expect(key in initial, key).toBe(false);
     expect('transform' in initial).toBe(false);
-    expect('clipping' in initial).toBe(false);
     await runOnMainThread(() => {
-      scene.parent.setClipChildren(false);
-      scene.parent.setClipToPadding(true);
+      scene.button.setBackgroundColor(0x7f112233);
       scene.button.setTranslationX(-12);
       scene.button.setPivotX(5);
       scene.button.setPivotY(0);
       scene.button.setScaleY(0.5);
       scene.button.setRotation(90);
-      scene.button.setClipBounds(Java.use('android.graphics.Rect').$new(2, 3, 22, 33));
     });
     const style = await ui.style(target);
+    expect(style.backgroundColor).toBe('#7F112233');
     expect(style.transform).toEqual({ translationX: -12, scaleY: 0.5, rotation: 90, pivotX: 5, pivotY: 0 });
-    expect(style.clipping).toEqual({ clipBounds: { x: 2, y: 3, width: 20, height: 30 } });
     const parent = await ui.style(scene.parent);
-    expect(parent.clipping).toEqual({ clipChildren: false, clipToPadding: true });
     expect('transform' in parent).toBe(false);
+  });
+
+  test('style reports partial bounds in screen pixels and shares visibility with state', async () => {
+    await runOnMainThread(() => {
+      scene.panel.setTranslationY(160);
+      scene.parent.setAlpha(0.5);
+      scene.button.setAlpha(0.5);
+      scene.button.setTranslationX(-32);
+    });
+    const parent = await treeBounds(scene.parent, 'screen');
+    const partial = await ui.style(scene.button);
+    expect(partial.visible).toBe('partial');
+    expect(partial.visibilityReason).toBe('clipped');
+    expect(partial.alpha).toBe(0.5);
+    expect(partial.effectiveAlpha).toBe(0.25);
+    expect(partial.visibleBounds).toEqual({
+      x: parent.x, y: parent.y + 16, width: 60, height: 40,
+    });
+    expect(await ui.isVisible(scene.button)).toBe(true);
+    await runOnMainThread(() => scene.button.setTranslationX(-120));
+    const hidden = await ui.style(scene.button);
+    expect(hidden.visible).toBe('none');
+    expect(hidden.visibilityReason).toBe('clipped');
+    expect('visibleBounds' in hidden).toBe(false);
+    expect(await ui.isVisible(scene.button)).toBe(false);
+  });
+
+  test('style resolves the active solid background and a hidden ancestor', async () => {
+    await runOnMainThread(() => {
+      const colors = Java.use('android.content.res.ColorStateList').$new(
+        Java.array('[I', [Java.array('int', [16842910]), Java.array('int', [])]),
+        Java.array('int', [0x7f112233, 0x00112233]));
+      const drawable = Java.use('android.graphics.drawable.GradientDrawable').$new();
+      drawable.setColor(colors);
+      scene.button.setBackground(drawable);
+    });
+    expect((await ui.style(scene.button)).backgroundColor).toBe('#7F112233');
+    await runOnMainThread(() => scene.button.setEnabled(false));
+    expect((await ui.style(scene.button)).backgroundColor).toBe('#00112233');
+    await runOnMainThread(() => scene.parent.setVisibility(4));
+    expect((await ui.style(scene.button)).visibilityReason).toBe('ancestorHidden');
+    expect(await ui.isVisible(scene.button)).toBe(false);
   });
 
   test('layout reads actual size and padding independently of layout rules', async () => {
@@ -412,11 +456,16 @@ describe('inspect.ui', () => {
     expect(await ui.isVisible(scene.button)).toBe(true);
     await runOnMainThread(() => scene.parent.setAlpha(0));
     expect(await ui.isVisible(scene.button)).toBe(false);
+    const transparent = await ui.style(scene.button);
+    expect(transparent.visible).toBe('none');
+    expect(transparent.effectiveAlpha).toBe(0);
+    expect(transparent.visibilityReason).toBe('transparent');
     await runOnMainThread(() => scene.parent.setAlpha(1));
     expect(await ui.isVisible(scene.button)).toBe(true);
     await runOnMainThread(() => scene.parent.removeView(scene.button));
     expect(await ui.isVisible(scene.button)).toBe(false);
     expect(await ui.isExisting(scene.button)).toBe(true);
+    expect((await ui.style(scene.button)).visibilityReason).toBe('detached');
   });
 
 });

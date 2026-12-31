@@ -16,7 +16,7 @@ MCP 和 CLI 自动连接同一个本地后台。
 ## 页面观察与操作
 
 这些工具均支持可选的 `session`。UI 查询结果位于 `structuredContent.result`。drive 操作成功时 `isError` 为 false，`structuredContent` 为空对象。
-`inspect.ui.state` 查询元素状态，`inspect.ui.tree`、`inspect.ui.layout`、`inspect.ui.style`、`inspect.ui.screenshot` 分别读取子树、布局、视觉变换与裁剪设置、截图。
+`inspect.ui.state` 查询元素状态，`inspect.ui.tree`、`inspect.ui.layout`、`inspect.ui.style`、`inspect.ui.screenshot` 分别读取子树、布局、可见程度和样式、截图。
 `drive.click`、`drive.longPress`、`drive.input`、`drive.scroll`、`drive.wait` 提供 UI 操作。目标可以是 Android 的
 `R.id.name`、iOS 的 accessibility identifier 或平台查询路径。点击、长按、输入和滚动也接受屏幕坐标。
 设备操作失败时查看 `isError` 和 `structuredContent.code`。

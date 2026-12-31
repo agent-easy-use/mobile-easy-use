@@ -194,22 +194,32 @@ Size rules, size differences, and safe area insets appear when applicable. Divid
 
 ## inspect.ui.style {#style}
 
-Inspect a control’s translation, scale, rotation, and clipping settings.
+Check how much of a control is visible and inspect its opacity, background color, and transform.
 
-If a control appears smaller than its layout size or shifted from its expected position, use `style(target)` to check its own transform. To inspect how a container clips its children, query the container’s `meuId`.
+Use `style(target)` to investigate why a control looks faint or only part of it appears.
 
 ```js
-const { transform, clipping } = await inspect.ui.style('meuId::12')
+const style = await inspect.ui.style('meuId::12')
+if (style.visible === 'partial') {
+  console.log(style.visibilityReason, style.visibleBounds)
+}
 ```
 
-The result includes `className`, `unit` (`px`), and Android `density` or iOS `scale`. An active transform adds `transform`.
-
-| Platform | Transform (`transform`) | Clipping settings (`clipping`) |
+| `visible` | Meaning | Additional fields |
 | --- | --- | --- |
-| Android | Non-default translation, scale, and rotation components. Scaling or rotation also includes the pivot. Distances are in pixels and angles in degrees. | Containers report `clipChildren` and `clipToPadding`. An explicit clip rectangle adds `clipBounds` in local pixels. |
-| iOS | Affine matrix components `a`, `b`, `c`, `d`, `tx`, and `ty`. The translations `tx` and `ty` are in pixels. | `clipsToBounds` indicates whether the view clips its children to its own bounds. |
+| `full` | The entire geometric bounds are visible | — |
+| `partial` | Part of the control is visible | `visibilityReason` and `visibleBounds` in screen pixels |
+| `none` | The control is currently invisible | `visibilityReason` |
 
-To check the rendered result, use the same `meuId` to [capture the control in its window](#screenshotElementInWindow).
+Both `full` and `partial` correspond to `isVisible` returning `true`. The target must exist. The geometric check accounts for the window, ancestors, and opacity. Use a [window screenshot](#screenshotElementInWindow) to check for overlapping views and complex shapes.
+
+`visibilityReason` reports one observed cause, such as `hidden`, `ancestorHidden`, `transparent` (combined alpha at or below 0.01), or `outsideWindow`. iOS can identify `ancestorClipping`. Android reports `clipped` when the source of clipping is ambiguous.
+
+- `alpha` is the control’s opacity. When an ancestor changes it, `effectiveAlpha` gives the combined value.
+- `backgroundColor` is the fill before view opacity and compositing, in `#AARRGGBB`. Android reads the active solid fill and iOS resolves colors for the current appearance. An unset background omits the field. A background without a readable single color returns `null`.
+- `transform` appears for active transforms. Android reports non-default translations, scales, rotations, and applicable pivots. iOS reports the affine matrix `a`, `b`, `c`, `d`, `tx`, `ty`. Distances are in pixels and Android rotations in degrees.
+
+Results also include `className`, `unit` (`px`), and Android `density` or iOS `scale`.
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 

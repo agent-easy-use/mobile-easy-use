@@ -44,7 +44,7 @@ export const inspectTools = [
   }, ['target']), 'tree'),
   tool('ui', info.layout + ' Use this to investigate unexpected sizing or spacing. To compare positions within a container, call inspect.ui.tree with the container as target and space set to "target".',
     sessionArguments({ target: locator }), 'layout'),
-  tool('ui', info.style + ' To check whether a container clips its children, target the container.',
+  tool('ui', info.style + ' Read visible (full, partial, or none) and visibilityReason to diagnose clipping or hidden controls. Overlap by other views is ignored.',
     sessionArguments({ target: locator }), 'style'),
   tool('ui', info.screenshot + ' Read the saved image path from structuredContent.result.filePath.', {
     ...sessionArguments({ target: locator, 'in-window': { type: 'boolean' } }, []),

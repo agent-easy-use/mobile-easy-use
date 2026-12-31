@@ -96,7 +96,11 @@ for (const platform of ['android', 'ios']) {
       const width: number = layout.width;
       const style: ${prefix}UIStyle = await inspect.ui.style(target);
       const translation: number | undefined = style.transform?.${android ? 'translationX' : 'tx'};
-      const clips: boolean | undefined = style.clipping?.${android ? 'clipChildren' : 'clipsToBounds'};
+      const visibility: 'full' | 'partial' | 'none' = style.visible;
+      const visibleBounds: ${prefix}UIRect | undefined = style.visibleBounds;
+      const background: string | null | undefined = style.backgroundColor;
+      // @ts-expect-error style reports visibility instead of container flags
+      style.clipping;
       // @ts-expect-error style requires a target
       await inspect.ui.style();
       const insets: ${prefix}UIInsets = layout.${android ? 'padding' : 'layoutMargins'};

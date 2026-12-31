@@ -241,8 +241,8 @@ declare global {
      * @example const { width, height } = await inspect.ui.layout('form.container');
      */
     layout(target: IOSViewTarget): Promise<IOSUILayout>;
-    /** Read the target's own transform and clipping settings on the UI thread.
-     * Missing targets throw ELEMENT_NOT_FOUND. Requires an attached window for pixel conversion.
+    /** Inspect geometric visibility, alpha, background and transform on the UI thread.
+     * Missing targets throw ELEMENT_NOT_FOUND. Other views covering the target are ignored.
      * @example const style = await inspect.ui.style('meuId::12');
      */
     style(target: IOSViewTarget): Promise<IOSUIStyle>;
@@ -302,7 +302,18 @@ declare global {
     scale: number;
     /** Non-identity UIView affine transform. Translation tx and ty are in px. */
     transform?: { a: number; b: number; c: number; d: number; tx: number; ty: number };
-    clipping: { clipsToBounds: boolean };
+    /** Both full and partial satisfy isVisible. */
+    visible: 'full' | 'partial' | 'none';
+    /** One observed cause for partial or none. */
+    visibilityReason?: 'detached' | 'hidden' | 'ancestorHidden' | 'windowHidden' | 'transparent'
+      | 'zeroSize' | 'ancestorClipping' | 'outsideWindow' | 'outsideScreen';
+    /** Remaining rectangle in screen pixels for partial visibility only. */
+    visibleBounds?: IOSUIRect;
+    alpha: number;
+    /** Product of view and ancestor alpha values when different from alpha. */
+    effectiveAlpha?: number;
+    /** Solid fill as #AARRGGBB before compositing. Omitted if unset, null if unavailable. */
+    backgroundColor?: string | null;
   }
   interface IOSUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */

@@ -194,22 +194,32 @@ if (child) {
 
 ## inspect.ui.style {#style}
 
-查看控件的平移、缩放、旋转和裁剪设置。
+查看控件的可见程度、透明度、背景色和视觉变换。
 
-当控件看起来比布局尺寸小或位置有偏移时，用 `style(target)` 检查控件自身的变换。要了解容器如何裁剪子控件，请用容器的 `meuId` 查询它的裁剪设置。
+用 `style(target)` 排查控件为什么只显示了一部分，或为什么看起来比预期更淡。
 
 ```js
-const { transform, clipping } = await inspect.ui.style('meuId::12')
+const style = await inspect.ui.style('meuId::12')
+if (style.visible === 'partial') {
+  console.log(style.visibilityReason, style.visibleBounds)
+}
 ```
 
-结果包含 `className`、`unit`（`px`）和像素倍率（Android 的 `density` 或 iOS 的 `scale`）。控件应用了变换时，结果还会包含 `transform`。
-
-| 平台 | 变换 `transform` | 裁剪设置 `clipping` |
+| `visible` | 含义 | 补充信息 |
 | --- | --- | --- |
-| Android | 返回非默认的平移、缩放和旋转分量。缩放或旋转时还会返回变换中心。距离以像素表示，角度以度表示。 | 容器返回 `clipChildren` 和 `clipToPadding`。设置了裁剪矩形的控件还会返回本地坐标下的 `clipBounds`。 |
-| iOS | 返回仿射矩阵 `a`、`b`、`c`、`d`、`tx`、`ty`，其中 `tx`、`ty` 是以像素表示的平移量。 | `clipsToBounds` 表示是否按自身边界裁剪子视图。 |
+| `full` | 几何范围完整可见 | — |
+| `partial` | 仅部分区域可见 | `visibilityReason` 和 `visibleBounds`（屏幕像素坐标） |
+| `none` | 当前不可见 | `visibilityReason` |
 
-要核对实际显示效果，可用同一个 `meuId` [截取控件在窗口中的画面](#screenshotElementInWindow)。
+`full` 和 `partial` 都对应 `isVisible` 返回 `true`。查询目标需要存在。几何判断考虑窗口、祖先节点和透明度，其他控件的遮挡和复杂形状请结合[窗口截图](#screenshotElementInWindow)确认。
+
+`visibilityReason` 给出一个可确认的原因，例如 `hidden`（自身隐藏）、`ancestorHidden`（祖先隐藏）、`transparent`（累计透明度不超过 0.01）或 `outsideWindow`（超出窗口可见范围）。iOS 可识别 `ancestorClipping`（祖先裁剪），Android 对无法细分来源的裁剪返回 `clipped`。
+
+- `alpha` 是控件自身的透明度。祖先影响透明度时，`effectiveAlpha` 给出累计值。
+- `backgroundColor` 是应用控件透明度和叠加效果前的背景填充色，格式为 `#AARRGGBB`。Android 读取当前纯色背景，iOS 按控件当前外观解析颜色。未设置背景时省略该字段，无法读取单一颜色时返回 `null`。
+- `transform` 在存在变换时返回。Android 提供非默认的平移、缩放、旋转分量及适用的变换中心。iOS 提供仿射矩阵 `a`、`b`、`c`、`d`、`tx`、`ty`。距离以像素表示，Android 旋转角度以度表示。
+
+结果还包含 `className`、`unit`（`px`）以及 Android 的 `density` 或 iOS 的 `scale`。
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 

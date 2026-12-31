@@ -11,7 +11,7 @@
 | `inspect.ui.state` | `{"state":"visible","target":"R.id.checkout"}` | 布尔值。支持 exists、visible、hidden、focused、enabled。hidden 要求元素存在且不可见。 |
 | `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | 轻量的控件树，每个节点都有临时标识 `meuId`。`depth` 默认 3，范围 0–64。 |
 | `inspect.ui.layout` | `{"target":"meuId::12"}` | 查看控件自身的尺寸、边距以及影响其尺寸的布局规则。 |
-| `inspect.ui.style` | `{"target":"meuId::12"}` | 查看控件的平移、缩放、旋转和裁剪设置。 要检查容器是否裁剪子控件，请传入容器的标识。 |
+| `inspect.ui.style` | `{"target":"meuId::12"}` | 查看控件的可见程度、透明度、背景色和视觉变换。部分可见或不可见时，`visibilityReason` 提供原因。 |
 | `inspect.ui.screenshot` | `{}` 或 `{"target":"R.id.checkout","in-window":true}` | 截图的 filePath、width、height。省略 target 截取窗口，传入 target 截取元素，添加 in-window 可在窗口中标出元素。 |
 
 根据层级、标识或文本找到目标节点后，用它的 `meuId` 在同一会话中精确定位该控件。例如，向 `inspect.ui.layout`、`inspect.ui.screenshot` 或 `drive.click` 传入 `{"target":"meuId::12"}`，即可查看布局、截图或点击该控件。详见[元素定位](../intro/element.md)。

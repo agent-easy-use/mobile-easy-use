@@ -188,26 +188,64 @@ describe('inspect.ui', () => {
     }
   });
 
-  test('style reads only the target’s transform and native clipping settings', async () => {
+  test('style reads the target’s transform and current background by meuId', async () => {
     const node = await ui.tree(scene.button, 0);
     const target = `meuId::${node.meuId}`;
-    await runOnMainThread(() => scene.button.setClipsToBounds_(false));
     const initial = await ui.style(target);
     expect(initial.unit).toBe('px');
+    expect(initial.visible).toBe('full');
+    expect(initial.alpha).toBe(1);
+    for (const key of ['visibleBounds', 'visibilityReason', 'effectiveAlpha', 'clipping', 'border'])
+      expect(key in initial, key).toBe(false);
     expect('transform' in initial).toBe(false);
-    expect(initial.clipping).toEqual({ clipsToBounds: false });
     const scale = await runOnMainThread(() => {
-      scene.button.setClipsToBounds_(true);
+      scene.button.setBackgroundColor_(ObjC.classes.UIColor.colorWithRed_green_blue_alpha_(17 / 255, 34 / 255, 51 / 255, 127 / 255));
       scene.button.setTransform_([0, 1, -1, 0, 5, -3]);
       return Number(scene.button.window().screen().scale());
     });
     const style = await ui.style(target);
+    expect(style.backgroundColor).toBe('#7F112233');
     expect(style.scale).toBe(scale);
     expect(style.transform).toEqual({ a: 0, b: 1, c: -1, d: 0, tx: 5 * scale, ty: -3 * scale });
-    expect(style.clipping).toEqual({ clipsToBounds: true });
     const parent = await ui.style(scene.parent);
-    expect(parent.clipping).toEqual({ clipsToBounds: false });
     expect('transform' in parent).toBe(false);
+  });
+
+  test('style reports partial bounds in screen pixels and shares visibility with state', async () => {
+    await runOnMainThread(() => {
+      scene.parent.setAlpha_(0.5);
+      scene.button.setAlpha_(0.5);
+      scene.parent.setClipsToBounds_(true);
+      scene.button.setFrame_([[-20, 16], [80, 40]]);
+    });
+    const parent = (await ui.tree(scene.parent, 0, 'screen')).bounds;
+    const partial = await ui.style(scene.button);
+    expect(partial.visible).toBe('partial');
+    expect(partial.visibilityReason).toBe('ancestorClipping');
+    expect(partial.alpha).toBe(0.5);
+    expect(partial.effectiveAlpha).toBe(0.25);
+    const scale = partial.scale;
+    expect(partial.visibleBounds).toEqual({
+      x: parent.x, y: parent.y + 16 * scale, width: 60 * scale, height: 40 * scale,
+    });
+    expect(await ui.isVisible(scene.button)).toBe(true);
+    await runOnMainThread(() => scene.button.setFrame_([[12, 170], [80, 40]]));
+    const hidden = await ui.style(scene.button);
+    expect(hidden.visible).toBe('none');
+    expect(hidden.visibilityReason).toBe('ancestorClipping');
+    expect('visibleBounds' in hidden).toBe(false);
+    expect(await ui.isVisible(scene.button)).toBe(false);
+  });
+
+  test('style distinguishes the window edge from a hidden ancestor', async () => {
+    await runOnMainThread(() => scene.button.setFrame_([[-40, 16], [80, 40]]));
+    const style = await ui.style(scene.button);
+    expect(style.visible).toBe('partial');
+    expect(style.visibilityReason).toBe('outsideWindow');
+    expect(style.visibleBounds.width).toBe(60 * style.scale);
+    await runOnMainThread(() => scene.parent.setHidden_(true));
+    expect((await ui.style(scene.button)).visibilityReason).toBe('ancestorHidden');
+    expect(await ui.isVisible(scene.button)).toBe(false);
   });
 
   test('layout reads local size, layout margins and safe area in pixels', async () => {
@@ -390,6 +428,10 @@ describe('inspect.ui', () => {
     expect(await ui.isVisible(scene.button)).toBe(true);
     await runOnMainThread(() => scene.parent.setAlpha_(0));
     expect(await ui.isVisible(scene.button)).toBe(false);
+    const transparent = await ui.style(scene.button);
+    expect(transparent.visible).toBe('none');
+    expect(transparent.effectiveAlpha).toBe(0);
+    expect(transparent.visibilityReason).toBe('transparent');
     await runOnMainThread(() => {
       scene.parent.setAlpha_(1);
       scene.parent.setClipsToBounds_(true);
@@ -401,6 +443,7 @@ describe('inspect.ui', () => {
     await runOnMainThread(() => scene.button.removeFromSuperview());
     expect(await ui.isVisible(scene.button)).toBe(false);
     expect(await ui.isExisting(scene.button)).toBe(true);
+    expect((await ui.style(scene.button)).visibilityReason).toBe('detached');
   });
 
 });

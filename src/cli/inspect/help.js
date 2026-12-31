@@ -76,7 +76,7 @@ With --space parent, a parentless root uses local bounds.`],
   layout: ['--target <target>', info.layout, '--target meuId::12', `To compare controls relative to their container, use its ID as the tree target
   meu inspect ui tree --target R.id.checkout --space target`],
   style: ['--target <target>', info.style, '--target meuId::12',
-    'To check whether a container clips its children, use the container as the target.'],
+    'For partial visibility, visibleBounds gives the remaining rectangle in screen pixels.'],
   screenshot: ['[--target <target> [--in-window]]', info.screenshot, '--target R.id.checkout --in-window', 'Read the saved image path from filePath.'],
 };
 

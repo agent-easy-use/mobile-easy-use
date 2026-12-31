@@ -16,7 +16,7 @@ meu inspect ui tree --target R.id.api_main_root
 # 查看选中控件的尺寸、边距和布局规则
 meu inspect ui layout --target meuId::12
 
-# 检查控件的变换和裁剪设置
+# 查看控件的可见程度和样式
 meu inspect ui style --target meuId::12
 
 # 查看这个控件的实际画面
@@ -61,5 +61,5 @@ meu inspect ui tree --target R.id.api_main_root --space target
 | exists / visible / hidden / focused / enabled | 与操作同名，如 `visible` | boolean | 目标当前是否满足相应状态。 |
 | tree | 顶层对象 | object | 以目标元素为根的节点树。每个节点都有临时标识 `meuId`，可在当前会话中用作 `--target`。 |
 | [layout](../../sdk/inspect/ui.md#layout) | 顶层对象 | object | 查看控件自身的尺寸、边距以及影响其尺寸的布局规则。 |
-| [style](../../sdk/inspect/ui.md#style) | 顶层对象 | object | 查看控件的平移、缩放、旋转和裁剪设置。 |
+| [style](../../sdk/inspect/ui.md#style) | 顶层对象 | object | 查看控件的可见程度、透明度、背景色和视觉变换。 |
 | screenshot | 顶层对象 | object | 截图文件信息，含 filePath、width 和 height。 |

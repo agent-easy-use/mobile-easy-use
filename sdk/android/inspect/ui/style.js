@@ -1,7 +1,8 @@
 import Java from 'frida-java-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { requireView } from '../../element/target.js';
-import { pixelInfo } from './layout.js';
+import { visibilityNow } from '../../element/state.js';
+import { pixelInfo, projectToScreen } from './layout.js';
 
 function transform(view) {
   const result = {};
@@ -23,31 +24,48 @@ function transform(view) {
   return result;
 }
 
-function clipping(view) {
-  const result = {};
-  const ViewGroup = Java.use('android.view.ViewGroup');
-  if (ViewGroup.class.isInstance(view)) {
-    const group = Java.cast(view, ViewGroup);
-    result.clipChildren = group.getClipChildren();
-    result.clipToPadding = group.getClipToPadding();
+function hex(argb) {
+  return '#' + (argb >>> 0).toString(16).padStart(8, '0').toUpperCase();
+}
+
+// Report the active solid fill, never infer a single color from painted layers.
+function backgroundColor(view) {
+  const background = view.getBackground();
+  if (!background) return undefined;
+  const drawable = background.getCurrent();
+  if (!drawable) return null;
+  const Color = Java.use('android.graphics.drawable.ColorDrawable');
+  if (Color.class.isInstance(drawable)) return hex(Java.cast(drawable, Color).getColor());
+  const Gradient = Java.use('android.graphics.drawable.GradientDrawable');
+  if (Gradient.class.isInstance(drawable)) {
+    const colors = Java.cast(drawable, Gradient).getColor();
+    if (colors) return hex(colors.getColorForState(drawable.getState(), colors.getDefaultColor()));
   }
-  const rect = view.getClipBounds();
-  if (rect) {
-    result.clipBounds = {
-      x: rect.left.value, y: rect.top.value, width: rect.width(), height: rect.height(),
-    };
-  }
-  return result;
+  return null;
+}
+
+function visibility(view) {
+  const { region, ...state } = visibilityNow(view);
+  if (!region) return { ...state, visible: 'none' };
+  // Android rounds the global visible rect to integer pixels. Compare against
+  // the transformed screen bounds, not the unscaled local width and height.
+  const bounds = projectToScreen(view.getRootView())(view);
+  const clipped = region.x > Math.round(bounds.x) || region.y > Math.round(bounds.y) ||
+    region.x + region.width < Math.round(bounds.x + bounds.width) ||
+    region.y + region.height < Math.round(bounds.y + bounds.height);
+  if (!clipped && !state.visibilityReason) return { ...state, visible: 'full' };
+  return { ...state, visible: 'partial', visibleBounds: region,
+    visibilityReason: state.visibilityReason ?? 'clipped' };
 }
 
 export async function style(target) {
   return runOnMainThread(() => {
     const view = requireView(target);
-    const result = { className: view.$className, ...pixelInfo(view) };
+    const result = { className: view.$className, ...pixelInfo(view), ...visibility(view) };
+    const background = backgroundColor(view);
+    if (background !== undefined) result.backgroundColor = background;
     const changes = transform(view);
     if (Object.keys(changes).length) result.transform = changes;
-    const clip = clipping(view);
-    if (Object.keys(clip).length) result.clipping = clip;
     return result;
   });
 }
