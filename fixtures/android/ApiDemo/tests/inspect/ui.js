@@ -217,7 +217,7 @@ describe('inspect.ui', () => {
     expect(own.layoutParams).toEqual({
       className: 'android.widget.FrameLayout$LayoutParams', width: 80, height: 40,
     });
-    for (const key of ['parentMeuId', 'bounds', 'transform', 'visibleBounds', 'scroll'])
+    for (const key of ['parentMeuId', 'bounds', 'layoutDirection', 'transform', 'visibleBounds', 'scroll'])
       expect(key in own, key).toBe(false);
     for (const key of ['gravity', 'textAlignment', 'orientation', 'maxWidth', 'maxHeight'])
       expect(key in own, key).toBe(false);

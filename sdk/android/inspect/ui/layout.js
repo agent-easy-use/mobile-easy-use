@@ -77,7 +77,6 @@ export async function layout(target) {
     const result = {
       className: view.$className, ...info(view), width: bounds.width, height: bounds.height,
       padding: padding(view),
-      layoutDirection: view.getLayoutDirection() === 1 ? 'rtl' : 'ltr',
     };
     if (params) {
       result.layoutParams = {

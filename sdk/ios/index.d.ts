@@ -283,7 +283,6 @@ declare global {
     unit: 'px';
     width: number;
     height: number;
-    layoutDirection: 'ltr' | 'rtl';
     /** Owning UIScreen.scale. Divide tree screen coordinates by scale for drive input in points. */
     scale: number;
     layoutMargins: IOSUIInsets;

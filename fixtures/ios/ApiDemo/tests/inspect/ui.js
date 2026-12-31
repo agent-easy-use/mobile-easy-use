@@ -200,7 +200,7 @@ describe('inspect.ui', () => {
     expect(own.width).toBe(80 * scale);
     expect(own.height).toBe(40 * scale);
     expect(own.intrinsicContentSize.width).toBeGreaterThan(0);
-    for (const key of ['parentMeuId', 'bounds', 'transform', 'visibleBounds', 'scroll'])
+    for (const key of ['parentMeuId', 'bounds', 'layoutDirection', 'transform', 'visibleBounds', 'scroll'])
       expect(key in own, key).toBe(false);
     for (const key of ['axis', 'alignment', 'distribution', 'spacing', 'contentHorizontalAlignment', 'contentVerticalAlignment'])
       expect(key in own, key).toBe(false);

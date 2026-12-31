@@ -49,7 +49,6 @@ export async function layout(target) {
     const result = {
       className: view.$className, unit: 'px', scale, width: bounds.width, height: bounds.height,
       layoutMargins: edges(view.layoutMargins(), scale), safeAreaInsets: edges(view.safeAreaInsets(), scale),
-      layoutDirection: Number(view.effectiveUserInterfaceLayoutDirection()) === 1 ? 'rtl' : 'ltr',
       translatesAutoresizingMaskIntoConstraints: Boolean(view.translatesAutoresizingMaskIntoConstraints()),
     };
     const sizes = sizeConstraints(view, scale);

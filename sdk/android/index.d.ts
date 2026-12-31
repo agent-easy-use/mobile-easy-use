@@ -294,7 +294,6 @@ declare global {
     unit: 'px';
     width: number;
     height: number;
-    layoutDirection: 'ltr' | 'rtl';
     /** dp = px / density. */
     density: number;
     padding: AndroidUIInsets;
