@@ -11,10 +11,12 @@ Specify `session` unless exactly one session is ready. For scripts, see [SDK · 
 | `inspect.ui.state` | `{"state":"visible","target":"R.id.checkout"}` | Boolean for exists, visible, hidden, focused, or enabled. Hidden requires an existing invisible element. |
 | `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | A lightweight hierarchy with a temporary `meuId` for each node. Depth defaults to 3 (0–64). |
 | `inspect.ui.layout` | `{"target":"meuId::12"}` | Inspect a control’s size, insets, and the layout rules that affect its size. |
-| `inspect.ui.style` | `{"target":"meuId::12"}` | Check how much of a control is visible and inspect its opacity, background color, and transform. For partial or hidden controls, read `visibilityReason`. |
+| [`inspect.ui.style`](../sdk/inspect/ui.md#style) | `{"target":"meuId::12"}` | Inspect a control’s visibility, visible area, opacity, background color and transforms such as translation, scale and rotation. For `partial` or `none`, check `visibilityReason`. For `partial`, `visibleBounds` gives the visible area in screen pixels. |
 | `inspect.ui.screenshot` | `{}` or `{"target":"R.id.checkout","in-window":true}` | Screenshot filePath, width, and height. Omit target for the window, specify target for an element, or add in-window to highlight it in the window. |
 
-Find a node by its place in the hierarchy, identifier or text. If its `meuId` is 12, pass `{"target":"meuId::12"}` to `inspect.ui.layout`, `inspect.ui.screenshot` or `drive.click` in the same session to measure, capture or click that exact control. See [Locating elements](../intro/element.md).
+Pass a known identifier or path directly as `target`, or read a node’s `meuId` from `inspect.ui.tree`. Pass `{"target":"meuId::12"}` in the same session to explore that node’s subtree, inspect its layout or style, or click it with `drive.click`. See [Locating elements](../intro/element.md).
+
+When `inspect.ui.state` returns `true` for `visible`, use `inspect.ui.style` to distinguish full from partial visibility. To check for overlap, call `inspect.ui.screenshot` with `{"target":"meuId::12","in-window":true}`.
 
 To compare nodes, call `inspect.ui.tree` with `{"target":"R.id.checkout","depth":2,"space":"target"}`. Each node includes pixel `bounds` relative to `R.id.checkout`. The other supported spaces are `local`, `parent`, `window` and `screen`.
 

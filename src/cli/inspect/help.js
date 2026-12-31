@@ -52,31 +52,73 @@ With multiple ready sessions, pass --session <id> from meu session list.`;
 
 const ui = `Usage: meu inspect ui <operation> [options]
 
-Read the current UI in one call.
-  exists, visible, hidden, focused, enabled   Check an element state (boolean).
-  tree         Read a subtree. Supply its root with --target. Add --space for node bounds.
-  layout       ${info.layout}
-  style        ${info.style}
-  screenshot   Save a window or element screenshot.
+Explore the current UI and check how controls appear on screen.
 
-  meu inspect ui visible --target R.id.checkout
+Choose what to inspect
+  tree         Explore a subtree and compare positions, sizes and spacing.
+  layout       ${info.layout}
+  style        Check visibility, opacity, background color and transforms.
+  screenshot   Capture a window or a single control.
+
+  exists, visible, hidden, focused, enabled
+               Check a control’s current state (boolean).
+
+Target a control
+  Use a known identifier or path directly.
+    meu inspect ui visible --target R.id.submit
+
+  To find a control, explore its container by class name, ID or text.
+    meu inspect ui tree --target R.id.checkout
+
+  Add --space target to compare controls relative to the container.
+    meu inspect ui tree --target R.id.checkout --space target
+
+  Each tree query assigns a temporary meuId to each returned node.
+  If the selected node has meuId 12, use meuId::12 in the same session.
+
+Inspect that exact control
+  Explore its children
+    meu inspect ui tree --target meuId::12
+  Investigate unexpected sizing or spacing
+    meu inspect ui layout --target meuId::12
+  Check why it looks faded or only partly visible
+    meu inspect ui style --target meuId::12
+  Check for overlap with nearby controls
+    meu inspect ui screenshot --target meuId::12 --in-window
+
+Capture the whole window
+  meu inspect ui screenshot
+
 For operation-specific options, run: meu inspect ui <operation> --help
 ${target}`;
 
 const uiPages = {
   tree: ['--target <target> [--depth <n>] [--space <space>]', info.tree, '--target R.id.checkout --depth 2',
-    `Use the selected node’s meuId to inspect or interact with that exact control
-  meu inspect ui layout --target meuId::12
-  meu drive click --target meuId::12
+    `Depth defaults to 3 (0–64). Use --depth 0 for just the selected node.
 
-Compare all nodes relative to the checkout container
-  meu inspect ui tree --target R.id.checkout --depth 2 --space target
+Compare positions relative to the checkout container
+  meu inspect ui tree --target R.id.checkout --space target
 
-With --space parent, a parentless root uses local bounds.`],
+Choose --space to add pixel bounds to each node
+  target  Relative to the selected root, even across different levels
+  local   Relative to each node itself
+  parent  Relative to its parent (local for a parentless root)
+  window  Relative to the containing window
+  screen  Relative to the screen
+
+Explore a container whose meuId in the result is 12
+  meu inspect ui tree --target meuId::12`],
   layout: ['--target <target>', info.layout, '--target meuId::12', `To compare controls relative to their container, use its ID as the tree target
   meu inspect ui tree --target R.id.checkout --space target`],
   style: ['--target <target>', info.style, '--target meuId::12',
-    'For partial visibility, visibleBounds gives the remaining rectangle in screen pixels.'],
+    `Use visible to check how much of the control is visible
+  full      The entire control is within the visible area.
+  partial   See visibilityReason and visibleBounds (screen pixels).
+  none      See visibilityReason for a cause.
+
+If a control looks faded, compare alpha with effectiveAlpha when present.
+To check whether another control covers it, inspect the window
+  meu inspect ui screenshot --target meuId::12 --in-window`],
   screenshot: ['[--target <target> [--in-window]]', info.screenshot, '--target R.id.checkout --in-window', 'Read the saved image path from filePath.'],
 };
 

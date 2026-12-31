@@ -1,25 +1,33 @@
 # meu inspect ui
 
-读取页面状态、结构、布局、样式或截图。
+查看应用当前的 UI。已知控件标识或路径时，可以直接用 `--target` 查询。想了解整个窗口的显示效果时，运行 `meu inspect ui screenshot`。
 
-## 先找控件，再查看详情
+| 想了解什么 | 使用哪个命令 |
+| --- | --- |
+| 容器中有哪些控件、显示了什么内容、彼此如何排列？ | `tree`，比较位置时加 `--space target` |
+| 按钮是否存在、可见、隐藏、获得焦点或已启用？ | `exists`、`visible`、`hidden`、`focused`、`enabled` |
+| 控件有多大？哪些边距和布局规则影响了它的尺寸？ | `layout` |
+| 控件为什么只显示了一部分、看起来很淡或发生了偏移？ | `style` |
+| 控件在窗口中是什么样子？有其他控件挡住它吗？ | `screenshot --target … --in-window` |
 
-`tree` 默认返回轻量的控件树。你可以根据层级、类名、控件标识和文本找到目标节点，读取它的临时标识 `meuId`。
+## 定位同一个控件
+
+已知提交按钮的标识，可以直接检查它是否可见。
 
 ```sh
-meu inspect ui tree --target R.id.api_main_root
+meu inspect ui visible --target R.id.submit
 ```
 
-假设目标节点的 `meuId` 是 `12`。即使多个控件显示相同的文本，也能在同一会话中用 `meuId::12` 精确定位该控件，检查状态、查看布局、截图，或执行点击、输入、滚动等操作。
+如果多个按钮显示相同的文字，可以用 `tree` 查看它们所在的容器。默认返回轻量的控件树，便于根据层级、类名、标识和文本找到目标。
 
 ```sh
-# 查看选中控件的尺寸、边距和布局规则
-meu inspect ui layout --target meuId::12
+meu inspect ui tree --target R.id.checkout
+```
 
-# 查看控件的可见程度和样式
-meu inspect ui style --target meuId::12
+每个节点都带有临时标识 `meuId`。假设目标节点的 `meuId` 为 `12`，在同一会话中就可以用 `meuId::12` 精确查询这个控件、继续查看它的子树，或通过 `drive` 操作它。控件被释放、会话结束或应用退出后，标识失效。
 
-# 查看这个控件的实际画面
+```sh
+meu inspect ui tree --target meuId::12
 meu inspect ui screenshot --target meuId::12
 ```
 
@@ -28,10 +36,10 @@ meu inspect ui screenshot --target meuId::12
 要检查控件是否对齐，用 `--target` 指定它们共同的容器，再用 `--space target` 查看各节点相对于该容器的位置。即使控件分属不同层级，也可以直接比较它们的坐标。
 
 ```sh
-meu inspect ui tree --target R.id.api_main_root --space target
+meu inspect ui tree --target R.id.checkout --space target
 ```
 
-在结果中找到 `meuId` 为 `12` 的节点。比较它和其他节点的 `bounds.x`，就能判断左边缘是否对齐。
+比较两个节点的 `bounds.x`，就能判断左边缘是否对齐。
 
 指定 `--space` 后，每个节点会额外返回 `bounds`，其中 `x`、`y`、`width`、`height` 的单位都是 px。
 
@@ -42,6 +50,37 @@ meu inspect ui tree --target R.id.api_main_root --space target
 | `target` | 本次 `--target` 指定的控件，适合跨层级比较位置 |
 | `window` | 控件所在窗口 |
 | `screen` | 设备屏幕 |
+
+如果两个按钮的左边缘对齐、宽度却不同，可以对照它们的实际尺寸、内容边距和布局规则。每次查询 `tree` 都会分配新的 `meuId`，假设这次返回的两个按钮的标识分别为 `24` 和 `25`。
+
+```sh
+meu inspect ui layout --target meuId::24
+meu inspect ui layout --target meuId::25
+```
+
+## 排查按钮只显示了一部分的原因
+
+即使 `visible` 返回 `true`，按钮也可能只有一部分可见。用 `style` 查看可见区域和原因。
+
+```sh
+meu inspect ui style --target meuId::24
+```
+
+例如，下面这组字段表示按钮的一部分超出了窗口的可见范围，剩下的区域宽 320 px、高 48 px，左上角位于屏幕坐标 `(32, 0)`。
+
+```json
+{
+  "visible": "partial",
+  "visibilityReason": "outsideWindow",
+  "visibleBounds": { "x": 32, "y": 0, "width": 320, "height": 48 }
+}
+```
+
+如果 `style` 返回 `full`，按钮看起来却仍然不完整，可以在窗口截图中标出按钮，确认是否有其他控件遮挡。
+
+```sh
+meu inspect ui screenshot --target meuId::24 --in-window
+```
 
 ## 参数
 
@@ -61,5 +100,5 @@ meu inspect ui tree --target R.id.api_main_root --space target
 | exists / visible / hidden / focused / enabled | 与操作同名，如 `visible` | boolean | 目标当前是否满足相应状态。 |
 | tree | 顶层对象 | object | 以目标元素为根的节点树。每个节点都有临时标识 `meuId`，可在当前会话中用作 `--target`。 |
 | [layout](../../sdk/inspect/ui.md#layout) | 顶层对象 | object | 查看控件自身的尺寸、边距以及影响其尺寸的布局规则。 |
-| [style](../../sdk/inspect/ui.md#style) | 顶层对象 | object | 查看控件的可见程度、透明度、背景色和视觉变换。 |
+| [style](../../sdk/inspect/ui.md#style) | 顶层对象 | object | 查看控件当前的可见状态、可见区域、不透明度、背景色和平移、缩放、旋转等变换。 |
 | screenshot | 顶层对象 | object | 截图文件信息，含 filePath、width 和 height。 |

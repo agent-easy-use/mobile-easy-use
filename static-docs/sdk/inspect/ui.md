@@ -1,6 +1,6 @@
 # inspect.ui · User interface
 
-Use `inspect.ui` to query live native controls, explore subtrees, measure layout, and capture windows or elements. All methods return promises. The SDK schedules UI access on the main thread. Use these snippets inside async scripts.
+Use `inspect.ui` to query live native controls, explore subtrees, inspect layout and visual style, and capture windows or elements. All methods return promises. The SDK schedules UI access on the main thread. Use these snippets inside async scripts.
 
 ## inspect.ui.isExisting {#isExisting}
 
@@ -26,7 +26,7 @@ const matched = await inspect.ui.isExisting('R.id.api_menu_input')
 
 ## inspect.ui.isVisible {#isVisible}
 
-Check display properties and visible geometry.
+Check whether any part of a control is visible. Use [style](#style) to distinguish full from partial visibility and inspect the visible area and reason.
 
 ### Example
 
@@ -114,7 +114,7 @@ const matched = await inspect.ui.isEnabled('R.id.api_menu_input')
 
 ## inspect.ui.tree {#tree}
 
-`inspect.ui.tree` returns a lightweight hierarchy by default. Find a node by class name, identifier or text, then use its `meuId` in the same session to target that exact control. Use `inspect.ui` to check its state, inspect its layout or capture a screenshot. Use `drive` to click, enter text or scroll.
+`inspect.ui.tree` returns a lightweight hierarchy by default. Find a node by class name, identifier or text, then use its `meuId` in the same session to target that exact control. Use `inspect.ui` to check its state, explore its subtree, inspect its layout or style, or capture a screenshot. Use `drive` to click, enter text or scroll.
 
 ### Example
 
@@ -194,30 +194,40 @@ Size rules, size differences, and safe area insets appear when applicable. Divid
 
 ## inspect.ui.style {#style}
 
-Check how much of a control is visible and inspect its opacity, background color, and transform.
-
-Use `style(target)` to investigate why a control looks faint or only part of it appears.
+Use `style(target)` to investigate why a control looks clipped, faded or shifted. Pass a control ID, path, native view or temporary `meuId` from [tree](#tree). A missing target raises `ELEMENT_NOT_FOUND`.
 
 ```js
 const style = await inspect.ui.style('meuId::12')
-if (style.visible === 'partial') {
-  console.log(style.visibilityReason, style.visibleBounds)
-}
+console.log(style.visible)
+if (style.visibilityReason) console.log(style.visibilityReason)
+if (style.visibleBounds) console.log(style.visibleBounds)
 ```
+
+### How much of the control is visible?
 
 | `visible` | Meaning | Additional fields |
 | --- | --- | --- |
-| `full` | The entire geometric bounds are visible | — |
-| `partial` | Part of the control is visible | `visibilityReason` and `visibleBounds` in screen pixels |
-| `none` | The control is currently invisible | `visibilityReason` |
+| `full` | The entire control is visible | — |
+| `partial` | Part of the control is visible | `visibilityReason` and `visibleBounds` |
+| `none` | The control is invisible | `visibilityReason` |
 
-Both `full` and `partial` correspond to `isVisible` returning `true`. The target must exist. The geometric check accounts for the window, ancestors, and opacity. Use a [window screenshot](#screenshotElementInWindow) to check for overlapping views and complex shapes.
+[isVisible](#isVisible) returns `true` for both `full` and `partial`. Visibility accounts for the display state, opacity and visible area of the control and its ancestors. Use a [window screenshot](#screenshotElementInWindow) to check for overlapping controls or clipping around complex shapes.
 
-`visibilityReason` reports one observed cause, such as `hidden`, `ancestorHidden`, `transparent` (combined alpha at or below 0.01), or `outsideWindow`. iOS can identify `ancestorClipping`. Android reports `clipped` when the source of clipping is ambiguous.
+- `visibilityReason` gives one cause, such as `hidden`, `ancestorHidden`, `transparent` (very low opacity) or `outsideWindow`. Android can report `clipped` and iOS can identify clipping by a parent container as `ancestorClipping`.
+- `visibleBounds` describes the remaining area in screen pixels. `x` and `y` locate the top-left corner, and `width` and `height` give its size. To compare it with `bounds` from [tree](#tree), set `space` to `'screen'`.
 
-- `alpha` is the control’s opacity. When an ancestor changes it, `effectiveAlpha` gives the combined value.
-- `backgroundColor` is the fill before view opacity and compositing, in `#AARRGGBB`. Android reads the active solid fill and iOS resolves colors for the current appearance. An unset background omits the field. A background without a readable single color returns `null`.
-- `transform` appears for active transforms. Android reports non-default translations, scales, rotations, and applicable pivots. iOS reports the affine matrix `a`, `b`, `c`, `d`, `tx`, `ty`. Distances are in pixels and Android rotations in degrees.
+### What affects the control’s appearance?
+
+| Field | Meaning |
+| --- | --- |
+| `alpha` | The control’s own opacity, from 0 (transparent) to 1 (opaque). |
+| `effectiveAlpha` | Opacity including the effect of ancestors. Present when it differs from `alpha`. |
+| `backgroundColor` | Solid fill in `#AARRGGBB`. Omitted when unset and `null` when a single color is unavailable. |
+| `transform` | Active transformations such as translation, scale and rotation. Present when a transform applies. |
+
+For example, if `alpha` is `1` and `effectiveAlpha` is `0.5`, the control looks faded because a parent reduces its opacity. The color on screen also depends on opacity and overlapping layers. `backgroundColor` gives the control’s own fill.
+
+Android reports translation, scale, rotation (degrees) and applicable pivot coordinates. iOS uses a two-dimensional affine matrix. `tx` and `ty` give the translation, while `a`, `b`, `c` and `d` together describe effects such as scaling and rotation. Distances are in pixels.
 
 Results also include `className`, `unit` (`px`), and Android `density` or iOS `scale`.
 

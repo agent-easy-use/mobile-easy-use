@@ -304,7 +304,7 @@ declare global {
     transform?: { a: number; b: number; c: number; d: number; tx: number; ty: number };
     /** Both full and partial satisfy isVisible. */
     visible: 'full' | 'partial' | 'none';
-    /** One observed cause for partial or none. */
+    /** One observed cause for partial or none. transparent means combined opacity ≤ 0.01. */
     visibilityReason?: 'detached' | 'hidden' | 'ancestorHidden' | 'windowHidden' | 'transparent'
       | 'zeroSize' | 'ancestorClipping' | 'outsideWindow' | 'outsideScreen';
     /** Remaining rectangle in screen pixels for partial visibility only. */
