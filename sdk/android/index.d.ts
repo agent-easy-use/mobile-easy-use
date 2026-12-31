@@ -297,12 +297,8 @@ declare global {
     /** dp = px / density. */
     density: number;
     padding: AndroidUIInsets;
-    /** Present when measurement differs from the laid-out dimension. */
-    measuredWidth?: number;
-    measuredHeight?: number;
     /** Declared width and height rules when the view has layout parameters. */
     layoutParams?: {
-      className: string;
       width: number | 'match_parent' | 'wrap_content';
       height: number | 'match_parent' | 'wrap_content';
     };

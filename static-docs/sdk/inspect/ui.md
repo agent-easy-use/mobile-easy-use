@@ -185,8 +185,8 @@ Sizes and insets are in pixels (`px`). `width` and `height` give the control’s
 | Control type | `className` | `className` |
 | Actual size | `width`, `height` | `width`, `height` |
 | Content insets | `padding` | `layoutMargins` |
-| Size rules | `layoutParams`, `minWidth`, `minHeight` | — |
-| Dimensions that differ from the actual size | Measured size (`measuredWidth`, `measuredHeight`) | Intrinsic size (`intrinsicContentSize`) |
+| Size rules | `layoutParams.width`, `layoutParams.height`, `minWidth`, `minHeight` | — |
+| Dimensions that differ from the actual size | — | Intrinsic size (`intrinsicContentSize`) |
 | Safe area | — | `safeAreaInsets` |
 | Units and conversion | `unit`, `density` | `unit`, `scale` |
 

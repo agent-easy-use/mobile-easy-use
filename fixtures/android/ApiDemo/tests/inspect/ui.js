@@ -214,9 +214,7 @@ describe('inspect.ui', () => {
     expect(own.minHeight).toBe(12);
     expect(own.padding).toEqual({ left: 0, top: 2, right: 3, bottom: 0 });
     expect('margin' in own).toBe(false);
-    expect(own.layoutParams).toEqual({
-      className: 'android.widget.FrameLayout$LayoutParams', width: 80, height: 40,
-    });
+    expect(own.layoutParams).toEqual({ width: 80, height: 40 });
     for (const key of ['parentMeuId', 'bounds', 'layoutDirection', 'transform', 'visibleBounds', 'scroll'])
       expect(key in own, key).toBe(false);
     for (const key of ['gravity', 'textAlignment', 'orientation', 'maxWidth', 'maxHeight'])
@@ -234,12 +232,19 @@ describe('inspect.ui', () => {
       params.weight.value = 1;
       params.gravity.value = 17;
       child.setLayoutParams(params);
+      const spec = Java.use('android.view.View$MeasureSpec');
+      const exact = size => spec.makeMeasureSpec(size, spec.EXACTLY.value);
+      child.measure(exact(120), exact(60));
+      child.layout(0, 0, 80, 40);
       return Java.retain(child);
     });
     try {
-      expect((await ui.layout(view)).layoutParams).toEqual({
-        className: 'android.widget.LinearLayout$LayoutParams', width: 'match_parent', height: 'wrap_content',
-      });
+      const layout = await ui.layout(view);
+      expect(layout.width).toBe(80);
+      expect(layout.height).toBe(40);
+      expect('measuredWidth' in layout).toBe(false);
+      expect('measuredHeight' in layout).toBe(false);
+      expect(layout.layoutParams).toEqual({ width: 'match_parent', height: 'wrap_content' });
     } finally { view.$dispose(); }
   });
 
