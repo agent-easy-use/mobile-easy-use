@@ -49,7 +49,7 @@ MEU 默认搜索 `~/Library/Developer/Xcode/DerivedData/` 和 `<projectRootPath>
 
 ## 已有 watchId，却没有记录 {#empty}
 
-`watchId` 表示观察已注册。先在 App 中触发目标操作，再用 `meu inspect current <watchId>` 查看记录。如果 `data` 仍为空，先用 `meu inspect stop <watchId>` 停止观察，再去掉 `--condition` 重新观察，并确认当前版本确实会执行这一行。若记录中只有变量缺失，检查快照里的 `error`。
+`watchId` 表示观察已注册。先在 App 中触发目标操作，再用 `meu inspect current <watchId>` 查看记录。如果 `data` 仍为空，先用 `meu inspect stop <watchId>` 停止观察，再去掉 `--condition-js` 重新观察，并确认当前版本确实会执行这一行。若记录中只有变量缺失，检查快照里的 `error`。
 
 ## 能读取变量，却不能修改 {#read-only}
 

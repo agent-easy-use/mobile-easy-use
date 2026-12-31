@@ -38,7 +38,7 @@ meu inspect stop watch-m5h2td00-a6k9rs-1
 | --- | --- | --- |
 | `--file` | 必填 | 当前构建对应的本机源码文件路径。 |
 | `--line` | 必填 | 源码行号，从 1 开始。 |
-| `--condition` | 可选 | 传入回调模块，例如 `export default ({ get }) => get("price") > 0`。 |
+| `--condition-js` | 可选 | 同步返回布尔值，例如 `export default ({ get }) => get("price") > 0`。 |
 | `--stack` | 可选 | 采集调用栈的深度，非负整数，默认 0，iOS 最多 256 层。 |
 | `--capture` | 二选一，可省略 | 对象，键为输出字段名，值为局部变量名。在 shell 中按 JSON 文本传入。 |
 | `--capture-js` | 二选一，可省略 | 回调模块。安装时调用无参函数取得采集映射，每项填局部变量名或命中时执行的同步函数。与 `capture` 互斥。 |

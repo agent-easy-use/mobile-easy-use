@@ -105,10 +105,10 @@ Save watchId and trigger the action. Read data[0].capture.price from either comm
 Always stop the watch in the same session, even if the action fails.
 
 Options
-  --capture      Map output fields to variable names.
-  --capture-js   Compute fields with JavaScript instead of --capture.
-  --condition    Record only matching hits, e.g. 'export default ({ get }) => get("price") > 0'.
-  --stack        Call stack depth (default 0, iOS maximum 256).
+  --capture       Map output fields to variable names.
+  --capture-js    Compute fields with JavaScript instead of --capture.
+  --condition-js  Return a boolean to filter hits, e.g. 'export default ({ get }) => get("price") > 0'.
+  --stack         Call stack depth (default 0, iOS maximum 256).
 
 ${callbackSyntax}`,
 };

@@ -39,7 +39,7 @@ Examples
 Options
   --values           Map local variable names to JSON values.
   --value-js         Compute replacements with JavaScript instead of --values.
-  --condition        Apply changes only when the callback returns true.
+  --condition-js     Return a boolean. Only true applies the override.
   --early-return     Return a fixed JSON value immediately (Android only).
   --early-return-js  Compute the return value with JavaScript (Android only).
 

@@ -38,7 +38,7 @@ meu override remove ov-m5h2td00-a6k9rs-1
 | `--value-js` | 可选 | 安装时调用无参函数，返回变量名到固定值或同步函数的映射。与 `values` 互斥。 |
 | `--early-return` | 条件必填 | 仅 Android，传入 JSON 文本。 |
 | `--early-return-js` | 可选 | Android 回调模块。命中并写入变量后调用函数，可用 `get` 读取局部值并计算提前返回值。与 `early-return` 互斥。 |
-| `--condition` | 可选 | 同步回调模块，例如 `export default ({ get }) => get("price") > 0`。 |
+| `--condition-js` | 可选 | 同步返回布尔值，例如 `export default ({ get }) => get("price") > 0`。 |
 | `--session` | 可选 | 目标会话 ID；只有一个就绪会话时可省略。 |
 
 ## 返回值

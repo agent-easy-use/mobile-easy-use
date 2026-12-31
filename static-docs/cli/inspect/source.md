@@ -38,7 +38,7 @@ To read cumulative records and keep watching, run `meu inspect current <watchId>
 | --- | --- | --- |
 | `--file` | Required | Local source path matching the current build. |
 | `--line` | Required | One-based source line number. |
-| `--condition` | Optional | Callback module such as `export default ({ get }) => get("price") > 0`. |
+| `--condition-js` | Optional | Return a boolean synchronously, e.g. `export default ({ get }) => get("price") > 0`. |
 | `--stack` | Optional | Stack depth to capture (nonnegative integer, default 0, maximum 256 on iOS). |
 | `--capture` | At most one | JSON object mapping output fields to local variable names. Pass JSON text in the shell. |
 | `--capture-js` | At most one | Callback module. A zero-argument function returns a capture map at installation. Each entry is a local name or synchronous function evaluated on hit. Excludes `capture`. |

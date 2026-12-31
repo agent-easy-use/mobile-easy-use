@@ -104,7 +104,7 @@ Choose an executable line after the variable is initialized. Each hit records th
 | --- | --- | --- |
 | `file` | Required | Local source path matching the current build. |
 | `line` | Required | One-based source line number. |
-| `condition` | Optional | Callback module such as `export default ({ get }) => get("count") > 0`. |
+| `condition-js` | Optional | Return a boolean synchronously, e.g. `export default ({ get }) => get("count") > 0`. |
 | `stack` | Optional | Stack depth to capture (nonnegative integer, default 0, maximum 256 on iOS). |
 | `capture` | At most one | Object mapping output fields to local variable names. |
 | `capture-js` | At most one | Callback module. A zero-argument function returns a capture map at installation. Each entry is a local name or synchronous function evaluated on hit. Excludes `capture`. |

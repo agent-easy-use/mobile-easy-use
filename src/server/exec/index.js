@@ -28,7 +28,7 @@ export async function execCommand({ command, sessionId, cwd }) {
   return runWithSdk(sessionId, cwd, async sdk => {
     const prepared = { ...command };
     for (const [key, script] of Object.entries(command)) {
-      if (key.endsWith('Js') || key === 'condition') prepared[key] = await loadEntryModule(sdk, script, cwd);
+      if (key.endsWith('Js')) prepared[key] = await loadEntryModule(sdk, script, cwd);
     }
     return sdk.execCommand(prepared);
   });

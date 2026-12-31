@@ -71,7 +71,7 @@ export const inspectTools = [
       file: { ...identifier, description: 'Prefer an absolute source path; relative paths resolve from the MCP server working directory.' },
       line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER, description: 'One-based line number in the source matching the running build.' },
       stack: { ...stack, maximum: 2147483647, description: 'Stack depth (default 0; iOS maximum 256).' },
-      condition: callbackModule('Return true from ({ get }) to record the hit.'),
+      'condition-js': callbackModule('Return a boolean from ({ get }). Only true records the hit.'),
       capture: { type: 'object', additionalProperties: identifier, description: 'Map output names to local variable names. With {"quantity":"count"}, read structuredContent.data[0].capture.quantity after a matching hit.' },
       'capture-js': callbackModule('Return a capture mapping at installation. Each entry is a local variable name or a synchronous ({ get }) callback.'),
     }, ['file', 'line']),

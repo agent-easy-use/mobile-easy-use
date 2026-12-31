@@ -105,7 +105,7 @@ Change locals at a source line. Android also supports early return.
 | `value-js` | Optional | A zero-argument function returns a map of local names to constants or synchronous callbacks at installation. Excludes `values`. |
 | `early-return` | Conditionally required | Android only. Supply the return value as JSON text. |
 | `early-return-js` | Optional | Android callback module invoked after assignments on hit. Use `get` to compute the return value from locals. Excludes `early-return`. |
-| `condition` | Optional | Synchronous callback module such as `export default ({ get }) => get("count") > 0`. |
+| `condition-js` | Optional | Return a boolean synchronously, e.g. `export default ({ get }) => get("count") > 0`. |
 | `session` | Optional | Session ID. Omit if exactly one session is ready. |
 
 **Result**

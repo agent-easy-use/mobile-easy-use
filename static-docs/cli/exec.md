@@ -66,7 +66,7 @@ Each run reloads the entry file. Static imports must use `./` or `../` and a `.j
 
 ## Callback modules
 
-CLI `--xxx-js` options and MCP `xxx-js` fields accept ES module source or a module path. Inline modules must use `export default` with a synchronous function. Files can use the default export or a named export selected with `#name`. Source conditions use the same syntax on Android and iOS.
+CLI `--xxx-js` options and MCP `xxx-js` fields accept ES module source or a module path. Inline modules must use `export default` with a synchronous function. Files can use the default export or a named export selected with `#name`.
 
 Save this function in `hooks.js` in the current directory.
 

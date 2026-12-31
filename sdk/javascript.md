@@ -26,7 +26,7 @@ The script returns the target and a boolean indicating whether it is visible.
 - **Entry functions.** `exec` calls the default export and awaits its result. To call a named export from a file, use `./file.js#functionName`. Return JSON-compatible data to the caller.
 - **Imports.** Use static relative imports with explicit `.js` or `.mjs` extensions. Resolve paths relative to the importing file, or to the caller’s working directory for inline code. Dynamic imports, bare package names, Node built-ins, and circular imports are unsupported.
 - **Session lifetime.** Each execution loads a fresh entry module. Imported dependencies are shared within the session. After editing an imported module, use a new session to load its changes.
-- **Callbacks.** For `--condition`, options ending in `-js` and the corresponding MCP fields, export a synchronous function. Inline source uses the default export. A file reference can select a named export with `#functionName`. Each callback receives the arguments defined by its option.
+- **Callbacks.** For options ending in `-js` and the corresponding MCP fields, export a synchronous function. Inline source uses the default export. A file reference can select a named export with `#functionName`. Each callback receives the arguments defined by its option.
 
 ## MEU APIs
 

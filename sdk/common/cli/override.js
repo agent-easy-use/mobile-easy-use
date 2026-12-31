@@ -7,7 +7,7 @@ import { getCallback } from './callback.js';
  * @param {object} [command.values] 源码行命中时写入的局部变量常量映射。
  * @param {*} [command.value] 字段的固定值，与 valueJs 二选一。
  * @param {{path: string, method: string}} [command.valueJs] 安装时调用一次，产生字段值或 source 变量映射的同步无参函数。
- * @param {{path: string, method: string}} [command.condition] 同步谓词模块引用。
+ * @param {{path: string, method: string}} [command.conditionJs] 同步谓词模块引用。
  * @param {string} [command.earlyReturn] Android JSON 返回值。
  * @param {{path: string, method: string}} [command.earlyReturnJs] Android 写入变量后计算提前返回值的同步函数。
  * @param {*} [command.returnValue] 固定返回值，与 returnJs 二选一。
@@ -30,9 +30,9 @@ export async function execOverride(command) {
       if (!android && (command.earlyReturn !== undefined || earlyReturnJs !== undefined)) throw new Error('Source early return requires Android');
       if (values !== undefined && valueJs !== undefined) throw new Error('Choose --values or --value-js');
       if (command.earlyReturn !== undefined && earlyReturnJs !== undefined) throw new Error('Choose --early-return or --early-return-js');
-      const condition = command.condition !== undefined
-        ? getCallback(command.condition, 'condition')
-        : command.condition;
+      const condition = command.conditionJs !== undefined
+        ? getCallback(command.conditionJs, 'condition-js')
+        : undefined;
       let earlyReturn = command.earlyReturn;
       if (earlyReturnJs !== undefined) earlyReturn = getCallback(earlyReturnJs, 'early-return-js');
       else if (android && earlyReturn !== undefined) earlyReturn = JSON.parse(earlyReturn);

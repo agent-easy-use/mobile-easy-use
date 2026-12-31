@@ -55,7 +55,7 @@ export const overrideTools = [
       'value-js': callbackModule(help.source.valueJs),
       'early-return': { type: 'string', description: String.raw`On Android, pass JSON as text, e.g. {"early-return":"0"} for a number or {"early-return":"\"ok\""} for a string.` },
       'early-return-js': callbackModule('Android only. ' + help.source.earlyReturnJs),
-      condition: callbackModule('Return true from ({ get }) to apply the override.'),
+      'condition-js': callbackModule('Return a boolean from ({ get }). Only true applies the override.'),
     }, ['file', 'line']),
     anyOf: ['values', 'value-js', 'early-return', 'early-return-js'].map(key => ({ required: [key] })),
     allOf: [{ not: { required: ['values', 'value-js'] } }, { not: { required: ['early-return', 'early-return-js'] } }],

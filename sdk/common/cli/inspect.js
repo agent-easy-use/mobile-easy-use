@@ -13,8 +13,8 @@ function watchMethod(command) {
 function watchSource(command) {
   const android = !!globalThis.Java;
   const definition = { ...command.definition };
-  if (command.condition !== undefined) {
-    definition.condition = getCallback(command.condition, 'condition');
+  if (command.conditionJs !== undefined) {
+    definition.condition = getCallback(command.conditionJs, 'condition-js');
   }
   let capture = command.capture;
   if (command.captureJs !== undefined) {
@@ -37,7 +37,7 @@ function watchSource(command) {
 
 /**
  * @param {{action: 'ui'|'log'|'method'|'source'|'current'|'stop', tags?: string[], watchId?: string, definition?: object,
- *   condition?: ModuleReference, capture?: object, captureJs?: ModuleReference, stack?: number, filterJs?: ModuleReference, enterJs?: ModuleReference, leaveJs?: ModuleReference}} command
+ *   conditionJs?: ModuleReference, capture?: object, captureJs?: ModuleReference, stack?: number, filterJs?: ModuleReference, enterJs?: ModuleReference, leaveJs?: ModuleReference}} command
  * @returns {Promise<boolean|object>} ui 返回即时结果， log、method 和 source 返回 { watchId }，current 和 stop 返回 SDK 快照 { data, error? }。
  */
 export async function execInspect(command) {

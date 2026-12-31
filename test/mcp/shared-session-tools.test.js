@@ -202,7 +202,7 @@ test('invalid tool arguments fail before contacting the backend', async () => {
     ['override.method', { class: 'Demo', selector: '- run', 'argument-types': [], return: 0 }],
     ['override.field', { class: 'Demo', field: 'count' }],
     ['override.field', { class: 'Demo', field: 'count', value: 0, 'value-js': './value.js' }],
-    ['override.source', { file: 'Demo.java', line: 8, condition: './cond.js' }],
+    ['override.source', { file: 'Demo.java', line: 8, 'condition-js': './cond.js' }],
     ['override.source', { file: 'Demo.java', line: 8, values: {}, 'value-js': './value.js' }],
     ['override.source', { file: 'Demo.java', line: 8, 'early-return': '0', 'early-return-js': './value.js' }],
     ['inspect.log', { session: 's', tag: [] }],

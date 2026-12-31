@@ -102,14 +102,14 @@ test('exec and callback entries have independent state and share imported depend
     for (const command of commands) {
       globalThis.Java = {};
       const reference = await loadCallback('./hooks.js#matches');
-      await sdk.execCommand({ ...command, condition: reference });
+      await sdk.execCommand({ ...command, conditionJs: reference });
       assert.equal(condition({ get: () => 2 }), true);
       assert.equal(condition({ get: () => 1 }), false);
       const bare = await loadCallback('() => true');
-      await assert.rejects(sdk.execCommand({ ...command, condition: bare }), /Function not found/);
+      await assert.rejects(sdk.execCommand({ ...command, conditionJs: bare }), /Function not found/);
 
       delete globalThis.Java;
-      await sdk.execCommand({ ...command, condition: reference });
+      await sdk.execCommand({ ...command, conditionJs: reference });
       assert.equal(condition({ get: () => 2 }), true);
       if (command.name === 'override') {
         await assert.rejects(sdk.execCommand({ ...command, earlyReturn: '1' }), /Android/);

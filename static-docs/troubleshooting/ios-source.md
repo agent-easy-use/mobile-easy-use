@@ -49,7 +49,7 @@ If several modules include the same file, [specify only the target module’s dS
 
 ## A watch ID but no records {#empty}
 
-A `watchId` confirms registration. Trigger the action in the app, then run `meu inspect current <watchId>`. If `data` is still empty, stop the watch with `meu inspect stop <watchId>`, start a new watch without `--condition` and confirm that the installed build runs this line. If records exist but a value is missing, check the snapshot’s `error`.
+A `watchId` confirms registration. Trigger the action in the app, then run `meu inspect current <watchId>`. If `data` is still empty, stop the watch with `meu inspect stop <watchId>`, start a new watch without `--condition-js` and confirm that the installed build runs this line. If records exist but a value is missing, check the snapshot’s `error`.
 
 ## A variable is readable but not writable {#read-only}
 

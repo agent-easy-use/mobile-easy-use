@@ -66,7 +66,7 @@ meu exec ./input-page.test.js#run
 
 ## 回调模块
 
-CLI 的 `--xxx-js` 参数和 MCP 对应的 `xxx-js` 字段接受两种字符串：完整的 ES 模块源码，或模块文件路径。内联源码用 `export default` 导出同步函数。文件可以用默认导出，也可以用 `#名称` 选择具名导出。Android 和 iOS 的源码行 `condition` 都采用这个约定。
+CLI 的 `--xxx-js` 参数和 MCP 对应的 `xxx-js` 字段接受两种字符串：完整的 ES 模块源码，或模块文件路径。内联源码用 `export default` 导出同步函数。文件可以用默认导出，也可以用 `#名称` 选择具名导出。
 
 例如，把下面的函数保存到当前目录的 `hooks.js`：
 

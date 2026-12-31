@@ -57,7 +57,7 @@ MCP 的一级工具为 `session.connect / session.list / session.close / drive.c
 
 所有 `*-js` 字段均接受导出同步 default 函数的模块源码或 `./file.js[#export]` 文件引用。
 
-`inspect.method` 支持 `filter-js / enter-js / leave-js`，`inspect.source` 支持 `condition / capture / capture-js`。
+`inspect.method` 支持 `filter-js / enter-js / leave-js`，`inspect.source` 支持 `condition-js / capture / capture-js`。
 调用 `override.method`、`override.field`（Android 静态字段）或 `override.source` 安装覆盖，保存 `structuredContent.overrideId`，验证完成后在同一会话调用 `override.remove`。
 `return / value / values / capture / argument-types` 直接传 JSON 值，所有 `*-js` 参数传 JavaScript 源码字符串。
 `early-return` 和 `early-return-js` 仅支持 Android，前者接收 JSON 文本。
