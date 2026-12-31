@@ -82,6 +82,25 @@ function textStyle(view) {
   return text;
 }
 
+function imageStyle(view) {
+  const ImageView = Java.use('android.widget.ImageView');
+  if (!ImageView.class.isInstance(view)) return;
+  const target = Java.cast(view, ImageView);
+  const drawable = target.getDrawable();
+  if (!drawable) return;
+  const image = { scaleType: target.getScaleType().name().toString() };
+  const current = drawable.getCurrent();
+  const BitmapDrawable = Java.use('android.graphics.drawable.BitmapDrawable');
+  if (current && BitmapDrawable.class.isInstance(current)) {
+    const bitmap = Java.cast(current, BitmapDrawable).getBitmap();
+    if (bitmap && !bitmap.isRecycled()) {
+      image.bitmapWidth = bitmap.getWidth();
+      image.bitmapHeight = bitmap.getHeight();
+    }
+  }
+  return image;
+}
+
 function visibility(view) {
   const { region, ...state } = visibilityNow(view);
   if (!region) return { ...state, visible: 'none' };
@@ -100,12 +119,16 @@ export async function style(target) {
   return runOnMainThread(() => {
     const view = requireView(target);
     const result = { className: view.$className, ...pixelInfo(view), ...visibility(view) };
-    const text = textStyle(view);
-    if (text) result.text = text;
     const background = backgroundColor(view);
     if (background !== undefined) result.backgroundColor = background;
     const changes = transform(view);
     if (Object.keys(changes).length) result.transform = changes;
+
+    // Add styles for other control types here as needed.
+    const text = textStyle(view);
+    if (text) result.text = text;
+    const image = imageStyle(view);
+    if (image) result.image = image;
     return result;
   });
 }

@@ -241,7 +241,7 @@ declare global {
      * @example const { width, height } = await inspect.ui.layout('form.container');
      */
     layout(target: IOSViewTarget): Promise<IOSUILayout>;
-    /** Inspect geometric visibility, alpha, background, transform and text on the UI thread.
+    /** Inspect geometric visibility, alpha, background, transform, text and image on the UI thread.
      * Missing targets throw ELEMENT_NOT_FOUND. Other views covering the target are ignored.
      * @example const style = await inspect.ui.style('meuId::12');
      */
@@ -304,6 +304,13 @@ declare global {
       fontSize?: number;
       /** Base color in #AARRGGBB, null if not representable. */
       color?: string | null;
+    };
+    /** UIImageView with an image. Dimensions in px when a current CGImage is available. */
+    image?: {
+      bitmapWidth?: number;
+      bitmapHeight?: number;
+      contentMode: 'scaleToFill' | 'scaleAspectFit' | 'scaleAspectFill' | 'redraw' | 'center'
+        | 'top' | 'bottom' | 'left' | 'right' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';
     };
     className: string;
     unit: 'px';

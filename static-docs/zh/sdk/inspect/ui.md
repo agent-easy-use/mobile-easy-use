@@ -237,6 +237,10 @@ Android 分别给出平移、缩放、旋转（度）及适用的变换中心。
 
 Android 完成排版后，`text` 还包含行数 `lineCount`、各行宽度 `lineWidths`（px）和是否发生省略 `ellipsized`。仅当 `ellipsized` 为 `true` 时，`displayedText` 提供带省略号的文本。
 
+### 图片控件
+
+有图片时，`image` 提供 Android `ImageView` 的 `scaleType` 或 iOS `UIImageView` 的 `contentMode`。能读取当前位图时，`bitmapWidth` 和 `bitmapHeight` 给出它的像素尺寸，可与 `layout` 返回的控件尺寸对照，排查图片模糊或拉伸问题。
+
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
 保存当前应用窗口的完整画面。

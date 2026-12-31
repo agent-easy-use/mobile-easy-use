@@ -100,5 +100,5 @@ meu inspect ui screenshot --target meuId::24 --in-window
 | exists / visible / hidden / focused / enabled | Operation name, e.g. `visible` | boolean | Whether the target meets the condition. |
 | tree | Top-level object | object | Node tree rooted at the target. Each node has a temporary `meuId` for use with `--target` in this session. |
 | [layout](../../sdk/inspect/ui.md#layout) | Top-level object | object | Inspect a control’s size, insets, and the layout rules that affect its size. |
-| [style](../../sdk/inspect/ui.md#style) | Top-level object | object | Inspect visibility, visible bounds, opacity, background color, transforms and text styles. |
+| [style](../../sdk/inspect/ui.md#style) | Top-level object | object | Inspect visibility, visible bounds, opacity, background color, transforms, text styles and image scaling. |
 | screenshot | Top-level object | object | Screenshot metadata including filePath, width, and height. |

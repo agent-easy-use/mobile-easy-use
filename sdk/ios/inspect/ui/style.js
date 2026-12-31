@@ -37,6 +37,27 @@ function textStyle(view, scale) {
   return text;
 }
 
+const contentModes = [
+  'scaleToFill', 'scaleAspectFit', 'scaleAspectFill', 'redraw', 'center',
+  'top', 'bottom', 'left', 'right', 'topLeft', 'topRight', 'bottomLeft', 'bottomRight',
+];
+const imageWidth = new NativeFunction(Module.getGlobalExportByName('CGImageGetWidth'), 'ulong', ['pointer']);
+const imageHeight = new NativeFunction(Module.getGlobalExportByName('CGImageGetHeight'), 'ulong', ['pointer']);
+
+function imageStyle(view) {
+  if (!view.isKindOfClass_(ObjC.classes.UIImageView)) return;
+  const image = { contentMode: contentModes[Number(view.contentMode())] };
+  if (view.isAnimating()) return image;
+  const source = (view.isHighlighted() && view.highlightedImage()) || view.image();
+  if (!source) return;
+  const bitmap = source.CGImage();
+  if (bitmap && !bitmap.isNull()) {
+    image.bitmapWidth = Number(imageWidth(bitmap));
+    image.bitmapHeight = Number(imageHeight(bitmap));
+  }
+  return image;
+}
+
 export async function style(target) {
   return runOnMainThread(() => {
     const view = requireView(target);
@@ -48,14 +69,18 @@ export async function style(target) {
       visible: !region ? 'none' : state.visibilityReason ? 'partial' : 'full',
     };
     if (result.visible === 'partial') result.visibleBounds = pixels(region, scale);
-    const text = textStyle(view, scale);
-    if (text) result.text = text;
     const background = view.backgroundColor();
     if (background) result.backgroundColor = colorHex(background, traits);
     const [a, b, c, d, tx, ty] = view.transform();
     if (a !== 1 || b || c || d !== 1 || tx || ty) {
       result.transform = { a, b, c, d, tx: tx * scale, ty: ty * scale };
     }
+
+    // Add styles for other control types here as needed.
+    const text = textStyle(view, scale);
+    if (text) result.text = text;
+    const image = imageStyle(view);
+    if (image) result.image = image;
     return result;
   });
 }

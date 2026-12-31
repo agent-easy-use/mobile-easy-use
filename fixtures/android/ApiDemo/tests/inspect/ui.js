@@ -248,6 +248,35 @@ describe('inspect.ui', () => {
     }
   });
 
+  test('style reports the current bitmap size and keeps scaleType for non-bitmap images', async () => {
+    const imageView = await runOnMainThread(() => {
+      const view = Java.use('android.widget.ImageView').$new(scene.panel.getContext());
+      view.setScaleType(Java.use('android.widget.ImageView$ScaleType').CENTER_CROP.value);
+      scene.panel.addView(view, 80, 80);
+      return Java.retain(view);
+    });
+    try {
+      const empty = await ui.style(imageView);
+      expect('image' in empty).toBe(false);
+      await runOnMainThread(() => {
+        const Bitmap = Java.use('android.graphics.Bitmap');
+        const config = Java.use('android.graphics.Bitmap$Config').ARGB_8888.value;
+        imageView.setImageBitmap(Bitmap.createBitmap(60, 40, config));
+      });
+      const node = await ui.tree(imageView, 0);
+      const target = `meuId::${node.meuId}`;
+      disposeTree(node);
+      const loaded = await ui.style(target);
+      expect(loaded.image).toEqual({ bitmapWidth: 60, bitmapHeight: 40, scaleType: 'CENTER_CROP' });
+      expect('text' in loaded).toBe(false);
+      await runOnMainThread(() => {
+        imageView.setImageDrawable(Java.use('android.graphics.drawable.ColorDrawable').$new(-1));
+      });
+      const solid = await ui.style(target);
+      expect(solid.image).toEqual({ scaleType: 'CENTER_CROP' });
+    } finally { imageView.$dispose(); }
+  });
+
   test('style reads the target’s transform and current background by meuId', async () => {
     const node = await ui.tree(scene.button, 0);
     const target = `meuId::${node.meuId}`;

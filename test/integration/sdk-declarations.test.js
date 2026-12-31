@@ -99,6 +99,11 @@ for (const platform of ['android', 'ios']) {
       const visibility: 'full' | 'partial' | 'none' = style.visible;
       const visibleBounds: ${prefix}UIRect | undefined = style.visibleBounds;
       const background: string | null | undefined = style.backgroundColor;
+      const bitmapWidth: number | undefined = style.image?.bitmapWidth;
+      const bitmapHeight: number | undefined = style.image?.bitmapHeight;
+      const mode: string | undefined = style.image?.${android ? 'scaleType' : 'contentMode'};
+      // @ts-expect-error image scaling follows each platform's own terminology
+      style.image?.${android ? 'contentMode' : 'scaleType'};
       const sourceText: string | undefined = style.text?.content;
       const fontSize: number | undefined = style.text?.fontSize;
       const textColor: string | null | undefined = style.text?.color;
