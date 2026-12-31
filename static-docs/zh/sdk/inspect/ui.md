@@ -231,6 +231,12 @@ Android 分别给出平移、缩放、旋转（度）及适用的变换中心。
 
 结果还包含 `className`、`unit`（`px`）以及 Android 的 `density` 或 iOS 的 `scale`。
 
+### 文本控件
+
+`text` 提供原文或当前按钮标题（`content`）、基础字号（`fontSize`，px）和文字颜色（`color`，`#AARRGGBB`）。密码框省略 `text`。iOS 自动缩小文字时，实际字号可能更小。
+
+Android 完成排版后，`text` 还包含行数 `lineCount`、各行宽度 `lineWidths`（px）和是否发生省略 `ellipsized`。仅当 `ellipsized` 为 `true` 时，`displayedText` 提供带省略号的文本。
+
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
 保存当前应用窗口的完整画面。

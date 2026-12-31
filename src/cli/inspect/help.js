@@ -57,7 +57,7 @@ Explore the current UI and check how controls appear on screen.
 Choose what to inspect
   tree         Explore a subtree and compare positions, sizes and spacing.
   layout       ${info.layout}
-  style        Check visibility, opacity, background color and transforms.
+  style        Check visibility and visual styles.
   screenshot   Capture a window or a single control.
 
   exists, visible, hidden, focused, enabled

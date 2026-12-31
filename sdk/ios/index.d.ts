@@ -241,7 +241,7 @@ declare global {
      * @example const { width, height } = await inspect.ui.layout('form.container');
      */
     layout(target: IOSViewTarget): Promise<IOSUILayout>;
-    /** Inspect geometric visibility, alpha, background and transform on the UI thread.
+    /** Inspect geometric visibility, alpha, background, transform and text on the UI thread.
      * Missing targets throw ELEMENT_NOT_FOUND. Other views covering the target are ignored.
      * @example const style = await inspect.ui.style('meuId::12');
      */
@@ -297,6 +297,14 @@ declare global {
     intrinsicContentSize?: { width?: number; height?: number };
   }
   interface IOSUIStyle {
+    /** UILabel, titled UIButton and non-secure UITextField or UITextView. */
+    text?: {
+      content: string;
+      /** Base font size in px, before any automatic shrinking. */
+      fontSize?: number;
+      /** Base color in #AARRGGBB, null if not representable. */
+      color?: string | null;
+    };
     className: string;
     unit: 'px';
     scale: number;

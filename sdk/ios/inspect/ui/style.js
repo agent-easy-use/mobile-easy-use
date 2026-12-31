@@ -1,3 +1,4 @@
+import ObjC from 'frida-objc-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { requireView } from '../../element/target.js';
 import { visibilityNow } from '../../element/state.js';
@@ -14,6 +15,28 @@ function colorHex(color, traits) {
   return '#' + bytes.join('').toUpperCase();
 }
 
+function textStyle(view, scale) {
+  const { UILabel, UIButton, UITextField, UITextView } = ObjC.classes;
+  const button = view.isKindOfClass_(UIButton);
+  if (view.isKindOfClass_(UITextField) || view.isKindOfClass_(UITextView)) {
+    if (view.isSecureTextEntry()) return;
+  } else if (!button && !view.isKindOfClass_(UILabel)) {
+    return;
+  }
+  const content = button ? view.currentTitle() : view.text();
+  if (button && !content) return;
+  const text = { content: content?.toString() ?? '' };
+  const source = button ? view.titleLabel() : view;
+  const font = source?.font();
+  if (font) text.fontSize = Number(font.pointSize()) * scale;
+  let color = button ? view.currentTitleColor() : view.textColor();
+  if (view.isKindOfClass_(UILabel) && view.isHighlighted()) {
+    color = view.highlightedTextColor() ?? color;
+  }
+  if (color) text.color = colorHex(color, view.traitCollection());
+  return text;
+}
+
 export async function style(target) {
   return runOnMainThread(() => {
     const view = requireView(target);
@@ -25,6 +48,8 @@ export async function style(target) {
       visible: !region ? 'none' : state.visibilityReason ? 'partial' : 'full',
     };
     if (result.visible === 'partial') result.visibleBounds = pixels(region, scale);
+    const text = textStyle(view, scale);
+    if (text) result.text = text;
     const background = view.backgroundColor();
     if (background) result.backgroundColor = colorHex(background, traits);
     const [a, b, c, d, tx, ty] = view.transform();

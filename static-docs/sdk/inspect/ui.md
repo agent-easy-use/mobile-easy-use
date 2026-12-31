@@ -231,6 +231,12 @@ Android reports translation, scale, rotation (degrees) and applicable pivot coor
 
 Results also include `className`, `unit` (`px`), and Android `density` or iOS `scale`.
 
+### Text controls
+
+`text` includes the source text or current button title (`content`), base font size (`fontSize` in px) and text color (`color` in `#AARRGGBB`). Password fields omit `text`. Automatic shrinking on iOS can reduce the drawn font size.
+
+After layout, Android also reports `lineCount`, `lineWidths` in px and `ellipsized` within `text`. Only when `ellipsized` is `true` does `displayedText` contain the text with the ellipsis.
+
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
 Save the entire current app window.

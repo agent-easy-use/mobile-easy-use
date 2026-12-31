@@ -3,6 +3,7 @@ import { runOnMainThread } from '../../common/main-thread.js';
 import { registerView, sweep } from '../../element/meu-id.js';
 import { requireView } from '../../element/target.js';
 import { localBounds, projectInto, projectToScreen } from './layout.js';
+import { isPasswordField } from './text.js';
 
 function nonEmptyString(value) {
   if (value === null || value === undefined) return null;
@@ -27,16 +28,6 @@ function readResourceId(view, appPackage) {
   } catch {
     return null;
   }
-}
-
-function isPasswordField(textView, PasswordTransformationMethod) {
-  const transformation = textView.getTransformationMethod();
-  if (transformation !== null && PasswordTransformationMethod.class.isInstance(transformation)) return true;
-  const inputType = Number(textView.getInputType());
-  const inputClass = inputType & 0x0f;
-  const variation = inputType & 0x0ff0;
-  if (inputClass === 0x01 && (variation === 0x80 || variation === 0x90 || variation === 0xe0)) return true;
-  return inputClass === 0x02 && variation === 0x10;
 }
 
 function attachedRoot(view) {
