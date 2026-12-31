@@ -247,7 +247,7 @@ declare global {
     /** Inspect one view on the UI thread. Returns actual size and native insets in px,
      * plus applicable layout rules.
      * Missing targets throw ELEMENT_NOT_FOUND.
-     * For coordinates use tree(target, 0, 'window') or another tree space.
+     * For positions relative to a container, use tree(container, 2, 'target').
      * @example const { width, height } = await inspect.ui.layout(R.id.form);
      */
     layout(target: AndroidViewTarget): Promise<AndroidUILayout>;
@@ -300,12 +300,16 @@ declare global {
     /** Present when measurement differs from the laid-out dimension. */
     measuredWidth?: number;
     measuredHeight?: number;
+    /** Declared width and height rules when the view has layout parameters. */
     layoutParams?: {
       className: string;
       width: number | 'match_parent' | 'wrap_content';
       height: number | 'match_parent' | 'wrap_content';
     };
-    minWidth?: number; minHeight?: number;
+    /** Minimum width in px when greater than zero. */
+    minWidth?: number;
+    /** Minimum height in px when greater than zero. */
+    minHeight?: number;
   }
   interface AndroidUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */

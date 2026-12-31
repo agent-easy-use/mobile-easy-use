@@ -55,7 +55,7 @@ const ui = `Usage: meu inspect ui <operation> [options]
 Read the current UI in one call.
   exists, visible, hidden, focused, enabled   Check an element state (boolean).
   tree         Read a subtree. Supply its root with --target. Add --space for node bounds.
-  layout       Inspect one control’s size, spacing and layout rules.
+  layout       ${info.layout}
   screenshot   Save a window or element screenshot.
 
   meu inspect ui visible --target R.id.checkout
@@ -72,7 +72,8 @@ Compare all nodes relative to the checkout container
   meu inspect ui tree --target R.id.checkout --depth 2 --space target
 
 With --space parent, a parentless root uses local bounds.`],
-  layout: ['--target <target>', info.layout, '--target meuId::12', 'For window coordinates, run: meu inspect ui tree --target meuId::12 --depth 0 --space window'],
+  layout: ['--target <target>', info.layout, '--target meuId::12', `To compare controls relative to their container, use its ID as the tree target
+  meu inspect ui tree --target R.id.checkout --space target`],
   screenshot: ['[--target <target> [--in-window]]', info.screenshot, '--target R.id.checkout --in-window', 'Read the saved image path from filePath.'],
 };
 

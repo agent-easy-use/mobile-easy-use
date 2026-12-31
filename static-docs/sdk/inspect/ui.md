@@ -154,22 +154,43 @@ const childBounds = tree.children.map(child => child.bounds)
 
 ## inspect.ui.layout {#layout}
 
-Use `layout(target)` to inspect a single control. To also locate it in the window, query Tree at depth 0 with the same `meuId`.
+Inspect a control’s size, insets, and the layout rules that affect its size.
+
+Use `layout(target)` to investigate unexpected sizing or spacing. Compare the control’s actual dimensions with its insets and any size rules. The [target](../../intro/element.md) can be a control ID, a path, or a `meuId` from the same session.
 
 ```js
-const target = 'meuId::12'
-const { width, height } = await inspect.ui.layout(target)
-const { bounds } = await inspect.ui.tree(target, 0, 'window')
+const layout = await inspect.ui.layout('meuId::12')
 ```
 
-`target` accepts an [element target](../../intro/element.md). The result includes `className`, `unit` (`px`), and the control’s own `width` and `height` before transforms.
+### Use Layout with Tree
 
-| Platform | Always included | Included when applicable |
+Query a container with `space` set to `'target'` to see where each control sits relative to that container. This example reads the first child’s position from `bounds` and uses its `meuId` to inspect its own layout.
+
+```js
+const container = await inspect.ui.tree('R.id.api_main_root', 2, 'target')
+const child = container.children[0]
+if (child) {
+  const { x, y } = child.bounds
+  const layout = await inspect.ui.layout(`meuId::${child.meuId}`)
+  console.log({ x, y, layout })
+}
+```
+
+### Return value
+
+Sizes and insets are in pixels (`px`). `width` and `height` give the control’s own dimensions before rotation or scaling.
+
+| Information | Android | iOS |
 | --- | --- | --- |
-| Android | `density` and `padding` with all four edges, including zeros | `layoutParams` (`className`, `width` and `height`), measured dimensions that differ from actual dimensions and minimum dimensions from `View` |
-| iOS | `scale` and `layoutMargins` | `safeAreaInsets` includes all four edges when any inset is nonzero. `intrinsicContentSize` includes only defined dimensions that differ from the actual size. |
+| Control type | `className` | `className` |
+| Actual size | `width`, `height` | `width`, `height` |
+| Content insets | `padding` | `layoutMargins` |
+| Size rules | `layoutParams`, `minWidth`, `minHeight` | — |
+| Dimensions that differ from the actual size | Measured size (`measuredWidth`, `measuredHeight`) | Intrinsic size (`intrinsicContentSize`) |
+| Safe area | — | `safeAreaInsets` |
+| Units and conversion | `unit`, `density` | `unit`, `scale` |
 
-Divide pixels by `density` for Android dp or by `scale` for iOS points.
+Size rules, size differences, and safe area insets appear when applicable. Divide pixels by `density` for Android dp or by `scale` for iOS points.
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 

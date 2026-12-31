@@ -63,7 +63,7 @@ The examples below use Android. For iOS, run the command with `--help` (for exam
 | `drive wait` | Wait for a control to become visible before continuing. | `meu drive wait --target R.id.feed_ready --state visible` |
 | `inspect ui` · state checks | Check whether a control exists (`exists`), is visible (`visible`), exists but is not visible (`hidden`), has focus (`focused`), or is enabled (`enabled`). | `meu inspect ui visible --target R.id.refresh` |
 | `inspect ui tree` | Read the hierarchy. Specify `--space` to include node bounds. | `meu inspect ui tree --target R.id.feed_list --space target` |
-| `inspect ui layout` | Read a control’s dimensions, insets and native layout rules. | `meu inspect ui layout --target meuId::12` |
+| `inspect ui layout` | Inspect a control’s size, insets, and the layout rules that affect its size. | `meu inspect ui layout --target meuId::12` |
 | `inspect ui screenshot` | Save a screenshot of the current window. | `meu inspect ui screenshot` |
 | `inspect log` | Watch new log messages with this tag. | `meu inspect log --tag Feed` |
 | `inspect method` | Watch calls to a method. | `meu inspect method --class com.example.feed.Feed --method getItemCount --argument-types '[]'` |

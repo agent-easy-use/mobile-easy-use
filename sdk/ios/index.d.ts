@@ -237,7 +237,7 @@ declare global {
     /** Inspect one view on the UI thread. Returns actual size and native insets in px,
      * plus intrinsic dimensions that differ from the actual size.
      * Missing targets throw ELEMENT_NOT_FOUND. Requires an attached window for pixel conversion.
-     * For coordinates use tree(target, 0, 'window') or another tree space.
+     * For positions relative to a container, use tree(container, 2, 'target').
      * @example const { width, height } = await inspect.ui.layout('form.container');
      */
     layout(target: IOSViewTarget): Promise<IOSUILayout>;

@@ -154,22 +154,43 @@ const childBounds = tree.children.map(child => child.bounds)
 
 ## inspect.ui.layout {#layout}
 
-用 `layout(target)` 查看单个控件的布局详情。要同时了解它在窗口中的位置，可以用同一个 `meuId` 查询深度为 0 的 Tree。
+查看控件自身的尺寸、边距以及影响其尺寸的布局规则。
+
+当控件的宽高或内容间距与预期不符时，可以用 `layout(target)` 查看实际尺寸，再结合边距和尺寸规则排查原因。可以用控件标识、路径或同一会话中的 `meuId` [定位控件](../../intro/element.md)。
 
 ```js
-const target = 'meuId::12'
-const { width, height } = await inspect.ui.layout(target)
-const { bounds } = await inspect.ui.tree(target, 0, 'window')
+const layout = await inspect.ui.layout('meuId::12')
 ```
 
-`target` 接受[元素定位](../../intro/element.md)支持的目标。返回值包含 `className`、`unit`（`px`）和控件自身的 `width`、`height`。宽高采用变换前的尺寸。
+### 与 Tree 配合使用
 
-| 平台 | 始终返回 | 按控件类型和实际布局补充 |
+用 `tree` 查询容器，将 `space` 设为 `'target'`，就能看到各节点相对于容器的位置。下面以第一个子控件为例，从 `bounds` 读取它的位置，再用它的 `meuId` 查询自身的布局详情。
+
+```js
+const container = await inspect.ui.tree('R.id.api_main_root', 2, 'target')
+const child = container.children[0]
+if (child) {
+  const { x, y } = child.bounds
+  const layout = await inspect.ui.layout(`meuId::${child.meuId}`)
+  console.log({ x, y, layout })
+}
+```
+
+### 返回值
+
+尺寸和边距以像素（`px`）为单位。`width` 和 `height` 表示控件自身的布局尺寸，旋转或缩放后仍保留原值。
+
+| 信息 | Android | iOS |
 | --- | --- | --- |
-| Android | `density`、`padding`，内边距四边保留零值 | `layoutParams` 中的参数类型 `className` 和宽高规则 `width`、`height`，测量尺寸与实际尺寸的差异、`View` 的最小宽高 |
-| iOS | `scale`、`layoutMargins` | 安全区任一边非零时，`safeAreaInsets` 返回四边的值。`intrinsicContentSize` 仅包含与实际尺寸不同的有效固有宽度或高度。 |
+| 控件类型 | `className` | `className` |
+| 实际宽高 | `width`、`height` | `width`、`height` |
+| 内容边距 | `padding` | `layoutMargins` |
+| 尺寸规则 | `layoutParams`、`minWidth`、`minHeight` | — |
+| 与实际尺寸不同的宽高 | 测量尺寸 `measuredWidth`、`measuredHeight` | 固有内容尺寸 `intrinsicContentSize` |
+| 安全区域 | — | `safeAreaInsets` |
+| 单位及换算 | `unit`、`density` | `unit`、`scale` |
 
-像素值除以 `density` 得到 Android 的 dp，除以 `scale` 得到 iOS 的点。
+尺寸规则、尺寸差异和安全区域信息按实际情况返回。像素值除以 `density` 得到 Android 的 dp，除以 `scale` 得到 iOS 的点。
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
