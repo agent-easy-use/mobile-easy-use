@@ -298,8 +298,6 @@ declare global {
     /** dp = px / density. */
     density: number;
     padding: AndroidUIInsets;
-    /** Zero insets when layout parameters provide no margins. */
-    margin: AndroidUIInsets;
     /** Present when measurement differs from the laid-out dimension. */
     measuredWidth?: number;
     measuredHeight?: number;

@@ -194,7 +194,7 @@ describe('inspect.ui', () => {
     } finally { disposeTree(content); }
   });
 
-  test('layout reads actual size, padding and margin independently of layout rules', async () => {
+  test('layout reads actual size and padding independently of layout rules', async () => {
     const density = await runOnMainThread(() => {
       scene.button.setPadding(0, 2, 3, 0);
       scene.button.setMinimumWidth(10);
@@ -213,7 +213,7 @@ describe('inspect.ui', () => {
     expect(own.minWidth).toBe(10);
     expect(own.minHeight).toBe(12);
     expect(own.padding).toEqual({ left: 0, top: 2, right: 3, bottom: 0 });
-    expect(own.margin).toEqual({ left: 12, top: 16, right: 0, bottom: 0 });
+    expect('margin' in own).toBe(false);
     expect(own.layoutParams).toEqual({
       className: 'android.widget.FrameLayout$LayoutParams', width: 80, height: 40,
     });

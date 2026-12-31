@@ -60,12 +60,6 @@ export function windowGeometry(view) {
   return { root, bounds: localBounds(root), targetBounds: boundsInView(view, root) };
 }
 
-function as(value, name) {
-  if (!value) return null;
-  const type = Java.use(name);
-  return type.class.isInstance(value) ? Java.cast(value, type) : null;
-}
-
 function padding(view) {
   return { left: view.getPaddingLeft(), top: view.getPaddingTop(),
     right: view.getPaddingRight(), bottom: view.getPaddingBottom() };
@@ -80,13 +74,9 @@ export async function layout(target) {
     const view = requireView(target);
     const bounds = localBounds(view);
     const params = view.getLayoutParams();
-    const margins = as(params, 'android.view.ViewGroup$MarginLayoutParams');
     const result = {
       className: view.$className, ...info(view), width: bounds.width, height: bounds.height,
       padding: padding(view),
-      margin: margins ? { left: margins.leftMargin.value, top: margins.topMargin.value,
-        right: margins.rightMargin.value, bottom: margins.bottomMargin.value }
-        : { left: 0, top: 0, right: 0, bottom: 0 },
       layoutDirection: view.getLayoutDirection() === 1 ? 'rtl' : 'ltr',
     };
     if (params) {
