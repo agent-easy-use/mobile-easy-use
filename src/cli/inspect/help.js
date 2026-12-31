@@ -17,7 +17,7 @@ before an app action to record what happens during that action.
 
 Choose what to inspect
   ui       What is on screen? Check an element’s state, explore its subtree,
-           inspect its layout, or save a screenshot.
+           inspect its layout or style, or save a screenshot.
   log      What did the app log? Record new messages with the tags you select.
   method   Was a method called? Watch a Java method or Objective-C selector
            and optionally capture arguments and return values.
@@ -56,6 +56,7 @@ Read the current UI in one call.
   exists, visible, hidden, focused, enabled   Check an element state (boolean).
   tree         Read a subtree. Supply its root with --target. Add --space for node bounds.
   layout       ${info.layout}
+  style        ${info.style}
   screenshot   Save a window or element screenshot.
 
   meu inspect ui visible --target R.id.checkout
@@ -74,6 +75,8 @@ Compare all nodes relative to the checkout container
 With --space parent, a parentless root uses local bounds.`],
   layout: ['--target <target>', info.layout, '--target meuId::12', `To compare controls relative to their container, use its ID as the tree target
   meu inspect ui tree --target R.id.checkout --space target`],
+  style: ['--target <target>', info.style, '--target meuId::12',
+    'To check whether a container clips its children, use the container as the target.'],
   screenshot: ['[--target <target> [--in-window]]', info.screenshot, '--target R.id.checkout --in-window', 'Read the saved image path from filePath.'],
 };
 

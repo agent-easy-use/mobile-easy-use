@@ -192,6 +192,25 @@ Sizes and insets are in pixels (`px`). `width` and `height` give the control’s
 
 Size rules, size differences, and safe area insets appear when applicable. Divide pixels by `density` for Android dp or by `scale` for iOS points.
 
+## inspect.ui.style {#style}
+
+Inspect a control’s translation, scale, rotation, and clipping settings.
+
+If a control appears smaller than its layout size or shifted from its expected position, use `style(target)` to check its own transform. To inspect how a container clips its children, query the container’s `meuId`.
+
+```js
+const { transform, clipping } = await inspect.ui.style('meuId::12')
+```
+
+The result includes `className`, `unit` (`px`), and Android `density` or iOS `scale`. An active transform adds `transform`.
+
+| Platform | Transform (`transform`) | Clipping settings (`clipping`) |
+| --- | --- | --- |
+| Android | Non-default translation, scale, and rotation components. Scaling or rotation also includes the pivot. Distances are in pixels and angles in degrees. | Containers report `clipChildren` and `clipToPadding`. An explicit clip rectangle adds `clipBounds` in local pixels. |
+| iOS | Affine matrix components `a`, `b`, `c`, `d`, `tx`, and `ty`. The translations `tx` and `ty` are in pixels. | `clipsToBounds` indicates whether the view clips its children to its own bounds. |
+
+To check the rendered result, use the same `meuId` to [capture the control in its window](#screenshotElementInWindow).
+
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
 Save the entire current app window.

@@ -28,8 +28,8 @@ describe('inspect.ui', () => {
     }
   });
 
-  test('tree, layout and targeted screenshots report ELEMENT_NOT_FOUND for a missing UIView', async () => {
-    for (const name of ['tree', 'layout', 'screenshotElement', 'screenshotElementInWindow']) {
+  test('tree, layout, style and targeted screenshots report ELEMENT_NOT_FOUND for a missing UIView', async () => {
+    for (const name of ['tree', 'layout', 'style', 'screenshotElement', 'screenshotElementInWindow']) {
       const error = await ui[name]('inspect.ui.missing').catch(e => e);
       expect(error.code, name).toBe('ELEMENT_NOT_FOUND');
     }
@@ -186,6 +186,28 @@ describe('inspect.ui', () => {
         scene.field.setText_('');
       });
     }
+  });
+
+  test('style reads only the target’s transform and native clipping settings', async () => {
+    const node = await ui.tree(scene.button, 0);
+    const target = `meuId::${node.meuId}`;
+    await runOnMainThread(() => scene.button.setClipsToBounds_(false));
+    const initial = await ui.style(target);
+    expect(initial.unit).toBe('px');
+    expect('transform' in initial).toBe(false);
+    expect(initial.clipping).toEqual({ clipsToBounds: false });
+    const scale = await runOnMainThread(() => {
+      scene.button.setClipsToBounds_(true);
+      scene.button.setTransform_([0, 1, -1, 0, 5, -3]);
+      return Number(scene.button.window().screen().scale());
+    });
+    const style = await ui.style(target);
+    expect(style.scale).toBe(scale);
+    expect(style.transform).toEqual({ a: 0, b: 1, c: -1, d: 0, tx: 5 * scale, ty: -3 * scale });
+    expect(style.clipping).toEqual({ clipsToBounds: true });
+    const parent = await ui.style(scene.parent);
+    expect(parent.clipping).toEqual({ clipsToBounds: false });
+    expect('transform' in parent).toBe(false);
   });
 
   test('layout reads local size, layout margins and safe area in pixels', async () => {

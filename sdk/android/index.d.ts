@@ -251,6 +251,11 @@ declare global {
      * @example const { width, height } = await inspect.ui.layout(R.id.form);
      */
     layout(target: AndroidViewTarget): Promise<AndroidUILayout>;
+    /** Read the target's own transform and clipping settings on the UI thread.
+     * Missing targets throw ELEMENT_NOT_FOUND.
+     * @example const style = await inspect.ui.style('meuId::12');
+     */
+    style(target: AndroidViewTarget): Promise<AndroidUIStyle>;
     /** Render the focused app window and save the image on the host. */
     screenshotWindow(options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
     screenshotWindow(options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
@@ -310,6 +315,21 @@ declare global {
     minWidth?: number;
     /** Minimum height in px when greater than zero. */
     minHeight?: number;
+  }
+  interface AndroidUIStyle {
+    className: string;
+    unit: 'px';
+    density: number;
+    /** Non-default components. Translations and pivots in px, rotations in degrees.
+     * A scale or rotation includes both pivot coordinates. */
+    transform?: {
+      translationX?: number; translationY?: number; translationZ?: number;
+      scaleX?: number; scaleY?: number;
+      rotation?: number; rotationX?: number; rotationY?: number;
+      pivotX?: number; pivotY?: number;
+    };
+    /** ViewGroup flags and the view's explicit local clip rectangle, when set. */
+    clipping?: { clipChildren?: boolean; clipToPadding?: boolean; clipBounds?: AndroidUIRect };
   }
   interface AndroidUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */

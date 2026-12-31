@@ -1,6 +1,6 @@
 # meu inspect ui
 
-Read UI state, hierarchy, layout, or screenshots.
+Read UI state, hierarchy, layout, style, or screenshots.
 
 ## Find a control and inspect it
 
@@ -15,6 +15,9 @@ If the selected node has `meuId` 12, use `meuId::12` in the same session to targ
 ```sh
 # Check the selected control’s size, insets, and layout rules
 meu inspect ui layout --target meuId::12
+
+# Check the control’s transform and clipping settings
+meu inspect ui style --target meuId::12
 
 # See how the control looks
 meu inspect ui screenshot --target meuId::12
@@ -58,4 +61,5 @@ Specifying `--space` adds `bounds` to each node. The fields `x`, `y`, `width` an
 | exists / visible / hidden / focused / enabled | Operation name, e.g. `visible` | boolean | Whether the target meets the condition. |
 | tree | Top-level object | object | Node tree rooted at the target. Each node has a temporary `meuId` for use with `--target` in this session. |
 | [layout](../../sdk/inspect/ui.md#layout) | Top-level object | object | Inspect a control’s size, insets, and the layout rules that affect its size. |
+| [style](../../sdk/inspect/ui.md#style) | Top-level object | object | Inspect a control’s translation, scale, rotation, and clipping settings. |
 | screenshot | Top-level object | object | Screenshot metadata including filePath, width, and height. |

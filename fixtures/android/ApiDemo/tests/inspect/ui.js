@@ -30,8 +30,8 @@ describe('inspect.ui', () => {
     }
   });
 
-  test('tree, layout and targeted screenshots report ELEMENT_NOT_FOUND for a missing View', async () => {
-    for (const name of ['tree', 'layout', 'screenshotElement', 'screenshotElementInWindow']) {
+  test('tree, layout, style and targeted screenshots report ELEMENT_NOT_FOUND for a missing View', async () => {
+    for (const name of ['tree', 'layout', 'style', 'screenshotElement', 'screenshotElementInWindow']) {
       const error = await ui[name](['tag::inspect.ui.missing']).catch(e => e);
       expect(error.code, name).toBe('ELEMENT_NOT_FOUND');
     }
@@ -192,6 +192,32 @@ describe('inspect.ui', () => {
     try {
       expect(content.resourceId).toBe('android.R.id.content');
     } finally { disposeTree(content); }
+  });
+
+  test('style reads only the target’s transform and native clipping settings', async () => {
+    const node = await ui.tree(scene.button, 0);
+    const target = `meuId::${node.meuId}`;
+    disposeTree(node);
+    const initial = await ui.style(target);
+    expect(initial.unit).toBe('px');
+    expect('transform' in initial).toBe(false);
+    expect('clipping' in initial).toBe(false);
+    await runOnMainThread(() => {
+      scene.parent.setClipChildren(false);
+      scene.parent.setClipToPadding(true);
+      scene.button.setTranslationX(-12);
+      scene.button.setPivotX(5);
+      scene.button.setPivotY(0);
+      scene.button.setScaleY(0.5);
+      scene.button.setRotation(90);
+      scene.button.setClipBounds(Java.use('android.graphics.Rect').$new(2, 3, 22, 33));
+    });
+    const style = await ui.style(target);
+    expect(style.transform).toEqual({ translationX: -12, scaleY: 0.5, rotation: 90, pivotX: 5, pivotY: 0 });
+    expect(style.clipping).toEqual({ clipBounds: { x: 2, y: 3, width: 20, height: 30 } });
+    const parent = await ui.style(scene.parent);
+    expect(parent.clipping).toEqual({ clipChildren: false, clipToPadding: true });
+    expect('transform' in parent).toBe(false);
   });
 
   test('layout reads actual size and padding independently of layout rules', async () => {

@@ -241,6 +241,11 @@ declare global {
      * @example const { width, height } = await inspect.ui.layout('form.container');
      */
     layout(target: IOSViewTarget): Promise<IOSUILayout>;
+    /** Read the target's own transform and clipping settings on the UI thread.
+     * Missing targets throw ELEMENT_NOT_FOUND. Requires an attached window for pixel conversion.
+     * @example const style = await inspect.ui.style('meuId::12');
+     */
+    style(target: IOSViewTarget): Promise<IOSUIStyle>;
     /** Render the key app window (or first visible window) and save the image on the host. */
     screenshotWindow(options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
     screenshotWindow(options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
@@ -290,6 +295,14 @@ declare global {
     safeAreaInsets?: IOSUIInsets;
     /** Only defined intrinsic dimensions that differ from the actual size, in px. */
     intrinsicContentSize?: { width?: number; height?: number };
+  }
+  interface IOSUIStyle {
+    className: string;
+    unit: 'px';
+    scale: number;
+    /** Non-identity UIView affine transform. Translation tx and ty are in px. */
+    transform?: { a: number; b: number; c: number; d: number; tx: number; ty: number };
+    clipping: { clipsToBounds: boolean };
   }
   interface IOSUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */

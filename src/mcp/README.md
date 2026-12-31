@@ -16,7 +16,7 @@ MCP 和 CLI 自动连接同一个本地后台。
 ## 页面观察与操作
 
 这些工具均支持可选的 `session`。UI 查询结果位于 `structuredContent.result`。drive 操作成功时 `isError` 为 false，`structuredContent` 为空对象。
-`inspect.ui.state` 查询元素状态，`inspect.ui.tree`、`inspect.ui.layout`、`inspect.ui.screenshot` 分别读取子树、布局和截图。
+`inspect.ui.state` 查询元素状态，`inspect.ui.tree`、`inspect.ui.layout`、`inspect.ui.style`、`inspect.ui.screenshot` 分别读取子树、布局、视觉变换与裁剪设置、截图。
 `drive.click`、`drive.longPress`、`drive.input`、`drive.scroll`、`drive.wait` 提供 UI 操作。目标可以是 Android 的
 `R.id.name`、iOS 的 accessibility identifier 或平台查询路径。点击、长按、输入和滚动也接受屏幕坐标。
 设备操作失败时查看 `isError` 和 `structuredContent.code`。
@@ -55,7 +55,7 @@ CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK �
 `override.list` 用于排查当前会话登记的覆盖，接收可选的 `session`，返回 `{overrides: [...]}`。
 `override.remove` 使用安装时保存的 `overrideId`，成功返回 `{overrideId}`。CLI 和 MCP 共享这些记录。
 
-MCP 的一级工具为 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / inspect.ui.state / inspect.ui.tree / inspect.ui.layout / inspect.ui.screenshot / inspect.log / inspect.method / inspect.source / inspect.current / inspect.stop / override.method / override.field / override.source / override.list / override.remove`。
+MCP 的一级工具为 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / inspect.ui.state / inspect.ui.tree / inspect.ui.layout / inspect.ui.style / inspect.ui.screenshot / inspect.log / inspect.method / inspect.source / inspect.current / inspect.stop / override.method / override.field / override.source / override.list / override.remove`。
 Android 的 `condition` 使用与 `*-js` 相同的模块语法，谓词接收 `{ get }` 并同步返回布尔值。iOS 的 `condition` 接受 LLDB 表达式。
 
 所有 `*-js` 字段均接受导出同步 default 函数的模块源码或 `./file.js[#export]` 文件引用。

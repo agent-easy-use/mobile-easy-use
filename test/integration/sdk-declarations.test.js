@@ -94,6 +94,11 @@ for (const platform of ['android', 'ios']) {
       const treeNode: ${prefix}UITreeNode = await inspect.ui.tree(target, 0);
       const layout: ${prefix}UILayout = await inspect.ui.layout(target);
       const width: number = layout.width;
+      const style: ${prefix}UIStyle = await inspect.ui.style(target);
+      const translation: number | undefined = style.transform?.${android ? 'translationX' : 'tx'};
+      const clips: boolean | undefined = style.clipping?.${android ? 'clipChildren' : 'clipsToBounds'};
+      // @ts-expect-error style requires a target
+      await inspect.ui.style();
       const insets: ${prefix}UIInsets = layout.${android ? 'padding' : 'layoutMargins'};
       // @ts-expect-error coordinates belong to tree
       await inspect.ui.layout(target, 'screen');

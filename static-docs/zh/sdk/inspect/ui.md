@@ -192,6 +192,25 @@ if (child) {
 
 尺寸规则、尺寸差异和安全区域信息按实际情况返回。像素值除以 `density` 得到 Android 的 dp，除以 `scale` 得到 iOS 的点。
 
+## inspect.ui.style {#style}
+
+查看控件的平移、缩放、旋转和裁剪设置。
+
+当控件看起来比布局尺寸小或位置有偏移时，用 `style(target)` 检查控件自身的变换。要了解容器如何裁剪子控件，请用容器的 `meuId` 查询它的裁剪设置。
+
+```js
+const { transform, clipping } = await inspect.ui.style('meuId::12')
+```
+
+结果包含 `className`、`unit`（`px`）和像素倍率（Android 的 `density` 或 iOS 的 `scale`）。控件应用了变换时，结果还会包含 `transform`。
+
+| 平台 | 变换 `transform` | 裁剪设置 `clipping` |
+| --- | --- | --- |
+| Android | 返回非默认的平移、缩放和旋转分量。缩放或旋转时还会返回变换中心。距离以像素表示，角度以度表示。 | 容器返回 `clipChildren` 和 `clipToPadding`。设置了裁剪矩形的控件还会返回本地坐标下的 `clipBounds`。 |
+| iOS | 返回仿射矩阵 `a`、`b`、`c`、`d`、`tx`、`ty`，其中 `tx`、`ty` 是以像素表示的平移量。 | `clipsToBounds` 表示是否按自身边界裁剪子视图。 |
+
+要核对实际显示效果，可用同一个 `meuId` [截取控件在窗口中的画面](#screenshotElementInWindow)。
+
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
 保存当前应用窗口的完整画面。
