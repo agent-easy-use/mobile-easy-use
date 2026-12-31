@@ -80,13 +80,10 @@ export async function layout(target) {
     };
     if (params) {
       result.layoutParams = {
-        className: params.$className,
         width: dimension(params.width.value),
         height: dimension(params.height.value),
       };
     }
-    if (view.getMeasuredWidth() !== bounds.width) result.measuredWidth = view.getMeasuredWidth();
-    if (view.getMeasuredHeight() !== bounds.height) result.measuredHeight = view.getMeasuredHeight();
     const minWidth = view.getMinimumWidth();
     const minHeight = view.getMinimumHeight();
     if (minWidth > 0) result.minWidth = minWidth;

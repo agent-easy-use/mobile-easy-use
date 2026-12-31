@@ -185,8 +185,8 @@ if (child) {
 | 控件类型 | `className` | `className` |
 | 实际宽高 | `width`、`height` | `width`、`height` |
 | 内容边距 | `padding` | `layoutMargins` |
-| 尺寸规则 | `layoutParams`、`minWidth`、`minHeight` | — |
-| 与实际尺寸不同的宽高 | 测量尺寸 `measuredWidth`、`measuredHeight` | 固有内容尺寸 `intrinsicContentSize` |
+| 尺寸规则 | `layoutParams.width`、`layoutParams.height`、`minWidth`、`minHeight` | — |
+| 与实际尺寸不同的宽高 | — | 固有内容尺寸 `intrinsicContentSize` |
 | 安全区域 | — | `safeAreaInsets` |
 | 单位及换算 | `unit`、`density` | `unit`、`scale` |
 
