@@ -59,3 +59,9 @@ export function disposeTree(node) {
   for (const child of node.children) disposeTree(child);
   node.target.$dispose();
 }
+
+export async function treeBounds(target, space) {
+  const tree = await inspect.ui.tree(target, 0, space);
+  try { return tree.bounds; }
+  finally { disposeTree(tree); }
+}

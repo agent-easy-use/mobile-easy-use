@@ -10,7 +10,7 @@ Specify `session` unless exactly one session is ready. For scripts, see [SDK · 
 | --- | --- | --- |
 | `inspect.ui.state` | `{"state":"visible","target":"R.id.checkout"}` | Boolean for exists, visible, hidden, focused, or enabled. Hidden requires an existing invisible element. |
 | `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | A lightweight hierarchy with a temporary `meuId` for each node. Depth defaults to 3 (0–64). |
-| `inspect.ui.layout` | `{"target":"R.id.checkout","space":"window"}` | Position and size in local (default), parent, window, or screen space. |
+| `inspect.ui.layout` | `{"target":"meuId::12"}` | Read a control’s dimensions, insets and native layout rules. |
 | `inspect.ui.screenshot` | `{}` or `{"target":"R.id.checkout","in-window":true}` | Screenshot filePath, width, and height. Omit target for the window, specify target for an element, or add in-window to highlight it in the window. |
 
 Find a node by its place in the hierarchy, identifier or text. If its `meuId` is 12, pass `{"target":"meuId::12"}` to `inspect.ui.layout`, `inspect.ui.screenshot` or `drive.click` in the same session to measure, capture or click that exact control. See [Locating elements](../intro/element.md).
