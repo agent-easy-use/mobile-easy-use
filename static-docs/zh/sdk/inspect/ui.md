@@ -166,7 +166,7 @@ const { bounds } = await inspect.ui.tree(target, 0, 'window')
 
 | 平台 | 始终返回 | 按控件类型和实际布局补充 |
 | --- | --- | --- |
-| Android | `density`、`padding`、`margin`，四边保留零值 | `layoutParams` 中的宽高规则、权重和控件在父容器中的对齐方式，测量尺寸与实际尺寸的差异、最小和最大尺寸 |
+| Android | `density`、`padding`、`margin`，四边保留零值 | `layoutParams` 中的参数类型 `className` 和宽高规则 `width`、`height`，测量尺寸与实际尺寸的差异、最小和最大尺寸 |
 | iOS | `scale`、`layoutMargins`、`safeAreaInsets` | 控件自身的常量宽高约束 `sizeConstraints`、固有尺寸、抗拉伸和抗压缩优先级 |
 
 像素值除以 `density` 得到 Android 的 dp，除以 `scale` 得到 iOS 的点。

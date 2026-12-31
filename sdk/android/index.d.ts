@@ -307,7 +307,6 @@ declare global {
       className: string;
       width: number | 'match_parent' | 'wrap_content';
       height: number | 'match_parent' | 'wrap_content';
-      gravity?: number; weight?: number;
     };
     minWidth?: number; minHeight?: number;
     maxWidth?: number; maxHeight?: number;

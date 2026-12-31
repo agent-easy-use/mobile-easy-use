@@ -75,16 +75,6 @@ function dimension(n) {
   return n === -1 ? 'match_parent' : n === -2 ? 'wrap_content' : n;
 }
 
-function layoutParams(params) {
-  const result = { className: params.$className, width: dimension(params.width.value),
-    height: dimension(params.height.value) };
-  const linear = as(params, 'android.widget.LinearLayout$LayoutParams');
-  const aligned = linear ?? as(params, 'android.widget.FrameLayout$LayoutParams');
-  if (aligned && aligned.gravity.value !== -1) result.gravity = aligned.gravity.value;
-  if (linear && linear.weight.value) result.weight = linear.weight.value;
-  return result;
-}
-
 export async function layout(target) {
   return runOnMainThread(() => {
     const view = requireView(target);
@@ -99,7 +89,13 @@ export async function layout(target) {
         : { left: 0, top: 0, right: 0, bottom: 0 },
       layoutDirection: view.getLayoutDirection() === 1 ? 'rtl' : 'ltr',
     };
-    if (params) result.layoutParams = layoutParams(params);
+    if (params) {
+      result.layoutParams = {
+        className: params.$className,
+        width: dimension(params.width.value),
+        height: dimension(params.height.value),
+      };
+    }
     if (view.getMeasuredWidth() !== bounds.width) result.measuredWidth = view.getMeasuredWidth();
     if (view.getMeasuredHeight() !== bounds.height) result.measuredHeight = view.getMeasuredHeight();
     const text = as(view, 'android.widget.TextView');

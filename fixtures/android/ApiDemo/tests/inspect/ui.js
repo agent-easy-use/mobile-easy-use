@@ -206,7 +206,9 @@ describe('inspect.ui', () => {
     expect(own.height).toBe(40);
     expect(own.padding).toEqual({ left: 0, top: 2, right: 3, bottom: 0 });
     expect(own.margin).toEqual({ left: 12, top: 16, right: 0, bottom: 0 });
-    expect(own.layoutParams.width).toBe(80);
+    expect(own.layoutParams).toEqual({
+      className: 'android.widget.FrameLayout$LayoutParams', width: 80, height: 40,
+    });
     for (const key of ['parentMeuId', 'bounds', 'transform', 'visibleBounds', 'scroll'])
       expect(key in own, key).toBe(false);
     for (const key of ['gravity', 'textAlignment', 'orientation'])
@@ -215,6 +217,22 @@ describe('inspect.ui', () => {
     expect(parent.width).toBe(240);
     expect(parent.height).toBe(160);
     expect('clipping' in parent).toBe(false);
+  });
+
+  test('layout reports only common size rules for weighted layout parameters', async () => {
+    const view = await runOnMainThread(() => {
+      const child = Java.use('android.view.View').$new(scene.panel.getContext());
+      const params = Java.use('android.widget.LinearLayout$LayoutParams').$new(-1, -2);
+      params.weight.value = 1;
+      params.gravity.value = 17;
+      child.setLayoutParams(params);
+      return Java.retain(child);
+    });
+    try {
+      expect((await ui.layout(view)).layoutParams).toEqual({
+        className: 'android.widget.LinearLayout$LayoutParams', width: 'match_parent', height: 'wrap_content',
+      });
+    } finally { view.$dispose(); }
   });
 
   test('tree coordinates match native window and screen positions', async () => {
