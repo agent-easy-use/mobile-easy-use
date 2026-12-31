@@ -60,45 +60,37 @@ export function windowGeometry(view) {
   return { root, bounds: localBounds(root), targetBounds: boundsInView(view, root) };
 }
 
+function padding(view) {
+  return { left: view.getPaddingLeft(), top: view.getPaddingTop(),
+    right: view.getPaddingRight(), bottom: view.getPaddingBottom() };
+}
+
+function dimension(n) {
+  return n === -1 ? 'match_parent' : n === -2 ? 'wrap_content' : n;
+}
+
 export async function layout(target) {
   return runOnMainThread(() => {
     const view = requireView(target);
-    return { bounds: localBounds(view), ...info(view) };
-  });
-}
-
-export async function layoutInParent(target) {
-  return runOnMainThread(() => {
-    const view = requireView(target);
-    const parent = view.getParent();
-    const View = Java.use('android.view.View');
-    if (parent === null || !View.class.isInstance(parent)) throw new Error('View parent is unavailable');
-    const container = Java.cast(parent, View);
-    return { bounds: localBounds(container), targetBounds: boundsInView(view, container), ...info(view) };
-  });
-}
-
-export async function layoutInWindow(target) {
-  return runOnMainThread(() => {
-    const view = requireView(target);
-    const { root, bounds, targetBounds } = windowGeometry(view);
-    const offset = Java.array('int', [0, 0]);
-    root.getLocationInWindow(offset);
-    return { bounds: { ...bounds, x: Number(offset[0]), y: Number(offset[1]) },
-      targetBounds: { ...targetBounds, x: targetBounds.x + Number(offset[0]), y: targetBounds.y + Number(offset[1]) },
-      ...info(view) };
-  });
-}
-
-export async function layoutInScreen(target) {
-  return runOnMainThread(() => {
-    const view = requireView(target);
-    if (!view.isAttachedToWindow()) throw new Error('View is not attached to a window');
-    const display = view.getDisplay();
-    if (display === null) throw new Error('View display is unavailable');
-    const size = Java.use('android.graphics.Point').$new();
-    display.getRealSize(size);
-    return { bounds: { x: 0, y: 0, width: Number(size.x.value), height: Number(size.y.value) },
-      targetBounds: projectToScreen(view.getRootView())(view), ...info(view) };
+    const bounds = localBounds(view);
+    const params = view.getLayoutParams();
+    const result = {
+      className: view.$className, ...info(view), width: bounds.width, height: bounds.height,
+      padding: padding(view),
+    };
+    if (params) {
+      result.layoutParams = {
+        className: params.$className,
+        width: dimension(params.width.value),
+        height: dimension(params.height.value),
+      };
+    }
+    if (view.getMeasuredWidth() !== bounds.width) result.measuredWidth = view.getMeasuredWidth();
+    if (view.getMeasuredHeight() !== bounds.height) result.measuredHeight = view.getMeasuredHeight();
+    const minWidth = view.getMinimumWidth();
+    const minHeight = view.getMinimumHeight();
+    if (minWidth > 0) result.minWidth = minWidth;
+    if (minHeight > 0) result.minHeight = minHeight;
+    return result;
   });
 }

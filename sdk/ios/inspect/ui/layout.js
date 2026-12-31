@@ -20,29 +20,27 @@ export function scaleFor(view) {
   if (!(scale > 0)) throw new Error('UIView screen scale is unavailable');
   return scale;
 }
+
+function edges(insets, scale) {
+  const [top, left, bottom, right] = insets;
+  return pixels({ top, left, bottom, right }, scale);
+}
+
 export async function layout(target) {
   return runOnMainThread(() => {
-    const view = requireView(target);
-    const scale = scaleFor(view);
-    return { bounds: pixels(rect(view.bounds()), scale), unit: 'px', scale };
+    const view = requireView(target), scale = scaleFor(view);
+    const bounds = pixels(rect(view.bounds()), scale);
+    const result = {
+      className: view.$className, unit: 'px', scale, width: bounds.width, height: bounds.height,
+      layoutMargins: edges(view.layoutMargins(), scale),
+    };
+    const safeArea = edges(view.safeAreaInsets(), scale);
+    if (Object.values(safeArea).some(Boolean)) result.safeAreaInsets = safeArea;
+    const [width, height] = view.intrinsicContentSize();
+    const intrinsic = {};
+    if (width >= 0 && width * scale !== bounds.width) intrinsic.width = width * scale;
+    if (height >= 0 && height * scale !== bounds.height) intrinsic.height = height * scale;
+    if (Object.keys(intrinsic).length) result.intrinsicContentSize = intrinsic;
+    return result;
   });
 }
-async function relative(target, space) {
-  return runOnMainThread(() => {
-    const view = requireView(target);
-    const scale = scaleFor(view);
-    let destination;
-    if (space === 'parent') destination = view.superview();
-    else if (space === 'window') destination = windowFor(view);
-    else destination = windowFor(view).screen().coordinateSpace();
-    if (destination === null) throw new Error('UIView parent is unavailable');
-    const targetBounds = space === 'screen'
-      ? view.convertRect_toCoordinateSpace_(view.bounds(), destination)
-      : view.convertRect_toView_(view.bounds(), destination);
-    return { bounds: pixels(rect(destination.bounds()), scale),
-      targetBounds: pixels(rect(targetBounds), scale), unit: 'px', scale };
-  });
-}
-export const layoutInParent = target => relative(target, 'parent');
-export const layoutInWindow = target => relative(target, 'window');
-export const layoutInScreen = target => relative(target, 'screen');

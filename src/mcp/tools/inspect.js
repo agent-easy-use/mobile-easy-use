@@ -42,9 +42,8 @@ export const inspectTools = [
   tool('ui', info.tree + ' Read the root node from structuredContent.result.', sessionArguments({
     target: locator, space: { enum: ['local', 'parent', 'target', 'window', 'screen'] }, depth: { type: 'integer', minimum: 0, maximum: 64 },
   }, ['target']), 'tree'),
-  tool('ui', info.layout + ' In structuredContent.result, bounds describes the element in local space. For parent, window, or screen, read targetBounds for the element and bounds for the reference area. All coordinates are in pixels.', sessionArguments({
-    target: locator, space: { enum: ['local', 'parent', 'window', 'screen'] },
-  }, ['target']), 'layout'),
+  tool('ui', info.layout + ' Use this to investigate unexpected sizing or spacing. To compare positions within a container, call inspect.ui.tree with the container as target and space set to "target".',
+    sessionArguments({ target: locator }), 'layout'),
   tool('ui', info.screenshot + ' Read the saved image path from structuredContent.result.filePath.', {
     ...sessionArguments({ target: locator, 'in-window': { type: 'boolean' } }, []),
     dependencies: { 'in-window': ['target'] },

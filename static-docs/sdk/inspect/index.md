@@ -12,8 +12,8 @@ UI queries read control state, hierarchy, layout, or images **now**. Log, method
 | --- | --- | --- |
 | Control state | [isExisting](./ui.md#isExisting)、[isVisible](./ui.md#isVisible)、[isHidden](./ui.md#isHidden) | Does the control exist? Is it visible or hidden? |
 | Control state | [isFocused](./ui.md#isFocused)、[isEnabled](./ui.md#isEnabled) | Is the field focused? Is the button enabled? |
-| Hierarchy | [tree](./ui.md#tree) | Which controls are in this container? |
-| Layout | [layout](./ui.md#layout)、[layoutInParent](./ui.md#layoutInParent)、[layoutInWindow](./ui.md#layoutInWindow)、[layoutInScreen](./ui.md#layoutInScreen) | What are the dimensions and position within the parent, window, or screen? |
+| Hierarchy | [tree](./ui.md#tree) | Which controls are in this container and where are they relative to one another? |
+| Layout | [layout](./ui.md#layout) | How big is the control? What are its insets? Which layout rules affect its size? |
 | Screenshot | [screenshotWindow](./ui.md#screenshotWindow)、[screenshotElement](./ui.md#screenshotElement)、[screenshotElementInWindow](./ui.md#screenshotElementInWindow) | What does the window or control look like? Where is it in the window? |
 | Logs | [inspect.log.watch](./log.md) | Which messages appeared for this tag during the action? |
 | Method calls | [inspect.method.watch](./method.md) | When did it run, how long did it take, and what were the arguments and result? |

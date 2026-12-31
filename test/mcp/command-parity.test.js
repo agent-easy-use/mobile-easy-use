@@ -58,14 +58,14 @@ test('inspect and override produce the same commands as CLI including callbacks 
   assert.equal(requests.length, count);
 });
 
-test('tree accepts all five spaces and keeps target space exclusive to tree', () => {
+test('tree accepts all five spaces and keeps space exclusive to tree', () => {
   const inspect = (operation, options = {}) =>
     inspectParams({ target: ['R.id.root'], ...options }, ['ui', operation]).command;
   assert.equal('space' in inspect('tree'), false);
   for (const space of ['local', 'parent', 'target', 'window', 'screen']) {
     assert.equal(inspect('tree', { space }).space, space);
+    assert.throws(() => inspect('layout', { space }), /--space/);
   }
   assert.throws(() => inspect('tree', { space: 'global' }), /--space/);
-  assert.throws(() => inspect('layout', { space: 'target' }), /--space/);
   assert.throws(() => inspect('visible', { space: 'local' }), /--space/);
 });

@@ -244,14 +244,13 @@ declare global {
      * @example const { className, bounds } = await inspect.ui.tree(R.id.form, 0, 'local');
      */
     tree(target: AndroidViewTarget, depth?: number, space?: 'local' | 'parent' | 'target' | 'window' | 'screen'): Promise<AndroidUITreeNode>;
-    /** Local bounds in px. Local origin is (0,0). */
-    layout(target: AndroidViewTarget): Promise<AndroidUILocalLayout>;
-    /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a View parent. */
-    layoutInParent(target: AndroidViewTarget): Promise<AndroidUIRelativeLayout>;
-    /** Root View bounds and target box in window pixels, including the root's window offset. Requires an attached window. */
-    layoutInWindow(target: AndroidViewTarget): Promise<AndroidUIRelativeLayout>;
-    /** Display bounds and the target's unclipped box in screen pixels. Requires an attached View with a display. */
-    layoutInScreen(target: AndroidViewTarget): Promise<AndroidUIRelativeLayout>;
+    /** Inspect one view on the UI thread. Returns actual size and native insets in px,
+     * plus applicable layout rules.
+     * Missing targets throw ELEMENT_NOT_FOUND.
+     * For positions relative to a container, use tree(container, 2, 'target').
+     * @example const { width, height } = await inspect.ui.layout(R.id.form);
+     */
+    layout(target: AndroidViewTarget): Promise<AndroidUILayout>;
     /** Render the focused app window and save the image on the host. */
     screenshotWindow(options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
     screenshotWindow(options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
@@ -289,13 +288,29 @@ declare global {
     children: AndroidUITreeNode[];
   }
   interface AndroidUIRect { x: number; y: number; width: number; height: number }
-  interface AndroidUILocalLayout {
-    bounds: AndroidUIRect;
+  interface AndroidUIInsets { left: number; top: number; right: number; bottom: number }
+  interface AndroidUILayout {
+    className: string;
     unit: 'px';
-    /** Target Resources DisplayMetrics.density; dp = px / density. */
+    width: number;
+    height: number;
+    /** dp = px / density. */
     density: number;
+    padding: AndroidUIInsets;
+    /** Present when measurement differs from the laid-out dimension. */
+    measuredWidth?: number;
+    measuredHeight?: number;
+    /** Declared width and height rules when the view has layout parameters. */
+    layoutParams?: {
+      className: string;
+      width: number | 'match_parent' | 'wrap_content';
+      height: number | 'match_parent' | 'wrap_content';
+    };
+    /** Minimum width in px when greater than zero. */
+    minWidth?: number;
+    /** Minimum height in px when greater than zero. */
+    minHeight?: number;
   }
-  interface AndroidUIRelativeLayout extends AndroidUILocalLayout { targetBounds: AndroidUIRect }
   interface AndroidUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */
     filePath: string;

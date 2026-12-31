@@ -154,102 +154,43 @@ const childBounds = tree.children.map(child => child.bounds)
 
 ## inspect.ui.layout {#layout}
 
-Read layout in local coordinates.
+Inspect a control’s size, insets, and the layout rules that affect its size.
 
-### Example
+Use `layout(target)` to investigate unexpected sizing or spacing. Compare the control’s actual dimensions with its insets and any size rules. The [target](../../intro/element.md) can be a control ID, a path, or a `meuId` from the same session.
 
 ```js
-const { bounds } = await inspect.ui.layout('R.id.api_menu_input')
+const layout = await inspect.ui.layout('meuId::12')
 ```
 
-### Parameters
+### Use Layout with Tree
 
-| Parameter | Description |
-| --- | --- |
-| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
+Query a container with `space` set to `'target'` to see where each control sits relative to that container. This example reads the first child’s position from `bounds` and uses its `meuId` to inspect its own layout.
+
+```js
+const container = await inspect.ui.tree('R.id.api_main_root', 2, 'target')
+const child = container.children[0]
+if (child) {
+  const { x, y } = child.bounds
+  const layout = await inspect.ui.layout(`meuId::${child.meuId}`)
+  console.log({ x, y, layout })
+}
+```
 
 ### Return value
 
-| Value or field | Type | Description |
+Sizes and insets are in pixels (`px`). `width` and `height` give the control’s own dimensions before rotation or scaling.
+
+| Information | Android | iOS |
 | --- | --- | --- |
-| `bounds` | Rectangle | Control bounds with x, y, width, and height. |
-| `unit` | 'px' | Layout uses pixels. |
-| `density` / `scale` | number | Android density converts to dp. iOS scale converts to points. |
+| Control type | `className` | `className` |
+| Actual size | `width`, `height` | `width`, `height` |
+| Content insets | `padding` | `layoutMargins` |
+| Size rules | `layoutParams`, `minWidth`, `minHeight` | — |
+| Dimensions that differ from the actual size | Measured size (`measuredWidth`, `measuredHeight`) | Intrinsic size (`intrinsicContentSize`) |
+| Safe area | — | `safeAreaInsets` |
+| Units and conversion | `unit`, `density` | `unit`, `scale` |
 
-## inspect.ui.layoutInParent {#layoutInParent}
-
-Read layout in parent coordinates.
-
-### Example
-
-```js
-const { targetBounds } = await inspect.ui.layoutInParent('R.id.api_menu_input')
-```
-
-### Parameters
-
-| Parameter | Description |
-| --- | --- |
-| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
-
-### Return value
-
-| Value or field | Type | Description |
-| --- | --- | --- |
-| `bounds` | Rectangle | Parent bounds with x, y, width, and height. |
-| `targetBounds` | Rectangle | Control bounding box in parent coordinates. |
-| `unit` | 'px' | Layout uses pixels. |
-| `density` / `scale` | number | Android density converts to dp. iOS scale converts to points. |
-
-## inspect.ui.layoutInWindow {#layoutInWindow}
-
-Read layout in window coordinates.
-
-### Example
-
-```js
-const { targetBounds } = await inspect.ui.layoutInWindow('R.id.api_menu_input')
-```
-
-### Parameters
-
-| Parameter | Description |
-| --- | --- |
-| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
-
-### Return value
-
-| Value or field | Type | Description |
-| --- | --- | --- |
-| `bounds` | Rectangle | Window bounds with x, y, width, and height. |
-| `targetBounds` | Rectangle | Control bounding box in window coordinates. |
-| `unit` | 'px' | Layout uses pixels. |
-| `density` / `scale` | number | Android density converts to dp. iOS scale converts to points. |
-
-## inspect.ui.layoutInScreen {#layoutInScreen}
-
-Read layout in screen coordinates.
-
-### Example
-
-```js
-const { targetBounds } = await inspect.ui.layoutInScreen('R.id.api_menu_input')
-```
-
-### Parameters
-
-| Parameter | Description |
-| --- | --- |
-| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
-
-### Return value
-
-| Value or field | Type | Description |
-| --- | --- | --- |
-| `bounds` | Rectangle | Screen bounds with x, y, width, and height. |
-| `targetBounds` | Rectangle | Control bounding box in screen coordinates. |
-| `unit` | 'px' | Layout uses pixels. |
-| `density` / `scale` | number | Android density converts to dp. iOS scale converts to points. |
+Size rules, size differences, and safe area insets appear when applicable. Divide pixels by `density` for Android dp or by `scale` for iOS points.
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 

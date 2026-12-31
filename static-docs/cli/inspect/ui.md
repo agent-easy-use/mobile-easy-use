@@ -13,17 +13,22 @@ meu inspect ui tree --target R.id.api_main_root
 If the selected node has `meuId` 12, use `meuId::12` in the same session to target that exact control, even when several controls share the same text. You can check its state, inspect its layout, capture a screenshot, click, enter text or scroll.
 
 ```sh
-meu inspect ui layout --target meuId::12 --space window
+# Check the selected control’s size, insets, and layout rules
+meu inspect ui layout --target meuId::12
+
+# See how the control looks
 meu inspect ui screenshot --target meuId::12
 ```
 
 ## Compare nodes with `--space`
 
-To check whether controls in different containers line up, measure them relative to the same query root.
+To check whether controls line up, choose their shared container with `--target`. Use `--space target` to compare positions relative to that container, even across different levels of the tree.
 
 ```sh
 meu inspect ui tree --target R.id.api_main_root --space target
 ```
+
+Find the node with `meuId` 12 in the result. Compare its `bounds.x` with another node’s to check whether their left edges line up.
 
 Specifying `--space` adds `bounds` to each node. The fields `x`, `y`, `width` and `height` are in pixels.
 
@@ -42,7 +47,7 @@ Specifying `--space` adds `bounds` to each node. The fields `x`, `y`, `width` an
 | `<operation>` (positional) | Required | UI operation. See the results table for options and types. |
 | `--target` | Varies | Control ID, temporary `meuId` or path. Omit for a full-window screenshot. Required otherwise. See [Locating elements](../../intro/element.md). |
 | `--depth` | Optional | Maximum tree depth (0–64, default 3). |
-| `--space` | Optional | `tree` accepts all five spaces above. `layout` accepts `local` (default), `parent`, `window` and `screen`. |
+| `--space` | Optional | Choose one of the five coordinate systems above for `tree`. |
 | `--in-window` | Optional | For targeted screenshots only. Highlight the element in its window. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
 
@@ -52,5 +57,5 @@ Specifying `--space` adds `bounds` to each node. The fields `x`, `y`, `width` an
 | --- | --- | --- | --- |
 | exists / visible / hidden / focused / enabled | Operation name, e.g. `visible` | boolean | Whether the target meets the condition. |
 | tree | Top-level object | object | Node tree rooted at the target. Each node has a temporary `meuId` for use with `--target` in this session. |
-| layout | Top-level object | object | Size and position in the selected coordinate system. |
+| [layout](../../sdk/inspect/ui.md#layout) | Top-level object | object | Inspect a control’s size, insets, and the layout rules that affect its size. |
 | screenshot | Top-level object | object | Screenshot metadata including filePath, width, and height. |
