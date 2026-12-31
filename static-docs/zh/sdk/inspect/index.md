@@ -13,7 +13,7 @@
 | 控件状态 | [isExisting](./ui.md#isExisting)、[isVisible](./ui.md#isVisible)、[isHidden](./ui.md#isHidden) | 控件是否存在？已找到的控件是否可见或隐藏？ |
 | 控件状态 | [isFocused](./ui.md#isFocused)、[isEnabled](./ui.md#isEnabled) | 输入框是否获得焦点？按钮是否启用？ |
 | 层级 | [tree](./ui.md#tree) | 指定容器里有哪些子控件？ |
-| 布局 | [layout](./ui.md#layout) | 读取控件的尺寸、边距和原生布局规则。 |
+| 布局 | [layout](./ui.md#layout)、[layoutInParent](./ui.md#layoutInParent)、[layoutInWindow](./ui.md#layoutInWindow)、[layoutInScreen](./ui.md#layoutInScreen) | 控件有多大？它在父视图、窗口或屏幕中位于哪里？ |
 | 画面 | [screenshotWindow](./ui.md#screenshotWindow)、[screenshotElement](./ui.md#screenshotElement)、[screenshotElementInWindow](./ui.md#screenshotElementInWindow) | 整个窗口或单个控件长什么样？目标在窗口中的哪个位置？ |
 | 日志 | [inspect.log.watch](./log.md) | 这次操作期间，指定标签输出了哪些消息？ |
 | 方法调用 | [inspect.method.watch](./method.md) | 目标方法何时被调用、耗时多久、传入或返回了什么？ |

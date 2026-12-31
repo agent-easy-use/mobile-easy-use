@@ -13,8 +13,7 @@ meu inspect ui tree --target R.id.api_main_root
 If the selected node has `meuId` 12, use `meuId::12` in the same session to target that exact control, even when several controls share the same text. You can check its state, inspect its layout, capture a screenshot, click, enter text or scroll.
 
 ```sh
-meu inspect ui layout --target meuId::12
-meu inspect ui tree --target meuId::12 --depth 0 --space window
+meu inspect ui layout --target meuId::12 --space window
 meu inspect ui screenshot --target meuId::12
 ```
 
@@ -43,7 +42,7 @@ Specifying `--space` adds `bounds` to each node. The fields `x`, `y`, `width` an
 | `<operation>` (positional) | Required | UI operation. See the results table for options and types. |
 | `--target` | Varies | Control ID, temporary `meuId` or path. Omit for a full-window screenshot. Required otherwise. See [Locating elements](../../intro/element.md). |
 | `--depth` | Optional | Maximum tree depth (0–64, default 3). |
-| `--space` | Optional | Choose one of the five coordinate systems above for `tree`. |
+| `--space` | Optional | `tree` accepts all five spaces above. `layout` accepts `local` (default), `parent`, `window` and `screen`. |
 | `--in-window` | Optional | For targeted screenshots only. Highlight the element in its window. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
 
@@ -53,5 +52,5 @@ Specifying `--space` adds `bounds` to each node. The fields `x`, `y`, `width` an
 | --- | --- | --- | --- |
 | exists / visible / hidden / focused / enabled | Operation name, e.g. `visible` | boolean | Whether the target meets the condition. |
 | tree | Top-level object | object | Node tree rooted at the target. Each node has a temporary `meuId` for use with `--target` in this session. |
-| [layout](../../sdk/inspect/ui.md#layout) | Top-level object | object | Read a control’s dimensions, insets and native layout rules. |
+| layout | Top-level object | object | Size and position in the selected coordinate system. |
 | screenshot | Top-level object | object | Screenshot metadata including filePath, width, and height. |

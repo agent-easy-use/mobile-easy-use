@@ -14,7 +14,7 @@ describe('inspect.ui existing page screenshot', () => {
   test('highlights the existing ApiDemo Input control in its original position', async () => {
     const target = 'api.menu.input';
     expect(await ui.isVisible(target)).toBe(true);
-    const before = (await ui.tree(target, 0, 'window')).bounds;
+    const before = await ui.layoutInWindow(target);
     const original = await ui.screenshotWindow({ detailed: true });
     const marked = await ui.screenshotElementInWindow(target, true, { detailed: true });
     const unmarked = await ui.screenshotElementInWindow(target, false, { detailed: true });
@@ -29,13 +29,13 @@ describe('inspect.ui existing page screenshot', () => {
     expect(original.highlight).toBe(null);
     const sx = marked.width / marked.sourceBounds.width;
     const sy = marked.height / marked.sourceBounds.height;
-    expect(marked.highlight.x).toBe(Math.floor((before.x - marked.sourceBounds.x) * sx));
-    expect(marked.highlight.y).toBe(Math.floor((before.y - marked.sourceBounds.y) * sy));
-    expect(((await ui.tree(target, 0, 'window')).bounds)).toEqual(before);
+    expect(marked.highlight.x).toBe(Math.floor((before.targetBounds.x - marked.sourceBounds.x) * sx));
+    expect(marked.highlight.y).toBe(Math.floor((before.targetBounds.y - marked.sourceBounds.y) * sy));
+    expect((await ui.layoutInWindow(target)).targetBounds).toEqual(before.targetBounds);
     const comparison = await requestController('screenshot.compare', { actualPath: marked.filePath,
       baselinePath: original.filePath, options: { maxDiffPixelRatio: 0 } });
     expect(comparison.ok).toBe(true);
     expect(comparison.responsePayload.diffPixelRatio).toBeGreaterThan(0);
-    console.log(JSON.stringify({ original: original.filePath, highlighted: marked.filePath, targetBounds: before, highlight: marked.highlight }));
+    console.log(JSON.stringify({ original: original.filePath, highlighted: marked.filePath, targetBounds: before.targetBounds, highlight: marked.highlight }));
   });
 });

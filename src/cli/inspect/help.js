@@ -17,7 +17,7 @@ before an app action to record what happens during that action.
 
 Choose what to inspect
   ui       What is on screen? Check an element’s state, explore its subtree,
-           inspect its layout, or save a screenshot.
+           read its position and size, or save a screenshot.
   log      What did the app log? Record new messages with the tags you select.
   method   Was a method called? Watch a Java method or Objective-C selector
            and optionally capture arguments and return values.
@@ -55,7 +55,7 @@ const ui = `Usage: meu inspect ui <operation> [options]
 Read the current UI in one call.
   exists, visible, hidden, focused, enabled   Check an element state (boolean).
   tree         Read a subtree. Supply its root with --target. Add --space for node bounds.
-  layout       Inspect one control’s size, spacing and layout rules.
+  layout       Read an element’s position and size.
   screenshot   Save a window or element screenshot.
 
   meu inspect ui visible --target R.id.checkout
@@ -65,14 +65,14 @@ ${target}`;
 const uiPages = {
   tree: ['--target <target> [--depth <n>] [--space <space>]', info.tree, '--target R.id.checkout --depth 2',
     `Use the selected node’s meuId to inspect or interact with that exact control
-  meu inspect ui layout --target meuId::12
+  meu inspect ui layout --target meuId::12 --space window
   meu drive click --target meuId::12
 
 Compare all nodes relative to the checkout container
   meu inspect ui tree --target R.id.checkout --depth 2 --space target
 
 With --space parent, a parentless root uses local bounds.`],
-  layout: ['--target <target>', info.layout, '--target meuId::12', 'For window coordinates, run: meu inspect ui tree --target meuId::12 --depth 0 --space window'],
+  layout: ['--target <target> [--space <space>]', info.layout, '--target R.id.checkout --space window', 'Dimensions are in pixels. In local space, read bounds. In parent,\nwindow, or screen space, read targetBounds for the element and\nbounds for the reference area.'],
   screenshot: ['[--target <target> [--in-window]]', info.screenshot, '--target R.id.checkout --in-window', 'Read the saved image path from filePath.'],
 };
 

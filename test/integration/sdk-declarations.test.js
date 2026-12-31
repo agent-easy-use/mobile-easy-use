@@ -92,13 +92,6 @@ for (const platform of ['android', 'ios']) {
       await drive.waitUntil(async () => true);
       const mainValue: number = await common.runOnMainThread(() => 42);
       const treeNode: ${prefix}UITreeNode = await inspect.ui.tree(target, 0);
-      const layout: ${prefix}UILayout = await inspect.ui.layout(target);
-      const width: number = layout.width;
-      const insets: ${prefix}UIInsets = layout.${android ? 'padding' : 'layoutMargins'};
-      // @ts-expect-error coordinates belong to tree
-      await inspect.ui.layout(target, 'screen');
-      // @ts-expect-error positions use tree(target, 0, 'window')
-      await inspect.ui.layoutInWindow(target);
       const treeBounds: ${prefix}UIRect | undefined = treeNode.bounds;
       await inspect.ui.tree(target, 2, 'target');
       // @ts-expect-error unknown tree coordinate space
