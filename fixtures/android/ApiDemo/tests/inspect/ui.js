@@ -320,6 +320,41 @@ describe('inspect.ui', () => {
     expect('transform' in parent).toBe(false);
   });
 
+  test('visibility maps local clipBounds through scaling, scrolling and parent clipping', async () => {
+    await runOnMainThread(() => {
+      scene.panel.setTranslationY(160);
+      scene.parent.scrollTo(4, 0);
+      scene.button.setPivotX(0);
+      scene.button.setScaleX(2);
+      scene.button.setClipBounds(Java.use('android.graphics.Rect').$new(5, 6, 35, 30));
+    });
+    const parent = await treeBounds(scene.parent, 'screen');
+    const partial = await ui.style(scene.button);
+    expect(partial.visible).toBe('partial');
+    expect(partial.visibilityReason).toBe('clipped');
+    expect(partial.visibleBounds).toEqual({ x: parent.x + 18, y: parent.y + 22, width: 60, height: 24 });
+    expect(await ui.isVisible(scene.button)).toBe(true);
+    expect(await ui.isHidden(scene.button)).toBe(false);
+
+    await runOnMainThread(() => scene.parent.setClipBounds(Java.use('android.graphics.Rect').$new(0, 0, 40, 160)));
+    expect((await ui.style(scene.button)).visibleBounds.width).toBe(22);
+  });
+
+  test('empty or disjoint clipBounds hide a View until its clip is cleared', async () => {
+    await runOnMainThread(() => scene.panel.setTranslationY(160));
+    for (const edges of [[5, 5, 5, 20], [90, 0, 120, 40]]) {
+      await runOnMainThread(() => scene.button.setClipBounds(Java.use('android.graphics.Rect').$new(...edges)));
+      const hidden = await ui.style(scene.button);
+      expect(hidden.visible).toBe('none');
+      expect(hidden.visibilityReason).toBe('clipped');
+      expect('visibleBounds' in hidden).toBe(false);
+      expect(await ui.isVisible(scene.button)).toBe(false);
+      expect(await ui.isHidden(scene.button)).toBe(true);
+    }
+    await runOnMainThread(() => scene.button.setClipBounds(null));
+    expect((await ui.style(scene.button)).visible).toBe('full');
+  });
+
   test('style reports partial bounds in screen pixels and shares visibility with state', async () => {
     await runOnMainThread(() => {
       scene.panel.setTranslationY(160);

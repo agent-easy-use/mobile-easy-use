@@ -222,7 +222,7 @@ declare global {
   interface AndroidInspectUiApi {
     /** True when the query resolves. A supplied View still exists when detached. */
     isExisting(target: AndroidViewTarget): Promise<boolean>;
-    /** Requires a shown, attached View with effective alpha > 0.01 and a global visible rect intersecting the visible display frame. Overlap by other views is ignored. */
+    /** Requires a shown, attached View with effective alpha > 0.01 and a nonempty area after clipBounds, ancestor clipping and the visible display frame. Overlap by other views is ignored. */
     isVisible(target: AndroidViewTarget): Promise<boolean>;
     /** True when the target exists and fails the visibility check. */
     isHidden(target: AndroidViewTarget): Promise<boolean>;
