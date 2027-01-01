@@ -56,6 +56,11 @@ function textStyle(view) {
     fontSize: target.getTextSize(),
     color: hex(target.getCurrentTextColor()),
   };
+  if (!text.content) {
+    const hint = target.getHint()?.toString();
+    // getLayout() describes the empty input, not the hint.
+    if (hint) return { ...text, hint };
+  }
   const layout = target.getLayout();
   if (!layout) return text;
 

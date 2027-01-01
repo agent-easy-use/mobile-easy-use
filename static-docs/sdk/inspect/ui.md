@@ -233,9 +233,11 @@ Results also include `className`, `unit` (`px`), and Android `density` or iOS `s
 
 ### Text controls
 
-`text` includes the source text or current button title (`content`), base font size (`fontSize` in px) and text color (`color` in `#AARRGGBB`). Password fields omit `text`. Automatic shrinking on iOS can reduce the drawn font size.
+`text` includes the source text, current input or button title (`content`), base font size (`fontSize` in px) and text color (`color` in `#AARRGGBB`). Password fields omit `text`. Automatic shrinking on iOS can reduce the drawn font size.
 
-After layout, Android also reports `lineCount`, `lineWidths` in px and `ellipsized` within `text`. Only when `ellipsized` is `true` does `displayedText` contain the text with the ellipsis.
+When the content is empty and a hint is available, Android TextView (including EditText) and iOS UITextField return it in `text.hint`. The `content` field stays empty.
+
+Android reports layout details only for the main text. After layout, it provides `lineCount`, `lineWidths` in px and `ellipsized` within `text`. Only when `ellipsized` is `true` does `displayedText` contain the text with the ellipsis.
 
 ### Image controls
 
