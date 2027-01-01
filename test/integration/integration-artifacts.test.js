@@ -39,7 +39,7 @@ test('select the newest compatible release by semver', () => {
 });
 
 // Run the real CLI against a private copy of its bundled catalog and tiny tarballs.
-function fixture(t, failure) {
+function fixture(t, failure, githubTag) {
   const dir = mkdtempSync(join(tmpdir(), 'meu-artifacts-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const cache = join(dir, 'cache');
@@ -62,12 +62,12 @@ function fixture(t, failure) {
   }
   mkdirSync(join(dir, 'distribution'));
   writeFileSync(join(dir, 'distribution/compatibility.json'), JSON.stringify({
-    schemaVersion: 1, releases: { '1.0.0': { ...range, sha256 }, '0.9.0': range },
+    schemaVersion: 1, releases: { '1.0.0': { ...range, githubTag, sha256 }, '0.9.0': range },
   }));
   writeFileSync(requests, '');
   writeFileSync(join(dir, 'fetch.mjs'), `
 import { appendFileSync, readFileSync } from 'node:fs';
-const prefix = 'https://github.com/agent-easy-use/mobile-easy-use/releases/download/v1.0.0/';
+const prefix = 'https://github.com/agent-easy-use/mobile-easy-use/releases/download/${githubTag ?? "v1.0.0"}/';
 globalThis.fetch = async url => {
   appendFileSync('requests.jsonl', url + '\\n');
   if (!url.startsWith(prefix)) throw new Error('Unexpected URL ' + url);
@@ -92,6 +92,19 @@ globalThis.fetch = async url => {
     requests: () => readFileSync(requests, 'utf8').split('\n').filter(Boolean).map(url => basename(url)),
   };
 }
+
+test('prepare uses the original npm tag and the native version in archive filenames', t => {
+  const { run, requests } = fixture(t, undefined, 'v1.1.0');
+  for (const platform of ['android', 'ios']) {
+    const result = run('--prepare', platform);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(JSON.parse(result.stdout).releaseVersion, '1.0.0');
+  }
+  assert.deepEqual(requests(), [
+    'mobile-easy-use-android-maven-1.0.0.tar.gz',
+    'mobile-easy-use-ios-integration-1.0.0.tar.gz',
+  ]);
+});
 
 test('prepare downloads only missing archives, repairs partial caches and stays offline on reuse', t => {
   const { cache, run, requests } = fixture(t);

@@ -9,8 +9,8 @@ import { run } from './tools.js';
 const releases = 'https://github.com/agent-easy-use/mobile-easy-use/releases/download';
 const mb = bytes => (bytes / 1e6).toFixed(1) + ' MB';
 
-async function download({ kind, version, sha256 }, file) {
-  const url = `${releases}/v${version}/mobile-easy-use-${kind}-${version}.tar.gz`;
+async function download({ kind, version, githubTag, sha256 }, file) {
+  const url = `${releases}/${githubTag}/mobile-easy-use-${kind}-${version}.tar.gz`;
   const output = createOutput(process.stderr);
   const label = `Downloading ${kind} ${version}`;
   output.line(label);
