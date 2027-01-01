@@ -18,7 +18,8 @@ function colorHex(color, traits) {
 function textStyle(view, scale) {
   const { UILabel, UIButton, UITextField, UITextView } = ObjC.classes;
   const button = view.isKindOfClass_(UIButton);
-  if (view.isKindOfClass_(UITextField) || view.isKindOfClass_(UITextView)) {
+  const field = view.isKindOfClass_(UITextField);
+  if (field || view.isKindOfClass_(UITextView)) {
     if (view.isSecureTextEntry()) return;
   } else if (!button && !view.isKindOfClass_(UILabel)) {
     return;
@@ -26,6 +27,10 @@ function textStyle(view, scale) {
   const content = button ? view.currentTitle() : view.text();
   if (button && !content) return;
   const text = { content: content?.toString() ?? '' };
+  if (field && !text.content) {
+    const placeholder = view.placeholder()?.toString();
+    if (placeholder) text.placeholder = placeholder;
+  }
   const source = button ? view.titleLabel() : view;
   const font = source?.font();
   if (font) text.fontSize = Number(font.pointSize()) * scale;

@@ -56,6 +56,11 @@ function textStyle(view) {
     fontSize: target.getTextSize(),
     color: hex(target.getCurrentTextColor()),
   };
+  if (!text.content) {
+    const placeholder = target.getHint()?.toString();
+    if (placeholder) text.placeholder = placeholder;
+    return text;
+  }
   const layout = target.getLayout();
   if (!layout) return text;
 

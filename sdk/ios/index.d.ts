@@ -295,6 +295,8 @@ declare global {
     /** UILabel, titled UIButton and non-secure UITextField or UITextView. */
     text?: {
       content: string;
+      /** Placeholder text when content is empty. */
+      placeholder?: string;
       /** Base font size in px, before any automatic shrinking. */
       fontSize?: number;
       /** Base color in #AARRGGBB, null if not representable. */

@@ -211,6 +211,38 @@ describe('inspect.ui', () => {
     } finally { disposeTree(content); }
   });
 
+  test('style omits layout fields for an empty input without a placeholder', async () => {
+    expect(await runOnMainThread(() => scene.field.getLayout() !== null)).toBe(true);
+    const { text } = await ui.style(scene.field);
+    expect(text.content).toBe('');
+    for (const key of ['placeholder', 'lineCount', 'lineWidths', 'ellipsized', 'displayedText']) {
+      expect(key in text).toBe(false);
+    }
+  });
+
+  test('style distinguishes the placeholder from current input and restores it after clearing', async () => {
+    const setInput = value => runOnMainThread(() => {
+      Java.cast(scene.field, Java.use('android.widget.TextView')).setText(Java.use('java.lang.String').$new(value));
+    });
+    await runOnMainThread(() => {
+      scene.field.setHint(Java.use('java.lang.String').$new('请输入名称'));
+    });
+    const empty = await ui.style(scene.field);
+    expect(empty.text.content).toBe('');
+    expect(empty.text.placeholder).toBe('请输入名称');
+    for (const key of ['lineCount', 'lineWidths', 'ellipsized', 'displayedText']) {
+      expect(key in empty.text).toBe(false);
+    }
+
+    await setInput('小明');
+    const filled = await ui.style(scene.field);
+    expect(filled.text.content).toBe('小明');
+    expect('placeholder' in filled.text).toBe(false);
+
+    await setInput('');
+    expect((await ui.style(scene.field)).text.placeholder).toBe('请输入名称');
+  });
+
   test('style reads source text before layout and reports line widths once laid out', async () => {
     const label = await runOnMainThread(() => {
       const view = Java.use('android.widget.TextView').$new(scene.panel.getContext());
