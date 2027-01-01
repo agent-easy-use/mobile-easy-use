@@ -2,7 +2,7 @@ import Java from 'frida-java-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { registerView, sweep } from '../../element/meu-id.js';
 import { requireView } from '../../element/target.js';
-import { localBounds, projectInto, projectToScreen } from './layout.js';
+import { treeBounds } from './geometry.js';
 import { isPasswordField } from './text.js';
 
 function nonEmptyString(value) {
@@ -27,38 +27,6 @@ function readResourceId(view, appPackage) {
     return fullName;
   } catch {
     return null;
-  }
-}
-
-function attachedRoot(view) {
-  if (!view.isAttachedToWindow()) throw new Error('View is not attached to a window');
-  return view.getRootView();
-}
-
-function treeBounds(root, space) {
-  switch (space) {
-    case 'local': return localBounds;
-    case 'target': return projectInto(root);
-    case 'parent': {
-      const View = Java.use('android.view.View');
-      return view => {
-        const parent = view.getParent();
-        return parent && View.class.isInstance(parent)
-          ? projectInto(Java.cast(parent, View))(view) : localBounds(view);
-      };
-    }
-    case 'window': {
-      const decor = attachedRoot(root);
-      const offset = Java.array('int', [0, 0]);
-      decor.getLocationInWindow(offset);
-      const project = projectInto(decor);
-      return view => {
-        const box = project(view);
-        return { ...box, x: box.x + Number(offset[0]), y: box.y + Number(offset[1]) };
-      };
-    }
-    case 'screen': return projectToScreen(attachedRoot(root));
-    default: throw new TypeError('Invalid tree space');
   }
 }
 

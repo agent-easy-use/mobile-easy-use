@@ -2,7 +2,7 @@ import Java from 'frida-java-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { requireView } from '../../element/target.js';
 import { visibilityNow } from '../../element/state.js';
-import { pixelInfo, projectToScreen } from './layout.js';
+import { pixelInfo, projectToScreen } from './geometry.js';
 import { isPasswordField } from './text.js';
 
 function transform(view) {

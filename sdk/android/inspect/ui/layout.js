@@ -1,64 +1,6 @@
-import Java from 'frida-java-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { requireView } from '../../element/target.js';
-
-export function localBounds(view) {
-  return { x: 0, y: 0, width: Number(view.getWidth()), height: Number(view.getHeight()) };
-}
-
-export function pixelInfo(view) {
-  const density = Number(view.getResources().getDisplayMetrics().density.value);
-  if (!(density > 0)) throw new Error('View density is unavailable');
-  return { unit: 'px', density };
-}
-
-function mapped(view, matrix) {
-  const rect = Java.use('android.graphics.RectF').$new(0, 0, view.getWidth(), view.getHeight());
-  matrix.mapRect(rect);
-  const x = Number(rect.left.value), y = Number(rect.top.value);
-  return { x, y, width: Number(rect.right.value) - x, height: Number(rect.bottom.value) - y };
-}
-
-// Global matrices use the same root coordinate frame. Converting with the inverse
-// destination matrix preserves rotations/scales rather than transforming an AABB twice.
-function globalMatrix(view) {
-  const matrix = Java.use('android.graphics.Matrix').$new();
-  view.transformMatrixToGlobal(matrix);
-  return matrix;
-}
-
-export function projectInto(destination) {
-  const inverse = Java.use('android.graphics.Matrix').$new();
-  if (!globalMatrix(destination).invert(inverse)) throw new Error('Destination transform is not invertible');
-  const matrix = Java.use('android.graphics.Matrix').$new();
-  return view => {
-    matrix.setConcat(inverse, globalMatrix(view));
-    return mapped(view, matrix);
-  };
-}
-
-export function boundsInView(view, destination) {
-  return projectInto(destination)(view);
-}
-
-export function projectToScreen(root) {
-  const origin = Java.array('float', [0, 0]);
-  globalMatrix(root).mapPoints(origin);
-  const location = Java.array('int', [0, 0]);
-  root.getLocationOnScreen(location);
-  const dx = Number(location[0]) - Number(origin[0]), dy = Number(location[1]) - Number(origin[1]);
-  return view => {
-    const matrix = globalMatrix(view);
-    matrix.postTranslate(dx, dy);
-    return mapped(view, matrix);
-  };
-}
-
-export function windowGeometry(view) {
-  if (!view.isAttachedToWindow()) throw new Error('View is not attached to a window');
-  const root = view.getRootView();
-  return { root, bounds: localBounds(root), targetBounds: boundsInView(view, root) };
-}
+import { localBounds, pixelInfo } from './geometry.js';
 
 function padding(view) {
   return { left: view.getPaddingLeft(), top: view.getPaddingTop(),

@@ -2,7 +2,7 @@ import ObjC from 'frida-objc-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { requestController } from '../../../common/controller.js';
 import { requireView } from '../../element/target.js';
-import { rect, pixels, windowFor } from './layout.js';
+import { windowFor, windowGeometry } from './geometry.js';
 
 const active = new Set();
 async function capture(mode, target, highlight) {
@@ -45,14 +45,7 @@ async function capture(mode, target, highlight) {
       const view = useTarget ? requireView(target) : null;
       const window = view ? windowFor(view) : ObjC.classes.MEUUIQuery.focusedWindow();
       if (!window) throw new Error('App window is unavailable');
-      const bounds = rect(window.bounds()), scale = Number(window.screen().scale());
-      if (!(scale > 0) || bounds.width <= 0 || bounds.height <= 0) throw new Error('App window has invalid geometry');
-      const screen = rect(window.convertRect_toCoordinateSpace_(window.bounds(), window.screen().coordinateSpace()));
-      metadata = {
-        screenX: screen.x * scale, screenY: screen.y * scale, pixelsPerUnit: scale,
-        sourceBounds: pixels(bounds, scale),
-        targetBounds: highlight ? pixels(rect(view.convertRect_toView_(view.bounds(), window)), scale) : null,
-      };
+      metadata = windowGeometry(window, view, highlight);
       const bridge = ObjC.classes.MEUScreenshot;
       if (!bridge?.captureWindow_quality_completion_) throw new Error('Rebuild MobileEasyUse.dylib for inspect.ui screenshots');
       if (elementOnly) {

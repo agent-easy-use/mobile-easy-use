@@ -3,7 +3,7 @@ import { runOnMainThread } from '../../common/main-thread.js';
 import { findFocusedRootView } from '../../element/query.js';
 import { requestController } from '../../../common/controller.js';
 import { requireView } from '../../element/target.js';
-import { windowGeometry, localBounds } from './layout.js';
+import { attachedRoot, windowGeometry } from './geometry.js';
 
 let callback;
 let sequence = 0;
@@ -66,18 +66,8 @@ async function capture(mode, target, highlight) {
     pending.set(id, { resolve, reject, timer, elementOnly, getMetadata: () => metadata });
     runOnMainThread(() => {
       const view = useTarget ? requireView(target) : null;
-      const geometry = view ? windowGeometry(view) : null;
-      const root = geometry ? geometry.root : findFocusedRootView();
-      if (!root || !root.isAttachedToWindow()) throw new Error('App window is unavailable');
-      const bounds = localBounds(root);
-      if (bounds.width <= 0 || bounds.height <= 0) throw new Error('App window has empty bounds');
-      const location = Java.array('int', [0, 0]);
-      root.getLocationOnScreen(location);
-      metadata = {
-        screenX: Number(location[0]), screenY: Number(location[1]),
-        pixelsPerUnit: Number(root.getResources().getDisplayMetrics().density.value),
-        sourceBounds: bounds, targetBounds: highlight ? geometry.targetBounds : null,
-      };
+      const root = view ? attachedRoot(view) : findFocusedRootView();
+      metadata = windowGeometry(root, view, highlight);
       const targets = Java.use('java.util.LinkedHashMap').$new();
       if (elementOnly) targets.put('element', view);
       Java.use('com.agenteasyuse.mobileeasyuse.internal.MEUScreenshot').captureAsync(
