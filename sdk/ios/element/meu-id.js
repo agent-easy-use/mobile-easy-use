@@ -5,7 +5,6 @@ const loadWeak = new NativeFunction(Module.getGlobalExportByName('objc_loadWeak'
 const views = new Map();
 const byAddress = new Map();
 let sequence = 0;
-let sweepAt = 1024;
 
 // Unregister live weak slots before the script releases their storage.
 Script.bindWeak(views, () => {
@@ -19,6 +18,12 @@ function remove(id) {
   byAddress.delete(address);
 }
 
+export function sweep() {
+  for (const [id, { slot }] of views) {
+    if (slot.readPointer().isNull()) remove(id);
+  }
+}
+
 export function registerView(view) {
   const address = view.handle.toString();
   const previous = byAddress.get(address);
@@ -28,17 +33,12 @@ export function registerView(view) {
     remove(previous);
   }
 
-  if (views.size >= sweepAt) {
-    for (const [id, { slot }] of views) {
-      if (slot.readPointer().isNull()) remove(id);
-    }
-    sweepAt = Math.max(1024, views.size * 2);
-  }
   const slot = Memory.alloc(Process.pointerSize);
   storeWeak(slot, view.handle);
   const id = ++sequence;
   views.set(id, { slot, address });
   byAddress.set(address, id);
+  if (views.size === 10000) sweep();
   return id;
 }
 

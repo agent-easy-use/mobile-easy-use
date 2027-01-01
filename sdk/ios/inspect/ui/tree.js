@@ -1,6 +1,6 @@
 import ObjC from 'frida-objc-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
-import { registerView } from '../../element/meu-id.js';
+import { registerView, sweep } from '../../element/meu-id.js';
 import { requireView } from '../../element/target.js';
 import { rect, pixels, scaleFor, windowFor } from './layout.js';
 
@@ -48,6 +48,7 @@ export async function tree(target, depth = 3, space) {
     throw new TypeError('tree depth must be an integer from 0 to 64');
   }
   return runOnMainThread(() => {
+    sweep();
     const root = requireView(target);
     const bounds = space === undefined ? null : treeBounds(root, space);
     const textClasses = {
