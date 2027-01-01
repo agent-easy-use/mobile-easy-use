@@ -6,7 +6,7 @@ export const states = {
   enabled: 'Check whether the element is enabled.',
 };
 
-export const tree = 'Explore a lightweight hierarchy by class name, identifier and text. Each node has a temporary meuId for targeting that exact control in the same session.';
+export const tree = 'Explore a lightweight hierarchy by class name, identifier and text. Each view keeps the same meuId across tree queries in this session.';
 export const layout = 'Inspect a control’s size, insets, and the layout rules that affect its size.';
 export const style = 'Inspect a control’s visibility, opacity, background color, transforms, text styles and image scaling.';
 export const screenshot = 'Save a window or element image. Returns filePath, screenX and screenY (top-left in screen pixels), width and height (px). Only marked images include highlight: true. Use in-window with a target to mark it.';

@@ -146,7 +146,7 @@ const childBounds = tree.children.map(child => child.bounds)
 
 | 值或字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `meuId` | number | 节点的临时标识。用 `meuId::12` 精确定位该控件实例，见[元素定位](../../intro/element.md#meuid)。 |
+| `meuId` | number | 同一会话中，同一个控件实例的标识保持不变。用 `meuId::12` 精确定位该控件实例，见[元素定位](../../intro/element.md#meuid)。 |
 | `className` | string | 节点的运行时类名。 |
 | `target` | 原生对象 | 当前节点的 View / UIView，可直接交给下一次 UI 查询。 |
 | `bounds` | 矩形 | 指定 `space` 后，每个节点会附带该坐标系中的 x、y、width、height，单位为 px。 |

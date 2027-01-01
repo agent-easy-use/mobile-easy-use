@@ -9,7 +9,7 @@
 | 工具 | 参数示例 | 成功时的 `structuredContent.result` |
 | --- | --- | --- |
 | `inspect.ui.state` | `{"state":"visible","target":"R.id.checkout"}` | 布尔值。支持 exists、visible、hidden、focused、enabled。hidden 要求元素存在且不可见。 |
-| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | 轻量的控件树，每个节点都有临时标识 `meuId`。`depth` 默认 3，范围 0–64。 |
+| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | 轻量的控件树。同一会话中，同一控件实例的 `meuId` 保持不变。`depth` 默认 3，范围 0–64。 |
 | `inspect.ui.layout` | `{"target":"meuId::12"}` | 查看控件自身的尺寸、边距以及影响其尺寸的布局规则。 |
 | [`inspect.ui.style`](../sdk/inspect/ui.md#style) | `{"target":"meuId::12"}` | 查看控件的可见状态、可见区域、不透明度、背景色、视觉变换、文本样式和图片缩放信息。`visible` 为 `partial` 或 `none` 时查看 `visibilityReason`，为 `partial` 时还可查看 `visibleBounds`。 |
 | `inspect.ui.screenshot` | `{}` 或 `{"target":"R.id.checkout","in-window":true}` | 截图路径 `filePath`、左上角屏幕坐标 `screenX`、`screenY` 和宽高 `width`、`height`。省略 `target` 截取窗口。传入 `target` 截取控件，加 `in-window` 在窗口中标出目标。仅高亮时返回 `highlight: true`。坐标和尺寸单位为 px。 |

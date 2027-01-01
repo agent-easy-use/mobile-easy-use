@@ -226,7 +226,7 @@ declare global {
      * or parent for each node's immediate parent (local for a parentless root).
      * All bounds require an attached window to convert points to px.
      * Node targets are borrowed UIView references owned by their UI hierarchy. Retain/release explicitly on main if needed beyond that lifetime.
-     * Each node includes a temporary meuId. Pass `meuId::${node.meuId}` as the target
+     * The same view instance keeps its meuId throughout the session. Pass `meuId::${node.meuId}` as the target
      * to element.findUiView, drive or inspect.ui to select that exact UIView instance.
      * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
      * @example const { className, bounds } = await inspect.ui.tree('form.container', 0, 'local');
@@ -262,7 +262,7 @@ declare global {
   type IOSViewLocator = string | IOSUiPath;
   type IOSViewTarget = IOSViewLocator | ObjCBridge.Object;
   interface IOSUITreeNode {
-    /** Temporary UIView identifier for meuId::12. Expires when the session ends or the app exits. */
+    /** Temporary UIView identifier for meuId::12. Expires when the view is released, the session ends or the app exits. */
     meuId: number;
     className: string;
     target: ObjCBridge.Object;

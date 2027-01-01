@@ -146,7 +146,7 @@ const childBounds = tree.children.map(child => child.bounds)
 
 | Value or field | Type | Description |
 | --- | --- | --- |
-| `meuId` | number | Temporary ID for this view instance. Use it as `meuId::12`. See [Locating elements](../../intro/element.md#meuid). |
+| `meuId` | number | The same view instance keeps this ID throughout the session. Use it as `meuId::12`. See [Locating elements](../../intro/element.md#meuid). |
 | `className` | string | Runtime class name. |
 | `target` | Native object | Current View / UIView, reusable in the next UI query. |
 | `bounds` | Rectangle | Specifying `space` adds x, y, width and height in pixels in the selected coordinate system. |

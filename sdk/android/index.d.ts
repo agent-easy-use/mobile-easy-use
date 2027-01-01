@@ -236,7 +236,7 @@ declare global {
      * or parent for each node's immediate parent (local for a parentless root).
      * Window and screen require an attached view.
      * Node targets are Java.cast wrappers managed by bridge GC; optional $dispose() releases them early.
-     * Each node includes a temporary meuId. Pass `meuId::${node.meuId}` as the target
+     * The same view instance keeps its meuId throughout the session. Pass `meuId::${node.meuId}` as the target
      * to element.findUiView, drive or inspect.ui to select that exact View instance.
      * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
      * @example const { className, bounds } = await inspect.ui.tree(R.id.form, 0, 'local');
@@ -273,7 +273,7 @@ declare global {
   type AndroidViewTarget = AndroidViewLocator | Java.Wrapper;
   type AndroidScreenTarget = AndroidViewTarget | AndroidScreenLocation;
   interface AndroidUITreeNode {
-    /** Temporary View identity for meuId::12. Expires when the session ends or the app exits. */
+    /** Temporary View identity for meuId::12. Expires when the view is released, the session ends or the app exits. */
     meuId: number;
     className: string;
     target: Java.Wrapper;
