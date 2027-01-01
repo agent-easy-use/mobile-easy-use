@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 528" role="img" aria-labelledby="title desc">
   <title id="title">MEU 双端架构</title>
-  <desc id="desc">CLI 和 MCP 通过 WebSocket 访问本机 MEU 后台。后台通过 Frida RPC 调用应用内 SDK。SDK 通过 Frida 访问原生对象与方法；手势使用 Android InputManager 或应用内 XCTest；源码行调试使用 Android ART 的 JVMTI 或宿主机 LLDB。</desc>
+  <desc id="desc">CLI 和 MCP 通过 WebSocket 访问本机 MEU 后台。后台通过 Frida RPC 调用应用内 SDK。SDK 通过 Frida 访问原生对象与方法；手势使用 Android InputManager 或应用内 XCTest；源码行调试使用 Android ART 的 JVMTI 或 iOS 的 DWARF。</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke="#52697a" stroke-width="1.5"/></marker>
   </defs>
@@ -35,5 +35,5 @@
   <text x="48" y="452" class="side">命中源码行</text><text x="48" y="474" class="note">inspect source</text>
   <text x="48" y="493" class="note">override source</text>
   <text x="241" y="460" class="side">JVMTI</text><text x="241" y="484" class="note">应用内调试组件访问 ART 栈帧</text>
-  <text x="523" y="460" class="side">LLDB</text><text x="523" y="484" class="note">经后台调试器访问目标栈帧</text>
+  <text x="523" y="460" class="side">DWARF</text><text x="523" y="484" class="note">观察或改写局部变量</text>
 </svg>

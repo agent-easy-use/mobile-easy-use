@@ -6,15 +6,21 @@
 
 指定平台上只有一台可用设备时，MEU 会自动选择它。若有多台，请通过 `--device` 指定设备。
 
-遇到 `DEVICE_UNAVAILABLE` 时，查看[设备准备指南](../../intro/device.md)，或使用 `meu help device` 获取 USB 和无线调试步骤。
-
 ## 示例
 
+将 `com.example.shop` 换成已安装的应用 ID。
+
 ```sh
-meu session connect --platform android \
-  --device emulator-5556 \
-  --app com.agenteasyuse.mobileeasyuse.apidemo
+meu session connect --platform android --app com.example.shop
 ```
+
+返回示例
+
+```json
+{"sessionId":"s-k7m2","reused":false}
+```
+
+多台 Android 设备可用时，添加 `--device emulator-5554`，并将示例值换成 `adb devices -l` 显示的序列号。
 
 ## 参数
 
@@ -34,3 +40,5 @@ meu session connect --platform android \
 | `reused` | boolean | true 表示复用了同一目标的会话。 |
 
 指定平台上有多台可用设备且未指定 `--device` 时，MEU 返回 `MULTIPLE_DEVICES` 和候选设备列表。出现 `TARGET_CONFLICT` 时，先关闭冲突的会话。
+
+遇到 `DEVICE_UNAVAILABLE` 时，查看[设备准备指南](../../intro/device.md)，或使用 `meu help device` 获取 USB 和无线调试步骤。

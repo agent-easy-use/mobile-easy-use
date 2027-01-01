@@ -46,13 +46,19 @@ meu integrate MyApp.app
 
 ### 3. Connect to your app and capture its window
 
-This example uses an Android emulator. Substitute your device ID and app ID. You don't need a control ID to capture the window.
+Replace `com.example.shop` with the ID of your installed app. With one available Android device, MEU selects it automatically.
 
 ```sh
-meu session connect --platform android \
-  --device emulator-5554 \
-  --app com.example.feed
+meu session connect --platform android --app com.example.shop
+```
 
+```json
+{"sessionId":"s-k7m2","reused":false}
+```
+
+Capture the window without specifying a control.
+
+```sh
 meu inspect ui screenshot
 ```
 

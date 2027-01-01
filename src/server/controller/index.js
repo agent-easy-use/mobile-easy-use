@@ -1,11 +1,10 @@
+import { resolveSource } from '../ios/dwarf/index.js';
 import { readFileAction, writeFileAction } from './files.js';
 import { annotateScreenshotAction } from './annotate-screenshot.js';
 import { compareScreenshotAction } from './compare-screenshot.js';
 
-import { debuggerActions } from '../ios/debugger/index.js';
-
 const actions = new Map([
-  ...debuggerActions,
+  ['ios.source.resolve', resolveSource],
   ['file.read', readFileAction],
   ['file.write', writeFileAction],
   ['screenshot.annotate', annotateScreenshotAction],

@@ -48,7 +48,10 @@ function navigation(prefix = '') {
     nav: sections.map(({ text, link }) => ({ text, link: prefix + link })),
     sidebar: sections.map(({ text, link, pages }) => ({
       text, link: prefix + link, collapsed: false, items: items(prefix + link, pages)
-    }))
+    })).concat({
+      text: label('Troubleshooting', '故障排查'),
+      items: items(prefix + '/', [[label('iOS source debugging', 'iOS 源码调试'), 'troubleshooting/ios-source']])
+    })
   }
 }
 

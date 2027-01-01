@@ -14,13 +14,10 @@ export const field = {
   valueJs: 'Compute the field value once at installation, with no arguments.',
 };
 export const source = {
-  summary: 'Change local variables or return early when execution reaches a source line.',
-  location: 'Use a local source file matching the running build and a 1-based line number.',
-  options: 'Supply a variable override, an early return, or both.',
-  registration: 'The overrideId confirms registration. The line may be hit later or never. '
-    + 'On Android, binding may wait for class loading. '
-    + 'The source, list, and remove commands do not report failures at a hit. Trigger the app path and verify the result.',
-  valueJs: 'Compute the local-variable mapping once at installation, with no arguments.',
+  summary: 'Change local variables at a source line. Android also supports early return.',
+  ios: 'Parameters are read-only. You can change numbers, booleans, strings and some Foundation objects.',
+  ownership: 'Only change strong Objective-C references. Changing other references can crash the app.',
+  valueJs: 'Return a mapping at installation. Each value can be a constant or a synchronous function of { get }.',
   earlyReturnJs: 'Compute the return value after local writes, using { get } to read locals.',
 };
 export const list = {

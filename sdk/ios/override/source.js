@@ -1,33 +1,42 @@
-import { codeBreakpoint, installDebugger } from '../common/debugger.js';
-import { safeEmit } from '../common/reporting.js';
+import { prepareSourceHook, attachSourceHook, matchesCondition } from '../common/debugger/source.js';
+import { readVariable } from '../common/debugger/values.js';
+import { prepareWrite } from '../common/debugger/write.js';
+import { safeEmit, errorMessage } from '../common/reporting.js';
 
 export async function source(definition, overrides, earlyReturn) {
-  const values = codeOverrides(overrides, earlyReturn);
-  if (earlyReturn !== undefined && (typeof earlyReturn !== 'string' || !earlyReturn.trim())) {
-    throw new TypeError('earlyReturn must be a non-empty native expression; use (id)nil instead of null');
+  if (earlyReturn !== undefined) throw new Error('Source early return requires Android');
+  if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides) || !Object.keys(overrides).length) {
+    throw new TypeError('Expected a non-empty local variable mapping');
   }
-  if (!definition || 'target' in definition) throw new TypeError('source requires a source location or address');
-  const breakpoint = codeBreakpoint(definition);
-  const stop = await installDebugger({
-    breakpoint, overrides: values,
-    ...(earlyReturn === undefined ? {} : { earlyReturn }),
-  });
-  let reported = false;
-  return async () => {
-    const result = await stop();
-    if (reported) return;
-    reported = true;
-    safeEmit('override.source', { location: breakpoint, ...result });
-  };
+  const { condition } = definition;
+  if (definition.kind && definition.kind !== 'source') throw new Error('iOS source overrides require a file and line');
+  if (condition !== undefined && typeof condition !== 'function') throw new TypeError('Expected a condition callback');
+  for (const fn of [condition, ...Object.values(overrides)]) {
+    if (typeof fn === 'function' && Object.prototype.toString.call(fn) !== '[object Function]') {
+      throw new TypeError('Source callbacks must be synchronous');
+    }
+  }
+  const target = await prepareSourceHook(definition);
+  const writes = Object.entries(overrides).map(([name, value]) => prepareWrite(target, name, value));
+  return attachSourceHook(target.pc, context => applyOverrides(context, target.variables, writes, definition));
 }
 
-function codeOverrides(values, earlyReturn) {
-  if (values !== undefined && (!values || typeof values !== 'object' || Array.isArray(values))) {
-    throw new TypeError('overrides must be a variable mapping');
+// Evaluate the condition and apply writes synchronously while the thread's
+// registers and stack are available. For BL, the callback runs at callee
+// entry, after the branch. get() expires when this callback returns.
+function applyOverrides(context, variables, writes, { file, line, condition }) {
+  let active = true;
+  const get = name => {
+    if (!active) throw new Error('get is only valid during this source hit');
+    return readVariable(context, variables, name);
+  };
+  try {
+    if (condition && !matchesCondition(condition, get)) return;
+    // Read from the live frame so later callbacks see earlier writes.
+    for (const write of writes) write(context, get);
+  } catch (error) {
+    safeEmit('override.callback_error', { file, line, message: errorMessage(error) });
+  } finally {
+    active = false;
   }
-  const copy = { ...values };
-  if (!Object.keys(copy).length && earlyReturn === undefined) {
-    throw new Error('Provide overrides or earlyReturn');
-  }
-  return copy;
 }

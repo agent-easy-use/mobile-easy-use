@@ -12,6 +12,8 @@
 meu inspect ui visible --target R.id.api_input_root
 ```
 
+控件可见时返回 `{"visible":true}`。
+
 ## 观察能力
 
 | 命令 | 作用 |
@@ -23,16 +25,31 @@ meu inspect ui visible --target R.id.api_input_root
 
 ## 读取记录与结束观察
 
-`ui` 直接返回当前界面的检查结果。`log`、`method` 和 `source` 会持续采集，启动成功后由调用者保存 `watchId`。以日志为例，先启动观察，再在应用中触发要检查的行为。
+先启动观察，再触发带有 `Checkout` 标签的日志。
 
 ```sh
-watch_id=$(meu inspect log --tag MEU.ApiDemo | jq -er '.watchId')
-# 在应用中触发会输出该标签日志的操作
-meu inspect current "$watch_id"
-meu inspect stop "$watch_id"
+meu inspect log --tag Checkout
 ```
 
-采集期间可以随时用 `current` 查看从启动至今的累计记录，读取后仍会继续采集。完成时直接调用 `stop` 即可取得最终快照并释放观察。两者的记录都在 `data` 中。
+返回示例
+
+```json
+{"watchId":"watch-m5h2td00-a6k9rs-1"}
+```
+
+在 App 中开始结算，再用实际返回的 ID 在同一会话中停止观察。
+
+```sh
+meu inspect stop watch-m5h2td00-a6k9rs-1
+```
+
+最终结果节选
+
+```json
+{"data":[{"tag":"Checkout","level":"d","message":"started"}]}
+```
+
+如需中途查看累计记录，在停止前用实际 ID 执行 `meu inspect current watch-m5h2td00-a6k9rs-1`。
 
 ## 会话与返回值
 

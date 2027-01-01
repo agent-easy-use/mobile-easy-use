@@ -3,13 +3,12 @@
 新建 `input-page.test.js`。用 `Test.create()` 获取用例注册函数和断言，导出 `list` 和 `run` 供 CLI 查看或运行用例。
 
 ```js
-const { describe, test, beforeEach, afterEach, expect, list, run } = Test.create()
+const { describe, test, expect, list, run } = Test.create()
 export { list, run }
 
 describe('ApiDemo 输入示例', () => {
   test('点击入口后显示输入页', async () => {
     await drive.click(R.id.api_menu_input)
-
     await drive.wait(R.id.api_input_root, 'visible')
     expect(await inspect.ui.isVisible(R.id.api_input_root)).toBe(true)
   })
@@ -17,6 +16,8 @@ describe('ApiDemo 输入示例', () => {
 ```
 
 ## 准备与清理
+
+使用钩子时，在上面同一次 `Test.create()` 的解构列表中加入 `beforeEach` 和 `afterEach`。
 
 在 `describe` 的同步回调里注册用例和钩子。把异步准备工作放进 `beforeEach`，把释放观察、移除覆盖等清理工作放进 `afterEach`。例如，在同一个测试文件中添加一组日志检查：
 

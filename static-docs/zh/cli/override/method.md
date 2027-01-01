@@ -4,15 +4,29 @@
 
 ## 示例
 
-调用者保存安装响应中的 `overrideId`。下面用 `jq` 提取 ID，验证完成后在同一会话中移除这项覆盖。
+在 Android 上让 `getCount()` 临时返回 0，验证空购物车页面。请替换为你项目中的类名和方法名。
 
 ```sh
-override_id=$(meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0 | jq -er '.overrideId')
-# 调用目标方法，验证替换后的返回值
-meu override remove "$override_id"
+meu override method --class com.example.Cart --method getCount --argument-types '[]' --return 0
 ```
 
-iOS 使用 Objective-C 类名和 selector。实例方法的 selector 带有 `- ` 前缀，可用等号将它与选项绑定。
+返回示例
+
+```json
+{"overrideId":"ov-m5h2td00-a6k9rs-1"}
+```
+
+刷新购物车，检查是否显示空购物车页面。验证结束后，即使结果不符合预期，也要用实际返回的 ID 在同一会话中移除覆盖。
+
+```sh
+meu override remove ov-m5h2td00-a6k9rs-1
+```
+
+移除成功时返回 `{"ok":true}`。
+
+### iOS 示例
+
+iOS 使用带前缀的 Objective-C selector。验证后，按上面的步骤用本次返回的 ID 移除覆盖。
 
 ```sh
 meu override method --class Cart --selector='- itemCount' --return 0

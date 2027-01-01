@@ -6,6 +6,14 @@
 
 ## 示例
 
+### 已有 `settings` 实例时
+
+```js
+const overrideId = await override.field({ instance: settings, property: 'itemLimit' }, 5)
+```
+
+### 包含清理步骤的完整脚本
+
 ```js
 export default async function() {
   const settings = ObjC.classes.CartSettings.sharedSettings()

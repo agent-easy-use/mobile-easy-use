@@ -6,13 +6,25 @@
 
 ## 示例
 
-调用者保存安装响应中的 `overrideId`。下面用 `jq` 提取 ID，验证完成后在同一会话中移除这项覆盖。
+将 Android 购物车数量上限临时改为 5。请替换为你项目中的类名和字段名。
 
 ```sh
-override_id=$(meu override field --class com.example.CartSettings --field itemLimit --value 5 | jq -er '.overrideId')
-# 执行读取该字段的操作，验证应用表现
-meu override remove "$override_id"
+meu override field --class com.example.CartSettings --field itemLimit --value 5
 ```
+
+返回示例
+
+```json
+{"overrideId":"ov-m5h2td00-a6k9rs-1"}
+```
+
+尝试添加第六件商品。验证结束后，即使结果不符合预期，也要用实际返回的 ID 在同一会话中移除覆盖。
+
+```sh
+meu override remove ov-m5h2td00-a6k9rs-1
+```
+
+移除成功时返回 `{"ok":true}`。
 
 ## 参数
 

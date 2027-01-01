@@ -35,5 +35,5 @@
   <text x="48" y="452" class="side">Source lines</text><text x="48" y="474" class="note">inspect source</text>
   <text x="48" y="493" class="note">override source</text>
   <text x="241" y="460" class="side">JVMTI</text><text x="241" y="484" class="note">In-app access to ART frames</text>
-  <text x="523" y="460" class="side">LLDB</text><text x="523" y="484" class="note">Host debugger reads frames</text>
+  <text x="523" y="460" class="side">DWARF</text><text x="523" y="484" class="note">Observe or override locals</text>
 </svg>

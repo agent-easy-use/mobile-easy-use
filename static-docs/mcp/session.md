@@ -4,11 +4,25 @@ Connect to an app with MEU integrated and reuse the session for subsequent calls
 
 ## Typical usage
 
-Call `session.list` to find the session ID for subsequent operations.
+Call `session.connect` with your app ID. If only one Android device is available, omit `device`.
 
 ```json
-{}
+{"platform":"android","app":"com.example.shop"}
 ```
+
+Example `structuredContent` for a new session
+
+```json
+{
+  "sessionId": "s-k7m2",
+  "platform": "android",
+  "deviceId": "emulator-5554",
+  "appId": "com.example.shop",
+  "reused": false
+}
+```
+
+With multiple ready sessions, pass the returned ID as `session` in later calls.
 
 ## Session tools
 
@@ -28,16 +42,12 @@ On iOS, MEU starts the app on the first connection and restarts it if it’s alr
 
 MEU selects the only available device on the requested platform. If several are available on that platform, specify `device`.
 
-For `DEVICE_UNAVAILABLE`, see [Prepare a device](../intro/device.md) or run `meu help device` in a terminal for USB and Wi-Fi instructions.
-
 ### Example
 
+When multiple devices are available, specify the device serial or UDID.
+
 ```json
-{
-  "platform": "android",
-  "device": "emulator-5556",
-  "app": "com.agenteasyuse.mobileeasyuse.apidemo"
-}
+{"platform":"android","device":"emulator-5554","app":"com.example.shop"}
 ```
 
 ### Parameters
@@ -62,6 +72,8 @@ For `DEVICE_UNAVAILABLE`, see [Prepare a device](../intro/device.md) or run `meu
 
 `MULTIPLE_DEVICES` lists the candidates. For `TARGET_CONFLICT`, close the conflicting session first.
 
+For `DEVICE_UNAVAILABLE`, see [Prepare a device](../intro/device.md) or run `meu help device` in a terminal for USB and Wi-Fi instructions.
+
 ## session.list {#list}
 
 List all sessions on this service, including pending connections.
@@ -70,6 +82,23 @@ List all sessions on this service, including pending connections.
 
 ```json
 {}
+```
+
+Example `structuredContent` with a ready session
+
+```json
+{
+  "sessions": [
+    {
+      "sessionId": "s-k7m2",
+      "platform": "android",
+      "deviceId": "emulator-5554",
+      "appId": "com.example.shop",
+      "state": "ready",
+      "busy": false
+    }
+  ]
+}
 ```
 
 ### Result
@@ -92,10 +121,10 @@ On iOS, the app and XCTest keep running after you close the session so you can r
 ### Example
 
 ```json
-{
-  "session": "SESSION_ID"
-}
+{"session":"s-k7m2"}
 ```
+
+On success, `structuredContent` is `{"closed":true}`.
 
 ### Parameters
 

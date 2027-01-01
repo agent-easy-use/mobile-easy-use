@@ -18,13 +18,27 @@ If you know the submit button’s ID, check its visibility directly.
 meu inspect ui visible --target R.id.submit
 ```
 
+```json
+{"visible":true}
+```
+
 If several buttons share the same label, explore their container with `tree`. The default lightweight hierarchy lets you find a control by its position in the tree, class name, identifier or text.
 
 ```sh
-meu inspect ui tree --target R.id.checkout
+meu inspect ui tree --target R.id.checkout --depth 1
 ```
 
-Each node has a temporary `meuId`. If the selected node has `meuId` 12, pass `meuId::12` in the same session to inspect that exact control, explore its subtree or interact with it using `drive`. The ID expires when the control is released, the session ends or the app exits.
+```json
+{
+  "className": "android.widget.LinearLayout",
+  "meuId": 11,
+  "children": [
+    { "className": "android.widget.Button", "meuId": 12, "text": "Submit", "children": [] }
+  ]
+}
+```
+
+Each node has a temporary `meuId`. The button above has `meuId` 12. Pass `meuId::12` in the same session to inspect that exact control, explore its subtree or interact with it using `drive`. The ID expires when the control is released, the session ends or the app exits.
 
 ```sh
 meu inspect ui tree --target meuId::12
@@ -37,6 +51,12 @@ To check whether controls line up, choose their shared container with `--target`
 
 ```sh
 meu inspect ui tree --target R.id.checkout --space target
+```
+
+An excerpt from one button in the result follows.
+
+```json
+{"meuId":24,"bounds":{"x":24,"y":120,"width":320,"height":96}}
 ```
 
 Compare the two nodes’ `bounds.x` values to check whether their left edges line up.
@@ -81,6 +101,18 @@ If `style` reports `full` but the button still looks cut off, highlight it in a 
 ```sh
 meu inspect ui screenshot --target meuId::24 --in-window
 ```
+
+## Capture the window
+
+```sh
+meu inspect ui screenshot
+```
+
+```json
+{"filePath":"/tmp/cart.png","width":1080,"height":2400}
+```
+
+Open the image at the returned `filePath`.
 
 ## Parameters
 

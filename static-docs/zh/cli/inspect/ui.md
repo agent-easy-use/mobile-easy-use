@@ -18,13 +18,27 @@
 meu inspect ui visible --target R.id.submit
 ```
 
+```json
+{"visible":true}
+```
+
 如果多个按钮显示相同的文字，可以用 `tree` 查看它们所在的容器。默认返回轻量的控件树，便于根据层级、类名、标识和文本找到目标。
 
 ```sh
-meu inspect ui tree --target R.id.checkout
+meu inspect ui tree --target R.id.checkout --depth 1
 ```
 
-每个节点都带有临时标识 `meuId`。假设目标节点的 `meuId` 为 `12`，在同一会话中就可以用 `meuId::12` 精确查询这个控件、继续查看它的子树，或通过 `drive` 操作它。控件被释放、会话结束或应用退出后，标识失效。
+```json
+{
+  "className": "android.widget.LinearLayout",
+  "meuId": 11,
+  "children": [
+    { "className": "android.widget.Button", "meuId": 12, "text": "Submit", "children": [] }
+  ]
+}
+```
+
+每个节点都带有临时标识 `meuId`。上例中按钮的 `meuId` 为 `12`，在同一会话中就可以用 `meuId::12` 精确查询这个控件、继续查看它的子树，或通过 `drive` 操作它。控件被释放、会话结束或应用退出后，标识失效。
 
 ```sh
 meu inspect ui tree --target meuId::12
@@ -37,6 +51,12 @@ meu inspect ui screenshot --target meuId::12
 
 ```sh
 meu inspect ui tree --target R.id.checkout --space target
+```
+
+下面是其中一个按钮的部分返回字段。
+
+```json
+{"meuId":24,"bounds":{"x":24,"y":120,"width":320,"height":96}}
 ```
 
 比较两个节点的 `bounds.x`，就能判断左边缘是否对齐。
@@ -81,6 +101,18 @@ meu inspect ui style --target meuId::24
 ```sh
 meu inspect ui screenshot --target meuId::24 --in-window
 ```
+
+## 截取当前窗口
+
+```sh
+meu inspect ui screenshot
+```
+
+```json
+{"filePath":"/tmp/cart.png","width":1080,"height":2400}
+```
+
+打开实际返回的 `filePath` 指向的图片。
 
 ## 参数
 

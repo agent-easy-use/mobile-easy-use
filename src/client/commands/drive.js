@@ -39,7 +39,7 @@ export function buildCommand({ action, ...values }) {
       command[key] = ms;
     }
   }
-  return { sessionId: values.session, command };
+  return { sessionId: values.session, command, cwd: process.cwd() };
 }
 
 export { actionFlags };

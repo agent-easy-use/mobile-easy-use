@@ -6,8 +6,14 @@
 
 ## 示例
 
+请使用实际返回的 `sessionId`，这里以 `s-k7m2` 为例。
+
 ```sh
-meu session close --session SESSION_ID
+meu session close --session s-k7m2
+```
+
+```json
+{"closed":true}
 ```
 
 ## 参数

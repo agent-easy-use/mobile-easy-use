@@ -12,4 +12,4 @@ Choose a method override for values queried on each refresh, a field or property
 | --- | --- | --- |
 | [override.method](./method.md) | On matching calls | Supply a constant or compute a result from arguments. |
 | [override.field](./field.md) | Write once at installation and restore on removal | Adjust an Android static or instance field or an iOS instance property. |
-| [override.source](./source.md) | When execution reaches the location and the condition matches | Change frame locals or return early where supported. |
+| [override.source](./source.md) | When execution reaches the location and the condition matches | Change local variables. Android also supports early return. |

@@ -10,7 +10,7 @@ export function breakpoint(language = 'oc', marker = language === 'oc' ? 'BP_OC_
   return { file: `${__MEU_REPO_ROOT__}/fixtures/ios/ApiDemo/ApiDemo/State/${name}`, line: lines[0] };
 }
 export async function runNative(operation = 'oc', count = 1) {
-  // Queue the native trigger and return to Frida before LLDB stops the main thread.
+  // Queue the native trigger and wait for its final state.
   await common.runOnMainThread(() => ObjC.classes.APIDebuggerFixture.shared().start_count_(operation, count));
   const deadline = Date.now() + 30000;
   while (Date.now() < deadline) {

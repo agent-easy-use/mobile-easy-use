@@ -88,7 +88,7 @@ test('exec and callback entries have independent state and share imported depend
     await assert.rejects(sdk.execCommand({ ...watch, filterJs }), reason);
   }
 
-  await t.test('Android code conditions resolve module functions and iOS passes expressions through', async t => {
+  await t.test('source conditions use callbacks on both platforms', async t => {
     let condition;
     const install = definition => { condition = definition.condition; };
     globalThis.inspect.source = { watch: install };
@@ -97,20 +97,23 @@ test('exec and callback entries have independent state and share imported depend
     await writeFile(hooks, 'export const matches = ({ get }) => get("input") === 2;');
     const commands = [
       { name: 'inspect', action: 'source', definition: {} },
-      { name: 'override', action: 'source', definition: {}, earlyReturn: '1' },
+      { name: 'override', action: 'source', definition: {}, values: { count: 1 } },
     ];
     for (const command of commands) {
       globalThis.Java = {};
       const reference = await loadCallback('./hooks.js#matches');
-      await sdk.execCommand({ ...command, condition: reference });
+      await sdk.execCommand({ ...command, conditionJs: reference });
       assert.equal(condition({ get: () => 2 }), true);
       assert.equal(condition({ get: () => 1 }), false);
       const bare = await loadCallback('() => true');
-      await assert.rejects(sdk.execCommand({ ...command, condition: bare }), /Function not found/);
+      await assert.rejects(sdk.execCommand({ ...command, conditionJs: bare }), /Function not found/);
 
       delete globalThis.Java;
-      await sdk.execCommand({ ...command, condition: 'input == 2' });
-      assert.equal(condition, 'input == 2');
+      await sdk.execCommand({ ...command, conditionJs: reference });
+      assert.equal(condition({ get: () => 2 }), true);
+      if (command.name === 'override') {
+        await assert.rejects(sdk.execCommand({ ...command, earlyReturn: '1' }), /Android/);
+      }
     }
   });
 

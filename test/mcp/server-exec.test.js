@@ -44,20 +44,25 @@ test('exec uses CLI cwd for both files and inline code and clears it after failu
   await writeFile(filePath, 'export default function() {}');
   const observed = [];
   let fail = false;
-  const session = { sdkScript: { exports: { loadModule: async () => {}, callModule: async () => {
+  async function invoke() {
     observed.push(session.activeCwd);
     if (fail) throw new Error('script failed');
     return null;
-  } } } };
-  const { exec } = await loadExec({ run: async (_id, operation) => operation(session) });
+  }
+  const session = { sdkScript: { exports: { loadModule: async () => {}, callModule: invoke, execCommand: invoke } } };
+  const { exec, execCommand } = await loadExec({ run: async (_id, operation) => operation(session) });
   const cwd = process.cwd(); // Deliberately different from the script directory.
-  await exec({ script: filePath, cwd });
-  assert.equal(session.activeCwd, null);
-  fail = true;
-  await assert.rejects(exec({ script: filePath, cwd }), /script failed/);
-  assert.equal(session.activeCwd, null);
-  fail = false;
-  await exec({ script: 'export default function() {}', cwd });
-  assert.deepEqual(observed, [cwd, cwd, cwd]);
-  assert.equal(session.activeCwd, null);
+  for (const run of [
+    () => exec({ script: filePath, cwd }),
+    () => exec({ script: 'export default function() {}', cwd }),
+    () => execCommand({ command: { name: 'inspect', action: 'source' }, cwd }),
+  ]) {
+    fail = false;
+    await run();
+    assert.equal(session.activeCwd, null);
+    fail = true;
+    await assert.rejects(run(), /script failed/);
+    assert.equal(session.activeCwd, null);
+    assert.deepEqual(observed.splice(0), [cwd, cwd]);
+  }
 });
