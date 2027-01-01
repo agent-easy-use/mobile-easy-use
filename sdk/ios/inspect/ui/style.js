@@ -28,8 +28,8 @@ function textStyle(view, scale) {
   if (button && !content) return;
   const text = { content: content?.toString() ?? '' };
   if (field && !text.content) {
-    const hint = view.placeholder()?.toString();
-    if (hint) text.hint = hint;
+    const placeholder = view.placeholder()?.toString();
+    if (placeholder) text.placeholder = placeholder;
   }
   const source = button ? view.titleLabel() : view;
   const font = source?.font();

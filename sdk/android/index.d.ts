@@ -308,12 +308,12 @@ declare global {
     minHeight?: number;
   }
   interface AndroidUIStyle {
-    /** TextView and subclasses, excluding password fields. Layout fields describe the source text and are omitted for hints. */
+    /** TextView and subclasses, excluding password fields. Layout fields describe the source text and are omitted for placeholders. */
     text?: {
       /** Source text, including current input, before display transformations. */
       content: string;
       /** Nonempty TextView hint when content is empty. */
-      hint?: string;
+      placeholder?: string;
       /** Base text size in px and current text color in #AARRGGBB. */
       fontSize: number;
       color: string;

@@ -57,9 +57,9 @@ function textStyle(view) {
     color: hex(target.getCurrentTextColor()),
   };
   if (!text.content) {
-    const hint = target.getHint()?.toString();
+    const placeholder = target.getHint()?.toString();
     // getLayout() describes the empty input, not the hint.
-    if (hint) return { ...text, hint };
+    if (placeholder) return { ...text, placeholder };
   }
   const layout = target.getLayout();
   if (!layout) return text;

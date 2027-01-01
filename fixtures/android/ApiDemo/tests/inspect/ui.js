@@ -211,7 +211,7 @@ describe('inspect.ui', () => {
     } finally { disposeTree(content); }
   });
 
-  test('style distinguishes the hint from current input and restores it after clearing', async () => {
+  test('style distinguishes the placeholder from current input and restores it after clearing', async () => {
     const setInput = value => runOnMainThread(() => {
       Java.cast(scene.field, Java.use('android.widget.TextView')).setText(Java.use('java.lang.String').$new(value));
     });
@@ -220,7 +220,7 @@ describe('inspect.ui', () => {
     });
     const empty = await ui.style(scene.field);
     expect(empty.text.content).toBe('');
-    expect(empty.text.hint).toBe('请输入名称');
+    expect(empty.text.placeholder).toBe('请输入名称');
     for (const key of ['lineCount', 'lineWidths', 'ellipsized', 'displayedText']) {
       expect(key in empty.text).toBe(false);
     }
@@ -228,10 +228,10 @@ describe('inspect.ui', () => {
     await setInput('小明');
     const filled = await ui.style(scene.field);
     expect(filled.text.content).toBe('小明');
-    expect('hint' in filled.text).toBe(false);
+    expect('placeholder' in filled.text).toBe(false);
 
     await setInput('');
-    expect((await ui.style(scene.field)).text.hint).toBe('请输入名称');
+    expect((await ui.style(scene.field)).text.placeholder).toBe('请输入名称');
   });
 
   test('style reads source text before layout and reports line widths once laid out', async () => {

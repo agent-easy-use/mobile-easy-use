@@ -253,7 +253,7 @@ describe('inspect.ui', () => {
     }
   });
 
-  test('style distinguishes the hint from current input and restores it after clearing', async () => {
+  test('style distinguishes the placeholder from current input and restores it after clearing', async () => {
     const setInput = value => runOnMainThread(() => {
       scene.field.setText_(value);
     });
@@ -262,15 +262,15 @@ describe('inspect.ui', () => {
     });
     const empty = await ui.style(scene.field);
     expect(empty.text.content).toBe('');
-    expect(empty.text.hint).toBe('请输入名称');
+    expect(empty.text.placeholder).toBe('请输入名称');
 
     await setInput('小明');
     const filled = await ui.style(scene.field);
     expect(filled.text.content).toBe('小明');
-    expect('hint' in filled.text).toBe(false);
+    expect('placeholder' in filled.text).toBe(false);
 
     await setInput('');
-    expect((await ui.style(scene.field)).text.hint).toBe('请输入名称');
+    expect((await ui.style(scene.field)).text.placeholder).toBe('请输入名称');
   });
 
   test('style uses the current button title and omits secure input', async () => {
