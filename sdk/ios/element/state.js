@@ -21,8 +21,24 @@ function intersect(left, right) {
   };
 }
 
-function boundsOnScreen(view, window) {
-  const bounds = view.convertRect_toView_(view.bounds(), window);
+const colorAlpha = new NativeFunction(Module.getGlobalExportByName('CGColorGetAlpha'), 'double', ['pointer']);
+
+// A UIView mask and a directly assigned layer mask both appear on the backing layer.
+// Only use the frame when the mask draws a simple filled rectangle.
+function rectangularMask(view) {
+  const mask = view.layer().mask();
+  if (!mask || mask.$className !== 'CALayer' || mask.contents() || mask.sublayers() ||
+      mask.cornerRadius() || mask.shadowOpacity() || mask.borderWidth() || mask.mask()) return null;
+  const fill = mask.backgroundColor();
+  if (!fill || fill.isNull() || !colorAlpha(fill)) return null;
+  if (mask.isHidden() || !mask.opacity()) return [[0, 0], [0, 0]];
+  const [, b, c] = mask.affineTransform();
+  if (b || c) return null;
+  return mask.frame();
+}
+
+function boundsOnScreen(view, window, rect = view.bounds()) {
+  const bounds = view.convertRect_toView_(rect, window);
   return rectValue(window.convertRect_toWindow_(bounds, NULL));
 }
 
@@ -40,7 +56,11 @@ export function visibilityNow(view) {
         : window && ancestor.handle.equals(window.handle) ? 'windowHidden' : 'ancestorHidden';
     }
     effective *= ancestor === view ? alpha : Number(ancestor.alpha());
-    if (ancestor !== view && ancestor.clipsToBounds()) clips.push(ancestor);
+    if (ancestor !== view && ancestor.clipsToBounds()) {
+      clips.push({ owner: ancestor, rect: ancestor.bounds(), reason: 'ancestorClipping' });
+    }
+    const mask = rectangularMask(ancestor);
+    if (mask) clips.push({ owner: ancestor, rect: mask, reason: ancestor === view ? 'clipped' : 'ancestorClipping' });
   }
   if (effective !== alpha) result.effectiveAlpha = effective;
   const none = visibilityReason => ({ ...result, visibilityReason });
@@ -61,10 +81,10 @@ export function visibilityNow(view) {
   }
   if (!applyClip(boundsOnScreen(window, window), 'outsideWindow')) return none('outsideWindow');
   if (!applyClip(rectValue(window.screen().bounds()), 'outsideScreen')) return none('outsideScreen');
-  for (const parent of clips) {
-    const size = rectValue(parent.bounds());
+  for (const { owner, rect, reason } of clips) {
+    const size = rectValue(rect);
     if (size.width <= 0 || size.height <= 0 ||
-        !applyClip(boundsOnScreen(parent, window), 'ancestorClipping')) return none('ancestorClipping');
+        !applyClip(boundsOnScreen(owner, window, rect), reason)) return none(reason);
   }
   result.region = region;
   return result;

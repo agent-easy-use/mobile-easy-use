@@ -213,7 +213,7 @@ if (style.visibleBounds) console.log(style.visibleBounds)
 
 [isVisible](#isVisible) returns `true` for both `full` and `partial`. Visibility accounts for the display state, opacity and visible area of the control and its ancestors. Use a [window screenshot](#screenshotElementInWindow) to check for overlapping controls or clipping around complex shapes.
 
-- `visibilityReason` gives one cause, such as `hidden`, `ancestorHidden`, `transparent` (very low opacity) or `outsideWindow`. Android can report `clipped` and iOS can identify clipping by a parent container as `ancestorClipping`.
+- `visibilityReason` gives one cause, such as `hidden`, `ancestorHidden`, `transparent` (very low opacity) or `outsideWindow`. `clipped` indicates rectangular clipping on Android or a solid rectangular mask on the control itself on iOS. On iOS, `ancestorClipping` indicates clipping by an ancestor, including a solid rectangular mask.
 - `visibleBounds` describes the remaining area in screen pixels. `x` and `y` locate the top-left corner, and `width` and `height` give its size. To compare it with `bounds` from [tree](#tree), set `space` to `'screen'`.
 
 ### What affects the control’s appearance?

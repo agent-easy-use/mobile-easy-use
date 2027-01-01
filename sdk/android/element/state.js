@@ -33,7 +33,15 @@ export function visibilityNow(view) {
 
   const Rect = Java.use('android.graphics.Rect');
   const region = Rect.$new();
-  if (!view.getGlobalVisibleRect(region)) return none('clipped');
+  if (view.getClipBounds(region)) {
+    // getGlobalVisibleRect starts with the full View. Start with its own clip
+    // instead and let Android apply transforms, scrolling and ancestor clips.
+    if (region.isEmpty() || !region.intersect(0, 0, view.getWidth(), view.getHeight())) return none('clipped');
+    const parent = view.getParent();
+    if (parent && !parent.getChildVisibleRect(view, region, null)) return none('clipped');
+  } else if (!view.getGlobalVisibleRect(region)) {
+    return none('clipped');
+  }
   const origin = Java.array('int', [0, 0]);
   view.getRootView().getLocationOnScreen(origin);
   region.offset(origin[0], origin[1]);
