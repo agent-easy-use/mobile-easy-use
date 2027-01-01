@@ -2,7 +2,7 @@ import ObjC from 'frida-objc-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { registerView, sweep } from '../../element/meu-id.js';
 import { requireView } from '../../element/target.js';
-import { rect, pixels, scaleFor, windowFor } from './layout.js';
+import { treeBounds } from './geometry.js';
 
 function nonEmptyString(value) {
   if (value === null || value === undefined || typeof value.toString !== 'function') return null;
@@ -17,30 +17,6 @@ function readText(view, classes) {
     return Boolean(view.isSecureTextEntry()) ? null : nonEmptyString(view.text());
   }
   return null;
-}
-
-function treeBounds(root, space) {
-  const scale = scaleFor(root);
-  const local = view => pixels(rect(view.bounds()), scale);
-  const relative = (view, reference) => pixels(rect(view.convertRect_toView_(view.bounds(), reference)), scale);
-  switch (space) {
-    case 'local': return local;
-    case 'target': return view => relative(view, root);
-    case 'parent':
-      return view => {
-        const parent = view.superview();
-        return parent ? relative(view, parent) : local(view);
-      };
-    case 'window': {
-      const window = windowFor(root);
-      return view => relative(view, window);
-    }
-    case 'screen': {
-      const screen = windowFor(root).screen().coordinateSpace();
-      return view => pixels(rect(view.convertRect_toCoordinateSpace_(view.bounds(), screen)), scale);
-    }
-    default: throw new TypeError('Invalid tree space');
-  }
 }
 
 export async function tree(target, depth = 3, space) {

@@ -1,25 +1,6 @@
 import { runOnMainThread } from '../../common/main-thread.js';
-import { rectValue } from '../../common/geometry.js';
 import { requireView } from '../../element/target.js';
-
-export function rect(rectangle) {
-  const value = rectValue(rectangle);
-  if (!value) throw new Error('Invalid UIKit rectangle');
-  return value;
-}
-export function pixels(rectangle, scale) {
-  return Object.fromEntries(Object.entries(rectangle).map(([key, value]) => [key, value * scale]));
-}
-export function windowFor(view) {
-  const window = view.window();
-  if (window === null) throw new Error('UIView is not attached to a window');
-  return window;
-}
-export function scaleFor(view) {
-  const scale = Number(windowFor(view).screen().scale());
-  if (!(scale > 0)) throw new Error('UIView screen scale is unavailable');
-  return scale;
-}
+import { rect, pixels, scaleFor } from './geometry.js';
 
 function edges(insets, scale) {
   const [top, left, bottom, right] = insets;

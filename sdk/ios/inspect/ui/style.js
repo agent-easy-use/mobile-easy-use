@@ -2,7 +2,7 @@ import ObjC from 'frida-objc-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { requireView } from '../../element/target.js';
 import { visibilityNow } from '../../element/state.js';
-import { pixels, scaleFor } from './layout.js';
+import { pixels, scaleFor } from './geometry.js';
 
 function colorHex(color, traits) {
   const resolved = color.resolvedColorWithTraitCollection_(traits);
