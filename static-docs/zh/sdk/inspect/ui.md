@@ -213,7 +213,7 @@ if (style.visibleBounds) console.log(style.visibleBounds)
 
 [isVisible](#isVisible) 对 `full` 和 `partial` 都返回 `true`。可见性判断考虑控件及其父级的显示状态、不透明度和可见范围。如果要确认其他控件的遮挡或复杂形状的裁剪效果，可以查看[窗口截图](#screenshotElementInWindow)。
 
-- `visibilityReason` 给出一个原因，例如控件自身隐藏（`hidden`）、父级隐藏（`ancestorHidden`）、不透明度过低（`transparent`）或超出窗口可见范围（`outsideWindow`）。`clipped` 表示 Android 上的矩形裁剪或 iOS 控件自身的实心矩形蒙版裁剪。iOS 上的父级裁剪（包括实心矩形蒙版）显示为 `ancestorClipping`。
+- `visibilityReason` 给出一个原因，例如控件自身隐藏（`hidden`）、父级隐藏（`ancestorHidden`）、不透明度过低（`transparent`）或超出窗口可见范围（`outsideWindow`）。裁剪原因在 Android 上可显示为 `clipped`，在 iOS 上可显示为 `ancestorClipping`（父级裁剪）。
 - `visibleBounds` 表示剩余可见区域。`x`、`y` 是左上角的屏幕坐标，`width`、`height` 是宽高，单位均为 px。要与 [tree](#tree) 中的 `bounds` 比较，请将 `space` 设为 `'screen'`。
 
 ### 哪些样式影响了显示效果？

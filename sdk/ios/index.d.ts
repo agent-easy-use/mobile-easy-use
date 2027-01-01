@@ -212,7 +212,7 @@ declare global {
   interface IOSInspectUiApi {
     /** True when the query resolves. A supplied UIView still exists when detached. */
     isExisting(target: IOSViewTarget): Promise<boolean>;
-    /** Requires a window, visible ancestors, effective alpha > 0.01 and a nonempty area after window, screen, ancestor clipping and simple rectangular masks. Overlap by other views is ignored. */
+    /** Requires a window, visible ancestors, effective alpha > 0.01 and a nonempty area after window, screen and ancestor clipping. Overlap by other views is ignored. */
     isVisible(target: IOSViewTarget): Promise<boolean>;
     /** True when the target exists and fails the visibility check. */
     isHidden(target: IOSViewTarget): Promise<boolean>;
@@ -316,7 +316,7 @@ declare global {
     visible: 'full' | 'partial' | 'none';
     /** One observed cause for partial or none. transparent means combined opacity ≤ 0.01. */
     visibilityReason?: 'detached' | 'hidden' | 'ancestorHidden' | 'windowHidden' | 'transparent'
-      | 'zeroSize' | 'clipped' | 'ancestorClipping' | 'outsideWindow' | 'outsideScreen';
+      | 'zeroSize' | 'ancestorClipping' | 'outsideWindow' | 'outsideScreen';
     /** Remaining rectangle in screen pixels for partial visibility only. */
     visibleBounds?: IOSUIRect;
     alpha: number;

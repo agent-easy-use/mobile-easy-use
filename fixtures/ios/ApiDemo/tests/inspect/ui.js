@@ -332,49 +332,6 @@ describe('inspect.ui', () => {
     expect('transform' in parent).toBe(false);
   });
 
-  test('visibility tracks a rectangular maskView as it moves and is removed', async () => {
-    await runOnMainThread(() => {
-      const mask = ObjC.classes.UIView.alloc().initWithFrame_([[5, 6], [30, 24]]);
-      mask.setBackgroundColor_(ObjC.classes.UIColor.blackColor());
-      scene.button.setMaskView_(mask);
-      mask.release();
-    });
-    const button = (await ui.tree(scene.button, 0, 'screen')).bounds;
-    const partial = await ui.style(scene.button);
-    const scale = partial.scale;
-    expect(partial.visible).toBe('partial');
-    expect(partial.visibilityReason).toBe('clipped');
-    expect(partial.visibleBounds).toEqual({
-      x: button.x + 5 * scale, y: button.y + 6 * scale, width: 30 * scale, height: 24 * scale,
-    });
-    expect(await ui.isVisible(scene.button)).toBe(true);
-    expect(await ui.isHidden(scene.button)).toBe(false);
-
-    await runOnMainThread(() => scene.button.maskView().setFrame_([[90, 0], [30, 24]]));
-    const hidden = await ui.style(scene.button);
-    expect(hidden.visible).toBe('none');
-    expect(hidden.visibilityReason).toBe('clipped');
-    expect('visibleBounds' in hidden).toBe(false);
-    expect(await ui.isVisible(scene.button)).toBe(false);
-    expect(await ui.isHidden(scene.button)).toBe(true);
-    await runOnMainThread(() => scene.button.setMaskView_(null));
-    expect((await ui.style(scene.button)).visible).toBe('full');
-  });
-
-  test('a parent layer mask clips descendants independently of clipsToBounds', async () => {
-    await runOnMainThread(() => {
-      const mask = ObjC.classes.CALayer.layer();
-      mask.setFrame_([[0, 0], [32, 100]]);
-      mask.setBackgroundColor_(ObjC.classes.UIColor.blackColor().CGColor());
-      scene.parent.setClipsToBounds_(false);
-      scene.parent.layer().setMask_(mask);
-    });
-    const partial = await ui.style(scene.button);
-    expect(partial.visible).toBe('partial');
-    expect(partial.visibilityReason).toBe('ancestorClipping');
-    expect(partial.visibleBounds.width).toBe(20 * partial.scale);
-  });
-
   test('style reports partial bounds in screen pixels and shares visibility with state', async () => {
     await runOnMainThread(() => {
       scene.parent.setAlpha_(0.5);
