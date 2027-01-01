@@ -237,7 +237,7 @@ Results also include `className`, `unit` (`px`), and Android `density` or iOS `s
 
 When the content is empty and a placeholder is available, Android TextView (including EditText) and iOS UITextField return it in `text.placeholder`. The `content` field stays empty.
 
-Android reports layout details only for the main text. After layout, it provides `lineCount`, `lineWidths` in px and `ellipsized` within `text`. Only when `ellipsized` is `true` does `displayedText` contain the text with the ellipsis.
+When `content` is nonempty and layout is complete, Android provides `lineCount`, `lineWidths` in px and `ellipsized` within `text`. Only when `ellipsized` is `true` does `displayedText` contain the text with the ellipsis.
 
 ### Image controls
 

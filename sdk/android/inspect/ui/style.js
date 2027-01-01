@@ -58,8 +58,8 @@ function textStyle(view) {
   };
   if (!text.content) {
     const placeholder = target.getHint()?.toString();
-    // getLayout() describes the empty input, not the hint.
-    if (placeholder) return { ...text, placeholder };
+    if (placeholder) text.placeholder = placeholder;
+    return text;
   }
   const layout = target.getLayout();
   if (!layout) return text;

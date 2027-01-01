@@ -237,7 +237,7 @@ Android 分别给出平移、缩放、旋转（度）及适用的变换中心。
 
 正文为空且有占位文字时，Android TextView（含 EditText）和 iOS UITextField 在 `text.placeholder` 中返回占位文字，`content` 保持为空字符串。
 
-Android 的排版信息仅针对正文。完成排版后，`text` 还包含行数 `lineCount`、各行宽度 `lineWidths`（px）和是否发生省略 `ellipsized`。仅当 `ellipsized` 为 `true` 时，`displayedText` 提供带省略号的文本。
+Android 上，正文非空且已完成排版时，`text` 还包含行数 `lineCount`、各行宽度 `lineWidths`（px）和是否发生省略 `ellipsized`。仅当 `ellipsized` 为 `true` 时，`displayedText` 提供带省略号的文本。
 
 ### 图片控件
 

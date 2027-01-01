@@ -211,6 +211,15 @@ describe('inspect.ui', () => {
     } finally { disposeTree(content); }
   });
 
+  test('style omits layout fields for an empty input without a placeholder', async () => {
+    expect(await runOnMainThread(() => scene.field.getLayout() !== null)).toBe(true);
+    const { text } = await ui.style(scene.field);
+    expect(text.content).toBe('');
+    for (const key of ['placeholder', 'lineCount', 'lineWidths', 'ellipsized', 'displayedText']) {
+      expect(key in text).toBe(false);
+    }
+  });
+
   test('style distinguishes the placeholder from current input and restores it after clearing', async () => {
     const setInput = value => runOnMainThread(() => {
       Java.cast(scene.field, Java.use('android.widget.TextView')).setText(Java.use('java.lang.String').$new(value));
