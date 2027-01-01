@@ -44,6 +44,8 @@ XCTest 启动目标 App 后，`startHost()` 将就绪日志中的 PID 传给 Loa
 
 **真机** 通过 devicectl 并行查询 Bundle ID 对应的安装路径和 PID 对应的进程信息，直接读取标准输出中的 JSON。仅当可执行文件位于目标 App 根目录时才附加 LLDB，排除扩展进程。
 
+真机 attach 前，临时 LLDB 进程通过 `target.parallel-module-load false` 串行加载模块，规避 [LLVM #234132](https://github.com/llvm/llvm-project/pull/234132) 描述的 DeviceSupport 路径缓存并发问题。模拟器沿用默认加载方式。
+
 **共用的 LLDB 配置：**模拟器和真机均在 attach 前关闭 `symbol-file.dwarf-debugmap`，在 `wait_for_process` 确认进程停止后关闭 `symbol-file.symtab`。attach 阶段保留 symtab，以建立 dyld 模块跟踪；不能将两个插件都提前关闭，也不能仅以真机 attach 命令返回作为关闭时机。配置只影响本次临时 LLDB 进程，不修改全局设置。
 
 Node.js 通过 `xcrun lldb -P` 获取当前 Xcode 的 Python 绑定路径，再用 `xcrun python3` 执行 `run_lldb.py`，不硬编码 Xcode 安装位置。命令解释器不启动后台事件处理线程：attach 期间由 `wait_for_process` 消费事件，后续由同步 `Continue()` 处理停止事件。命令失败返回非零退出码，LLDB 实例在 `finally` 中销毁。

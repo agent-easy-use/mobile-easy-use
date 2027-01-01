@@ -89,6 +89,9 @@ async function runLLDB({ simulator, deviceId }, pid) {
     'settings set target.memory-module-load-level minimal',
     'settings set target.experimental.swift-tasks-plugin-enabled false',
     'plugin disable symbol-file.dwarf-debugmap',
+    // Avoid racing LLDB's DeviceSupport path cache on device attach (llvm/llvm-project#234132).
+    // This is independent of target.preload-symbols. Leave simulator loads unchanged.
+    ...(simulator ? [] : ['settings set target.parallel-module-load false']),
     ...attach,
     `command script import ${JSON.stringify(join(directory, 'load_mobile_easy_use.py'))}`,
     'mobile-easy-use-load',

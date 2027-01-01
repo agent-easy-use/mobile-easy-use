@@ -21,10 +21,17 @@ export function resolveRelease(
   });
   const release = compatible.sort(semver.rcompare)[0];
   if (!release) throw new Error(`No compatible MEU release for npm ${version}`);
+  // Older bundles were published under their native version. New bundles
+  // record the npm tag that first shipped them, even as the npm range grows.
+  const githubTag = catalog.releases[release].githubTag ?? `v${release}`;
+  const tagVersion = semver.valid(githubTag);
+  if (!tagVersion || githubTag !== `v${tagVersion}`) {
+    throw new Error(`Invalid GitHub tag for release ${release}`);
+  }
   function asset(kind, version) {
     const sha256 = catalog.releases[version]?.sha256?.[kind];
     if (!/^[a-f0-9]{64}$/.test(sha256)) throw new Error(`Invalid or missing SHA256 for ${kind} ${version}`);
-    return { kind, version, sha256 };
+    return { kind, version, githubTag, sha256 };
   }
   return {
     releaseVersion: release,

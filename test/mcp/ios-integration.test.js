@@ -68,7 +68,11 @@ for (const simulator of [false, true]) {
     assert.equal(command, 'xcrun');
     assert.equal(args[0], 'python3');
     assert.match(args[1], /run_lldb\.py$/);
-    assert.ok(args.includes(simulator ? 'process attach --pid 42' : 'device process attach -p 42'));
+    const attach = args.indexOf(simulator ? 'process attach --pid 42' : 'device process attach -p 42');
+    assert.ok(attach >= 0);
+    const serialLoad = args.indexOf('settings set target.parallel-module-load false');
+    if (simulator) assert.equal(serialLoad, -1);
+    else assert.ok(serialLoad >= 0 && serialLoad < attach);
     if (!simulator) assert.ok(args.includes('device select "UDID"'));
     assert.equal(args.at(-1), 'mobile-easy-use-load');
     assert.equal(env.MOBILE_EASY_USE_LLDB_PID, '42');
