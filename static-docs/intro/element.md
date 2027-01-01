@@ -25,7 +25,7 @@ meu inspect ui layout --target meuId::12
 meu drive click --target meuId::12
 ```
 
-Use `meuId` only in the current session. It expires when the view is released, the session ends or the app exits. For reusable scripts, prefer a stable resource name, accessibility identifier or path.
+The same view instance keeps its `meuId` throughout the session. A list can reuse that view to show a different item. It expires when the view is released, the session ends or the app exits. For reusable scripts, prefer a stable resource name, accessibility identifier or path.
 
 ## A visible control cannot be found
 

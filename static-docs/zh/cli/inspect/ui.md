@@ -38,7 +38,7 @@ meu inspect ui tree --target R.id.checkout --depth 1
 }
 ```
 
-每个节点都带有临时标识 `meuId`。上例中按钮的 `meuId` 为 `12`，在同一会话中就可以用 `meuId::12` 精确查询这个控件、继续查看它的子树，或通过 `drive` 操作它。控件被释放、会话结束或应用退出后，标识失效。
+同一会话中，多次查询同一个控件实例会得到相同的 `meuId`。上例中按钮的 `meuId` 为 `12`，在同一会话中就可以用 `meuId::12` 精确查询这个控件、继续查看它的子树，或通过 `drive` 操作它。控件被释放、会话结束或应用退出后，标识失效。
 
 ```sh
 meu inspect ui tree --target meuId::12
@@ -56,7 +56,7 @@ meu inspect ui tree --target R.id.checkout --space target
 下面是其中一个按钮的部分返回字段。
 
 ```json
-{"meuId":24,"bounds":{"x":24,"y":120,"width":320,"height":96}}
+{"meuId":12,"bounds":{"x":24,"y":120,"width":320,"height":96}}
 ```
 
 比较两个节点的 `bounds.x`，就能判断左边缘是否对齐。
@@ -71,11 +71,11 @@ meu inspect ui tree --target R.id.checkout --space target
 | `window` | 控件所在窗口 |
 | `screen` | 设备屏幕 |
 
-如果两个按钮的左边缘对齐、宽度却不同，可以对照它们的实际尺寸、内容边距和布局规则。每次查询 `tree` 都会分配新的 `meuId`，假设这次返回的两个按钮的标识分别为 `24` 和 `25`。
+如果两个按钮的左边缘对齐、宽度却不同，可以对照它们的实际尺寸、内容边距和布局规则。假设另一个按钮的 `meuId` 为 `13`。
 
 ```sh
-meu inspect ui layout --target meuId::24
-meu inspect ui layout --target meuId::25
+meu inspect ui layout --target meuId::12
+meu inspect ui layout --target meuId::13
 ```
 
 ## 排查按钮只显示了一部分的原因
@@ -83,7 +83,7 @@ meu inspect ui layout --target meuId::25
 即使 `visible` 返回 `true`，按钮也可能只有一部分可见。用 `style` 查看可见区域和原因。
 
 ```sh
-meu inspect ui style --target meuId::24
+meu inspect ui style --target meuId::12
 ```
 
 例如，下面这组字段表示按钮的一部分超出了窗口的可见范围，剩下的区域宽 320 px、高 48 px，左上角位于屏幕坐标 `(32, 0)`。
@@ -99,7 +99,7 @@ meu inspect ui style --target meuId::24
 如果 `style` 返回 `full`，按钮看起来却仍然不完整，可以在窗口截图中标出按钮，确认是否有其他控件遮挡。
 
 ```sh
-meu inspect ui screenshot --target meuId::24 --in-window
+meu inspect ui screenshot --target meuId::12 --in-window
 ```
 
 ## 截取当前窗口

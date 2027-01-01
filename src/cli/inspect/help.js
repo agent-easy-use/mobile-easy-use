@@ -72,7 +72,7 @@ Target a control
   Add --space target to compare controls relative to the container.
     meu inspect ui tree --target R.id.checkout --space target
 
-  Each tree query assigns a temporary meuId to each returned node.
+  The same view keeps its meuId across tree queries in this session.
   If the selected node has meuId 12, use meuId::12 in the same session.
 
 Inspect that exact control

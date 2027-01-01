@@ -1,6 +1,7 @@
 import Java from 'frida-java-bridge';
 const { ui } = inspect;
 const { runOnMainThread } = common;
+import { execInspectUi } from '../../../../../sdk/common/cli/inspect-ui.js';
 import { requestController } from '../../../../../sdk/common/controller.js';
 import { createScene, removeScene, disposeTree, treeBounds } from './helpers/ui-scene.js';
 const { describe, test, beforeEach, afterEach, expect, run } = Test.create();
@@ -85,19 +86,33 @@ describe('inspect.ui', () => {
     expect(error instanceof TypeError).toBe(true);
   });
 
+  test('CLI and MCP trees omit native handles and keep IDs across subtree queries', async () => {
+    const root = await execInspectUi({ operation: 'tree', target: scene.panel, depth: 2 });
+    const parent = root.children[0];
+    const button = parent.children[0];
+    for (const node of [root, parent, button]) expect('target' in node).toBe(false);
+    expect(new Set([root.meuId, parent.meuId, button.meuId]).size).toBe(3);
+
+    const subtree = await execInspectUi({ operation: 'tree', target: 'meuId::' + parent.meuId, depth: 1, space: 'target' });
+    expect(subtree.meuId).toBe(parent.meuId);
+    expect(subtree.children[0].meuId).toBe(button.meuId);
+    expect(subtree.children[0].text).toBe('Inspect');
+    expect('bounds' in subtree.children[0]).toBe(true);
+  });
+
   test('tree preserves native identity and depth and nodes feed other APIs', async () => {
     const root = await ui.tree(['tag::inspect.ui.panel'], 1, 'local');
     try {
       expect(Object.keys(root).sort()).toEqual(['bounds', 'children', 'className', 'meuId', 'target']);
       expect(root.className).toBe('android.widget.FrameLayout');
       expect(Number.isSafeInteger(root.meuId)).toBe(true);
-      expect(root.children[0].meuId).toBe(root.meuId + 1);
+      expect(root.children[0].meuId === root.meuId).toBe(false);
       const target = 'meuId::' + root.meuId;
-      const again = await ui.tree(target, 0);
+      const again = await ui.tree(target, 1);
       try {
-        expect(again.meuId > root.meuId).toBe(true);
+        expect(again.meuId).toBe(root.meuId);
         expect(await ui.isExisting(target)).toBe(true);
-        expect(await ui.isExisting('meuId::' + again.meuId)).toBe(true);
+        expect(again.children.map(node => node.meuId)).toEqual(root.children.map(node => node.meuId));
       } finally { disposeTree(again); }
       expect(await ui.isExisting('meuId::' + root.children[1].meuId)).toBe(true);
       expect(await ui.isExisting('meuId::999999')).toBe(false);

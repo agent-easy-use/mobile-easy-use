@@ -38,7 +38,7 @@ meu inspect ui tree --target R.id.checkout --depth 1
 }
 ```
 
-Each node has a temporary `meuId`. The button above has `meuId` 12. Pass `meuId::12` in the same session to inspect that exact control, explore its subtree or interact with it using `drive`. The ID expires when the control is released, the session ends or the app exits.
+The same view instance keeps its `meuId` across queries in a session. The button above has `meuId` 12. Pass `meuId::12` in the same session to inspect that exact control, explore its subtree or interact with it using `drive`. The ID expires when the control is released, the session ends or the app exits.
 
 ```sh
 meu inspect ui tree --target meuId::12
@@ -56,7 +56,7 @@ meu inspect ui tree --target R.id.checkout --space target
 An excerpt from one button in the result follows.
 
 ```json
-{"meuId":24,"bounds":{"x":24,"y":120,"width":320,"height":96}}
+{"meuId":12,"bounds":{"x":24,"y":120,"width":320,"height":96}}
 ```
 
 Compare the two nodes’ `bounds.x` values to check whether their left edges line up.
@@ -71,11 +71,11 @@ Specifying `--space` adds `bounds` to each node. The fields `x`, `y`, `width` an
 | `window` | The containing window |
 | `screen` | The device screen |
 
-If two buttons line up on the left but have different widths, compare their sizes, insets and layout rules. Each `tree` query assigns fresh `meuId` values. Suppose the two buttons have IDs 24 and 25 in this result.
+If two buttons line up on the left but have different widths, compare their sizes, insets and layout rules. Suppose the other button has `meuId` 13.
 
 ```sh
-meu inspect ui layout --target meuId::24
-meu inspect ui layout --target meuId::25
+meu inspect ui layout --target meuId::12
+meu inspect ui layout --target meuId::13
 ```
 
 ## Investigate a partly visible button
@@ -83,7 +83,7 @@ meu inspect ui layout --target meuId::25
 Even when `visible` returns `true`, only part of the button may be visible. Use `style` to find the visible area and a reason.
 
 ```sh
-meu inspect ui style --target meuId::24
+meu inspect ui style --target meuId::12
 ```
 
 In this excerpt, part of the button extends beyond the visible window. The remaining area is 320 × 48 px and starts at screen coordinates `(32, 0)`.
@@ -99,7 +99,7 @@ In this excerpt, part of the button extends beyond the visible window. The remai
 If `style` reports `full` but the button still looks cut off, highlight it in a window screenshot to check whether another control covers it.
 
 ```sh
-meu inspect ui screenshot --target meuId::24 --in-window
+meu inspect ui screenshot --target meuId::12 --in-window
 ```
 
 ## Capture the window
