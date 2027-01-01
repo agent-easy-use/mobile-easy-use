@@ -428,18 +428,21 @@ describe('inspect.ui', () => {
   });
 
   test('element screenshot returns a local image and supports visual assertions', async () => {
-    const element = await ui.screenshotElement(scene.button, { detailed: true });
-    const window = await ui.screenshotElementInWindow(scene.button, false, { detailed: true });
-    expect(element.highlight, 'Element image has no annotation').toBe(null);
+    const element = await ui.screenshotElement(scene.button);
+    const window = await ui.screenshotElementInWindow(scene.button, false);
+    expect('highlight' in element).toBe(false);
     expect(element.width, 'Element image has positive width').toBeGreaterThan(0);
     expect(element.height, 'Element image has positive height').toBeGreaterThan(0);
     expect(element.width < window.width, 'Element image is narrower than the window').toBe(true);
     expect(element.height < window.height, 'Element image is shorter than the window').toBe(true);
-    expect(element.sourceBounds.width, 'Crop width matches native bounds').toBe(element.width);
-    expect(element.sourceBounds.height, 'Crop height matches native bounds').toBe(element.height);
+    const screen = await treeBounds(scene.button, 'screen');
+    expect(element.screenX).toBe(screen.x);
+    expect(element.screenY).toBe(screen.y);
+    expect(element.width).toBe(screen.width);
+    expect(element.height).toBe(screen.height);
     await expect(scene.button).toMatchElementScreenshot(element.filePath, { maxDiffPixelRatio: 0 });
     await expect(scene.button).not.toMatchElementScreenshot(window.filePath);
-    const currentWindow = await ui.screenshotWindow({ detailed: true });
+    const currentWindow = await ui.screenshotWindow();
     await expect().toMatchWindowScreenshot(currentWindow.filePath, { maxDiffPixelRatio: 0 });
   });
 
@@ -449,7 +452,7 @@ describe('inspect.ui', () => {
     expect(missing, 'Missing element cannot be captured').toBe(true);
     await runOnMainThread(() => scene.button.setVisibility(4));
     let hidden = false;
-    try { await ui.screenshotElement(scene.button, { detailed: true }); } catch (_) { hidden = true; }
+    try { await ui.screenshotElement(scene.button); } catch (_) { hidden = true; }
     expect(hidden, 'Hidden element cannot be captured').toBe(true);
   });
 
@@ -457,16 +460,13 @@ describe('inspect.ui', () => {
     const root = await ui.tree(scene.parent, 1);
     try {
       const before = await treeBounds(scene.button, 'window');
-      const original = await ui.screenshotWindow({ detailed: true });
-      const marked = await ui.screenshotElementInWindow(root.children[0].target, true, { detailed: true });
-      expect(original.highlight).toBe(null);
-      expect(marked.format).toBe('png');
+      const original = await ui.screenshotWindow();
+      const marked = await ui.screenshotElementInWindow(root.children[0].target);
+      expect('highlight' in original).toBe(false);
+      expect(marked.filePath.endsWith('.png')).toBe(true);
       expect(marked.width).toBe(original.width);
       expect(marked.height).toBe(original.height);
-      expect(marked.highlight.width).toBe(80);
-      expect(marked.highlight.height).toBe(40);
-      expect(marked.highlight.x).toBe(before.x - marked.sourceBounds.x);
-      expect(marked.highlight.y).toBe(before.y - marked.sourceBounds.y);
+      expect(marked.highlight).toBe(true);
       const compared = await requestController('screenshot.compare', { actualPath: marked.filePath, baselinePath: original.filePath, options: { maxDiffPixelRatio: 0 } });
       expect(compared.ok).toBe(true);
       expect(compared.responsePayload.matches).toBe(false);
@@ -477,9 +477,13 @@ describe('inspect.ui', () => {
 
   test('screenshot clips highlight at the window edge and rejects missing targets', async () => {
     await runOnMainThread(() => scene.button.setTranslationX(-60));
-    const image = await ui.screenshotElementInWindow(scene.button, true, { detailed: true });
-    expect(image.highlight.x).toBe(0);
-    expect(image.highlight.width).toBeLessThan(80);
+    const image = await ui.screenshotElementInWindow(scene.button);
+    expect(image.highlight).toBe(true);
+    const crop = await ui.screenshotElement(scene.button);
+    const screen = await treeBounds(scene.button, 'screen');
+    expect(crop.screenX).toBe(image.screenX);
+    expect(crop.screenY).toBe(screen.y);
+    expect(crop.width).toBe(screen.x + screen.width - image.screenX);
     let rejected = false;
     try { await ui.screenshotElementInWindow(['tag::inspect.ui.missing']); } catch (_) { rejected = true; }
     expect(rejected).toBe(true);
@@ -502,12 +506,13 @@ describe('inspect.ui', () => {
         if (Date.now() >= deadline) throw new Error('Popup did not layout');
         await new Promise(resolve => setTimeout(resolve, 16));
       }
-      const image = await ui.screenshotElementInWindow(content, true, { detailed: true });
+      const image = await ui.screenshotElementInWindow(content);
       expect(image.width).toBe(200);
       expect(image.height).toBe(150);
-      expect(image.highlight).toEqual({ x: 0, y: 0, width: 200, height: 150 });
+      expect(image.highlight).toBe(true);
       const screen = await treeBounds(content, 'screen');
-      expect(image.region).toEqual(screen);
+      expect(image.screenX).toBe(screen.x);
+      expect(image.screenY).toBe(screen.y);
     } finally {
       if (popup) {
         await runOnMainThread(() => popup.dismiss());

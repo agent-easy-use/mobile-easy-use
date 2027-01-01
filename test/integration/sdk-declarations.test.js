@@ -253,10 +253,17 @@ for (const [platform, prefix] of [['android', 'Android'], ['ios', 'IOS']]) {
       expect(target).not.toMatchWindowScreenshot('baseline.png');
       const element: ${prefix}UIScreenshot = await ui.screenshotElement(target);
       const window: ${prefix}UIScreenshot = await ui.screenshotWindow();
-      // @ts-expect-error geometry is opt-in
-      window.region;
-      const width: number = (await ui.screenshotWindow({ detailed: true })).region.width;
-      const marked: ${prefix}UIScreenshot = await ui.screenshotElementInWindow(target, false);
+      const screenX: number = element.screenX;
+      const screenY: number = window.screenY;
+      const marked = await ui.screenshotElementInWindow(target);
+      const highlight: true | undefined = marked.highlight;
+      await ui.screenshotElementInWindow(target, false);
+      // @ts-expect-error screenshot metadata is always returned
+      await ui.screenshotWindow({ detailed: true });
+      // @ts-expect-error element screenshots have no options
+      await ui.screenshotElement(target, { detailed: true });
+      // @ts-expect-error only the highlight toggle remains
+      await ui.screenshotElementInWindow(target, true, { detailed: true });
       // @ts-expect-error the ambiguous screenshot method was removed
       ui.screenshot(target);
       // @ts-expect-error an element target is required

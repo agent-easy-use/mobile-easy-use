@@ -248,36 +248,25 @@ Save the entire current app window.
 ### Example
 
 ```js
-const image = await inspect.ui.screenshotWindow()
-return { path: image.filePath, width: image.width, height: image.height }
+return await inspect.ui.screenshotWindow()
 ```
-
-### Parameters
-
-| Parameter | Description |
-| --- | --- |
 
 ### Return value
 
 | Value or field | Type | Description |
 | --- | --- | --- |
 | `filePath` | string | Image file path on the host. |
-| `width`、`height` | number | Output width and height in pixels. |
-
-For format, capture bounds, highlight, timestamp, and rendering method, use `inspect.ui.screenshotWindow({ detailed: true })`.
-
+| `screenX`, `screenY` | number | Top-left corner of the captured area in screen pixels. |
+| `width`, `height` | number | Output width and height in pixels. |
 
 ## inspect.ui.screenshotElement {#screenshotElement}
 
 Element screenshots crop the window image. Overlapping views may appear in the crop.
 
-Crop the target element from its window.
-
 ### Example
 
 ```js
-const image = await inspect.ui.screenshotElement('R.id.api_menu_input')
-return { path: image.filePath, width: image.width, height: image.height }
+return await inspect.ui.screenshotElement('R.id.api_menu_input')
 ```
 
 ### Parameters
@@ -291,20 +280,17 @@ return { path: image.filePath, width: image.width, height: image.height }
 | Value or field | Type | Description |
 | --- | --- | --- |
 | `filePath` | string | Image file path on the host. |
-| `width`、`height` | number | Output width and height in pixels. |
-
-For format, capture bounds, highlight, timestamp, and rendering method, use `inspect.ui.screenshotElement(target, { detailed: true })`.
-
+| `screenX`, `screenY` | number | Top-left corner of the captured area in screen pixels. |
+| `width`, `height` | number | Output width and height in pixels. |
 
 ## inspect.ui.screenshotElementInWindow {#screenshotElementInWindow}
 
-Save the target window and optionally highlight the element.
+Capture the target’s window and highlight the control by default.
 
 ### Example
 
 ```js
-const image = await inspect.ui.screenshotElementInWindow('R.id.api_menu_input', true)
-return { path: image.filePath, width: image.width, height: image.height }
+return await inspect.ui.screenshotElementInWindow('R.id.api_menu_input')
 ```
 
 ### Parameters
@@ -319,6 +305,6 @@ return { path: image.filePath, width: image.width, height: image.height }
 | Value or field | Type | Description |
 | --- | --- | --- |
 | `filePath` | string | Image file path on the host. |
-| `width`、`height` | number | Output width and height in pixels. |
-
-For format, capture bounds, highlight, timestamp, and rendering method, use `inspect.ui.screenshotElementInWindow(target, true, { detailed: true })`.
+| `screenX`, `screenY` | number | Top-left corner of the captured area in screen pixels. |
+| `width`, `height` | number | Output width and height in pixels. |
+| `highlight` | boolean | Present only when the target is marked in the image. Its value is `true`. |

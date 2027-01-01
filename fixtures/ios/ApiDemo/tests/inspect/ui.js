@@ -438,18 +438,21 @@ describe('inspect.ui', () => {
   });
 
   test('element screenshot returns a local image and supports visual assertions', async () => {
-    const element = await ui.screenshotElement(scene.button, { detailed: true });
-    const window = await ui.screenshotElementInWindow(scene.button, false, { detailed: true });
-    expect(element.highlight, 'Element image has no annotation').toBe(null);
+    const element = await ui.screenshotElement(scene.button);
+    const window = await ui.screenshotElementInWindow(scene.button, false);
+    expect('highlight' in element).toBe(false);
     expect(element.width, 'Element image has positive width').toBeGreaterThan(0);
     expect(element.height, 'Element image has positive height').toBeGreaterThan(0);
     expect(element.width < window.width, 'Element image is narrower than the window').toBe(true);
     expect(element.height < window.height, 'Element image is shorter than the window').toBe(true);
-    expect(element.sourceBounds.width, 'Crop width matches native bounds').toBe(element.width);
-    expect(element.sourceBounds.height, 'Crop height matches native bounds').toBe(element.height);
+    const screen = (await ui.tree(scene.button, 0, 'screen')).bounds;
+    expect(element.screenX).toBe(screen.x);
+    expect(element.screenY).toBe(screen.y);
+    expect(element.width).toBe(screen.width);
+    expect(element.height).toBe(screen.height);
     await expect(scene.button).toMatchElementScreenshot(element.filePath, { maxDiffPixelRatio: 0 });
     await expect(scene.button).not.toMatchElementScreenshot(window.filePath);
-    const currentWindow = await ui.screenshotWindow({ detailed: true });
+    const currentWindow = await ui.screenshotWindow();
     await expect().toMatchWindowScreenshot(currentWindow.filePath, { maxDiffPixelRatio: 0 });
   });
 
@@ -459,20 +462,20 @@ describe('inspect.ui', () => {
     expect(missing, 'Missing element cannot be captured').toBe(true);
     await runOnMainThread(() => scene.button.setHidden_(true));
     let hidden = false;
-    try { await ui.screenshotElement(scene.button, { detailed: true }); } catch (_) { hidden = true; }
+    try { await ui.screenshotElement(scene.button); } catch (_) { hidden = true; }
     expect(hidden, 'Hidden element cannot be captured').toBe(true);
   });
 
   test('screenshot saves window original and highlights a native tree target', async () => {
     const root = await ui.tree(scene.parent, 1);
     const before = (await ui.tree(scene.button, 0, 'window')).bounds;
-    const original = await ui.screenshotWindow({ detailed: true });
-    const marked = await ui.screenshotElementInWindow(root.children[0].target, true, { detailed: true });
-    expect(original.highlight).toBe(null);
-    expect(marked.format).toBe('png');
+    const original = await ui.screenshotWindow();
+    const marked = await ui.screenshotElementInWindow(root.children[0].target);
+    expect('highlight' in original).toBe(false);
+    expect(marked.filePath.endsWith('.png')).toBe(true);
     expect(marked.width).toBe(original.width);
     expect(marked.height).toBe(original.height);
-    expect(marked.highlight).toEqual(before);
+    expect(marked.highlight).toBe(true);
     const compared = await requestController('screenshot.compare', { actualPath: marked.filePath, baselinePath: original.filePath, options: { maxDiffPixelRatio: 0 } });
     expect(compared.ok).toBe(true);
     expect(compared.responsePayload.matches).toBe(false);
@@ -492,15 +495,19 @@ describe('inspect.ui', () => {
         window.addSubview_(view);
         window.setHidden_(false);
       });
-      const image = await ui.screenshotElementInWindow(view, true, { detailed: true });
+      const image = await ui.screenshotElementInWindow(view);
       const own = await ui.layout(view);
       const geometry = (await ui.tree(view, 0, 'window')).bounds;
       expect(image.width).toBe(200 * own.scale);
       expect(image.height).toBe(150 * own.scale);
-      expect(image.highlight.x).toBe(0);
-      expect(image.highlight.width).toBe(50 * own.scale);
+      expect(image.highlight).toBe(true);
       const screen = (await ui.tree(view, 0, 'screen')).bounds;
-      expect(Math.abs(screen.x - image.region.x - geometry.x)).toBeLessThan(0.01);
+      expect(Math.abs(screen.x - image.screenX - geometry.x)).toBeLessThan(0.01);
+      expect(Math.abs(screen.y - image.screenY - geometry.y)).toBeLessThan(0.01);
+      const crop = await ui.screenshotElement(view);
+      expect(crop.screenX).toBe(image.screenX);
+      expect(crop.screenY).toBe(image.screenY + geometry.y);
+      expect(crop.width).toBe(50 * own.scale);
     } finally {
       await runOnMainThread(() => {
         if (window) { window.setHidden_(true); window.release(); }

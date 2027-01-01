@@ -67,7 +67,7 @@ For `inspect.source.watch`, use a synchronous condition such as `({ get }) => ge
 
 Snapshots contain `data` and an optional `error` string. Preserve partial records on failure. Log entries contain tag, level, and message. Method records contain status, duration, and any requested callback or stack data. Source records contain requested captures and stacks. Every record includes `timestamp`, `threadId`, and `threadName` (nullable). Source snapshots can also include `location.status` (`waiting` or `bound`) and `location.method` (the bound method signature, or `null` if unavailable).
 
-Screenshots return `{ filePath, width, height }`. Request full capture metadata with `screenshotWindow({ detailed: true })`, `screenshotElement(target, { detailed: true })`, or `screenshotElementInWindow(target, true, { detailed: true })`.
+Screenshots return `{ filePath, screenX, screenY, width, height }`. The top-left corner uses screen pixels. `screenshotElementInWindow(target)` marks the target by default. Only marked images include `highlight: true`. Pass `false` as the second argument for an unmarked image.
 
 ### override — temporarily change app behavior
 

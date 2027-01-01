@@ -1,2 +1,2 @@
 export const BACKEND_PORT = 48484;
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
