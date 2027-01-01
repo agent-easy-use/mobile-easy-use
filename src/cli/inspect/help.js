@@ -118,8 +118,7 @@ Explore a container whose meuId in the result is 12
 If a control looks faded, compare alpha with effectiveAlpha when present.
 To check whether another control covers it, inspect the window
   meu inspect ui screenshot --target meuId::12 --in-window`],
-  screenshot: ['[--target <target> [--in-window]]', info.screenshot, '--target R.id.checkout --in-window', `To locate the highlight on screen, add highlight.x and highlight.y
-to screenX and screenY respectively.`],
+  screenshot: ['[--target <target> [--in-window]]', info.screenshot, '--target R.id.checkout --in-window', `Read filePath to open the saved image.`],
 };
 
 const actions = {

@@ -307,4 +307,4 @@ return await inspect.ui.screenshotElementInWindow('R.id.api_menu_input')
 | `filePath` | string | 宿主机生成的图像文件路径。 |
 | `screenX`、`screenY` | number | 截图左上角在屏幕中的坐标（px）。 |
 | `width`、`height` | number | 输出图像的像素宽高。 |
-| `highlight` | object | 高亮时返回标注框的 `x`、`y`、`width`、`height`，以图片左上角为原点，单位为 px。 |
+| `highlight` | boolean | 仅在图片中高亮目标时返回，值为 `true`。 |

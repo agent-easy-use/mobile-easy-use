@@ -133,4 +133,4 @@ meu inspect ui screenshot
 | tree | 顶层对象 | object | 以目标元素为根的节点树。每个节点都有临时标识 `meuId`，可在当前会话中用作 `--target`。 |
 | [layout](../../sdk/inspect/ui.md#layout) | 顶层对象 | object | 查看控件自身的尺寸、边距以及影响其尺寸的布局规则。 |
 | [style](../../sdk/inspect/ui.md#style) | 顶层对象 | object | 查看控件的可见状态、可见区域、不透明度、背景色、视觉变换、文本样式和图片缩放信息。 |
-| screenshot | 顶层对象 | object | `filePath` 为截图路径，`screenX`、`screenY` 为截图左上角的屏幕坐标，`width`、`height` 为图片宽高。高亮时返回相对于图片的 `highlight` 区域。单位均为 px。 |
+| screenshot | 顶层对象 | object | `filePath` 为截图路径，`screenX`、`screenY` 为截图左上角的屏幕坐标，`width`、`height` 为图片宽高。坐标和尺寸单位为 px。仅高亮时返回 `highlight: true`。 |

@@ -256,7 +256,7 @@ for (const [platform, prefix] of [['android', 'Android'], ['ios', 'IOS']]) {
       const screenX: number = element.screenX;
       const screenY: number = window.screenY;
       const marked = await ui.screenshotElementInWindow(target);
-      const highlight: ${prefix}UIRect | undefined = marked.highlight;
+      const highlight: true | undefined = marked.highlight;
       await ui.screenshotElementInWindow(target, false);
       // @ts-expect-error screenshot metadata is always returned
       await ui.screenshotWindow({ detailed: true });

@@ -29,8 +29,7 @@ describe('inspect.ui existing page screenshot', () => {
     expect(marked.width).toBe(original.width);
     expect(marked.height).toBe(original.height);
     expect('highlight' in original).toBe(false);
-    expect(marked.highlight.x).toBe(Math.floor(before.x - marked.screenX));
-    expect(marked.highlight.y).toBe(Math.floor(before.y - marked.screenY));
+    expect(marked.highlight).toBe(true);
     expect(((await ui.tree(target, 0, 'screen')).bounds)).toEqual(before);
     const comparison = await requestController('screenshot.compare', { actualPath: marked.filePath,
       baselinePath: original.filePath, options: { maxDiffPixelRatio: 0 } });

@@ -363,8 +363,8 @@ declare global {
     /** Saved image dimensions in pixels. */
     width: number;
     height: number;
-    /** Marked rectangle relative to the output image, in pixels. */
-    highlight?: AndroidUIRect;
+    /** Present only when the target is highlighted in the image. */
+    highlight?: true;
   }
 
   interface AndroidRuntimeStatus {

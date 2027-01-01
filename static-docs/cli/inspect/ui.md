@@ -133,4 +133,4 @@ Open the image at the returned `filePath`.
 | tree | Top-level object | object | Node tree rooted at the target. Each node has a temporary `meuId` for use with `--target` in this session. |
 | [layout](../../sdk/inspect/ui.md#layout) | Top-level object | object | Inspect a control’s size, insets, and the layout rules that affect its size. |
 | [style](../../sdk/inspect/ui.md#style) | Top-level object | object | Inspect visibility, visible bounds, opacity, background color, transforms, text styles and image scaling. |
-| screenshot | Top-level object | object | `filePath`, screen origin (`screenX`, `screenY`), and image dimensions (`width`, `height`). When marked, `highlight` is relative to the image. All coordinates and sizes are in pixels. |
+| screenshot | Top-level object | object | `filePath`, screen origin (`screenX`, `screenY`), and image dimensions (`width`, `height`). Only marked images include `highlight: true`. All coordinates and sizes are in pixels. |

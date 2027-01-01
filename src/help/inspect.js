@@ -9,7 +9,7 @@ export const states = {
 export const tree = 'Explore a lightweight hierarchy by class name, identifier and text. Each node has a temporary meuId for targeting that exact control in the same session.';
 export const layout = 'Inspect a control’s size, insets, and the layout rules that affect its size.';
 export const style = 'Inspect a control’s visibility, opacity, background color, transforms, text styles and image scaling.';
-export const screenshot = 'Save a window or element image. Returns filePath, screenX and screenY (top-left in screen pixels), width and height (px). With a target, in-window marks the control and returns highlight in image pixels.';
+export const screenshot = 'Save a window or element image. Returns filePath, screenX and screenY (top-left in screen pixels), width and height (px). Only marked images include highlight: true. Use in-window with a target to mark it.';
 export const log = 'Watch new app logs that match any supplied tag exactly.';
 export const logTags = `For these examples, pass Checkout as the tag:
   Android (Java)      Log.d("Checkout", "started");

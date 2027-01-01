@@ -36,7 +36,7 @@ export default async function() {
 
 - **操作和等待**。直接 `await drive.click(target)` 或 `await drive.wait(target, 'visible')`。删除对返回值的 `ok` 检查。需要恢复时，用 `try…catch` 读取异常的 `code` 和 `message`。
 - **观察记录**。`inspect.current(id)` 和 `inspect.stop(id)` 返回对应的[日志](./inspect/log.md)、[方法](./inspect/method.md)或[源码](./inspect/source.md)快照。成功时只有 `data` 和可用的源码绑定状态。采集失败时会附带 `error`，已采集的记录仍可读取。每条记录都包含 `timestamp`、`threadId` 和 `threadName`。
-- **截图**。返回文件路径、截图左上角的屏幕坐标和图像宽高。高亮时还返回图中的标注区域。
+- **截图**。返回文件路径、截图左上角的屏幕坐标和图像宽高。仅高亮时返回 `highlight: true`。
 
 这些变化适用于应用内 JavaScript，包括通过 `meu exec` 执行的脚本。CLI 和 MCP 的内置命令保留原有响应格式。
 

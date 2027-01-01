@@ -475,7 +475,7 @@ describe('inspect.ui', () => {
     expect(marked.filePath.endsWith('.png')).toBe(true);
     expect(marked.width).toBe(original.width);
     expect(marked.height).toBe(original.height);
-    expect(marked.highlight).toEqual(before);
+    expect(marked.highlight).toBe(true);
     const compared = await requestController('screenshot.compare', { actualPath: marked.filePath, baselinePath: original.filePath, options: { maxDiffPixelRatio: 0 } });
     expect(compared.ok).toBe(true);
     expect(compared.responsePayload.matches).toBe(false);
@@ -500,15 +500,14 @@ describe('inspect.ui', () => {
       const geometry = (await ui.tree(view, 0, 'window')).bounds;
       expect(image.width).toBe(200 * own.scale);
       expect(image.height).toBe(150 * own.scale);
-      expect(image.highlight.x).toBe(0);
-      expect(image.highlight.width).toBe(50 * own.scale);
+      expect(image.highlight).toBe(true);
       const screen = (await ui.tree(view, 0, 'screen')).bounds;
       expect(Math.abs(screen.x - image.screenX - geometry.x)).toBeLessThan(0.01);
       expect(Math.abs(screen.y - image.screenY - geometry.y)).toBeLessThan(0.01);
       const crop = await ui.screenshotElement(view);
       expect(crop.screenX).toBe(image.screenX);
-      expect(crop.screenY).toBe(image.screenY + image.highlight.y);
-      expect(crop.width).toBe(image.highlight.width);
+      expect(crop.screenY).toBe(image.screenY + geometry.y);
+      expect(crop.width).toBe(50 * own.scale);
     } finally {
       await runOnMainThread(() => {
         if (window) { window.setHidden_(true); window.release(); }

@@ -307,4 +307,4 @@ return await inspect.ui.screenshotElementInWindow('R.id.api_menu_input')
 | `filePath` | string | Image file path on the host. |
 | `screenX`, `screenY` | number | Top-left corner of the captured area in screen pixels. |
 | `width`, `height` | number | Output width and height in pixels. |
-| `highlight` | object | When marked, the rectangle’s `x`, `y`, `width` and `height` in pixels relative to the image’s top-left corner. |
+| `highlight` | boolean | Present only when the target is marked in the image. Its value is `true`. |

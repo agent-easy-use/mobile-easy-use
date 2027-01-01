@@ -466,10 +466,7 @@ describe('inspect.ui', () => {
       expect(marked.filePath.endsWith('.png')).toBe(true);
       expect(marked.width).toBe(original.width);
       expect(marked.height).toBe(original.height);
-      expect(marked.highlight.width).toBe(80);
-      expect(marked.highlight.height).toBe(40);
-      expect(marked.highlight.x).toBe(before.x);
-      expect(marked.highlight.y).toBe(before.y);
+      expect(marked.highlight).toBe(true);
       const compared = await requestController('screenshot.compare', { actualPath: marked.filePath, baselinePath: original.filePath, options: { maxDiffPixelRatio: 0 } });
       expect(compared.ok).toBe(true);
       expect(compared.responsePayload.matches).toBe(false);
@@ -481,12 +478,12 @@ describe('inspect.ui', () => {
   test('screenshot clips highlight at the window edge and rejects missing targets', async () => {
     await runOnMainThread(() => scene.button.setTranslationX(-60));
     const image = await ui.screenshotElementInWindow(scene.button);
-    expect(image.highlight.x).toBe(0);
-    expect(image.highlight.width).toBeLessThan(80);
+    expect(image.highlight).toBe(true);
     const crop = await ui.screenshotElement(scene.button);
+    const screen = await treeBounds(scene.button, 'screen');
     expect(crop.screenX).toBe(image.screenX);
-    expect(crop.screenY).toBe(image.screenY + image.highlight.y);
-    expect(crop.width).toBe(image.highlight.width);
+    expect(crop.screenY).toBe(screen.y);
+    expect(crop.width).toBe(screen.x + screen.width - image.screenX);
     let rejected = false;
     try { await ui.screenshotElementInWindow(['tag::inspect.ui.missing']); } catch (_) { rejected = true; }
     expect(rejected).toBe(true);
@@ -512,7 +509,7 @@ describe('inspect.ui', () => {
       const image = await ui.screenshotElementInWindow(content);
       expect(image.width).toBe(200);
       expect(image.height).toBe(150);
-      expect(image.highlight).toEqual({ x: 0, y: 0, width: 200, height: 150 });
+      expect(image.highlight).toBe(true);
       const screen = await treeBounds(content, 'screen');
       expect(image.screenX).toBe(screen.x);
       expect(image.screenY).toBe(screen.y);

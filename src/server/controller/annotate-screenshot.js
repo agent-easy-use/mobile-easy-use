@@ -59,6 +59,6 @@ export async function annotateScreenshotAction(payload, data, owner) {
   const filePath = resolve(directory, `${randomUUID()}.${image.format === 'jpeg' ? 'jpg' : 'png'}`);
   await writeFile(filePath, image.buffer);
   const result = { filePath, screenX, screenY, width: image.width, height: image.height };
-  if (image.highlight) result.highlight = image.highlight;
+  if (image.highlight) result.highlight = true;
   return result;
 }
