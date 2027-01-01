@@ -233,9 +233,7 @@ Android 分别给出平移、缩放、旋转（度）及适用的变换中心。
 
 ### 文本控件
 
-`text` 提供原文、当前输入或按钮标题（`content`）、基础字号（`fontSize`，px）和文字颜色（`color`，`#AARRGGBB`）。密码框省略 `text`。iOS 自动缩小文字时，实际字号可能更小。
-
-正文为空且有占位文字时，Android TextView（含 EditText）和 iOS UITextField 在 `text.placeholder` 中返回占位文字，`content` 保持为空字符串。
+`text` 提供原文、当前输入或按钮标题（`content`）、基础字号（`fontSize`，px）和文字颜色（`color`，`#AARRGGBB`）。当前文本为空时，`text.placeholder` 返回已设置的占位文字。密码框省略 `text`。iOS 自动缩小文字时，实际字号可能更小。
 
 Android 上，正文非空且已完成排版时，`text` 还包含行数 `lineCount`、各行宽度 `lineWidths`（px）和是否发生省略 `ellipsized`。仅当 `ellipsized` 为 `true` 时，`displayedText` 提供带省略号的文本。
 

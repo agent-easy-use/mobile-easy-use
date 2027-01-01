@@ -294,9 +294,8 @@ declare global {
   interface IOSUIStyle {
     /** UILabel, titled UIButton and non-secure UITextField or UITextView. */
     text?: {
-      /** Source text, current input or button title. */
       content: string;
-      /** Nonempty UITextField placeholder when content is empty. */
+      /** Placeholder text when content is empty. */
       placeholder?: string;
       /** Base font size in px, before any automatic shrinking. */
       fontSize?: number;
