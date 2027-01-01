@@ -62,8 +62,9 @@ meu inspect ui tree --target R.id.feed_list
 | `drive scroll` | 在列表内滑动。 | `meu drive scroll --target R.id.feed_list --direction up` |
 | `drive wait` | 等到控件可见，再进行下一步。 | `meu drive wait --target R.id.feed_ready --state visible` |
 | `inspect ui` · 状态检查 | 检查控件是否存在（`exists`）、可见（`visible`）、存在但不可见（`hidden`）、有焦点（`focused`）或可用（`enabled`）。 | `meu inspect ui visible --target R.id.refresh` |
-| `inspect ui tree` | 查看指定控件及其子控件的层级。 | `meu inspect ui tree --target R.id.feed_list` |
-| `inspect ui layout` | 读取控件的位置和尺寸。 | `meu inspect ui layout --target R.id.refresh` |
+| `inspect ui tree` | 查看控件层级。指定 `--space` 时返回节点的 `bounds`。 | `meu inspect ui tree --target R.id.feed_list --space target` |
+| `inspect ui layout` | 查看控件自身的尺寸、边距以及影响其尺寸的布局规则。 | `meu inspect ui layout --target meuId::12` |
+| `inspect ui style` | 查看控件的可见状态、可见区域、不透明度、背景色、视觉变换、文本样式和图片缩放信息。 | `meu inspect ui style --target meuId::12` |
 | `inspect ui screenshot` | 保存当前窗口的截图。 | `meu inspect ui screenshot` |
 | `inspect log` | 观察指定标签的新日志。 | `meu inspect log --tag Feed` |
 | `inspect method` | 观察指定方法的调用。 | `meu inspect method --class com.example.feed.Feed --method getItemCount --argument-types '[]'` |

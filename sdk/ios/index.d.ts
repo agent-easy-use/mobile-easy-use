@@ -133,8 +133,6 @@ declare global {
   interface IOSSnapshot<T> { data: T[]; error?: string }
   type IOSLogSnapshot = IOSSnapshot<IOSLogRecord>;
   type IOSMethodSnapshot = IOSSnapshot<IOSMethodRecord>;
-  /** Include capture metadata when taking a screenshot. */
-  interface IOSScreenshotOptions { detailed?: boolean }
   interface IOSRecordDetails { timestamp: string; threadId: number; threadName: string | null }
   type IOSWatchId<T> = string & { readonly __snapshot: T };
   interface IOSLogRecord extends IOSRecordDetails { tag: string; level: string | null; message: string }
@@ -223,34 +221,38 @@ declare global {
     /** Requires userInteractionEnabled on the view and, for a UIControl, its enabled flag. */
     isEnabled(target: IOSViewTarget): Promise<boolean>;
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
-     * Requires an attached window to convert bounds to px.
+     * Specify space to include each node's position and size in pixels.
+     * Use local for each node's own bounds, target for the query root's coordinates,
+     * or parent for each node's immediate parent (local for a parentless root).
+     * All bounds require an attached window to convert points to px.
      * Node targets are borrowed UIView references owned by their UI hierarchy. Retain/release explicitly on main if needed beyond that lifetime.
-     * Each node includes a temporary meuId. Pass `meuId::${node.meuId}` as the target
+     * The same view instance keeps its meuId throughout the session. Pass `meuId::${node.meuId}` as the target
      * to element.findUiView, drive or inspect.ui to select that exact UIView instance.
      * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
-     * @example const { className, bounds } = await inspect.ui.tree('form.container', 0);
+     * @example const { className, bounds } = await inspect.ui.tree('form.container', 0, 'local');
      */
-    tree(target: IOSViewTarget, depth?: number): Promise<IOSUITreeNode>;
-    /** Local bounds in px. Uses UIView.bounds (origin may be nonzero) and the attached window's screen scale. */
-    layout(target: IOSViewTarget): Promise<IOSUILocalLayout>;
-    /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a superview and an attached window. */
-    layoutInParent(target: IOSViewTarget): Promise<IOSUIRelativeLayout>;
-    /** Owning window bounds and target box in window pixels. Requires an attached window. */
-    layoutInWindow(target: IOSViewTarget): Promise<IOSUIRelativeLayout>;
-    /** Display bounds and the target's unclipped box in screen pixels. Divide a point in targetBounds by the returned scale for drive input in screen points. */
-    layoutInScreen(target: IOSViewTarget): Promise<IOSUIRelativeLayout>;
+    tree(target: IOSViewTarget, depth?: number, space?: 'local' | 'parent' | 'target' | 'window' | 'screen'): Promise<IOSUITreeNode>;
+    /** Inspect one view on the UI thread. Returns actual size and native insets in px,
+     * plus intrinsic dimensions that differ from the actual size.
+     * Missing targets throw ELEMENT_NOT_FOUND. Requires an attached window for pixel conversion.
+     * For positions relative to a container, use tree(container, 2, 'target').
+     * @example const { width, height } = await inspect.ui.layout('form.container');
+     */
+    layout(target: IOSViewTarget): Promise<IOSUILayout>;
+    /** Inspect geometric visibility, alpha, background, transform, text and image on the UI thread.
+     * Missing targets throw ELEMENT_NOT_FOUND. Other views covering the target are ignored.
+     * @example const style = await inspect.ui.style('meuId::12');
+     */
+    style(target: IOSViewTarget): Promise<IOSUIStyle>;
     /** Render the key app window (or first visible window) and save the image on the host. */
-    screenshotWindow(options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
-    screenshotWindow(options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
+    screenshotWindow(): Promise<IOSUIScreenshot>;
     /** Crop the target from its rendered window. Rejects if the target yields no image. */
-    screenshotElement(target: IOSViewTarget, options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
-    screenshotElement(target: IOSViewTarget, options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
+    screenshotElement(target: IOSViewTarget): Promise<IOSUIScreenshot>;
     /** Capture the target's owning window. By default the host draws a dashed 2 pt border
      * inside the target rectangle; an empty intersection rejects. Pass false for the original
-     * window image. Detailed results then have a null highlight. Both modes require a target with a window.
+     * window image. Only marked images include highlight. Both modes require a target with a window.
      */
-    screenshotElementInWindow(target: IOSViewTarget, highlight: boolean | undefined, options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
-    screenshotElementInWindow(target: IOSViewTarget, highlight?: boolean, options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
+    screenshotElementInWindow(target: IOSViewTarget, highlight?: boolean): Promise<IOSUIScreenshot>;
   }
   /** Locate a UIView by accessibility identifier, UI path or temporary meuId.
    * Pass a node's meuId from inspect.ui.tree as a standalone string (e.g. "meuId::12").
@@ -260,12 +262,12 @@ declare global {
   type IOSViewLocator = string | IOSUiPath;
   type IOSViewTarget = IOSViewLocator | ObjCBridge.Object;
   interface IOSUITreeNode {
-    /** Temporary UIView identifier for meuId::12. Expires when the session ends or the app exits. */
+    /** Temporary UIView identifier for meuId::12. Expires when the view is released, the session ends or the app exits. */
     meuId: number;
     className: string;
     target: ObjCBridge.Object;
-    /** Local bounds in px, captured during traversal. */
-    bounds: IOSUIRect;
+    /** Position and size in pixels in the specified coordinate space. */
+    bounds?: IOSUIRect;
     /** Present for non-empty `accessibilityIdentifier`. */
     identifier?: string;
     /** Present for non-empty `accessibilityLabel`. */
@@ -275,30 +277,67 @@ declare global {
     children: IOSUITreeNode[];
   }
   interface IOSUIRect { x: number; y: number; width: number; height: number }
-  interface IOSUILocalLayout {
-    bounds: IOSUIRect;
+  interface IOSUIInsets { left: number; top: number; right: number; bottom: number }
+  interface IOSUILayout {
+    className: string;
     unit: 'px';
-    /** Owning UIScreen.scale, not nativeScale; pt = px / scale. */
+    width: number;
+    height: number;
+    /** Owning UIScreen.scale. Divide tree screen coordinates by scale for drive input in points. */
     scale: number;
+    layoutMargins: IOSUIInsets;
+    /** All four edges in px when at least one inset is nonzero. */
+    safeAreaInsets?: IOSUIInsets;
+    /** Only defined intrinsic dimensions that differ from the actual size, in px. */
+    intrinsicContentSize?: { width?: number; height?: number };
   }
-  interface IOSUIRelativeLayout extends IOSUILocalLayout { targetBounds: IOSUIRect }
+  interface IOSUIStyle {
+    /** UILabel, titled UIButton and non-secure UITextField or UITextView. */
+    text?: {
+      content: string;
+      /** Placeholder text when content is empty. */
+      placeholder?: string;
+      /** Base font size in px, before any automatic shrinking. */
+      fontSize?: number;
+      /** Base color in #AARRGGBB, null if not representable. */
+      color?: string | null;
+    };
+    /** UIImageView with an image. Dimensions in px when a current CGImage is available. */
+    image?: {
+      bitmapWidth?: number;
+      bitmapHeight?: number;
+      contentMode: 'scaleToFill' | 'scaleAspectFit' | 'scaleAspectFill' | 'redraw' | 'center'
+        | 'top' | 'bottom' | 'left' | 'right' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';
+    };
+    className: string;
+    unit: 'px';
+    scale: number;
+    /** Non-identity UIView affine transform. Translation tx and ty are in px. */
+    transform?: { a: number; b: number; c: number; d: number; tx: number; ty: number };
+    /** Both full and partial satisfy isVisible. */
+    visible: 'full' | 'partial' | 'none';
+    /** One observed cause for partial or none. transparent means combined opacity ≤ 0.01. */
+    visibilityReason?: 'detached' | 'hidden' | 'ancestorHidden' | 'windowHidden' | 'transparent'
+      | 'zeroSize' | 'ancestorClipping' | 'outsideWindow' | 'outsideScreen';
+    /** Remaining rectangle in screen pixels for partial visibility only. */
+    visibleBounds?: IOSUIRect;
+    alpha: number;
+    /** Product of view and ancestor alpha values when different from alpha. */
+    effectiveAlpha?: number;
+    /** Solid fill as #AARRGGBB before compositing. Omitted if unset, null if unavailable. */
+    backgroundColor?: string | null;
+  }
   interface IOSUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */
     filePath: string;
+    /** Top-left corner of the captured area in screen pixels. */
+    screenX: number;
+    screenY: number;
+    /** Saved image dimensions in pixels. */
     width: number;
     height: number;
-  }
-  interface IOSDetailedUIScreenshot extends IOSUIScreenshot {
-    format: 'png' | 'jpeg';
-    unit: 'px';
-    /** Captured region in screen pixels. */
-    region: IOSUIRect;
-    /** Captured rectangle in window pixels. */
-    sourceBounds: IOSUIRect;
-    /** Border rectangle in output image pixels, or null when no border was drawn. */
-    highlight: IOSUIRect | null;
-    capturedAt: string;
-    captureMethod: 'draw-view-hierarchy';
+    /** Present only when the target is highlighted in the image. */
+    highlight?: true;
   }
 
   // The ObjC global namespace is supplied by the frida-gum reference above.
@@ -342,7 +381,7 @@ declare global {
 
   /** Direction of finger movement; content normally moves in the opposite direction. */
   type IOSInputDirection = 'up' | 'down' | 'left' | 'right';
-  /** Screen points for XCTest input. To convert from layoutInScreen, divide screen pixels by its scale. */
+  /** Screen points for XCTest input. For tree(target, 0, 'screen'), divide pixel coordinates by layout(target).scale. */
   interface IOSScreenLocation {
     /** Absolute main-screen coordinate in the current interface orientation, in points (not pixels).
      * Must be finite and inside the foreground UIWindowScene's key window visible bounds.

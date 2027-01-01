@@ -1,65 +1,115 @@
 # meu inspect ui
 
-Read UI state, hierarchy, layout, or screenshots.
+Inspect the current UI. Pass a known identifier or path directly with `--target`, or run `meu inspect ui screenshot` to see the whole window.
 
-## Example
+| Question | Operation |
+| --- | --- |
+| Which controls are in a container, what do they display and how do they line up? | `tree`, adding `--space target` to compare positions |
+| Does a button exist? Is it visible, hidden, focused or enabled? | `exists`, `visible`, `hidden`, `focused`, `enabled` |
+| How large is a control? Which insets and layout rules affect its size? | `layout` |
+| Why does a control look clipped, faded or shifted? | `style` |
+| How does a control appear in its window? Does another control cover it? | `screenshot --target … --in-window` |
 
-Replace `R.id.cart` with a control ID from your app. The examples show a visible Android cart and selected fields from its tree and layout.
+## Target the same control across queries
 
-### Check visibility
+If you know the submit button’s ID, check its visibility directly.
 
 ```sh
-meu inspect ui visible --target R.id.cart
+meu inspect ui visible --target R.id.submit
 ```
 
 ```json
 {"visible":true}
 ```
 
-### Use a temporary ID from the UI tree
+If several buttons share the same label, explore their container with `tree`. The default lightweight hierarchy lets you find a control by its position in the tree, class name, identifier or text.
 
 ```sh
-meu inspect ui tree --target R.id.api_main_root
-# If the selected node has meuId 12
-meu inspect ui visible --target meuId::12
-meu drive click --target meuId::12
-```
-
-### Find child controls
-
-```sh
-meu inspect ui tree --target R.id.cart --depth 1
+meu inspect ui tree --target R.id.checkout --depth 1
 ```
 
 ```json
 {
   "className": "android.widget.LinearLayout",
+  "meuId": 11,
   "children": [
-    {
-      "className": "android.widget.TextView"
-    }
+    { "className": "android.widget.Button", "meuId": 12, "text": "Submit", "children": [] }
   ]
 }
 ```
 
-### Measure the control in the window
+The same view instance keeps its `meuId` across queries in a session. The button above has `meuId` 12. Pass `meuId::12` in the same session to inspect that exact control, explore its subtree or interact with it using `drive`. The ID expires when the control is released, the session ends or the app exits.
 
 ```sh
-meu inspect ui layout --target R.id.cart --space window
+meu inspect ui tree --target meuId::12
+meu inspect ui screenshot --target meuId::12
 ```
+
+## Compare nodes with `--space`
+
+To check whether controls line up, choose their shared container with `--target`. Use `--space target` to compare positions relative to that container, even across different levels of the tree.
+
+```sh
+meu inspect ui tree --target R.id.checkout --space target
+```
+
+An excerpt from one button in the result follows.
 
 ```json
-{"targetBounds":{"x":24,"y":120,"width":1032,"height":640}}
+{"meuId":12,"bounds":{"x":24,"y":120,"width":320,"height":96}}
 ```
 
-### Capture the window
+Compare the two nodes’ `bounds.x` values to check whether their left edges line up.
+
+Specifying `--space` adds `bounds` to each node. The fields `x`, `y`, `width` and `height` are in pixels.
+
+| `--space` | Coordinate reference |
+| --- | --- |
+| `local` | Each node itself, useful for checking its own size |
+| `parent` | Each node’s immediate parent. A parentless root uses local coordinates |
+| `target` | The control specified by `--target`, useful for comparing positions across levels |
+| `window` | The containing window |
+| `screen` | The device screen |
+
+If two buttons line up on the left but have different widths, compare their sizes, insets and layout rules. Suppose the other button has `meuId` 13.
+
+```sh
+meu inspect ui layout --target meuId::12
+meu inspect ui layout --target meuId::13
+```
+
+## Investigate a partly visible button
+
+Even when `visible` returns `true`, only part of the button may be visible. Use `style` to find the visible area and a reason.
+
+```sh
+meu inspect ui style --target meuId::12
+```
+
+In this excerpt, part of the button extends beyond the visible window. The remaining area is 320 × 48 px and starts at screen coordinates `(32, 0)`.
+
+```json
+{
+  "visible": "partial",
+  "visibilityReason": "outsideWindow",
+  "visibleBounds": { "x": 32, "y": 0, "width": 320, "height": 48 }
+}
+```
+
+If `style` reports `full` but the button still looks cut off, highlight it in a window screenshot to check whether another control covers it.
+
+```sh
+meu inspect ui screenshot --target meuId::12 --in-window
+```
+
+## Capture the window
 
 ```sh
 meu inspect ui screenshot
 ```
 
 ```json
-{"filePath":"/tmp/cart.png","width":1080,"height":2400}
+{"filePath":"/tmp/cart.png","screenX":0,"screenY":0,"width":1080,"height":2400}
 ```
 
 Open the image at the returned `filePath`.
@@ -71,7 +121,7 @@ Open the image at the returned `filePath`.
 | `<operation>` (positional) | Required | UI operation. See the results table for options and types. |
 | `--target` | Varies | Control ID, temporary `meuId` or path. Omit for a full-window screenshot. Required otherwise. See [Locating elements](../../intro/element.md). |
 | `--depth` | Optional | Maximum tree depth (0–64, default 3). |
-| `--space` | Optional | Layout coordinates (local by default, parent, window, or screen). |
+| `--space` | Optional | Choose one of the five coordinate systems above for `tree`. |
 | `--in-window` | Optional | For targeted screenshots only. Highlight the element in its window. |
 | `--session` | Optional | Session ID. Omit if exactly one session is ready. |
 
@@ -81,5 +131,6 @@ Open the image at the returned `filePath`.
 | --- | --- | --- | --- |
 | exists / visible / hidden / focused / enabled | Operation name, e.g. `visible` | boolean | Whether the target meets the condition. |
 | tree | Top-level object | object | Node tree rooted at the target. Each node has a temporary `meuId` for use with `--target` in this session. |
-| layout | Top-level object | object | Size and position in the selected coordinate system. |
-| screenshot | Top-level object | object | Screenshot metadata including filePath, width, and height. |
+| [layout](../../sdk/inspect/ui.md#layout) | Top-level object | object | Inspect a control’s size, insets, and the layout rules that affect its size. |
+| [style](../../sdk/inspect/ui.md#style) | Top-level object | object | Inspect visibility, visible bounds, opacity, background color, transforms, text styles and image scaling. |
+| screenshot | Top-level object | object | `filePath`, screen origin (`screenX`, `screenY`), and image dimensions (`width`, `height`). Only marked images include `highlight: true`. All coordinates and sizes are in pixels. |

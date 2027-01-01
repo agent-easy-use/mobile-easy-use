@@ -9,11 +9,16 @@ Specify `session` unless exactly one session is ready. For scripts, see [SDK · 
 | Tool | Example arguments | Successful `structuredContent.result` |
 | --- | --- | --- |
 | `inspect.ui.state` | `{"state":"visible","target":"R.id.checkout"}` | Boolean for exists, visible, hidden, focused, or enabled. Hidden requires an existing invisible element. |
-| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | Tree rooted at the target. Each node includes a temporary `meuId`. Depth defaults to 3 (0–64). |
-| `inspect.ui.layout` | `{"target":"R.id.checkout","space":"window"}` | Position and size in local (default), parent, window, or screen space. |
-| `inspect.ui.screenshot` | `{}` or `{"target":"R.id.checkout","in-window":true}` | Screenshot filePath, width, and height. Omit target for the window, specify target for an element, or add in-window to highlight it in the window. |
+| `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | A lightweight hierarchy. Each view instance keeps its `meuId` throughout the session. Depth defaults to 3 (0–64). |
+| `inspect.ui.layout` | `{"target":"meuId::12"}` | Inspect a control’s size, insets, and the layout rules that affect its size. |
+| [`inspect.ui.style`](../sdk/inspect/ui.md#style) | `{"target":"meuId::12"}` | Inspect visibility, visible bounds, opacity, background color, transforms, text styles and image scaling. For `partial` or `none`, check `visibilityReason`. For `partial`, `visibleBounds` gives the visible area in screen pixels. |
+| `inspect.ui.screenshot` | `{}` or `{"target":"R.id.checkout","in-window":true}` | File path, screen origin (`screenX`, `screenY`) and image dimensions (`width`, `height`). Omit `target` for the window or supply it to crop a control. Add `in-window` to mark it in its window. Only marked images include `highlight: true`. All coordinates and sizes are in pixels. |
 
-If the desired node in `inspect.ui.tree` has `"meuId": 12`, pass `{"target":"meuId::12"}` to `inspect.ui.layout` or `drive.click` in the same session. See [Locating elements](../intro/element.md).
+Pass a known identifier or path directly as `target`, or read a node’s `meuId` from `inspect.ui.tree`. Pass `{"target":"meuId::12"}` in the same session to explore that node’s subtree, inspect its layout or style, or click it with `drive.click`. See [Locating elements](../intro/element.md).
+
+When `inspect.ui.state` returns `true` for `visible`, use `inspect.ui.style` to distinguish full from partial visibility. To check for overlap, call `inspect.ui.screenshot` with `{"target":"meuId::12","in-window":true}`.
+
+To compare nodes, call `inspect.ui.tree` with `{"target":"R.id.checkout","depth":2,"space":"target"}`. Each node includes pixel `bounds` relative to `R.id.checkout`. The other supported spaces are `local`, `parent`, `window` and `screen`.
 
 ## Watches
 

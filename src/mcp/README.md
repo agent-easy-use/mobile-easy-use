@@ -16,7 +16,7 @@ MCP 和 CLI 自动连接同一个本地后台。
 ## 页面观察与操作
 
 这些工具均支持可选的 `session`。UI 查询结果位于 `structuredContent.result`。drive 操作成功时 `isError` 为 false，`structuredContent` 为空对象。
-`inspect.ui.state` 查询元素状态，`inspect.ui.tree`、`inspect.ui.layout`、`inspect.ui.screenshot` 分别读取子树、布局和截图。
+`inspect.ui.state` 查询元素状态，`inspect.ui.tree`、`inspect.ui.layout`、`inspect.ui.style`、`inspect.ui.screenshot` 分别读取子树、布局、可见程度和样式、截图。
 `drive.click`、`drive.longPress`、`drive.input`、`drive.scroll`、`drive.wait` 提供 UI 操作。目标可以是 Android 的
 `R.id.name`、iOS 的 accessibility identifier 或平台查询路径。点击、长按、输入和滚动也接受屏幕坐标。
 设备操作失败时查看 `isError` 和 `structuredContent.code`。
@@ -30,7 +30,10 @@ MCP 和 CLI 自动连接同一个本地后台。
 | `drive.wait` | `{"session":"<id>","target":"R.id.api_input_root","state":"visible","timeout-ms":8000}` |
 | `inspect.ui.state` | `{"session":"<id>","state":"visible","target":"R.id.api_input_root"}` |
 
-UI 树内容与 CLI 相同，直接保留后台返回的节点字段。
+已知控件标识或路径时可直接传给 `target`。也可以用 `inspect.ui.tree` 查看控件层级、标识和文本。选中节点后，在同一会话中用它的 `meuId` 精确定位该控件。例如，向 `inspect.ui.layout`、`inspect.ui.style` 或 `drive.click` 传入 `{"target":"meuId::12"}`，即可查看该控件的布局、样式或点击它。
+
+要比较多个节点的位置，可在树查询中传入 `"space":"target"`，一次获取所有节点相对于查询根节点的像素坐标和尺寸。
+
 `session.connect` 返回连接信息时省略 `state` 和 `busy`。
 
 ## 观察任务
@@ -52,7 +55,7 @@ CLI 和 MCP 可以在同一会话中交替读取或停止同一个 watch。SDK �
 `override.list` 用于排查当前会话登记的覆盖，接收可选的 `session`，返回 `{overrides: [...]}`。
 `override.remove` 使用安装时保存的 `overrideId`，成功返回 `{overrideId}`。CLI 和 MCP 共享这些记录。
 
-MCP 的一级工具为 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / inspect.ui.state / inspect.ui.tree / inspect.ui.layout / inspect.ui.screenshot / inspect.log / inspect.method / inspect.source / inspect.current / inspect.stop / override.method / override.field / override.source / override.list / override.remove`。
+MCP 的一级工具为 `session.connect / session.list / session.close / drive.click / drive.longPress / drive.input / drive.scroll / drive.wait / exec / inspect.ui.state / inspect.ui.tree / inspect.ui.layout / inspect.ui.style / inspect.ui.screenshot / inspect.log / inspect.method / inspect.source / inspect.current / inspect.stop / override.method / override.field / override.source / override.list / override.remove`。
 双端的 `inspect.source` 和 `override.source` 使用同步 JS 条件模块，接收 `{ get }` 并返回布尔值。iOS 只能修改局部变量，参数只读。修改 Objective-C 对象前请确认变量为 strong 引用，否则可能导致 App 崩溃。
 
 所有 `*-js` 字段均接受导出同步 default 函数的模块源码或 `./file.js[#export]` 文件引用。

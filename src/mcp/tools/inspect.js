@@ -37,14 +37,16 @@ function tool(action, description, inputSchema, operation) {
 }
 
 export const inspectTools = [
-  tool('ui', 'Check an element state now. Returns a boolean in structuredContent.result.',
+  tool('ui', 'Check an element state now. Returns a boolean in structuredContent.result. Both partial and full visibility count as visible. Use inspect.ui.style for the visible area and reason.',
     sessionArguments({ state: { enum: Object.keys(info.states), description: 'For hidden, the element must exist and be hidden. A missing element returns false.' }, target: locator }), 'state'),
-  tool('ui', info.tree + ' Read the root node from structuredContent.result.', sessionArguments({
-    target: locator, depth: { type: 'integer', minimum: 0, maximum: 64 },
+  tool('ui', info.tree + ' Read the root node from structuredContent.result. Set space to target to compare pixel bounds within the container. Pass a node’s meuId (e.g. meuId::12) as target to explore its subtree, inspect its layout or style, capture it or interact with it.', sessionArguments({
+    target: locator, space: { enum: ['local', 'parent', 'target', 'window', 'screen'], description: 'Add pixel bounds relative to each node, its parent, the query root, the window or the screen, respectively.' },
+    depth: { type: 'integer', minimum: 0, maximum: 64, description: 'Maximum depth (default 3). Use 0 for the root alone.' },
   }, ['target']), 'tree'),
-  tool('ui', info.layout + ' In structuredContent.result, bounds describes the element in local space. For parent, window, or screen, read targetBounds for the element and bounds for the reference area. All coordinates are in pixels.', sessionArguments({
-    target: locator, space: { enum: ['local', 'parent', 'window', 'screen'] },
-  }, ['target']), 'layout'),
+  tool('ui', info.layout + ' Use this to investigate unexpected sizing or spacing. To compare positions within a container, call inspect.ui.tree with the container as target and space set to "target".',
+    sessionArguments({ target: locator }), 'layout'),
+  tool('ui', info.style + ' Use this to investigate clipping, fading or unexpected shifts. Read structuredContent.result.visible (full, partial or none). For partial or none, check visibilityReason. For partial, visibleBounds gives the visible area in screen pixels. To check for overlap, use inspect.ui.screenshot with target and in-window set to true.',
+    sessionArguments({ target: locator }), 'style'),
   tool('ui', info.screenshot + ' Read the saved image path from structuredContent.result.filePath.', {
     ...sessionArguments({ target: locator, 'in-window': { type: 'boolean' } }, []),
     dependencies: { 'in-window': ['target'] },

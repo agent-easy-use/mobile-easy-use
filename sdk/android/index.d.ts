@@ -140,8 +140,6 @@ declare global {
   interface AndroidSnapshot<T> { data: T[]; error?: string }
   type AndroidLogSnapshot = AndroidSnapshot<AndroidLogRecord>;
   type AndroidMethodSnapshot = AndroidSnapshot<AndroidMethodRecord>;
-  /** Include capture metadata when taking a screenshot. */
-  interface AndroidScreenshotOptions { detailed?: boolean }
   interface AndroidRecordDetails { timestamp: string; threadId: number; threadName: string | null }
   type AndroidWatchId<T> = string & { readonly __snapshot: T };
   interface AndroidLogRecord extends AndroidRecordDetails { tag: string; level: string; message: string }
@@ -224,7 +222,7 @@ declare global {
   interface AndroidInspectUiApi {
     /** True when the query resolves. A supplied View still exists when detached. */
     isExisting(target: AndroidViewTarget): Promise<boolean>;
-    /** Requires a shown, attached View with effective alpha > 0.01 and a global visible rect intersecting the visible display frame. Overlap by other views is ignored. */
+    /** Requires a shown, attached View with effective alpha > 0.01 and a nonempty area after clipBounds, ancestor clipping and the visible display frame. Overlap by other views is ignored. */
     isVisible(target: AndroidViewTarget): Promise<boolean>;
     /** True when the target exists and fails the visibility check. */
     isHidden(target: AndroidViewTarget): Promise<boolean>;
@@ -233,33 +231,38 @@ declare global {
     /** Own isEnabled() flag. */
     isEnabled(target: AndroidViewTarget): Promise<boolean>;
     /** Root is depth 0; default 3; integer 0..64. Empty children may mean depth limit.
+     * Specify space to include each node's position and size in pixels.
+     * Use local for each node's own bounds, target for the query root's coordinates,
+     * or parent for each node's immediate parent (local for a parentless root).
+     * Window and screen require an attached view.
      * Node targets are Java.cast wrappers managed by bridge GC; optional $dispose() releases them early.
-     * Each node includes a temporary meuId. Pass `meuId::${node.meuId}` as the target
+     * The same view instance keeps its meuId throughout the session. Pass `meuId::${node.meuId}` as the target
      * to element.findUiView, drive or inspect.ui to select that exact View instance.
      * Node targets are usable inside the app. Return plain fields such as className and bounds to the host.
-     * @example const { className, bounds } = await inspect.ui.tree(R.id.form, 0);
+     * @example const { className, bounds } = await inspect.ui.tree(R.id.form, 0, 'local');
      */
-    tree(target: AndroidViewTarget, depth?: number): Promise<AndroidUITreeNode>;
-    /** Local bounds in px. Local origin is (0,0). */
-    layout(target: AndroidViewTarget): Promise<AndroidUILocalLayout>;
-    /** Parent bounds and the target's axis-aligned box in parent pixels. Requires a View parent. */
-    layoutInParent(target: AndroidViewTarget): Promise<AndroidUIRelativeLayout>;
-    /** Root View bounds and target box in window pixels, including the root's window offset. Requires an attached window. */
-    layoutInWindow(target: AndroidViewTarget): Promise<AndroidUIRelativeLayout>;
-    /** Display bounds and the target's unclipped box in screen pixels. Requires an attached View with a display. */
-    layoutInScreen(target: AndroidViewTarget): Promise<AndroidUIRelativeLayout>;
+    tree(target: AndroidViewTarget, depth?: number, space?: 'local' | 'parent' | 'target' | 'window' | 'screen'): Promise<AndroidUITreeNode>;
+    /** Inspect one view on the UI thread. Returns actual size and native insets in px,
+     * plus applicable layout rules.
+     * Missing targets throw ELEMENT_NOT_FOUND.
+     * For positions relative to a container, use tree(container, 2, 'target').
+     * @example const { width, height } = await inspect.ui.layout(R.id.form);
+     */
+    layout(target: AndroidViewTarget): Promise<AndroidUILayout>;
+    /** Inspect geometric visibility, alpha, background, transform, text and image on the UI thread.
+     * Missing targets throw ELEMENT_NOT_FOUND. Other views covering the target are ignored.
+     * @example const style = await inspect.ui.style('meuId::12');
+     */
+    style(target: AndroidViewTarget): Promise<AndroidUIStyle>;
     /** Render the focused app window and save the image on the host. */
-    screenshotWindow(options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
-    screenshotWindow(options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
+    screenshotWindow(): Promise<AndroidUIScreenshot>;
     /** Crop the target from its rendered window. Rejects if the target yields no image. */
-    screenshotElement(target: AndroidViewTarget, options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
-    screenshotElement(target: AndroidViewTarget, options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
+    screenshotElement(target: AndroidViewTarget): Promise<AndroidUIScreenshot>;
     /** Capture the target's owning window. By default the host draws a dashed 2 dp border
      * inside the target rectangle; an empty intersection rejects. Pass false for the original
-     * window image. Detailed results then have a null highlight. Both modes require a target with a window.
+     * window image. Only marked images include highlight. Both modes require a target with a window.
      */
-    screenshotElementInWindow(target: AndroidViewTarget, highlight: boolean | undefined, options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
-    screenshotElementInWindow(target: AndroidViewTarget, highlight?: boolean, options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
+    screenshotElementInWindow(target: AndroidViewTarget, highlight?: boolean): Promise<AndroidUIScreenshot>;
   }
   /** Locate a View by resource ID or name, UI path or temporary meuId.
    * Pass a node's meuId from inspect.ui.tree as a standalone string (e.g. "meuId::12").
@@ -270,12 +273,12 @@ declare global {
   type AndroidViewTarget = AndroidViewLocator | Java.Wrapper;
   type AndroidScreenTarget = AndroidViewTarget | AndroidScreenLocation;
   interface AndroidUITreeNode {
-    /** Temporary View identity for meuId::12. Expires when the session ends or the app exits. */
+    /** Temporary View identity for meuId::12. Expires when the view is released, the session ends or the app exits. */
     meuId: number;
     className: string;
     target: Java.Wrapper;
-    /** Local bounds in px, captured during traversal. */
-    bounds: AndroidUIRect;
+    /** Position and size in pixels in the specified coordinate space. */
+    bounds?: AndroidUIRect;
     /** Present when the view has a resolvable resource ID (`R.id.<name>`, `android.R.id.<name>`, or `pkg:type/name`). */
     resourceId?: string;
     /** Present for non-empty, non-password `TextView` text. */
@@ -285,30 +288,85 @@ declare global {
     children: AndroidUITreeNode[];
   }
   interface AndroidUIRect { x: number; y: number; width: number; height: number }
-  interface AndroidUILocalLayout {
-    bounds: AndroidUIRect;
+  interface AndroidUIInsets { left: number; top: number; right: number; bottom: number }
+  interface AndroidUILayout {
+    className: string;
     unit: 'px';
-    /** Target Resources DisplayMetrics.density; dp = px / density. */
+    width: number;
+    height: number;
+    /** dp = px / density. */
     density: number;
+    padding: AndroidUIInsets;
+    /** Declared width and height rules when the view has layout parameters. */
+    layoutParams?: {
+      width: number | 'match_parent' | 'wrap_content';
+      height: number | 'match_parent' | 'wrap_content';
+    };
+    /** Minimum width in px when greater than zero. */
+    minWidth?: number;
+    /** Minimum height in px when greater than zero. */
+    minHeight?: number;
   }
-  interface AndroidUIRelativeLayout extends AndroidUILocalLayout { targetBounds: AndroidUIRect }
+  interface AndroidUIStyle {
+    /** TextView and subclasses, excluding password fields. */
+    text?: {
+      /** Source text before display transformations. */
+      content: string;
+      /** Placeholder text when content is empty. */
+      placeholder?: string;
+      /** Base text size in px and current text color in #AARRGGBB. */
+      fontSize: number;
+      color: string;
+      lineCount?: number;
+      /** Layout widths in px, including trailing whitespace. */
+      lineWidths?: number[];
+      /** Whether Android applied an ellipsis in any line. */
+      ellipsized?: boolean;
+      /** Only when ellipsized. Preserves explicit breaks, omits soft wraps. */
+      displayedText?: string;
+    };
+    /** ImageView with a drawable. Dimensions in px for the current bitmap when available. */
+    image?: {
+      bitmapWidth?: number;
+      bitmapHeight?: number;
+      scaleType: 'MATRIX' | 'FIT_XY' | 'FIT_START' | 'FIT_CENTER' | 'FIT_END'
+        | 'CENTER' | 'CENTER_CROP' | 'CENTER_INSIDE';
+    };
+    className: string;
+    unit: 'px';
+    density: number;
+    /** Non-default components. Translations and pivots in px, rotations in degrees.
+     * A scale or rotation includes both pivot coordinates. */
+    transform?: {
+      translationX?: number; translationY?: number; translationZ?: number;
+      scaleX?: number; scaleY?: number;
+      rotation?: number; rotationX?: number; rotationY?: number;
+      pivotX?: number; pivotY?: number;
+    };
+    /** Both full and partial satisfy isVisible. */
+    visible: 'full' | 'partial' | 'none';
+    /** One observed cause for partial or none. transparent means combined opacity ≤ 0.01. */
+    visibilityReason?: 'detached' | 'hidden' | 'ancestorHidden' | 'windowHidden' | 'transparent'
+      | 'zeroSize' | 'clipped' | 'outsideWindow';
+    /** Remaining rectangle in screen pixels for partial visibility only. */
+    visibleBounds?: AndroidUIRect;
+    alpha: number;
+    /** Product of view and ancestor alpha values when different from alpha. */
+    effectiveAlpha?: number;
+    /** Solid fill as #AARRGGBB before compositing. Omitted if unset, null if unavailable. */
+    backgroundColor?: string | null;
+  }
   interface AndroidUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */
     filePath: string;
+    /** Top-left corner of the captured area in screen pixels. */
+    screenX: number;
+    screenY: number;
+    /** Saved image dimensions in pixels. */
     width: number;
     height: number;
-  }
-  interface AndroidDetailedUIScreenshot extends AndroidUIScreenshot {
-    format: 'png' | 'jpeg';
-    unit: 'px';
-    /** Captured region in screen pixels. */
-    region: AndroidUIRect;
-    /** Captured rectangle in root View pixels. */
-    sourceBounds: AndroidUIRect;
-    /** Border rectangle in output image pixels, or null when no border was drawn. */
-    highlight: AndroidUIRect | null;
-    capturedAt: string;
-    captureMethod: 'view-draw';
+    /** Present only when the target is highlighted in the image. */
+    highlight?: true;
   }
 
   interface AndroidRuntimeStatus {

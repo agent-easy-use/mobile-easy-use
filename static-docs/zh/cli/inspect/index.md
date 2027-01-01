@@ -6,7 +6,7 @@
 
 ## 常见调用
 
-读取页面状态、结构、布局或图片。
+读取页面状态、结构、布局、样式或截图。
 
 ```sh
 meu inspect ui visible --target R.id.api_input_root
@@ -18,7 +18,7 @@ meu inspect ui visible --target R.id.api_input_root
 
 | 命令 | 作用 |
 | --- | --- |
-| [ui](./ui.md) | 读取页面状态、结构、布局或图片。 |
+| [ui](./ui.md) | 读取页面状态、结构、布局、样式或截图。 |
 | [log](./log.md) | 按标签收集后续日志。 |
 | [method](./method.md) | 记录指定方法的调用。 |
 | [source](./source.md) | 观察源码行命中及局部值。 |

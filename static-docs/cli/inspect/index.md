@@ -6,7 +6,7 @@ For in-app scripts, see [SDK · inspect](../../sdk/inspect/).
 
 ## Typical usage
 
-Read UI state, hierarchy, layout, or screenshots.
+Read UI state, hierarchy, layout, style, or screenshots.
 
 ```sh
 meu inspect ui visible --target R.id.api_input_root
@@ -18,7 +18,7 @@ A visible control returns `{"visible":true}`.
 
 | Command | Purpose |
 | --- | --- |
-| [ui](./ui.md) | Read UI state, hierarchy, layout, or screenshots. |
+| [ui](./ui.md) | Read UI state, hierarchy, layout, style, or screenshots. |
 | [log](./log.md) | Collect new logs by tag. |
 | [method](./method.md) | Record calls to a method. |
 | [source](./source.md) | Capture source line hits and local values. |

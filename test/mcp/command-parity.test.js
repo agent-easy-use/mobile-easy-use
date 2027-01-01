@@ -19,7 +19,9 @@ test('inspect and override produce the same commands as CLI including callbacks 
     socket.send(JSON.stringify({ id: request.id, ok: true, result: {} }));
   }));
   const cases = [
+    ['inspect.ui.style', { target: 'meuId::12' }],
     ['inspect.ui.tree', { target: 'R.id.root', depth: 2 }],
+    ['inspect.ui.tree', { target: 'R.id.root', space: 'target' }],
     ['inspect.method', { class: 'Demo', method: 'run', 'filter-js': 'export default () => true', 'enter-js': 'export default () => ({})', 'leave-js': 'export default () => ({})' }],
     ['inspect.source', { file: '/tmp/Demo.java', line: 8, capture: { value: 'input' }, 'condition-js': './conditions.js#match' }],
     ['inspect.source', { file: '/tmp/Demo.java', line: 8, 'capture-js': 'export default () => ({})' }],
@@ -56,4 +58,17 @@ test('inspect and override produce the same commands as CLI including callbacks 
     assert.equal(reply.error.code, -32602);
   }
   assert.equal(requests.length, count);
+});
+
+test('tree accepts all five spaces and keeps space exclusive to tree', () => {
+  const inspect = (operation, options = {}) =>
+    inspectParams({ target: ['R.id.root'], ...options }, ['ui', operation]).command;
+  assert.equal('space' in inspect('tree'), false);
+  for (const space of ['local', 'parent', 'target', 'window', 'screen']) {
+    assert.equal(inspect('tree', { space }).space, space);
+    assert.throws(() => inspect('layout', { space }), /--space/);
+    assert.throws(() => inspect('style', { space }), /--space/);
+  }
+  assert.throws(() => inspect('tree', { space: 'global' }), /--space/);
+  assert.throws(() => inspect('visible', { space: 'local' }), /--space/);
 });

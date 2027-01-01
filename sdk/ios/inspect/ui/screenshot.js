@@ -2,10 +2,10 @@ import ObjC from 'frida-objc-bridge';
 import { runOnMainThread } from '../../common/main-thread.js';
 import { requestController } from '../../../common/controller.js';
 import { requireView } from '../../element/target.js';
-import { rect, pixels, windowFor } from './layout.js';
+import { windowFor, windowGeometry } from './geometry.js';
 
 const active = new Set();
-async function capture(mode, target, highlight, { detailed = false } = {}) {
+async function capture(mode, target, highlight) {
   const useTarget = mode !== 'window';
   const elementOnly = mode === 'element';
   if (typeof highlight !== 'boolean') throw new TypeError('highlight must be a boolean');
@@ -27,12 +27,10 @@ async function capture(mode, target, highlight, { detailed = false } = {}) {
         const artifact = artifacts.objectAtIndex_(0);
         if (elementOnly) {
           const bounds = artifact.objectForKey_('bounds');
-          const crop = pixels(Object.fromEntries(['x', 'y', 'width', 'height'].map(key =>
-            [key, Number(bounds.objectForKey_(key))])), metadata.scale);
-          if (metadata.region) metadata.region = { ...crop,
-            x: metadata.region.x + crop.x - metadata.sourceBounds.x,
-            y: metadata.region.y + crop.y - metadata.sourceBounds.y };
-          metadata.sourceBounds = crop;
+          // CGImage crops to integral pixel edges relative to the window image.
+          const { pixelsPerUnit, sourceBounds } = metadata;
+          metadata.screenX += Math.floor(Number(bounds.objectForKey_('x')) * pixelsPerUnit) - sourceBounds.x;
+          metadata.screenY += Math.floor(Number(bounds.objectForKey_('y')) * pixelsPerUnit) - sourceBounds.y;
         }
         const data = artifact.objectForKey_('data');
         resolve(data.bytes().readByteArray(Number(data.length())));
@@ -47,15 +45,7 @@ async function capture(mode, target, highlight, { detailed = false } = {}) {
       const view = useTarget ? requireView(target) : null;
       const window = view ? windowFor(view) : ObjC.classes.MEUUIQuery.focusedWindow();
       if (!window) throw new Error('App window is unavailable');
-      const bounds = rect(window.bounds()), scale = Number(window.screen().scale());
-      if (!(scale > 0) || bounds.width <= 0 || bounds.height <= 0) throw new Error('App window has invalid geometry');
-      metadata = { detailed, captureMethod: 'draw-view-hierarchy', scale,
-        sourceBounds: pixels(bounds, scale),
-        targetBounds: view && highlight ? pixels(rect(view.convertRect_toView_(view.bounds(), window)), scale) : null };
-      if (detailed) {
-        metadata.capturedAt = new Date().toISOString();
-        metadata.region = pixels(rect(window.convertRect_toCoordinateSpace_(window.bounds(), window.screen().coordinateSpace())), scale);
-      }
+      metadata = windowGeometry(window, view, highlight);
       const bridge = ObjC.classes.MEUScreenshot;
       if (!bridge?.captureWindow_quality_completion_) throw new Error('Rebuild MobileEasyUse.dylib for inspect.ui screenshots');
       if (elementOnly) {
@@ -75,8 +65,8 @@ async function capture(mode, target, highlight, { detailed = false } = {}) {
   if (!response.ok) throw new Error(response.responsePayload?.error?.message ?? 'Screenshot processing failed');
   return response.responsePayload;
 }
-export const screenshotElementInWindow = (target, highlight = true, options) => capture('inWindow', target, highlight, options);
-export const screenshotWindow = options => capture('window', undefined, false, options);
+export const screenshotElementInWindow = (target, highlight = true) => capture('inWindow', target, highlight);
+export const screenshotWindow = () => capture('window', undefined, false);
 
 // Reuse the native window-render-and-crop path; this is not standalone View rendering.
-export const screenshotElement = (target, options) => capture('element', target, false, options);
+export const screenshotElement = target => capture('element', target, false);

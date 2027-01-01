@@ -1,14 +1,15 @@
 export const states = {
   exists: 'Check whether the element exists.',
-  visible: 'Check whether the element is visible.',
+  visible: 'Check whether any part of the control is visible. Use style for the visible area and reason.',
   hidden: 'Check whether the element exists and is hidden. A missing element returns false.',
   focused: 'Check whether the element has focus.',
   enabled: 'Check whether the element is enabled.',
 };
 
-export const tree = 'Read the UI subtree rooted at the target element. Depth defaults to 3 (0–64). Each node receives a temporary meuId. Use it as a target (e.g. meuId::12) in drive and inspect.ui operations to precisely locate the same view instance within the current session.';
-export const layout = 'Read the element’s position and size in local (default), parent, window, or screen coordinates.';
-export const screenshot = 'Save a window screenshot, or supply a target to capture one element. With a target, in-window marks the element in its window. Returns filePath, width, and height.';
+export const tree = 'Explore a lightweight hierarchy by class name, identifier and text. Each view keeps the same meuId across tree queries in this session.';
+export const layout = 'Inspect a control’s size, insets, and the layout rules that affect its size.';
+export const style = 'Inspect a control’s visibility, opacity, background color, transforms, text styles and image scaling.';
+export const screenshot = 'Save a window or element image. Returns filePath, screenX and screenY (top-left in screen pixels), width and height (px). Only marked images include highlight: true. Use in-window with a target to mark it.';
 export const log = 'Watch new app logs that match any supplied tag exactly.';
 export const logTags = `For these examples, pass Checkout as the tag:
   Android (Java)      Log.d("Checkout", "started");

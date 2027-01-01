@@ -1,6 +1,6 @@
 # inspect.ui · User interface
 
-Use `inspect.ui` to query live native controls, explore subtrees, measure layout, and capture windows or elements. All methods return promises. The SDK schedules UI access on the main thread. Use these snippets inside async scripts.
+Use `inspect.ui` to query live native controls, explore subtrees, inspect layout and visual style, and capture windows or elements. All methods return promises. The SDK schedules UI access on the main thread. Use these snippets inside async scripts.
 
 ## inspect.ui.isExisting {#isExisting}
 
@@ -26,7 +26,7 @@ const matched = await inspect.ui.isExisting('R.id.api_menu_input')
 
 ## inspect.ui.isVisible {#isVisible}
 
-Check display properties and visible geometry.
+Check whether any part of a control is visible. Use [style](#style) to distinguish full from partial visibility and inspect the visible area and reason.
 
 ### Example
 
@@ -114,7 +114,7 @@ const matched = await inspect.ui.isEnabled('R.id.api_menu_input')
 
 ## inspect.ui.tree {#tree}
 
-Read the subtree rooted at the target to identify containers and children.
+`inspect.ui.tree` returns a lightweight hierarchy by default. Find a node by class name, identifier or text, then use its `meuId` in the same session to target that exact control. Use `inspect.ui` to check its state, explore its subtree, inspect its layout or style, or capture a screenshot. Use `drive` to click, enter text or scroll.
 
 ### Example
 
@@ -123,9 +123,15 @@ const root = await inspect.ui.tree('R.id.api_main_root', 2)
 const node = root.children[0]
 if (node) {
   const target = `meuId::${node.meuId}`
-  const view = await element.findUiView(target)
   const layout = await inspect.ui.layout(target)
 }
+```
+
+To compare positions across the subtree, set the third argument, `space`, to `'target'`. Each node’s `bounds` then uses the query root as its reference.
+
+```js
+const tree = await inspect.ui.tree('R.id.api_main_root', 2, 'target')
+const childBounds = tree.children.map(child => child.bounds)
 ```
 
 ### Parameters
@@ -134,115 +140,106 @@ if (node) {
 | --- | --- |
 | `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
 | `depth` | Optional, 0–64 (default 3). Root depth is 0. |
+| `space` | Optional. Use `local` (node), `parent` (local if parentless), `target` (query root), `window` or `screen`. |
 
 ### Return value
 
 | Value or field | Type | Description |
 | --- | --- | --- |
-| `meuId` | number | Temporary ID for this view instance. Use it as `meuId::12`. See [Locating elements](../../intro/element.md#meuid). |
+| `meuId` | number | The same view instance keeps this ID throughout the session. Use it as `meuId::12`. See [Locating elements](../../intro/element.md#meuid). |
 | `className` | string | Runtime class name. |
 | `target` | Native object | Current View / UIView, reusable in the next UI query. |
-| `bounds` | Rectangle | Local x, y, width, and height in pixels. |
+| `bounds` | Rectangle | Specifying `space` adds x, y, width and height in pixels in the selected coordinate system. |
 | `children` | Node array | Visited children. Empty at the depth limit. |
 
 ## inspect.ui.layout {#layout}
 
-Read layout in local coordinates.
+Inspect a control’s size, insets, and the layout rules that affect its size.
 
-### Example
+Use `layout(target)` to investigate unexpected sizing or spacing. Compare the control’s actual dimensions with its insets and any size rules. The [target](../../intro/element.md) can be a control ID, a path, or a `meuId` from the same session.
 
 ```js
-const { bounds } = await inspect.ui.layout('R.id.api_menu_input')
+const layout = await inspect.ui.layout('meuId::12')
 ```
 
-### Parameters
+### Use Layout with Tree
 
-| Parameter | Description |
-| --- | --- |
-| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
+Query a container with `space` set to `'target'` to see where each control sits relative to that container. This example reads the first child’s position from `bounds` and uses its `meuId` to inspect its own layout.
+
+```js
+const container = await inspect.ui.tree('R.id.api_main_root', 2, 'target')
+const child = container.children[0]
+if (child) {
+  const { x, y } = child.bounds
+  const layout = await inspect.ui.layout(`meuId::${child.meuId}`)
+  console.log({ x, y, layout })
+}
+```
 
 ### Return value
 
-| Value or field | Type | Description |
+Sizes and insets are in pixels (`px`). `width` and `height` give the control’s own dimensions before rotation or scaling.
+
+| Information | Android | iOS |
 | --- | --- | --- |
-| `bounds` | Rectangle | Control bounds with x, y, width, and height. |
-| `unit` | 'px' | Layout uses pixels. |
-| `density` / `scale` | number | Android density converts to dp. iOS scale converts to points. |
+| Control type | `className` | `className` |
+| Actual size | `width`, `height` | `width`, `height` |
+| Content insets | `padding` | `layoutMargins` |
+| Size rules | `layoutParams.width`, `layoutParams.height`, `minWidth`, `minHeight` | — |
+| Dimensions that differ from the actual size | — | Intrinsic size (`intrinsicContentSize`) |
+| Safe area | — | `safeAreaInsets` |
+| Units and conversion | `unit`, `density` | `unit`, `scale` |
 
-## inspect.ui.layoutInParent {#layoutInParent}
+Size rules, size differences, and safe area insets appear when applicable. Divide pixels by `density` for Android dp or by `scale` for iOS points.
 
-Read layout in parent coordinates.
+## inspect.ui.style {#style}
 
-### Example
+Use `style(target)` to investigate why a control looks clipped, faded or shifted. Pass a control ID, path, native view or temporary `meuId` from [tree](#tree). A missing target raises `ELEMENT_NOT_FOUND`.
 
 ```js
-const { targetBounds } = await inspect.ui.layoutInParent('R.id.api_menu_input')
+const style = await inspect.ui.style('meuId::12')
+console.log(style.visible)
+if (style.visibilityReason) console.log(style.visibilityReason)
+if (style.visibleBounds) console.log(style.visibleBounds)
 ```
 
-### Parameters
+### How much of the control is visible?
 
-| Parameter | Description |
-| --- | --- |
-| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
-
-### Return value
-
-| Value or field | Type | Description |
+| `visible` | Meaning | Additional fields |
 | --- | --- | --- |
-| `bounds` | Rectangle | Parent bounds with x, y, width, and height. |
-| `targetBounds` | Rectangle | Control bounding box in parent coordinates. |
-| `unit` | 'px' | Layout uses pixels. |
-| `density` / `scale` | number | Android density converts to dp. iOS scale converts to points. |
+| `full` | The entire control is visible | — |
+| `partial` | Part of the control is visible | `visibilityReason` and `visibleBounds` |
+| `none` | The control is invisible | `visibilityReason` |
 
-## inspect.ui.layoutInWindow {#layoutInWindow}
+[isVisible](#isVisible) returns `true` for both `full` and `partial`. Visibility accounts for the display state, opacity and visible area of the control and its ancestors. Use a [window screenshot](#screenshotElementInWindow) to check for overlapping controls or clipping around complex shapes.
 
-Read layout in window coordinates.
+- `visibilityReason` gives one cause, such as `hidden`, `ancestorHidden`, `transparent` (very low opacity) or `outsideWindow`. Android can report `clipped` and iOS can identify clipping by a parent container as `ancestorClipping`.
+- `visibleBounds` describes the remaining area in screen pixels. `x` and `y` locate the top-left corner, and `width` and `height` give its size. To compare it with `bounds` from [tree](#tree), set `space` to `'screen'`.
 
-### Example
+### What affects the control’s appearance?
 
-```js
-const { targetBounds } = await inspect.ui.layoutInWindow('R.id.api_menu_input')
-```
-
-### Parameters
-
-| Parameter | Description |
+| Field | Meaning |
 | --- | --- |
-| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
+| `alpha` | The control’s own opacity, from 0 (transparent) to 1 (opaque). |
+| `effectiveAlpha` | Opacity including the effect of ancestors. Present when it differs from `alpha`. |
+| `backgroundColor` | Solid fill in `#AARRGGBB`. Omitted when unset and `null` when a single color is unavailable. |
+| `transform` | Active transformations such as translation, scale and rotation. Present when a transform applies. |
 
-### Return value
+For example, if `alpha` is `1` and `effectiveAlpha` is `0.5`, the control looks faded because a parent reduces its opacity. The color on screen also depends on opacity and overlapping layers. `backgroundColor` gives the control’s own fill.
 
-| Value or field | Type | Description |
-| --- | --- | --- |
-| `bounds` | Rectangle | Window bounds with x, y, width, and height. |
-| `targetBounds` | Rectangle | Control bounding box in window coordinates. |
-| `unit` | 'px' | Layout uses pixels. |
-| `density` / `scale` | number | Android density converts to dp. iOS scale converts to points. |
+Android reports translation, scale, rotation (degrees) and applicable pivot coordinates. iOS uses a two-dimensional affine matrix. `tx` and `ty` give the translation, while `a`, `b`, `c` and `d` together describe effects such as scaling and rotation. Distances are in pixels.
 
-## inspect.ui.layoutInScreen {#layoutInScreen}
+Results also include `className`, `unit` (`px`), and Android `density` or iOS `scale`.
 
-Read layout in screen coordinates.
+### Text controls
 
-### Example
+`text` includes the source text, current input or button title (`content`), base font size (`fontSize` in px) and text color (`color` in `#AARRGGBB`). When `content` is empty, `text.placeholder` returns the placeholder if set. Password fields omit `text`. Automatic shrinking on iOS can reduce the drawn font size.
 
-```js
-const { targetBounds } = await inspect.ui.layoutInScreen('R.id.api_menu_input')
-```
+When `content` is nonempty and layout is complete, Android provides `lineCount`, `lineWidths` in px and `ellipsized` within `text`. Only when `ellipsized` is `true` does `displayedText` contain the text with the ellipsis.
 
-### Parameters
+### Image controls
 
-| Parameter | Description |
-| --- | --- |
-| `target` | Required. Control ID, path, or native View / UIView. See [Locating elements](../../intro/element.md). |
-
-### Return value
-
-| Value or field | Type | Description |
-| --- | --- | --- |
-| `bounds` | Rectangle | Screen bounds with x, y, width, and height. |
-| `targetBounds` | Rectangle | Control bounding box in screen coordinates. |
-| `unit` | 'px' | Layout uses pixels. |
-| `density` / `scale` | number | Android density converts to dp. iOS scale converts to points. |
+When an image is set, `image` reports `scaleType` for Android `ImageView` or `contentMode` for iOS `UIImageView`. When available, `bitmapWidth` and `bitmapHeight` give the current bitmap’s pixel dimensions. Compare them with the control size from `layout` to investigate blurry or stretched images.
 
 ## inspect.ui.screenshotWindow {#screenshotWindow}
 
@@ -251,36 +248,25 @@ Save the entire current app window.
 ### Example
 
 ```js
-const image = await inspect.ui.screenshotWindow()
-return { path: image.filePath, width: image.width, height: image.height }
+return await inspect.ui.screenshotWindow()
 ```
-
-### Parameters
-
-| Parameter | Description |
-| --- | --- |
 
 ### Return value
 
 | Value or field | Type | Description |
 | --- | --- | --- |
 | `filePath` | string | Image file path on the host. |
-| `width`、`height` | number | Output width and height in pixels. |
-
-For format, capture bounds, highlight, timestamp, and rendering method, use `inspect.ui.screenshotWindow({ detailed: true })`.
-
+| `screenX`, `screenY` | number | Top-left corner of the captured area in screen pixels. |
+| `width`, `height` | number | Output width and height in pixels. |
 
 ## inspect.ui.screenshotElement {#screenshotElement}
 
 Element screenshots crop the window image. Overlapping views may appear in the crop.
 
-Crop the target element from its window.
-
 ### Example
 
 ```js
-const image = await inspect.ui.screenshotElement('R.id.api_menu_input')
-return { path: image.filePath, width: image.width, height: image.height }
+return await inspect.ui.screenshotElement('R.id.api_menu_input')
 ```
 
 ### Parameters
@@ -294,20 +280,17 @@ return { path: image.filePath, width: image.width, height: image.height }
 | Value or field | Type | Description |
 | --- | --- | --- |
 | `filePath` | string | Image file path on the host. |
-| `width`、`height` | number | Output width and height in pixels. |
-
-For format, capture bounds, highlight, timestamp, and rendering method, use `inspect.ui.screenshotElement(target, { detailed: true })`.
-
+| `screenX`, `screenY` | number | Top-left corner of the captured area in screen pixels. |
+| `width`, `height` | number | Output width and height in pixels. |
 
 ## inspect.ui.screenshotElementInWindow {#screenshotElementInWindow}
 
-Save the target window and optionally highlight the element.
+Capture the target’s window and highlight the control by default.
 
 ### Example
 
 ```js
-const image = await inspect.ui.screenshotElementInWindow('R.id.api_menu_input', true)
-return { path: image.filePath, width: image.width, height: image.height }
+return await inspect.ui.screenshotElementInWindow('R.id.api_menu_input')
 ```
 
 ### Parameters
@@ -322,6 +305,6 @@ return { path: image.filePath, width: image.width, height: image.height }
 | Value or field | Type | Description |
 | --- | --- | --- |
 | `filePath` | string | Image file path on the host. |
-| `width`、`height` | number | Output width and height in pixels. |
-
-For format, capture bounds, highlight, timestamp, and rendering method, use `inspect.ui.screenshotElementInWindow(target, true, { detailed: true })`.
+| `screenX`, `screenY` | number | Top-left corner of the captured area in screen pixels. |
+| `width`, `height` | number | Output width and height in pixels. |
+| `highlight` | boolean | Present only when the target is marked in the image. Its value is `true`. |

@@ -92,6 +92,36 @@ for (const platform of ['android', 'ios']) {
       await drive.waitUntil(async () => true);
       const mainValue: number = await common.runOnMainThread(() => 42);
       const treeNode: ${prefix}UITreeNode = await inspect.ui.tree(target, 0);
+      const layout: ${prefix}UILayout = await inspect.ui.layout(target);
+      const width: number = layout.width;
+      const style: ${prefix}UIStyle = await inspect.ui.style(target);
+      const translation: number | undefined = style.transform?.${android ? 'translationX' : 'tx'};
+      const visibility: 'full' | 'partial' | 'none' = style.visible;
+      const visibleBounds: ${prefix}UIRect | undefined = style.visibleBounds;
+      const background: string | null | undefined = style.backgroundColor;
+      const bitmapWidth: number | undefined = style.image?.bitmapWidth;
+      const bitmapHeight: number | undefined = style.image?.bitmapHeight;
+      const mode: string | undefined = style.image?.${android ? 'scaleType' : 'contentMode'};
+      // @ts-expect-error image scaling follows each platform's own terminology
+      style.image?.${android ? 'contentMode' : 'scaleType'};
+      const sourceText: string | undefined = style.text?.content;
+      const fontSize: number | undefined = style.text?.fontSize;
+      const textColor: string | null | undefined = style.text?.color;
+      ${android ? 'const widths: number[] | undefined = style.text?.lineWidths;' : '// @ts-expect-error iOS does not report line widths\n      style.text?.lineWidths;'}
+      ${android ? 'if (style.text?.ellipsized) { const displayed: string | undefined = style.text.displayedText; }' : '// @ts-expect-error iOS does not report ellipsized text\n      style.text?.displayedText;'}
+      // @ts-expect-error style reports visibility instead of container flags
+      style.clipping;
+      // @ts-expect-error style requires a target
+      await inspect.ui.style();
+      const insets: ${prefix}UIInsets = layout.${android ? 'padding' : 'layoutMargins'};
+      // @ts-expect-error coordinates belong to tree
+      await inspect.ui.layout(target, 'screen');
+      // @ts-expect-error positions use tree(target, 0, 'window')
+      await inspect.ui.layoutInWindow(target);
+      const treeBounds: ${prefix}UIRect | undefined = treeNode.bounds;
+      await inspect.ui.tree(target, 2, 'target');
+      // @ts-expect-error unknown tree coordinate space
+      await inspect.ui.tree(target, 2, 'global');
       const nodeText: string | undefined = treeNode.text;
       ${android
         ? 'const nodeResId: string | undefined = treeNode.resourceId; const nodeDesc: string | undefined = treeNode.contentDescription;'
@@ -223,10 +253,17 @@ for (const [platform, prefix] of [['android', 'Android'], ['ios', 'IOS']]) {
       expect(target).not.toMatchWindowScreenshot('baseline.png');
       const element: ${prefix}UIScreenshot = await ui.screenshotElement(target);
       const window: ${prefix}UIScreenshot = await ui.screenshotWindow();
-      // @ts-expect-error geometry is opt-in
-      window.region;
-      const width: number = (await ui.screenshotWindow({ detailed: true })).region.width;
-      const marked: ${prefix}UIScreenshot = await ui.screenshotElementInWindow(target, false);
+      const screenX: number = element.screenX;
+      const screenY: number = window.screenY;
+      const marked = await ui.screenshotElementInWindow(target);
+      const highlight: true | undefined = marked.highlight;
+      await ui.screenshotElementInWindow(target, false);
+      // @ts-expect-error screenshot metadata is always returned
+      await ui.screenshotWindow({ detailed: true });
+      // @ts-expect-error element screenshots have no options
+      await ui.screenshotElement(target, { detailed: true });
+      // @ts-expect-error only the highlight toggle remains
+      await ui.screenshotElementInWindow(target, true, { detailed: true });
       // @ts-expect-error the ambiguous screenshot method was removed
       ui.screenshot(target);
       // @ts-expect-error an element target is required

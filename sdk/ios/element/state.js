@@ -26,36 +26,56 @@ function boundsOnScreen(view, window) {
   return rectValue(window.convertRect_toWindow_(bounds, NULL));
 }
 
-function isVisible(view) {
+// Regions stay in screen points until Style serializes them as pixels.
+export function visibilityNow(view) {
   const window = view.window();
-  if (window === null) return false;
-  const bounds = rectValue(view.bounds());
-  if (bounds.width <= 0 || bounds.height <= 0) return false;
-  let region = intersect(boundsOnScreen(view, window), boundsOnScreen(window, window));
-  region = intersect(region, rectValue(window.screen().bounds()));
-  let alpha = 1;
-  let ancestor = view;
-  while (ancestor !== null) {
-    if (ancestor.isHidden()) return false;
-    alpha *= ancestor.alpha();
-    if (alpha <= 0.01) return false;
-    if (ancestor.clipsToBounds()) {
-      const ancestorBounds = rectValue(ancestor.bounds());
-      if (ancestorBounds.width <= 0 || ancestorBounds.height <= 0) return false;
-      region = intersect(region, boundsOnScreen(ancestor, window));
+  const alpha = Number(view.alpha());
+  const result = { alpha };
+  let effective = 1;
+  let hidden;
+  const clips = [];
+  for (let ancestor = view; ancestor; ancestor = ancestor.superview()) {
+    if (!hidden && ancestor.isHidden()) {
+      hidden = ancestor === view ? 'hidden'
+        : window && ancestor.handle.equals(window.handle) ? 'windowHidden' : 'ancestorHidden';
     }
-    if (region.width <= 0 || region.height <= 0) return false;
-    ancestor = ancestor.superview();
+    effective *= ancestor === view ? alpha : Number(ancestor.alpha());
+    if (ancestor !== view && ancestor.clipsToBounds()) clips.push(ancestor);
   }
-  return true;
+  if (effective !== alpha) result.effectiveAlpha = effective;
+  const none = visibilityReason => ({ ...result, visibilityReason });
+  if (!window) return none('detached');
+  if (hidden) return none(hidden);
+  if (effective <= 0.01) return none('transparent');
+  const bounds = rectValue(view.bounds());
+  if (bounds.width <= 0 || bounds.height <= 0) return none('zeroSize');
+
+  let region = boundsOnScreen(view, window);
+  function applyClip(rect, reason) {
+    const next = intersect(region, rect);
+    if (next.width <= 0 || next.height <= 0) return false;
+    if (next.width < region.width - 1e-6 || next.height < region.height - 1e-6)
+      result.visibilityReason ??= reason;
+    region = next;
+    return true;
+  }
+  if (!applyClip(boundsOnScreen(window, window), 'outsideWindow')) return none('outsideWindow');
+  if (!applyClip(rectValue(window.screen().bounds()), 'outsideScreen')) return none('outsideScreen');
+  for (const parent of clips) {
+    const size = rectValue(parent.bounds());
+    if (size.width <= 0 || size.height <= 0 ||
+        !applyClip(boundsOnScreen(parent, window), 'ancestorClipping')) return none('ancestorClipping');
+  }
+  result.region = region;
+  return result;
 }
 
 export function checkUiStateNow(view, state) {
   if (view === null) return false;
   switch (state) {
     case 'exists': return true;
-    case 'visible': return isVisible(view);
-    case 'hidden': return !isVisible(view);
+    case 'visible': return Boolean(visibilityNow(view).region);
+    case 'hidden': return !visibilityNow(view).region;
     case 'focused': return Boolean(view.isFirstResponder());
     case 'enabled':
       if (!view.isUserInteractionEnabled()) return false;
