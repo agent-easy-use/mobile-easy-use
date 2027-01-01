@@ -140,8 +140,6 @@ declare global {
   interface AndroidSnapshot<T> { data: T[]; error?: string }
   type AndroidLogSnapshot = AndroidSnapshot<AndroidLogRecord>;
   type AndroidMethodSnapshot = AndroidSnapshot<AndroidMethodRecord>;
-  /** Include capture metadata when taking a screenshot. */
-  interface AndroidScreenshotOptions { detailed?: boolean }
   interface AndroidRecordDetails { timestamp: string; threadId: number; threadName: string | null }
   type AndroidWatchId<T> = string & { readonly __snapshot: T };
   interface AndroidLogRecord extends AndroidRecordDetails { tag: string; level: string; message: string }
@@ -257,17 +255,14 @@ declare global {
      */
     style(target: AndroidViewTarget): Promise<AndroidUIStyle>;
     /** Render the focused app window and save the image on the host. */
-    screenshotWindow(options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
-    screenshotWindow(options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
+    screenshotWindow(): Promise<AndroidUIScreenshot>;
     /** Crop the target from its rendered window. Rejects if the target yields no image. */
-    screenshotElement(target: AndroidViewTarget, options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
-    screenshotElement(target: AndroidViewTarget, options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
+    screenshotElement(target: AndroidViewTarget): Promise<AndroidUIScreenshot>;
     /** Capture the target's owning window. By default the host draws a dashed 2 dp border
      * inside the target rectangle; an empty intersection rejects. Pass false for the original
-     * window image. Detailed results then have a null highlight. Both modes require a target with a window.
+     * window image. Only marked images include highlight. Both modes require a target with a window.
      */
-    screenshotElementInWindow(target: AndroidViewTarget, highlight: boolean | undefined, options: { detailed: true }): Promise<AndroidDetailedUIScreenshot>;
-    screenshotElementInWindow(target: AndroidViewTarget, highlight?: boolean, options?: AndroidScreenshotOptions): Promise<AndroidUIScreenshot>;
+    screenshotElementInWindow(target: AndroidViewTarget, highlight?: boolean): Promise<AndroidUIScreenshot>;
   }
   /** Locate a View by resource ID or name, UI path or temporary meuId.
    * Pass a node's meuId from inspect.ui.tree as a standalone string (e.g. "meuId::12").
@@ -362,20 +357,14 @@ declare global {
   interface AndroidUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */
     filePath: string;
+    /** Top-left corner of the captured area in screen pixels. */
+    screenX: number;
+    screenY: number;
+    /** Saved image dimensions in pixels. */
     width: number;
     height: number;
-  }
-  interface AndroidDetailedUIScreenshot extends AndroidUIScreenshot {
-    format: 'png' | 'jpeg';
-    unit: 'px';
-    /** Captured region in screen pixels. */
-    region: AndroidUIRect;
-    /** Captured rectangle in root View pixels. */
-    sourceBounds: AndroidUIRect;
-    /** Border rectangle in output image pixels, or null when no border was drawn. */
-    highlight: AndroidUIRect | null;
-    capturedAt: string;
-    captureMethod: 'view-draw';
+    /** Marked rectangle relative to the output image, in pixels. */
+    highlight?: AndroidUIRect;
   }
 
   interface AndroidRuntimeStatus {

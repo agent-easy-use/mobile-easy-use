@@ -133,8 +133,6 @@ declare global {
   interface IOSSnapshot<T> { data: T[]; error?: string }
   type IOSLogSnapshot = IOSSnapshot<IOSLogRecord>;
   type IOSMethodSnapshot = IOSSnapshot<IOSMethodRecord>;
-  /** Include capture metadata when taking a screenshot. */
-  interface IOSScreenshotOptions { detailed?: boolean }
   interface IOSRecordDetails { timestamp: string; threadId: number; threadName: string | null }
   type IOSWatchId<T> = string & { readonly __snapshot: T };
   interface IOSLogRecord extends IOSRecordDetails { tag: string; level: string | null; message: string }
@@ -247,17 +245,14 @@ declare global {
      */
     style(target: IOSViewTarget): Promise<IOSUIStyle>;
     /** Render the key app window (or first visible window) and save the image on the host. */
-    screenshotWindow(options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
-    screenshotWindow(options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
+    screenshotWindow(): Promise<IOSUIScreenshot>;
     /** Crop the target from its rendered window. Rejects if the target yields no image. */
-    screenshotElement(target: IOSViewTarget, options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
-    screenshotElement(target: IOSViewTarget, options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
+    screenshotElement(target: IOSViewTarget): Promise<IOSUIScreenshot>;
     /** Capture the target's owning window. By default the host draws a dashed 2 pt border
      * inside the target rectangle; an empty intersection rejects. Pass false for the original
-     * window image. Detailed results then have a null highlight. Both modes require a target with a window.
+     * window image. Only marked images include highlight. Both modes require a target with a window.
      */
-    screenshotElementInWindow(target: IOSViewTarget, highlight: boolean | undefined, options: { detailed: true }): Promise<IOSDetailedUIScreenshot>;
-    screenshotElementInWindow(target: IOSViewTarget, highlight?: boolean, options?: IOSScreenshotOptions): Promise<IOSUIScreenshot>;
+    screenshotElementInWindow(target: IOSViewTarget, highlight?: boolean): Promise<IOSUIScreenshot>;
   }
   /** Locate a UIView by accessibility identifier, UI path or temporary meuId.
    * Pass a node's meuId from inspect.ui.tree as a standalone string (e.g. "meuId::12").
@@ -333,20 +328,14 @@ declare global {
   interface IOSUIScreenshot {
     /** Absolute path to the saved image on the host filesystem. */
     filePath: string;
+    /** Top-left corner of the captured area in screen pixels. */
+    screenX: number;
+    screenY: number;
+    /** Saved image dimensions in pixels. */
     width: number;
     height: number;
-  }
-  interface IOSDetailedUIScreenshot extends IOSUIScreenshot {
-    format: 'png' | 'jpeg';
-    unit: 'px';
-    /** Captured region in screen pixels. */
-    region: IOSUIRect;
-    /** Captured rectangle in window pixels. */
-    sourceBounds: IOSUIRect;
-    /** Border rectangle in output image pixels, or null when no border was drawn. */
-    highlight: IOSUIRect | null;
-    capturedAt: string;
-    captureMethod: 'draw-view-hierarchy';
+    /** Marked rectangle relative to the output image, in pixels. */
+    highlight?: IOSUIRect;
   }
 
   // The ObjC global namespace is supplied by the frida-gum reference above.

@@ -12,7 +12,7 @@ Specify `session` unless exactly one session is ready. For scripts, see [SDK · 
 | `inspect.ui.tree` | `{"target":"R.id.checkout","depth":2}` | A lightweight hierarchy with a temporary `meuId` for each node. Depth defaults to 3 (0–64). |
 | `inspect.ui.layout` | `{"target":"meuId::12"}` | Inspect a control’s size, insets, and the layout rules that affect its size. |
 | [`inspect.ui.style`](../sdk/inspect/ui.md#style) | `{"target":"meuId::12"}` | Inspect visibility, visible bounds, opacity, background color, transforms, text styles and image scaling. For `partial` or `none`, check `visibilityReason`. For `partial`, `visibleBounds` gives the visible area in screen pixels. |
-| `inspect.ui.screenshot` | `{}` or `{"target":"R.id.checkout","in-window":true}` | Screenshot filePath, width, and height. Omit target for the window, specify target for an element, or add in-window to highlight it in the window. |
+| `inspect.ui.screenshot` | `{}` or `{"target":"R.id.checkout","in-window":true}` | File path, screen origin (`screenX`, `screenY`) and image dimensions (`width`, `height`). Omit `target` for the window or supply it to crop a control. Add `in-window` to mark it in its window and get `highlight` relative to the image. All coordinates and sizes are in pixels. |
 
 Pass a known identifier or path directly as `target`, or read a node’s `meuId` from `inspect.ui.tree`. Pass `{"target":"meuId::12"}` in the same session to explore that node’s subtree, inspect its layout or style, or click it with `drive.click`. See [Locating elements](../intro/element.md).
 

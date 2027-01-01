@@ -36,7 +36,7 @@ export default async function() {
 
 - **Actions and waits**. Await `drive.click(target)` or `drive.wait(target, 'visible')` directly. Remove checks of the returned `ok` flag. To recover from a failure, catch the error and check its `code` and `message`.
 - **Watches**. Both `inspect.current(id)` and `inspect.stop(id)` return a [log](./inspect/log.md), [method](./inspect/method.md), or [source](./inspect/source.md) snapshot. Successful reads contain `data` and any available source binding status. On capture failure, check `error` and keep any partial records. Every record includes `timestamp`, `threadId`, and `threadName`.
-- **Screenshots**. The default result contains only file path, width, and height. Use `inspect.ui.screenshotWindow({ detailed: true })` for capture bounds and other metadata.
+- **Screenshots**. Read the file path, screen origin and image dimensions. Marked images also include the highlight rectangle in image pixels.
 
 These changes apply to in-app JavaScript, including scripts run with `meu exec`. Built-in CLI commands and MCP tools keep their existing response formats.
 

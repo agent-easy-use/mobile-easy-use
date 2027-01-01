@@ -248,36 +248,25 @@ Android 完成排版后，`text` 还包含行数 `lineCount`、各行宽度 `lin
 ### 示例
 
 ```js
-const image = await inspect.ui.screenshotWindow()
-return { path: image.filePath, width: image.width, height: image.height }
+return await inspect.ui.screenshotWindow()
 ```
-
-### 参数
-
-| 参数 | 说明 |
-| --- | --- |
 
 ### 返回值
 
 | 值或字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `filePath` | string | 宿主机生成的图像文件路径。 |
+| `screenX`、`screenY` | number | 截图左上角在屏幕中的坐标（px）。 |
 | `width`、`height` | number | 输出图像的像素宽高。 |
-
-如需格式、截图区域、标注框、采集时间和绘制方式，使用 `inspect.ui.screenshotWindow({ detailed: true })`。
-
 
 ## inspect.ui.screenshotElement {#screenshotElement}
 
 元素截图从所属窗口画面中裁剪。其他视图如果盖在元素上，裁剪结果中也可能出现遮挡内容。
 
-从窗口画面裁出目标元素的区域。
-
 ### 示例
 
 ```js
-const image = await inspect.ui.screenshotElement('R.id.api_menu_input')
-return { path: image.filePath, width: image.width, height: image.height }
+return await inspect.ui.screenshotElement('R.id.api_menu_input')
 ```
 
 ### 参数
@@ -291,20 +280,17 @@ return { path: image.filePath, width: image.width, height: image.height }
 | 值或字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `filePath` | string | 宿主机生成的图像文件路径。 |
+| `screenX`、`screenY` | number | 截图左上角在屏幕中的坐标（px）。 |
 | `width`、`height` | number | 输出图像的像素宽高。 |
-
-如需格式、截图区域、标注框、采集时间和绘制方式，使用 `inspect.ui.screenshotElement(target, { detailed: true })`。
-
 
 ## inspect.ui.screenshotElementInWindow {#screenshotElementInWindow}
 
-保存目标所属窗口的画面，并可选择在图中标出目标。
+保存目标所属窗口的画面，默认在图中标出目标。
 
 ### 示例
 
 ```js
-const image = await inspect.ui.screenshotElementInWindow('R.id.api_menu_input', true)
-return { path: image.filePath, width: image.width, height: image.height }
+return await inspect.ui.screenshotElementInWindow('R.id.api_menu_input')
 ```
 
 ### 参数
@@ -319,6 +305,6 @@ return { path: image.filePath, width: image.width, height: image.height }
 | 值或字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `filePath` | string | 宿主机生成的图像文件路径。 |
+| `screenX`、`screenY` | number | 截图左上角在屏幕中的坐标（px）。 |
 | `width`、`height` | number | 输出图像的像素宽高。 |
-
-如需格式、截图区域、标注框、采集时间和绘制方式，使用 `inspect.ui.screenshotElementInWindow(target, true, { detailed: true })`。
+| `highlight` | object | 高亮时返回标注框的 `x`、`y`、`width`、`height`，以图片左上角为原点，单位为 px。 |
